@@ -1,0 +1,5 @@
+t=0.1 cb[      3 "state":"CLOSED" ] status[IN_PROGRESS	2;]
+t=1.8 cb[      3 "state":"CLOSED" ] status[IN_PROGRESS	2;]
+t=3.8 cb[      3 "state":"CLOSED" ] status[FAILED	2;]
+t=5.6 cb[      3 "state":"OPEN" ] status[FAILED	2;]
+t=7.4 cb[      3 "state":"OPEN" ] status[FAILED	2;]
