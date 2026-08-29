@@ -1,0 +1,9 @@
+{
+  "exercise_id": 2,
+  "youtube_url": "https://youtu.be/loadtest598",
+  "extracted_poses": [
+    {"timestamp_sec": 0.1, "joint_coordinates": "{\"x\":1,\"y\":2}", "sync_rate": 0, "feedback_message": "", "rep_number": 0, "smoothed_knee_angle": 0},
+    {"timestamp_sec": 0.2, "joint_coordinates": "{\"x\":1,\"y\":2}", "sync_rate": 0, "feedback_message": "", "rep_number": 0, "smoothed_knee_angle": 0},
+    {"timestamp_sec": 0.3, "joint_coordinates": "{\"x\":1,\"y\":2}", "sync_rate": 0, "feedback_message": "", "rep_number": 0, "smoothed_knee_angle": 0}
+  ]
+}

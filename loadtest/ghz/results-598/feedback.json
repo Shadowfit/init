@@ -1,0 +1,8 @@
+{
+  "session_id": 901,
+  "set_no": 1,
+  "is_final": false,
+  "events": [
+    {"feedback_type": "KNEE_OUT", "sync_rate_at_trigger": 55.5, "occurred_at": "2026-08-29T00:00:00Z", "rep_number": 1}
+  ]
+}
