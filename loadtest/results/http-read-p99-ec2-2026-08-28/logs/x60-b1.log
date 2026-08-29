@@ -1,0 +1,48 @@
+
+
+  █ THRESHOLDS 
+
+    bad_status
+    ✓ 'count==0' count=0
+
+    dropped_iterations
+    ✓ 'count==0' count=0
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 2400    19.987083/s
+    checks_succeeded...: 100.00% 2400 out of 2400
+    checks_failed......: 0.00%   0 out of 2400
+
+    ✓ session 200
+    ✓ weekly 200
+    ✓ calendar 200
+    ✓ daily 200
+
+    CUSTOM
+    bad_status.....................: 0      0/s
+    t_calendar.....................: avg=5.31ms  med=5.2ms   p(95)=6.77ms  p(99)=7.43ms  max=8.37ms 
+    t_daily........................: avg=3.55ms  med=3.45ms  p(95)=5.5ms   p(99)=6.08ms  max=6.9ms  
+    t_report_session...............: avg=9.25ms  med=9.32ms  p(95)=10.78ms p(99)=12.58ms max=13.5ms 
+    t_weekly_summary...............: avg=6.68ms  med=6.61ms  p(95)=9.3ms   p(99)=10.06ms max=10.43ms
+
+    HTTP
+    http_req_duration..............: avg=6.23ms  med=5.71ms  p(95)=10.19ms p(99)=10.89ms max=75.23ms
+      { expected_response:true }...: avg=6.23ms  med=5.71ms  p(95)=10.19ms p(99)=10.89ms max=75.23ms
+    http_req_failed................: 0.00%  0 out of 2401
+    http_reqs......................: 2401   19.995411/s
+
+    EXECUTION
+    dropped_iterations.............: 0      0/s
+    iteration_duration.............: avg=25.39ms med=25.47ms p(95)=30.08ms p(99)=31.09ms max=33.9ms 
+    iterations.....................: 600    4.996771/s
+    vus............................: 0      min=0         max=0 
+    vus_max........................: 50     min=50        max=50
+
+    NETWORK
+    data_received..................: 6.3 MB 53 kB/s
+    data_sent......................: 819 kB 6.8 kB/s
+
+
+
