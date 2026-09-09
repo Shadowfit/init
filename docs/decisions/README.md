@@ -79,7 +79,7 @@
 - [pose-frame-base64-cost.md](./pose-frame-base64-cost.md) — POST /pose 프레임 base64 비용 실측 (보류 — 해상도 캡 도입 여부 미결정, 실기기 촬영본 검증 필요)
 - [recommendation-algorithm.md](./recommendation-algorithm.md) — 운동 추천 알고리즘(BE-08) (미상)
 - [reference-freeze.md](./reference-freeze.md) — 정답지를 한 번 뽑고 고정한다(추출 비결정성) (확정 — 원인 규명 완료, 대응 방향 확정, 이슈 닫힘)
-- [reference-attribution-and-comparability.md](./reference-attribution-and-comparability.md) — 「이 점수는 어느 정답지로 매겨졌나」에 답할 수 없다(소급 귀속·시계열 비교) (분석/추천 — 결정 전, 미결정 5건)
+- [reference-attribution-and-comparability.md](./reference-attribution-and-comparability.md) — 「이 점수는 어느 정답지로 매겨졌나」에 답할 수 없다(소급 귀속·시계열 비교) (분석/추천 — 결정 전. 🔴 **미래형 문제**: 정답지가 아직 한 벌이라 미발현, 스타일 N개·기준선 대표성보다 뒤)
 - [reference-score-min-knee-variance.md](./reference-score-min-knee-variance.md) — 정답지 min_knee 판별 변동("지터 3.5°"의 진위, #256) (진행중 — 측정 방법은 이미 구현돼 있음, 입력 자산 확보가 남은 과제)
 - [reference-style-and-caching.md](./reference-style-and-caching.md) — 선택형 스타일 기준 추출·전송·캐싱 설계 (보류 — 스타일 식별자 부재로 막힌 지점 확인, 미구현)
 - [reference-style-identity.md](./reference-style-identity.md) — 스타일 식별자 — 고른 게 채점에 안 닿는 문제 (보류 — 설계 초안, 실행 미착수, 미결정 6건)
