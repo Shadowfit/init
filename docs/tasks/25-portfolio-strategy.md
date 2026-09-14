@@ -75,7 +75,7 @@
 | Contract testing (Pact) | 🟡 | Spring 측 consumer 테스트만 가능 |
 | mTLS | ❌ | 양쪽 cert |
 | **Resilience4j (Circuit Breaker + Bulkhead)** | ✅ | client 측 |
-| **장애 시뮬레이션 + Post-mortem** | ✅ | FastAPI 강제 종료만 |
+| **장애 시뮬레이션 + Post-mortem** | ✅ | FastAPI 강제 종료만. ⚠️ 가능하다는 뜻이지 한 게 아님 — 2026-09-14 기준 post-mortem 0건(§6 트랙 A 주석) |
 | **SLO/SLI + Grafana** | ✅ | Spring 측 메트릭 |
 | **Graceful shutdown** | ✅ | |
 | **구조화 로깅 + correlation id** | ✅ | metadata 로 trace id 전파 |
@@ -202,7 +202,9 @@
 면접·이력서 한 줄 어필 후보. 어느 트랙 선택했는지에 따라 다름.
 
 ### 트랙 A — 운영 신뢰성 중심
-> "Spring + FastAPI 마이크로서비스 결합 환경에서 Spring 측 신뢰성·관측성을 현업 수준으로 다뤘습니다. Resilience4j 다층 fallback, SLO 기반 운영, 장애 시뮬레이션 + Post-mortem 5건."
+> "Spring + FastAPI 마이크로서비스 결합 환경에서 Spring 측 신뢰성·관측성을 현업 수준으로 다뤘습니다. Resilience4j 다층 fallback, SLO 기반 운영, 장애 시뮬레이션 + 장애 훈련 보고서(감지→복구 시간 실측)."
+>
+> ⚠️ 2026-09-14 확인: **Post-mortem 은 0건**이다 — 운영 중인 서비스가 없어 실제 장애가 난 적이 없다. 초판의 "Post-mortem 5건" 은 §2 표의 ✅(=Spring 단독으로 *가능*)를 *했다*로 잘못 옮긴 것. 사용자 없이 강제 종료를 돌린 결과는 post-mortem 이 아니라 **장애 훈련 보고서**로 부르고, 진짜 post-mortem 은 2학기 운영 단계에서 첫 장애가 나야 쓸 수 있다. 지금 있는 건 [`failure-modes.md`](../portfolio/failure-modes.md)(사전 카탈로그)와 [`problem-solving-log.md`](../portfolio/problem-solving-log.md)(개발 중 결함 카드)뿐.
 
 ### 트랙 B — DB 깊이 중심
 > "운동 세션마다 초당 5~10 프레임 × N명 사용자가 만드는 시계열 + JSON 데이터를 파티셔닝·Generated column 인덱싱·아카이빙으로 운영 가능하게 설계. 1억 row 시나리오에서 worst section 조회 p99 X ms 보장."
