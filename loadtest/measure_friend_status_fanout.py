@@ -31,6 +31,11 @@
     요청자(그룹 OWNER, N 에 포함)는 API 로 가입·로그인, 나머지 N−1 명은 SQL 로 직접 삽입
     (로그인 안 하므로 비밀번호 해시는 요청자 것을 복사). 이메일 접두 fsf- 로 멱등 — 있으면 재사용.
 
+보조 판 — 계정 크기 (설계 §4, #761)
+    --mode account-size : N=12 고정, 멤버 1명의 COMPLETED 세션 수 K ∈ --sizes(기본 3,100,1000,2000).
+    큰 계정 멤버의 streak 는 3 으로 같게 둔다(오늘·어제·그제 + 3일 전은 비움 + 그 앞에 K−3 건, 하루 10건).
+    첫 페이지가 «답의 크기» 가 아니라 «계정 크기» 를 읽는지(#761)를 지연·Handler_read_next 로 본다.
+
 실행
     python measure_friend_status_fanout.py [--n-levels 1,5,12,30,100] [--reps 3] [--requests 200]
         [--warmup 100] [--candidates per-member,batch] [--out results/friend-status-fanout-local-YYYY-MM-DD]
@@ -234,6 +239,68 @@ def seed_group(n):
     return group_id, token
 
 
+def seed_group_account(k, n):
+    """N 명 그룹 + 멤버 m1 의 COMPLETED 세션을 K 건으로. streak 는 전원 3 유지. 멱등."""
+    tag = f"acct{k}"
+    owner_email = f"{SEED_PREFIX}-{tag}-owner@test.com"
+    token = signup_and_login(f"{SEED_PREFIX}-{tag}-owner", owner_email)
+    owner_id = int(mysql_query(f"SELECT id FROM users WHERE email='{owner_email}'").strip())
+    existing = mysql_query(
+        f"SELECT g.id FROM workout_groups g JOIN group_members gm ON gm.group_id = g.id "
+        f"WHERE gm.member_id = {owner_id} AND gm.role = 'OWNER' AND g.name = '{SEED_PREFIX}-{tag}'").strip()
+    if existing:
+        group_id = int(existing)
+    else:
+        status, body = http_json("POST", "/groups", {"name": f"{SEED_PREFIX}-{tag}"}, token=token)
+        assert status == 201, f"그룹 생성 실패: {status} {body}"
+        group_id = body["id"]
+    for i in range(1, n):
+        email = f"{SEED_PREFIX}-{tag}-m{i}@test.com"
+        mysql_query(
+            "INSERT IGNORE INTO users (email, password, username, sex, role, selected_persona, onboarding_completed) "
+            f"SELECT '{email}', password, '{SEED_PREFIX}-{tag}-m{i}', 'MALE', 'USER', 'BEGINNER', 1 "
+            f"FROM users WHERE id = {owner_id}")
+    mysql_query(
+        "INSERT IGNORE INTO group_members (group_id, member_id, role, status) "
+        f"SELECT {group_id}, id, 'MEMBER', 'ACTIVE' FROM users WHERE email LIKE '{SEED_PREFIX}-{tag}-m%@test.com'")
+    today = date.today()
+    like = f"(u.email = '{owner_email}' OR u.email LIKE '{SEED_PREFIX}-{tag}-m%@test.com')"
+    for d in range(STREAK_DAYS):
+        day = today - timedelta(days=d)
+        st = datetime.combine(day, datetime.min.time()).replace(hour=10)
+        mysql_query(
+            "INSERT INTO exercise_sessions (member_id, exercise_id, start_time, end_time, status, total_reps, avg_sync_rate) "
+            f"SELECT u.id, {EXERCISE_ID}, '{st:%Y-%m-%d %H:%M:%S}', '{st + timedelta(minutes=20):%Y-%m-%d %H:%M:%S}', "
+            f"'COMPLETED', 20, 80.00 FROM users u WHERE {like} "
+            f"AND NOT EXISTS (SELECT 1 FROM exercise_sessions s WHERE s.member_id = u.id "
+            f"AND s.status = 'COMPLETED' AND DATE(s.start_time) = '{day:%Y-%m-%d}')")
+    # 큰 계정 멤버 m1 — 3일 전은 비우고(streak 끊김) 4일 전부터 하루 10건씩 K−3 건.
+    big_email = f"{SEED_PREFIX}-{tag}-m1@test.com"
+    big_id = int(mysql_query(f"SELECT id FROM users WHERE email='{big_email}'").strip())
+    have = int(mysql_query(f"SELECT COUNT(*) FROM exercise_sessions WHERE member_id = {big_id} AND status = 'COMPLETED'").strip())
+    need = k - have
+    if need > 0:
+        rows = []
+        day_offset, slot = 4, 0
+        while len(rows) < need:
+            st = datetime.combine(today - timedelta(days=day_offset), datetime.min.time()).replace(hour=6) + timedelta(minutes=slot * 90)
+            rows.append(f"({big_id}, {EXERCISE_ID}, '{st:%Y-%m-%d %H:%M:%S}', '{st + timedelta(minutes=20):%Y-%m-%d %H:%M:%S}', 'COMPLETED', 20, 80.00)")
+            slot += 1
+            if slot == 10:
+                slot, day_offset = 0, day_offset + 1
+        for i in range(0, len(rows), 500):
+            mysql_query("INSERT INTO exercise_sessions (member_id, exercise_id, start_time, end_time, status, total_reps, avg_sync_rate) VALUES "
+                        + ",".join(rows[i:i + 500]))
+        mysql_query("ANALYZE TABLE exercise_sessions")
+    status, body = http_json("GET", f"/groups/{group_id}/members/status", token=token)
+    assert status == 200 and len(body) == n, f"acct K={k} members/status 이상: {status} {body if status != 200 else len(body)}"
+    bad = [m for m in body if m["streak"] != STREAK_DAYS or not m["attendedToday"]]
+    assert not bad, f"시드 검증 실패(K={k}): {bad[:3]}"
+    got = int(mysql_query(f"SELECT COUNT(*) FROM exercise_sessions WHERE member_id = {big_id} AND status = 'COMPLETED'").strip())
+    assert got == k, f"K={k} 인데 big 멤버 세션 {got}"
+    return group_id, token
+
+
 def ensure_exercise():
     n = mysql_query(f"SELECT COUNT(*) FROM exercises WHERE id = {EXERCISE_ID}").strip()
     if n != "1":
@@ -247,7 +314,9 @@ def capture_explain(out_dir, groups):
     """두 후보의 streak 쿼리 실행 계획을 한 번 남긴다 — «역방향 인덱스 걷기인가» 를 카운터가 아니라 계획으로 본다."""
     n = max(groups)
     gid, _ = groups[n]
-    ids = mysql_query(f"SELECT member_id FROM group_members WHERE group_id = {gid} AND status = 'ACTIVE' ORDER BY member_id").split()
+    # 세션이 많은 회원을 앞에 — 단건 EXPLAIN 이 «큰 계정» 을 보게(#761).
+    ids = mysql_query(f"SELECT gm.member_id FROM group_members gm WHERE gm.group_id = {gid} AND gm.status = 'ACTIVE' "
+                      f"ORDER BY (SELECT COUNT(*) FROM exercise_sessions s WHERE s.member_id = gm.member_id) DESC, gm.member_id").split()
     if not ids:
         return
     before = f"{date.today() + timedelta(days=1):%Y-%m-%d} 00:00:00"
@@ -300,7 +369,9 @@ def current_strategy():
 
 # ── 한 판 ───────────────────────────────────────────────────────────────────
 
-def run_cell(group_id, token, n, requests, discard):
+def run_cell(group_id, token, n, requests, discard, expect_n=None):
+    """n = 수준 값(멤버 수 N, 또는 계정 크기 판에선 K). expect_n = 응답에 있어야 할 멤버 수(기본 n)."""
+    expect_n = n if expect_n is None else expect_n
     path = f"/groups/{group_id}/members/status"
     s0 = mysql_status()
     p0 = prom_metrics()
@@ -310,8 +381,8 @@ def run_cell(group_id, token, n, requests, discard):
         t0 = time.perf_counter()
         status, body = http_json("GET", path, token=token)
         lat.append((time.perf_counter() - t0) * 1000.0)
-        if status != 200 or len(body) != n:
-            raise AssertionError(f"N={n} 응답 이상: {status} len={len(body) if isinstance(body, list) else body}")
+        if status != 200 or len(body) != expect_n:
+            raise AssertionError(f"level={n} 응답 이상: {status} len={len(body) if isinstance(body, list) else body}")
     wall = time.perf_counter() - t_wall0
     s1 = mysql_status()
     p1 = prom_metrics()
@@ -402,9 +473,12 @@ def summarize(cells, candidate_order):
 
 
 def write_readme(out_dir, args, summary, meta):
-    lines = [f"# 친구 현황 streak 팬아웃 실측 — {meta['where']} {meta['date']}", "",
+    acct = args.mode == "account-size"
+    lvl = "K(세션 수)" if acct else "N"
+    lines = [f"# 친구 현황 streak 팬아웃 실측 — {'계정 크기 보조 판(#761) · ' if acct else ''}{meta['where']} {meta['date']}", "",
              "설계: `docs/decisions/friend-status-streak-fanout-experiment-design.md`. "
-             f"요청 {args.requests}회/셀 · 워밍업 {args.warmup} · rep {args.reps} · c=1 · streak 전원 {STREAK_DAYS}.", "",
+             f"요청 {args.requests}회/셀 · 워밍업 {args.warmup} · rep {args.reps} · c=1 · streak 전원 {STREAK_DAYS}."
+             + (f" N={args.acct_n} 고정, 멤버 1명의 COMPLETED 세션 수 K 를 스윕." if acct else ""), "",
              f"백엔드 커밋: `{meta['git']}` · 시작 {meta['started']} · 끝 {meta['finished']}", "",
              "> ⚠️ 절대값은 이 박스의 것이다 — 로컬(같은 호스트 docker)이면 왕복(RTT) 항이 거의 0 이라 "
              "기울기의 크기로 «안 아프다» 고 닫지 말 것(설계 §6). 메커니즘(SQL 수·읽은 행·기울기의 존재)만 믿는다.", "",
@@ -413,7 +487,7 @@ def write_readme(out_dir, args, summary, meta):
              "쿼리별 실행 계획은 `explain.txt`.", ""]
     for cand, blk in summary["by_candidate"].items():
         lines += [f"## 후보 `{cand}`", "",
-                  "| N | p50 ms (sd) | p95 ms | SQL/req | Handler_read_key/req | Handler_read_prev/req | Handler_read_next/req | DB exec ms/req | Hikari usage ms/req | Hikari checkouts/req |",
+                  f"| {lvl} | p50 ms (sd) | p95 ms | SQL/req | Handler_read_key/req | Handler_read_prev/req | Handler_read_next/req | DB exec ms/req | Hikari usage ms/req | Hikari checkouts/req |",
                   "|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|"]
         for n, r in blk["rows"].items():
             def f(k, digits=3):
@@ -424,11 +498,12 @@ def write_readme(out_dir, args, summary, meta):
                          f"{f('Handler_read_next_per_req', 1)} | {f('db_exec_ms_per_req', 4)} | {f('hikari_usage_ms_per_req', 4)} | {f('hikari_checkouts_per_req', 2)} |")
         fit = blk["p50_fit"]
         if fit:
-            lines += ["", f"p50 ~ N 최소제곱: 기울기 **{fit['slope_ms_per_member']} ms/멤버**, 절편 {fit['intercept_ms']} ms, R² {fit['r2']}"]
+            unit = "ms/세션" if acct else "ms/멤버"
+            lines += ["", f"p50 ~ {lvl} 최소제곱: 기울기 **{fit['slope_ms_per_member']} {unit}**, 절편 {fit['intercept_ms']} ms, R² {fit['r2']}"]
         lines.append("")
     if "delta_p50" in summary:
         d = summary["delta_p50"]
-        lines += [f"## p50 델타 `{d['a']}` − `{d['b']}`", "", "| N | a−b ms | max sd | 잡음 밖 |", "|--:|--:|--:|:--:|"]
+        lines += [f"## p50 델타 `{d['a']}` − `{d['b']}`", "", f"| {lvl} | a−b ms | max sd | 잡음 밖 |", "|--:|--:|--:|:--:|"]
         for n, r in d["by_n"].items():
             lines.append(f"| {n} | {r['a_minus_b_ms']:+.3f} | {r['max_sd_ms']:.3f} | {'✅' if r['beyond_noise'] else '—'} |")
         lines += ["", "«잡음 밖» = |a−b| 가 두 후보 반복 표준편차의 큰 쪽보다 크다(설계 §6 Q2). 판정은 하지 않는다 — 교차점 N 은 ⑨ 분포와 같이 놓고 사용자가."]
@@ -450,13 +525,20 @@ def main():
     ap.add_argument("--skip-seed", action="store_true")
     ap.add_argument("--no-restart", action="store_true", help="후보 전환 재기동 없이 지금 뜬 전략으로만(후보 1개)")
     ap.add_argument("--seed", type=int, default=20260915, help="라틴 방격 행 셔플 시드(재현용)")
+    ap.add_argument("--mode", choices=["members", "account-size"], default="members")
+    ap.add_argument("--sizes", default="3,100,1000,2000", help="account-size 모드의 K 수준")
+    ap.add_argument("--acct-n", type=int, default=12, help="account-size 모드의 고정 멤버 수")
+    ap.add_argument("--tag", default="", help="결과 폴더 이름 접미(예: before/after)")
     args = ap.parse_args()
 
-    levels = [int(x) for x in args.n_levels.split(",")]
+    acct = args.mode == "account-size"
+    levels = [int(x) for x in (args.sizes if acct else args.n_levels).split(",")]
     candidates = [c.strip() for c in args.candidates.split(",") if c.strip()]
     if args.no_restart and len(candidates) != 1:
         sys.exit("--no-restart 는 --candidates 하나만")
-    out_dir = Path(args.out or REPO_ROOT / "loadtest" / "results" / f"friend-status-fanout-{args.where}-{date.today():%Y-%m-%d}")
+    stem = "friend-status-fanout-acct" if acct else "friend-status-fanout"
+    suffix = f"-{args.tag}" if args.tag else ""
+    out_dir = Path(args.out or REPO_ROOT / "loadtest" / "results" / f"{stem}-{args.where}-{date.today():%Y-%m-%d}{suffix}")
     out_dir.mkdir(parents=True, exist_ok=True)
     rng = random.Random(args.seed)
 
@@ -469,9 +551,9 @@ def main():
     ensure_exercise()
     groups = {}
     for n in levels:
-        gid, token = seed_group(n)
+        gid, token = seed_group_account(n, args.acct_n) if acct else seed_group(n)
         groups[n] = (gid, token)
-        print(f"[seed] N={n} group={gid} ok")
+        print(f"[seed] {'K' if acct else 'N'}={n} group={gid} ok")
     if args.skip_seed:
         pass  # seed_group 은 멱등이라 skip 도 검증만 하고 지나간 셈
 
@@ -498,12 +580,12 @@ def main():
                 http_json("GET", f"/groups/{gid}/members/status", token=token)
             for n in n_orders[rep]:
                 gid, token = groups[n]
-                cell = run_cell(gid, token, n, args.requests, discard=first)
+                cell = run_cell(gid, token, n, args.requests, discard=first, expect_n=args.acct_n if acct else None)
                 cell.update({"candidate": cand, "rep": rep + 1, "at": datetime.now().isoformat(timespec="seconds")})
                 cells.append(cell)
                 with cells_path.open("a", encoding="utf-8") as f:
                     f.write(json.dumps(cell, ensure_ascii=False) + "\n")
-                print(f"[rep {rep + 1}][{cand}] N={n:3d} p50={cell['p50_ms']:.2f}ms p95={cell['p95_ms']:.2f}ms "
+                print(f"[rep {rep + 1}][{cand}] {'K' if acct else 'N'}={n:4d} p50={cell['p50_ms']:.2f}ms p95={cell['p95_ms']:.2f}ms "
                       f"sql/req={cell['Com_select_per_req']:.1f} rows(key+prev+next)/req="
                       f"{cell['Handler_read_key_per_req'] + cell['Handler_read_prev_per_req'] + cell['Handler_read_next_per_req']:.1f}"
                       f"{' (버림판)' if first else ''}")
