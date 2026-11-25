@@ -2613,6 +2613,13 @@ export interface components {
         };
         DailyActivityResponseDto: {
             date: string;
+            /** @description 그 날의 운동 메모 (없으면 null) */
+            memo: string | null;
+            /**
+             * @description 그 날의 기분 (없으면 null)
+             * @enum {string|null}
+             */
+            mood: "GREAT" | "GOOD" | "NORMAL" | "BAD" | "TERRIBLE" | null;
             sessions: components["schemas"]["ExerciseSessionDto"][];
             /** Format: int32 */
             totalWorkouts: number;
