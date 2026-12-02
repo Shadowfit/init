@@ -24,6 +24,8 @@ import {
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import { useAuthStore } from '@/stores/authStore';
 import { queryClient, queryKeys, STALE } from '@/lib/queryClient';
+import LoadError from '@/components/ui/LoadError';
+import { useReloadOnReconnect } from '@/utils/network';
 import { memberService } from '@/services/memberService';
 import { preferenceService } from '@/services/preferenceService';
 import type { OnboardingResponse } from '@/types/user';
@@ -54,6 +56,9 @@ export default function MyPageScreen() {
 
   const [profile, setProfile] = useState<OnboardingResponse | null>(null);
   const [tts, setTts] = useState<TtsPreference | null>(null);
+  // 내 정보(온보딩 값) 조회 실패. 표시할 값이 아직 없을 때만 안내한다 — 캐시로 이미 보이고 있으면 그대로 둔다(F2).
+  const [profileError, setProfileError] = useState(false);
+  const [profileReload, setProfileReload] = useState(0);
 
   // 화면 진입 / 재포커스 마다 조회하되 **5분 안에는 캐시를 쓴다** — 이 두 값은 이 앱 안에서 고칠 때만
   // 바뀐다. 고치는 곳이 캐시를 갱신·무효화한다(TTS 는 아래 핸들러가 setQueryData, 온보딩 저장은
@@ -62,6 +67,7 @@ export default function MyPageScreen() {
     useCallback(() => {
       if (!user?.email) return;
       const email = user.email;
+      setProfileError(false);
       queryClient
         .fetchQuery({
           queryKey: queryKeys.onboarding(email),
@@ -70,7 +76,8 @@ export default function MyPageScreen() {
         })
         .then(setProfile)
         .catch(() => {
-          // 조회 실패 시 기존 표시 유지
+          // 조회 실패 시 기존 표시 유지 — 아직 아무것도 못 받았으면 아래에서 안내한다
+          setProfileError(true);
         });
       queryClient
         .fetchQuery({
@@ -82,8 +89,9 @@ export default function MyPageScreen() {
         .catch(() => {
           // 미설정 시 기본값 (백엔드가 ttsEnabled=true, ttsSpeed=1.0 으로 줄 것)
         });
-    }, [user?.email]),
+    }, [user?.email, profileReload]),
   );
+  useReloadOnReconnect(profileError && !profile, () => setProfileReload((n) => n + 1));
 
   // 효과음 토글: 즉시 서버 반영, 실패 시 롤백. 성공하면 캐시를 갱신해 운동 화면이 바로 이 값을 읽는다.
   const handleTtsToggle = async (next: boolean) => {
@@ -165,6 +173,12 @@ export default function MyPageScreen() {
             <Text style={styles.memberLabel}>{user?.email || 'ShadowFit 회원'}</Text>
           </View>
         </View>
+        {profileError && !profile && (
+          <LoadError
+            message="내 운동 설정을 불러오지 못했어요. 네트워크를 확인해주세요."
+            onRetry={() => setProfileReload((n) => n + 1)}
+          />
+        )}
 
         {/* 페르소나 설정 */}
         <View style={styles.sectionHeader}>
