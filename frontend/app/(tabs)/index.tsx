@@ -21,6 +21,7 @@ import {
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import Button from '@/components/ui/Button';
 import LoadError from '@/components/ui/LoadError';
+import { useReloadOnReconnect } from '@/utils/network';
 import { Alert } from '@/utils/alert';
 import { reportService } from '@/services/reportService';
 import { queryClient, queryKeys, STALE } from '@/lib/queryClient';
@@ -74,6 +75,9 @@ export default function HomeScreen() {
   const [viewMonth, setViewMonth] = useState(initialDate.getMonth() + 1);
 
   const [data, setData] = useState<CalendarMainResponse | null>(null);
+  // 달력 조회 실패 — 실패한 달력이 «기록 없는 달» 과 똑같이 보이면 사용자가 기록이 지워진 줄 안다(F2).
+  const [calendarError, setCalendarError] = useState(false);
+  const [calendarReload, setCalendarReload] = useState(0);
   // 선택 날짜의 운동 목록 (GET /reports/daily)
   const [daily, setDaily] = useState<DailyActivityResponse | null>(null);
   const [dailyLoading, setDailyLoading] = useState(false);
@@ -95,6 +99,7 @@ export default function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
+      setCalendarError(false);
       queryClient
         .fetchQuery({
           queryKey: queryKeys.calendar(viewYear, viewMonth),
@@ -106,12 +111,15 @@ export default function HomeScreen() {
         })
         .catch((e) => {
           devError('[calendar] status=', e.response?.status, 'data=', e.response?.data);
+          if (!cancelled) setCalendarError(true);
         });
       return () => {
         cancelled = true;
       };
-    }, [viewYear, viewMonth]),
+    }, [viewYear, viewMonth, calendarReload]),
   );
+  // 끊겨서 실패했다면 연결이 돌아올 때 한 번 다시 받는다.
+  useReloadOnReconnect(calendarError, () => setCalendarReload((n) => n + 1));
 
   // 리포트에서 기록을 지우고 돌아오면(utils/recordsVersion) 일별 목록을 다시 받는다 — 이 목록은 날짜를 바꿀 때만 받아서,
   // 안 받으면 지운 세션이 남아 있다가 누르면 «보고서를 찾을 수 없어요» 가 된다. 캘린더는 포커스마다 받으니 따로 안 건드린다.
@@ -433,6 +441,12 @@ export default function HomeScreen() {
 
         {/* 캘린더 */}
         <View style={styles.calendarContainer}>
+          {calendarError && (
+            <LoadError
+              message="달력 기록을 불러오지 못했어요. 네트워크를 확인해주세요."
+              onRetry={() => setCalendarReload((n) => n + 1)}
+            />
+          )}
           <Calendar
             markedDates={markedDates}
             onDayPress={handleDayPress}

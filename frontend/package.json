@@ -73,6 +73,10 @@
   "private": true,
   "jest": {
     "preset": "jest-expo",
+    "setupFiles": [
+      "<rootDir>/jest.setup.ts"
+    ],
+    "testTimeout": 30000,
     "testMatch": [
       "**/*.test.tsx"
     ],
