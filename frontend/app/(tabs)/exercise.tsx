@@ -37,15 +37,17 @@ import { useRouter } from 'expo-router';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import Button from '@/components/ui/Button';
 
-/** 백엔드 exerciseId → AI exercise_type 매핑 */
-function exerciseTypeOf(exerciseId: number): string {
-  // 백엔드 시드: 1=스쿼트, 2=런지, 3=플랭크
-  // 선택 가능한 종목은 스쿼트와 전방 런지다.
+/**
+ * 백엔드 exerciseId → AI exercise_type. **앱이 분석하는 종목만** 돌려주고 나머지는 null (문서 38 E7).
+ *
+ * 백엔드 시드에는 3=플랭크도 있지만 AI 는 스쿼트·런지만 판정한다(플랭크를 보내면 UNSUPPORTED_EXERCISE).
+ * 예전에는 모르는 id 를 'squat' 로 돌려줘서, 다른 종목 세션을 이어받으면 스쿼트로 채점될 수 있었다.
+ */
+function exerciseTypeOf(exerciseId: number): 'squat' | 'lunge' | null {
   switch (exerciseId) {
     case 1: return 'squat';
     case 2: return 'lunge';
-    case 3: return 'plank';
-    default: return 'squat';
+    default: return null;
   }
 }
 
@@ -163,6 +165,29 @@ export default function ExerciseScreen() {
       if (active.status === 204 || active.data?.sessionId == null) return; // 이어할 세션 없음
       if (active.data.endTime != null) return; // 이미 종료 요청됨 — 이어하기 권하면 안 됨
 
+      // 앱이 분석하지 않는 종목의 세션(E7) — 이어받으면 엉뚱하게 채점되거나 AI 가 거절한다. 그렇다고 두면
+      // 새 운동 시작이 «이미 진행 중인 운동 세션» (409)으로 막혀, 서버 타임아웃(10분)까지 아무것도 못 한다.
+      if (exerciseTypeOf(active.data.exerciseId) == null) {
+        const staleId = active.data.sessionId;
+        Alert.alert(
+          '이어할 수 없는 운동이 진행 중이에요',
+          '앱에서 분석하지 않는 종목의 운동이 진행 중으로 남아 있어요. 종료해야 새 운동을 시작할 수 있어요.',
+          [
+            { text: '나중에', style: 'cancel' },
+            {
+              text: '종료하기',
+              style: 'destructive',
+              onPress: () => {
+                exercisesService
+                  .endSession(staleId)
+                  .catch(() => Alert.alert('종료하지 못했어요', '잠시 후 다시 시도해주세요.'));
+              },
+            },
+          ],
+        );
+        return;
+      }
+
       try {
         const re = await exercisesService.reattachSession(active.data.sessionId);
         const r = re.data;
@@ -247,7 +272,7 @@ export default function ExerciseScreen() {
         const res = await exercisesService.startSession({ exerciseId });
         setSessionId(res.data.sessionId);
         // 3D 동작 비교용 관절 좌표 기록 시작(스쿼트·런지만 기록한다 — recorder 가 종목을 보고 거른다)
-        motionRecorder.start(res.data.sessionId, exerciseTypeOf(exerciseId));
+        motionRecorder.start(res.data.sessionId, exerciseTypeOf(exerciseId) ?? 'unsupported'); // 기록기는 스쿼트·런지만 받는다
         setSessionNonce(res.data.sessionNonce);
         setAiWorkerIndex(res.data.aiWorkerIndex ?? null);
         setThresholds(syncThresholdsFrom(res.data));
@@ -467,6 +492,8 @@ export default function ExerciseScreen() {
     // 오히려 부하를 더 얹는 방향으로 간다.
     let inFlight = false;
     const exerciseType = exerciseTypeOf(exerciseId);
+    // 분석하지 않는 종목이면 프레임을 보내지 않는다(E7) — 이어받기에서 이미 걸러 여기 올 일은 없다.
+    if (exerciseType == null) return;
     const intervalMs = 330; // ~3fps — takePictureAsync 부담 고려
     // 2026-10-06 실기기(안드로이드) 첫 시험에서 프레임 간격이 1.3~2초(≈0.6fps)였다 — 카운팅 상수가
     // 3fps 기준이라 이 속도면 횟수를 못 센다. 원인 후보는 takePictureAsync 의 후처리(skipProcessing=false).
