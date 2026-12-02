@@ -143,7 +143,7 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
         <View style={styles.sheet}>
           <View style={styles.header}>
             <Text style={styles.title}>모임 피드에 공유하기</Text>
-            <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기" onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <X size={22} color={COLORS.textSecondary} strokeWidth={2} />
             </TouchableOpacity>
           </View>
@@ -187,7 +187,7 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
               {photo ? (
                 <View>
                   <Image source={{ uri: photo.uri }} style={styles.preview} resizeMode="cover" />
-                  <TouchableOpacity style={styles.removePhoto} onPress={() => setPhoto(null)}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="사진 빼기" style={styles.removePhoto} onPress={() => setPhoto(null)}>
                     <X size={16} color={COLORS.white} strokeWidth={2.5} />
                   </TouchableOpacity>
                 </View>
@@ -202,6 +202,7 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
             <View style={{ gap: SPACING.sm }}>
               <Text style={styles.label}>한마디</Text>
               <TextInput
+                accessibilityLabel="한마디"
                 style={styles.input}
                 value={caption}
                 onChangeText={(t) => setCaption(t.slice(0, CAPTION_MAX))}

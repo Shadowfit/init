@@ -274,7 +274,7 @@ export default function ReportScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={handleBack}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로가기" onPress={handleBack}>
             <ChevronLeft size={20} color={COLORS.text} strokeWidth={2} />
           </TouchableOpacity>
           <Text style={styles.title}>운동 보고서</Text>
@@ -309,14 +309,14 @@ export default function ReportScreen() {
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* 헤더 */}
         <View style={styles.header}>
-          <TouchableOpacity onPress={handleBack}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로가기" onPress={handleBack}>
             <ChevronLeft size={20} color={COLORS.text} strokeWidth={2} />
           </TouchableOpacity>
           <View style={{ alignItems: 'center' }}>
             <Text style={styles.title}>운동 보고서</Text>
             <Text style={styles.date}>{formatDate(report.startTime)}</Text>
           </View>
-          <TouchableOpacity onPress={handleDownload} disabled={downloading} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={downloading ? '보고서 내려받는 중' : '보고서 내려받기'} accessibilityState={{ busy: downloading, disabled: downloading }} onPress={handleDownload} disabled={downloading} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
             {downloading ? (
               <ActivityIndicator size="small" color={COLORS.primary} />
             ) : (

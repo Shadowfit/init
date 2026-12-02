@@ -68,7 +68,7 @@ export default function CheerModal({ visible, targetName, sending, onClose, onSe
         <View style={styles.sheet}>
           <View style={styles.header}>
             <Text style={styles.title}>응원 보내기</Text>
-            <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기" onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <X size={22} color={COLORS.textSecondary} strokeWidth={2} />
             </TouchableOpacity>
           </View>
@@ -96,6 +96,7 @@ export default function CheerModal({ visible, targetName, sending, onClose, onSe
               <ChevronRight size={16} color={COLORS.primary} strokeWidth={2} />
             </View>
             <TextInput
+              accessibilityLabel="응원 메시지 직접 입력"
               style={styles.input}
               placeholder="내용을 입력해주세요"
               placeholderTextColor={COLORS.textPlaceholder}

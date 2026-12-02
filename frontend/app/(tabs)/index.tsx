@@ -322,7 +322,7 @@ export default function HomeScreen() {
                 </View>
               )}
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => router.push('/(tabs)/mypage')}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="마이페이지" onPress={() => router.push('/(tabs)/mypage')}>
               <CircleUser size={28} color={COLORS.textSecondary} strokeWidth={1.75} />
             </TouchableOpacity>
           </View>

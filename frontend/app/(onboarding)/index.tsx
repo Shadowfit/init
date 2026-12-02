@@ -153,7 +153,7 @@ export default function OnboardingScreen() {
       {/* 상단 프로그레스 바 + 뒤로가기 */}
       <View style={styles.header}>
         {step > 0 ? (
-          <TouchableOpacity onPress={handleBack} style={styles.backBtn}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로가기" onPress={handleBack} style={styles.backBtn}>
             <ChevronLeft size={20} color={COLORS.text} strokeWidth={2} />
           </TouchableOpacity>
         ) : (

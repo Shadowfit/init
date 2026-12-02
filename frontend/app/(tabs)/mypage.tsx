@@ -156,7 +156,7 @@ export default function MyPageScreen() {
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* 헤더 */}
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로가기" onPress={() => router.back()}>
             <ChevronLeft size={20} color={COLORS.text} strokeWidth={2} />
           </TouchableOpacity>
           <Text style={styles.title}>마이페이지</Text>
@@ -233,6 +233,7 @@ export default function MyPageScreen() {
               </View>
             </View>
             <Switch
+              accessibilityLabel="효과음 안내"
               value={tts?.ttsEnabled ?? true}
               onValueChange={handleTtsToggle}
               trackColor={{ false: COLORS.surfaceLight, true: COLORS.primary }}

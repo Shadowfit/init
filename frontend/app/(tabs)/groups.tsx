@@ -139,7 +139,7 @@ export default function GroupsScreen() {
                 <TouchableOpacity style={styles.inviteBtn} onPress={() => respondInvitation(inv, true)}>
                   <Text style={styles.inviteBtnText}>수락</Text>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={() => respondInvitation(inv, false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="초대 거절" onPress={() => respondInvitation(inv, false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                   <X size={18} color={COLORS.textMuted} strokeWidth={2} />
                 </TouchableOpacity>
               </View>
@@ -202,7 +202,7 @@ export default function GroupsScreen() {
           <View style={styles.sheet}>
             <View style={styles.sheetHeader}>
               <Text style={styles.sheetTitle}>{sheet === 'create' ? '모임 만들기' : '초대 코드로 참여'}</Text>
-              <TouchableOpacity onPress={closeSheet} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기" onPress={closeSheet} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                 <X size={22} color={COLORS.textSecondary} strokeWidth={2} />
               </TouchableOpacity>
             </View>
