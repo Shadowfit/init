@@ -1,6 +1,21 @@
 // 백엔드 dto/admin/* 와 1:1. 날짜는 API 마다 문자열 또는 배열로 온다 — ServerDate(format.ts) 참고.
 import type { ServerDate } from './format';
 
+/** 실패한 아웃박스 이벤트 — GET /admin/outbox/failed (문서 38 D2). */
+export interface OutboxFailedItem {
+  id: number;
+  eventType: string;
+  aggregateType: string;
+  aggregateId: number;
+  retryCount: number;
+  lastError: string | null;
+  createdAt: string;
+  requeueCount: number;
+  lastRequeuedAt: string | null;
+  lastRequeuedBy: string | null;
+  requeueable: boolean;
+}
+
 export interface Page<T> {
   content: T[];
   page: number;
