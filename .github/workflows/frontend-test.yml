@@ -82,6 +82,10 @@ jobs:
         working-directory: frontend
         run: node utils/network.test.cjs
 
+      - name: node tests — Sentry 로 나가기 전 개인정보 제거
+        working-directory: frontend
+        run: node utils/sentryScrub.test.cjs
+
       - name: node tests — 릴리스 빌드 설정 점검
         working-directory: frontend
         run: node scripts/check-release-env.test.cjs

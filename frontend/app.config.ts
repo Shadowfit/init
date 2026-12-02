@@ -1,0 +1,48 @@
+import type { ConfigContext, ExpoConfig } from 'expo/config';
+
+/**
+ * app.json 위에 «값이 있을 때만 켜는» 빌드 설정을 얹는다(문서 38 A8, 2026-12-02 결정).
+ *
+ * Expo 는 app.json 을 먼저 읽어 `config` 로 넘기고, 이 파일의 반환값을 최종 설정으로 쓴다.
+ * 정적인 값은 그대로 app.json 에 두고, 계정·프로젝트가 생겨야 정해지는 것만 여기서 켠다:
+ *
+ * - **Sentry 설정 플러그인**(소스맵 업로드·네이티브 설정): `SENTRY_ORG`·`SENTRY_PROJECT` 가 둘 다 있을 때만.
+ *   플러그인을 무조건 넣으면 Sentry 계정이 없는 지금 EAS 빌드가 소스맵 업로드 단계에서 막힐 수 있다.
+ *   업로드에는 `SENTRY_AUTH_TOKEN`(EAS 비밀 값)도 필요하다. 앱이 에러를 보내는 것 자체는 플러그인과 무관하게
+ *   `EXPO_PUBLIC_SENTRY_DSN` 이 정한다(lib/sentry.ts) — 플러그인 없이 보내면 스택이 축소된 코드 위치로 찍힐 뿐이다.
+ * - **OTA(expo-updates)**: `EAS_PROJECT_ID` 가 있을 때만. 없으면 업데이트를 끈 채로 빌드된다.
+ *   정책(결정): **JS 만 무선으로** 내보낸다. `runtimeVersion` 을 앱 버전에 묶어서, 네이티브가 바뀌어 앱 버전을
+ *   올리면 옛 앱은 새 업데이트를 받지 않는다(스토어 업데이트가 필요). 받은 업데이트는 **다음 실행 때** 적용된다
+ *   (`fallbackToCacheTimeout: 0` — 켤 때 다운로드를 기다리지 않는다). 채널은 eas.json 의 빌드 프로파일이 정한다.
+ */
+export default ({ config }: ConfigContext): ExpoConfig => {
+  const plugins: NonNullable<ExpoConfig['plugins']> = [...(config.plugins ?? [])];
+
+  const sentryOrg = process.env.SENTRY_ORG?.trim();
+  const sentryProject = process.env.SENTRY_PROJECT?.trim();
+  if (sentryOrg && sentryProject) {
+    plugins.push(['@sentry/react-native', { organization: sentryOrg, project: sentryProject }]);
+  }
+
+  const easProjectId = process.env.EAS_PROJECT_ID?.trim();
+
+  return {
+    ...config,
+    name: config.name ?? 'ShadowFit',
+    slug: config.slug ?? 'shadowfit',
+    plugins,
+    runtimeVersion: { policy: 'appVersion' },
+    updates: easProjectId
+      ? {
+          url: `https://u.expo.dev/${easProjectId}`,
+          enabled: true,
+          checkAutomatically: 'ON_LOAD',
+          fallbackToCacheTimeout: 0,
+        }
+      : { enabled: false },
+    extra: {
+      ...config.extra,
+      ...(easProjectId ? { eas: { projectId: easProjectId } } : {}),
+    },
+  };
+};
