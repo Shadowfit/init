@@ -74,17 +74,45 @@ jobs:
         working-directory: frontend
         run: node lib/queryClient.test.cjs
 
+      - name: node tests — 오프라인 판정
+        working-directory: frontend
+        run: node utils/offline.test.cjs
+
+      - name: node tests — 연결 복귀 시 재시도 훅
+        working-directory: frontend
+        run: node utils/network.test.cjs
+
       - name: node tests — 릴리스 빌드 설정 점검
         working-directory: frontend
         run: node scripts/check-release-env.test.cjs
+
+      - name: node tests — 세션 자세 교정 이벤트 목록 표시
+        working-directory: frontend
+        run: node utils/feedbackEvents.test.cjs
+
+      - name: node tests — 피드 리액션 낙관적 갱신
+        working-directory: frontend
+        run: node utils/reactions.test.cjs
 
       - name: node tests — 다음 세션 추천 카드 표시 문구
         working-directory: frontend
         run: node utils/nextSession.test.cjs
 
+      - name: node tests — 기록 변경 신호 × 캐시 무효화
+        working-directory: frontend
+        run: node utils/recordsVersion.test.cjs
+
       - name: node tests — 측정 안 된 세션 안내 문구
         working-directory: frontend
         run: node utils/unmeasuredMessage.test.cjs
+
+      - name: node tests — 목업 화면(공지·Q&A) 릴리스 딥링크 차단
+        working-directory: frontend
+        run: node utils/devOnlyRoute.test.cjs
+
+      - name: node tests — 운동 중 효과음(비프) 이벤트·쿨다운·WAV 규격
+        working-directory: frontend
+        run: node utils/beep.test.cjs
 
       # 화면·컴포넌트 단위 테스트 (jest-expo + React Native Testing Library). 위 node 테스트는 순수 로직이라
       # «이 버튼을 누르면 확인창이 뜨는가» 같은 화면 동작은 지금까지 검증이 없었다. 시범으로 운동 화면의

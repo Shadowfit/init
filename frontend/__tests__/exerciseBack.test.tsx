@@ -40,6 +40,13 @@ jest.mock('expo-haptics', () => ({
 
 jest.mock('@/utils/alert', () => ({ Alert: { alert: (...args: unknown[]) => mockAlert(...args) } }));
 
+// 비프음은 expo-audio 네이티브 모듈을 부른다(#939). 이 테스트는 뒤로가기만 보므로 재생을 비워 둔다.
+jest.mock('@/lib/beepPlayer', () => ({
+  initBeeps: jest.fn(() => Promise.resolve()),
+  playBeep: jest.fn(),
+  releaseBeeps: jest.fn(),
+}));
+
 jest.mock('@/components/exercise/MannequinDemo', () => () => null);
 
 jest.mock('@/lib/motion/recorder', () => ({
