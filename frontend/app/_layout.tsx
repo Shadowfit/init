@@ -6,8 +6,22 @@ import 'react-native-reanimated';
 import { COLORS } from '@/constants/Colors';
 import { useAuthStore } from '@/stores/authStore';
 import OfflineBanner from '@/components/ui/OfflineBanner';
+import { ErrorBoundary as RouterErrorBoundary, type ErrorBoundaryProps } from 'expo-router';
+import { initSentry, Sentry } from '@/lib/sentry';
 
-export { ErrorBoundary } from 'expo-router';
+// 크래시·에러 리포팅(A8). DSN 이 없으면 아무것도 하지 않는다 — lib/sentry.ts.
+initSentry();
+
+/**
+ * 화면 렌더 중 오류 — expo-router 의 기본 화면(다시 시도)을 그대로 쓰되 Sentry 에도 보낸다.
+ * 경계가 오류를 삼키므로 Sentry 의 전역 오류 처리기까지 가지 않는다. 여기서 직접 보내야 남는다.
+ */
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  useEffect(() => {
+    Sentry.captureException(props.error);
+  }, [props.error]);
+  return <RouterErrorBoundary {...props} />;
+}
 
 export const unstable_settings = {
   initialRouteName: '(auth)',
@@ -28,7 +42,7 @@ const ShadowFitTheme = {
   },
 };
 
-export default function RootLayout() {
+function RootLayout() {
   const [loaded, error] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
   });
@@ -119,3 +133,6 @@ function RootLayoutNav() {
     </ThemeProvider>
   );
 }
+
+// 네이티브 크래시·처리되지 않은 오류를 잡는 Sentry 래퍼. 초기화 전(DSN 없음)이면 아무 일도 안 한다.
+export default Sentry.wrap(RootLayout);

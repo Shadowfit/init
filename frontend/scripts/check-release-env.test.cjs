@@ -14,6 +14,7 @@ const GOOD = {
   EXPO_PUBLIC_AI_PUBLIC_TOKEN: 'abc123',
   EXPO_PUBLIC_TERMS_URL: 'https://example.com/terms',
   EXPO_PUBLIC_PRIVACY_URL: 'https://example.com/privacy',
+  EXPO_PUBLIC_SENTRY_DSN: 'https://key@o1.ingest.sentry.io/1',
 };
 
 console.log('validateReleaseEnv');
@@ -26,6 +27,19 @@ test('development 는 검사하지 않는다(빈 환경도 통과)', () => {
 });
 test('프로파일이 없으면 검사하지 않는다', () => assert.deepEqual(validateReleaseEnv({}, ''), { errors: [], warnings: [] }));
 test('전부 비면 필수 5개가 오류다', () => assert.equal(validateReleaseEnv({}, 'production').errors.length, 5));
+test('Sentry DSN 이 없으면 production 은 주의 1개(오류 아님), preview 는 조용하다', () => {
+  const { EXPO_PUBLIC_SENTRY_DSN, ...noDsn } = GOOD;
+  const prod = validateReleaseEnv(noDsn, 'production');
+  assert.equal(prod.errors.length, 0);
+  assert.equal(prod.warnings.length, 1);
+  assert.match(prod.warnings[0], /EXPO_PUBLIC_SENTRY_DSN/);
+  assert.deepEqual(validateReleaseEnv(noDsn, 'preview'), { errors: [], warnings: [] });
+});
+test('Sentry DSN 이 https 가 아니면 오류', () => {
+  const r = validateReleaseEnv({ ...GOOD, EXPO_PUBLIC_SENTRY_DSN: 'http://key@sentry.local/1' }, 'production');
+  assert.equal(r.errors.length, 1);
+  assert.match(r.errors[0], /SENTRY_DSN/);
+});
 test('http 주소는 거절 — 평문 HTTP', () => {
   const r = validateReleaseEnv({ ...GOOD, EXPO_PUBLIC_API_BASE_URL: 'http://api.example.com' }, 'production');
   assert.equal(r.errors.length, 1);

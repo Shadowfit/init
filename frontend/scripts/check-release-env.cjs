@@ -61,6 +61,14 @@ function validateReleaseEnv(env, profile) {
     else if (!/^https?:\/\//.test(v)) errors.push(`${key} 가 http(s) 주소가 아니다(=${v})`);
   }
 
+  // 크래시 리포팅(A8) — 계정이 생기기 전에도 빌드는 돼야 하므로 비어 있으면 «주의» 만. production 에서만 본다
+  // (preview 는 내부 시험용이라 리포팅이 없어도 된다). 값이 있는데 https 가 아니면 SDK 가 못 보내므로 «오류».
+  const dsn = get('EXPO_PUBLIC_SENTRY_DSN');
+  if (dsn && !/^https:\/\/[^/\s?#]+/.test(dsn)) errors.push(`EXPO_PUBLIC_SENTRY_DSN 이 https 주소가 아니다(=${dsn})`);
+  else if (!dsn && profile === 'production') {
+    warnings.push('EXPO_PUBLIC_SENTRY_DSN 이 비어 있다 — 크래시가 나도 알 수 없다(lib/sentry.ts). Sentry 프로젝트를 만들고 넣을 것');
+  }
+
   for (const [key, why] of Object.entries(FORBIDDEN)) {
     if (get(key)) errors.push(`${key} 가 설정돼 있다 — ${why}. 릴리스에서는 지울 것`);
   }
