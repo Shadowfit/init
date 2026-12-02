@@ -224,6 +224,13 @@ updates:
       #    SDK 를 올리는 날 이 항목을 지울 것.
       - dependency-name: "jest-expo"
         update-types: ["version-update:semver-major"]
+      # 🔴 jest 본체도 jest-expo 에 맞춘다. jest-expo 57 은 babel-jest·jest-environment-jsdom·jest-snapshot·@jest/globals 를
+      #    전부 ^29 로 깐다. jest 30 을 올리면(#951) 러너만 30 이고 그 아래 부품은 29 인 섞인 조합이 된다 — 11개 테스트는
+      #    통과했지만 지원 조합이 아니고, lock 에 jest 트리가 두 벌 생긴다. jest-expo 가 jest 30 으로 갈 때 함께 올린다.
+      - dependency-name: "jest"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/jest"
+        update-types: ["version-update:semver-major"]
       # 🔴 Babel 은 7 에 머문다. lib/motion/register.cjs(node 테스트의 .ts 변환)가 @babel/core · preset-typescript ·
       #    plugin-transform-modules-commonjs · plugin-transform-react-jsx 넷을 함께 쓰고, Expo 툴체인(babel-preset-expo)도
       #    Babel 7 이다. Dependabot 은 이 넷을 따로따로 8 로 올려 서로 peer 가 안 맞아 `npm ci` 가 죽었다(#947·#948·#949).
