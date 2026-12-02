@@ -12,7 +12,8 @@ const MotionCompareView = forwardRef<CompareViewHandle, CompareViewProps>(functi
   { exercise, onReference, onPosition }, ref,
 ) {
   const html = useMemo(() => buildMannequinHtml(exercise, { compare: true }), [exercise]);
-  const web = useRef<WebView>(null);
+  // react-native-webview 13.16.2 의 타입은 WebView<P = undefined> 라 제네릭을 빼면 props 가 never 가 된다.
+  const web = useRef<WebView<object>>(null);
   const run = useCallback((js: string) => web.current?.injectJavaScript(`try{${js}}catch(e){} true;`), []);
 
   useImperativeHandle(ref, () => ({
@@ -32,7 +33,7 @@ const MotionCompareView = forwardRef<CompareViewHandle, CompareViewProps>(functi
 
   return (
     <View style={styles.box}>
-      <WebView
+      <WebView<object>
         key={exercise}
         ref={web}
         originWhitelist={['*']}
