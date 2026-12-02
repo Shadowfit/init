@@ -136,6 +136,7 @@ def run_http_probe(b64_image: str, port: int = 18321):
         return False
 
     def post_pose():
+        # ⚠️ 세션 없는 요청은 기본으로 막힌다(2026-12-02) — AI 서버를 POSE_ALLOW_STATELESS=true 로 띄울 것.
         body = json.dumps({"image": b64_image, "exercise_type": "squat", "session_id": None}).encode()
         req = urllib.request.Request(f"{base}/api/v1/pose", data=body, method="POST",
                                       headers={"Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json"})
