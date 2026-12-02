@@ -1,0 +1,53 @@
+# 정적 분석 (보안 점검 2026-12-02) — CodeQL. 공개 저장소라 무료다.
+#
+# 결과는 Security 탭(Code scanning)에 쌓이고, 이 워크플로 자체는 찾은 것이 있어도 실패하지 않는다.
+# 빌드 없이 소스만 읽는 build-mode: none 을 쓴다 — Java 를 Gradle 로 빌드하면 수 분이 더 들고,
+# 백엔드 테스트 워크플로가 이미 빌드를 맡는다.
+name: CodeQL
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 18 * * 0'   # 매주 월요일 03:00 KST — 새 규칙으로 기존 코드를 다시 본다
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write   # 결과 업로드
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [java-kotlin, python, javascript-typescript]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          # 부하테스트 결과·생성물은 분석 대상이 아니다
+          config: |
+            paths-ignore:
+              - loadtest/results
+              - '**/node_modules'
+              - '**/build'
+              - ai-server/.venv
+
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:${{ matrix.language }}

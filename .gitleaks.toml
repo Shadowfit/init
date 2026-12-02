@@ -1,0 +1,21 @@
+# gitleaks 설정 (보안 점검 2026-12-02). 기본 규칙을 그대로 쓰고, 근거가 있는 경로만 뺀다.
+#
+# 전체 이력 1차 스캔(origin/main, 455건 → 이 설정으로 10건)의 내역:
+#   - jwt 445건: 부하테스트 rig 가 결과 폴더에 남긴 액세스 토큰 목록(tokens.txt 등). 일회용 EC2 환경에서
+#     발급된 30분짜리라 이미 만료됐고, JWT 는 서명 키를 드러내지 않는다 → 아래에서 뺀다.
+#   - jwt 4건: http-read-spike 응답 로그(rep*.json)에 섞인 토큰. 목록 파일이 아니라 «로그에 토큰이 찍힌»
+#     부류(#411 과 같은 문제)라 빼지 않는다.
+#   - generic-api-key 6건: .env(2026-04-12) 와 부하테스트 부트스트랩 로그의 INTERNAL_API_TOKEN·JWT_SECRET.
+#     이쪽은 «진짜 비밀값이 평문으로 남은» 부류라 빼지 않는다 — CI 는 PR 에 새로 들어온 커밋만 보므로
+#     과거 이력 때문에 실패하지 않고, 같은 일이 다시 생기면 잡는다.
+title = "shadowfit gitleaks"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "부하테스트가 남긴 만료된 일회용 JWT 목록"
+paths = [
+  '''loadtest/results/.*/(pool_)?tokens\.txt$''',
+  '''loadtest/results/.*/admin_token\.txt$''',
+]
