@@ -213,6 +213,12 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "react-dom"
         update-types: ["version-update:semver-major"]
+      # 🔴 async-storage 도 SDK 가 버전을 정하는 네이티브 모듈인데 이름이 `react-native-*` 가 아니라 `@react-native-async-storage/*`
+      #    라서 위 규칙에 안 걸렸다. SDK 57 의 bundledNativeModules.json 은 2.2.0 이다. 3.x 로의 상향은 #441(2026-09-01 머지 →
+      #    09-17 에 2.2.0 으로 되돌림, lib/motion/recorder.ts 주석의 «3.1.1 ↔ 설치된 2.2.0» 이 그 흔적)과 #935(2026-12-02 닫음)로
+      #    두 번 왔다. SDK 를 올리는 날 이 항목을 지울 것 — 막는 것과 잊는 것은 다르다.
+      - dependency-name: "@react-native-async-storage/async-storage"
+        update-types: ["version-update:semver-major"]
       # 🔴 Expo SDK 가 «정확한 버전» 으로 묶는 패키지들은 minor 도 막는다(2026-11-20, #853). 그룹 PR 이 react 19.2→19.3,
       #    react-native 0.86→0.88(0.x 라 이것이 «minor») 을 끌고 왔는데, SDK 57 이 기대하는 조합(react 19.2.3 ·
       #    react-native 0.86.3 · reanimated 4.5.1 · worklets 0.10.1 …)에서 벗어난다. 게다가 worklets 가 lock 에 없어
