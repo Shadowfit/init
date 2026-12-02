@@ -6,6 +6,9 @@
 !backend/
 !ai-server/
 !proto/
+# admin-web/Dockerfile(문서 38 G1) — 관리자 웹 + 그것이 import 하는 3D 시범 장면 폴더만
+!admin-web/
+!frontend/components/exercise/mannequin/
 
 # backend/.dockerignore 이관
 backend/.gradle
@@ -24,3 +27,9 @@ ai-server/.pytest_cache/
 ai-server/models/*.bin
 # 비밀은 환경변수로만 — .env 가 이미지 레이어에 구워지지 않게 (#402)
 **/.env
+
+# admin-web 이관(로컬 산출물은 이미지 안에서 다시 만든다)
+admin-web/node_modules
+admin-web/dist
+admin-web/screenshots
+admin-web/*.tsbuildinfo

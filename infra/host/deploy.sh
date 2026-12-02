@@ -1,7 +1,10 @@
 #!/bin/bash
 # 호스트에서 도는 배포 스크립트. GitHub Actions 가 SSM Run Command 로 부른다.
 #
-#   deploy.sh <번들 S3 키> [backend 태그] [ai 태그]
+#   deploy.sh <번들 S3 키> [backend 태그] [ai 태그] [admin-web 태그]
+#
+# admin-web(문서 38 G1)은 선택이다. 태그가 한 번도 주어지지 않은 호스트에서는 띄우지 않고(compose 프로파일 admin 을 안 켠다),
+# 한 번 배포되면 backend·ai 처럼 state.env 에 남아 다음 배포가 그대로 유지한다.
 #
 # 태그를 생략한 쪽은 지금 떠 있는 태그를 그대로 둔다. backend·ai 이미지는 각자 경로 필터로
 # 빌드되므로(cd-backend.yml, cd-ai-server.yml) 같은 커밋에 두 이미지가 다 있다는 보장이 없다 —
@@ -15,6 +18,7 @@ set -euo pipefail
 BUNDLE_KEY="${1:?번들 S3 키가 필요하다}"
 NEW_BACKEND_TAG="${2:-}"
 NEW_AI_TAG="${3:-}"
+NEW_ADMIN_TAG="${4:-}"
 
 ROOT=/opt/shadowfit
 PROJECT=shadowfit
@@ -32,10 +36,11 @@ export AWS_DEFAULT_REGION="$AWS_REGION"
 log() { echo "[deploy $(date +%H:%M:%S)] $*"; }
 
 # ── 상태 ────────────────────────────────────────────────────────────────────
-CUR_BACKEND_TAG=""; CUR_AI_TAG=""
-[ -f "$STATE" ] && source "$STATE"   # CUR_BACKEND_TAG, CUR_AI_TAG
+CUR_BACKEND_TAG=""; CUR_AI_TAG=""; CUR_ADMIN_TAG=""
+[ -f "$STATE" ] && source "$STATE"   # CUR_BACKEND_TAG, CUR_AI_TAG, CUR_ADMIN_TAG
 BACKEND_TAG="${NEW_BACKEND_TAG:-$CUR_BACKEND_TAG}"
 AI_TAG="${NEW_AI_TAG:-$CUR_AI_TAG}"
+ADMIN_TAG="${NEW_ADMIN_TAG:-$CUR_ADMIN_TAG}"   # 비어 있으면 관리자 웹을 띄우지 않는다
 if [ -z "$BACKEND_TAG" ] || [ -z "$AI_TAG" ]; then
   echo "첫 배포에는 backend·ai 태그를 둘 다 줘야 한다 (backend='$BACKEND_TAG' ai='$AI_TAG')"
   exit 1
@@ -76,6 +81,7 @@ fi
 
 # ── compose 덮어쓰기 파일 ───────────────────────────────────────────────────
 # 1) 서비스별 이미지 태그  2) MySQL 데이터를 별도 EBS 에 두기 (named volume → bind mount)
+# 3) admin-web 태그가 있으면 그 이미지 (없으면 서비스가 프로파일 밖이라 아예 안 뜬다)
 write_override() {
   cat > "$ROOT/override.yml" <<EOF
 services:
@@ -88,19 +94,32 @@ services:
       - /mnt/shadowfit/mysql:/var/lib/mysql
       - $REL/mysql/my.cnf:/etc/mysql/conf.d/charset.cnf:ro
 EOF
+  if [ -n "${3:-}" ]; then
+    cat >> "$ROOT/override.yml" <<EOF
+  admin-web:
+    image: $IMAGE_REPO/admin-web:$3
+EOF
+  fi
 }
 
+# rollout 이 정한다 — 이번에 띄울 태그에 admin-web 이 있는가.
+ADMIN_ENABLED=""
+
 dc() {
+  local profile=()
+  [ -n "$ADMIN_ENABLED" ] && profile=(--profile admin)
   docker compose -p "$PROJECT" --project-directory "$REL" \
-    --env-file "$ENV_FILE" \
+    --env-file "$ENV_FILE" "${profile[@]}" \
     -f "$REL/docker-compose.prod.yml" -f "$ROOT/override.yml" "$@"
 }
 
 wait_healthy() {
   local deadline=$((SECONDS + 300))
+  local containers=(shadowfit-mysql shadowfit-backend shadowfit-ai)
+  [ -n "$ADMIN_ENABLED" ] && containers+=(shadowfit-admin-web)
   while [ $SECONDS -lt $deadline ]; do
     local ok=1
-    for c in shadowfit-mysql shadowfit-backend shadowfit-ai; do
+    for c in "${containers[@]}"; do
       [ "$(docker inspect -f '{{.State.Health.Status}}' "$c" 2>/dev/null || echo none)" = "healthy" ] || ok=0
     done
     if [ $ok = 1 ]; then return 0; fi
@@ -111,13 +130,18 @@ wait_healthy() {
 
 smoke() {
   # 컨테이너 healthy 만으로는 "AI 프록시 경로가 산다"를 보장하지 못한다 — 호스트 포트로 직접 친다.
-  curl -fsS --max-time 5 http://localhost:8000/health >/dev/null
+  curl -fsS --max-time 5 http://localhost:8000/health >/dev/null || return 1
+  # 관리자 웹: 화면(index.html)이 나오는가. /api 경로는 로그인이 필요해 여기서 치지 않는다.
+  if [ -n "$ADMIN_ENABLED" ]; then
+    curl -fsS --max-time 5 http://127.0.0.1:8090/ >/dev/null || return 1
+  fi
 }
 
 # 🔴 이 함수는 `if rollout ...` 안에서 불리므로 set -e 가 꺼진다. 각 단계를 && 로 이어야
 #    `pull` 이 실패했을 때 "옛 컨테이너가 아직 healthy" 라는 이유로 성공으로 판정되지 않는다.
 rollout() {
-  write_override "$1" "$2" \
+  ADMIN_ENABLED="${3:-}"
+  write_override "$1" "$2" "${3:-}" \
     && dc pull \
     && dc up -d --remove-orphans \
     && wait_healthy \
@@ -157,21 +181,23 @@ else
   log "⚠️ outbox 지표 타이머 설치 실패 — 앱 배포는 계속하지만 FAILED 알람이 «데이터 없음» 으로 울릴 것이다"
 fi
 
-log "배포: backend=$BACKEND_TAG ai=$AI_TAG (이전: backend=${CUR_BACKEND_TAG:-없음} ai=${CUR_AI_TAG:-없음})"
-if rollout "$BACKEND_TAG" "$AI_TAG"; then
+log "배포: backend=$BACKEND_TAG ai=$AI_TAG admin-web=${ADMIN_TAG:-없음} (이전: backend=${CUR_BACKEND_TAG:-없음} ai=${CUR_AI_TAG:-없음} admin-web=${CUR_ADMIN_TAG:-없음})"
+if rollout "$BACKEND_TAG" "$AI_TAG" "$ADMIN_TAG"; then
   cat > "$STATE" <<EOF
 CUR_BACKEND_TAG=$BACKEND_TAG
 CUR_AI_TAG=$AI_TAG
+CUR_ADMIN_TAG=$ADMIN_TAG
 PREV_BACKEND_TAG=${CUR_BACKEND_TAG}
 PREV_AI_TAG=${CUR_AI_TAG}
+PREV_ADMIN_TAG=${CUR_ADMIN_TAG}
 EOF
   log "성공"
 else
   log "실패 — 로그 마지막 줄:"
   docker logs --tail 40 shadowfit-backend 2>&1 || true
   if [ -n "$CUR_BACKEND_TAG" ] && [ -n "$CUR_AI_TAG" ]; then
-    log "직전 태그로 롤백: backend=$CUR_BACKEND_TAG ai=$CUR_AI_TAG"
-    if rollout "$CUR_BACKEND_TAG" "$CUR_AI_TAG"; then
+    log "직전 태그로 롤백: backend=$CUR_BACKEND_TAG ai=$CUR_AI_TAG admin-web=${CUR_ADMIN_TAG:-없음}"
+    if rollout "$CUR_BACKEND_TAG" "$CUR_AI_TAG" "$CUR_ADMIN_TAG"; then
       log "롤백 완료 (이미지만 — DB 스키마는 그대로)"
     else
       log "롤백도 실패 — 수동 확인 필요"

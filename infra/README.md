@@ -24,6 +24,17 @@ EC2 (AL2023, c7i.xlarge) ◄─────────────────�
 | `terraform/iam.tf` | 호스트 역할, GitHub OIDC 역할(main 브랜치만) |
 | `host/deploy.sh` | 호스트에서 도는 배포·헬스체크·롤백 |
 | `../.github/workflows/deploy.yml` | 번들 업로드 → SSM 실행 |
+| `../admin-web/Dockerfile`, `Caddyfile` | 관리자 웹 이미지(정적 파일 + 같은 출처 `/api` → 백엔드). `../.github/workflows/cd-admin-web.yml` 이 빌드·푸시 |
+
+**관리자 웹(문서 38 G1).** compose 프로파일 `admin` 으로 묶여 있고, `deploy.sh` 에 admin-web 태그가 한 번이라도 주어진 뒤부터 뜬다
+(그 전 호스트·배포는 그대로). 게시 포트는 **`127.0.0.1:8090` 뿐**이라 인터넷에서는 안 보인다 — TLS·`admin.<도메인>` 은
+앞단 리버스 프록시(문서 38 C2, 도메인이 정해진 뒤)가 맡는다. 그 전까지는 SSM 포트 포워딩으로 들어간다:
+
+```powershell
+aws ssm start-session --target <인스턴스 ID> --document-name AWS-StartPortForwardingSession `
+  --parameters "portNumber=8090,localPortNumber=8090"
+# 브라우저: http://localhost:8090
+```
 
 ## 설계 결정
 

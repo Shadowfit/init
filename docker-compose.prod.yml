@@ -233,6 +233,27 @@ services:
     networks:
       - shadowfit-net
 
+  # 관리자 웹 (문서 38 G1, 2026-12-02 결정: 같은 EC2 + admin.<도메인>). 정적 파일 + 같은 출처 /api → 백엔드(admin-web/Caddyfile).
+  #
+  # - profiles: ["admin"] — 관리자 웹 이미지를 아직 한 번도 배포하지 않은 호스트에서도 기존 배포가 그대로 돈다.
+  #   infra/host/deploy.sh 가 admin 태그가 있을 때만 이 프로파일을 켠다.
+  # - 127.0.0.1 에만 연다 — TLS 가 없다. 인터넷 쪽 admin.<도메인> 은 앞단 리버스 프록시(문서 38 C2)가 여기로 넘긴다.
+  #   그 전까지는 호스트 안에서(SSM 포트 포워딩 등)만 접속된다. 보안그룹도 8090 을 열지 않는다(infra/terraform/network.tf).
+  admin-web:
+    image: ${ADMIN_WEB_IMAGE:-ghcr.io/shadowfit/init/admin-web}:${IMAGE_TAG:-latest}
+    container_name: shadowfit-admin-web
+    profiles: ["admin"]
+    restart: unless-stopped
+    depends_on:
+      - shadowfit-backend
+    ports:
+      - "127.0.0.1:8090:8090"
+    # 정적 파일 서빙 + 프록시뿐이다. 값은 실측이 아니라 «백엔드·AI 몫을 침범하지 않는» 안전판이다.
+    mem_limit: 128m
+    cpus: "0.25"
+    networks:
+      - shadowfit-net
+
 networks:
   shadowfit-net:
     driver: bridge

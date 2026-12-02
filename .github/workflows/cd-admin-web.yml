@@ -1,0 +1,101 @@
+# 관리자 웹 이미지 (문서 38 G1). cd-backend.yml 과 같은 꼴이다.
+#
+# - main 에 들어오면: 빌드 → GHCR 푸시(latest + sha-<커밋>) → deploy.yml 이 workflow_run 으로 받아 호스트에 반영
+#   (호스트에서는 admin 태그가 생긴 뒤부터 admin 프로파일이 켜진다 — infra/host/deploy.sh).
+# - PR 에서는: 빌드만 한다(푸시 안 함). 이미지 안에서 typecheck·vite build·`caddy validate` 가 돌므로
+#   Dockerfile·Caddyfile·관리자 웹 코드가 깨졌으면 여기서 깨진다.
+#
+# 관리자 웹은 3D 시범 장면을 frontend/components/exercise/mannequin 에서 가져다 쓴다 — 그 폴더가 바뀌어도 다시 빌드한다.
+name: CD — admin-web 이미지
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'admin-web/**'
+      - 'frontend/components/exercise/mannequin/**'
+      - '.dockerignore'
+      - '.github/workflows/cd-admin-web.yml'
+  pull_request:
+    paths:
+      - 'admin-web/**'
+      - 'frontend/components/exercise/mannequin/**'
+      - '.dockerignore'
+      - '.github/workflows/cd-admin-web.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: cd-admin-web-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-and-push:
+    name: 이미지 빌드·푸시
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write   # GHCR 푸시에 필요 (PR 에서는 푸시하지 않는다)
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 이미지 이름 결정
+        id: image
+        run: |
+          name=$(printf '%s/admin-web' '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')
+          echo "name=ghcr.io/${name}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: GHCR 로그인
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 태그·라벨 생성
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.image.outputs.name }}
+          tags: |
+            type=raw,value=latest
+            type=sha,format=long
+
+      - name: 빌드(·푸시)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./admin-web/Dockerfile
+          push: ${{ github.event_name != 'pull_request' }}
+          load: ${{ github.event_name == 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # PR: 이미지를 실제로 띄워 화면(index.html)·SPA 경로·정적 자산 캐시 헤더가 나오는지 본다. 백엔드는 없으니 /api 는 치지 않는다.
+      - name: 띄워서 확인 (PR)
+        if: github.event_name == 'pull_request'
+        run: |
+          img="${{ steps.image.outputs.name }}:latest"
+          docker run -d --name admin -p 127.0.0.1:18090:8090 "$img"
+          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:18090/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:18090/ | grep -qi '<div id="root"' || { echo "index.html 이 아니다"; docker logs admin; exit 1; }
+          curl -fsS http://127.0.0.1:18090/members | grep -qi '<div id="root"' || { echo "SPA 경로가 index.html 로 안 간다"; exit 1; }
+          asset=$(curl -fsS http://127.0.0.1:18090/ | grep -oE '/assets/[^"]+\.js' | head -1)
+          curl -fsSI "http://127.0.0.1:18090${asset}" | grep -qi 'cache-control: public, max-age=31536000, immutable' \
+            || { echo "정적 자산 캐시 헤더가 없다: $asset"; curl -sI "http://127.0.0.1:18090${asset}"; exit 1; }
+          curl -fsSI http://127.0.0.1:18090/ | grep -qi 'x-frame-options: SAMEORIGIN' || { echo "보안 헤더가 없다"; exit 1; }
+          echo "✓ index·SPA 경로·자산 캐시·보안 헤더"
+
+      - name: 요약
+        if: github.event_name != 'pull_request'
+        run: |
+          {
+            echo "## admin-web 이미지"
+            echo '${{ steps.meta.outputs.tags }}' | sed 's/^/- `/; s/$/`/'
+          } >> "$GITHUB_STEP_SUMMARY"
