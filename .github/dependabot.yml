@@ -135,6 +135,12 @@ updates:
         versions: [">=4.12"]
       - dependency-name: "numpy"
         update-types: ["version-update:semver-major"]
+      # 🔴 위 update-types 규칙만으로는 안 막혔다 — 2026-08-23 에 넣었는데도 «numpy requirement <2 → <3» PR 이
+      #    #769(11-20 닫음)·#931(11-24) 로 다시 왔다. requirements.txt 가 고정 버전이 아니라 범위(`numpy<2`)라
+      #    Dependabot 이 이 변경을 «메이저 상향» 으로 분류하지 않는 것으로 보인다. opencv 처럼 versions 로 2.x 이상을 막는다.
+      #    mediapipe 0.10.21 의 요구가 `numpy<2` 라서(PyPI requires_dist 확인) 범위를 넓혀도 설치되는 것은 1.26.4 그대로다.
+      - dependency-name: "numpy"
+        versions: [">=2"]
 
   # ══════════════════════════════════════════════════════════════════════════
   # frontend (Expo / React Native)
