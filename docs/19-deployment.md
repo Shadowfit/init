@@ -280,14 +280,25 @@ docker compose up -d
 
 ## 6. 보안 점검
 
-- [x] AI 서버 외부 노출 차단 (커밋 c7657f1, `expose` 만)
-- [x] gRPC 내부 통신 토큰 인증 (`INTERNAL_API_TOKEN`)
-- [x] JWT 서명 (`JWT_SECRET`)
-- [ ] HTTPS 종료 (운영 도메인 미정 — **TODO**)
-- [ ] MySQL 호스트 노출 차단 (운영에서는 `ports:` 제거 권장)
-- [ ] CSP/CORS 운영 헤더 — **TODO**
-- [ ] Rate limit — **TODO**
+> 2026-12-02 코드 기준으로 갱신. 이전 판은 rate limit 을 TODO 로 적고 있었지만 #394 로 이미 들어가 있었다.
+> ✅ 는 **코드·로컬에서** 확인했다는 뜻이다 — 실호스트 배포 검증은 아직 0회(§3.0).
+
+- [x] AI 서버 외부 노출 차단 (커밋 c7657f1, `expose` 만 — 프레임 경로는 `ai-nginx` 8000 만 연다)
+- [x] gRPC 내부 통신 토큰 인증 (`INTERNAL_API_TOKEN`) — 상수 시간 비교(2026-12-02)
+- [x] 앱 번들 토큰과 내부 토큰 분리 (`AI_PUBLIC_TOKEN`, #134), 같으면 기동 거부 (#230)
+- [x] AI 프레임 세션 소유권 — 세션 nonce 대조 (#187, 2026-08-29 동적 재현)
+- [x] JWT 서명 (`JWT_SECRET`), access 30분 · refresh 회전·해시 저장·재사용 탐지 (#135, #137)
+- [x] MySQL·Spring gRPC(6565) 호스트 노출 차단 — `docker-compose.prod.yml` 에 `ports:` 없음
+- [x] Rate limit — Spring 인증 경로 IP·계정 단위 (#394, `AuthRateLimitFilter`·`LoginAttemptLimiter`),
+      AI 프레임 경로 IP 단위 (`nginx-ai/default.conf`, 2026-12-02. 사설 대역은 면제 — 프록시를 세우면 real_ip 필요)
+- [ ] HTTPS 종료 (운영 도메인·호스트 미정 — **TODO**, `decisions/reverse-proxy-and-tls.md`).
+      프론트 AI 경로가 `http://…:8000` 고정이라 릴리스 빌드에서 막힌다(같은 문서 §1-2)
+- [ ] CORS 운영 출처 제한 — 지금 `allowedOriginPatterns("*")`(쿠키 미사용이라 반사 위험은 없음). 보안 헤더(HSTS·CSP) 없음 — **TODO**
+- [ ] WebSocket 토큰이 쿼리 파라미터(`?token=`)로 온다 — 프록시 접근 로그에 JWT 가 남는다(#411 과 같은 문제). 1회용 티켓 — **TODO**
+- [ ] 피드 사진(`/feed-photos/**`)이 인증 없는 영구 URL — 만료 서명 URL 검토 — **TODO**
+- [ ] AI 세션 단위 단기 토큰(I2) 전환 — `decisions/ai-auth-token-flow.md` 미결정
 - [ ] 시크릿을 평문 `.env` 가 아닌 시크릿 매니저(Vault/AWS Secrets Manager)에 보관 — **TODO**
+- [ ] 시크릿 유출·정적 분석 자동 점검(gitleaks·CodeQL) — 지금은 Dependabot 만 — **TODO**
 
 ---
 
