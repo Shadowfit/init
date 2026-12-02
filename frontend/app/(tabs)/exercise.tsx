@@ -1,4 +1,6 @@
 import { devError, devWarn } from '@/utils/devLog';
+import { useIsOffline } from '@/utils/network';
+import { WORKOUT_OFFLINE_PROMPT_MS } from '@/utils/offline';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Animated, AppState, BackHandler, Platform, Linking, type AppStateStatus } from 'react-native';
 import { Alert } from '@/utils/alert';
@@ -340,7 +342,29 @@ export default function ExerciseScreen() {
     previousRepCount.current = repCount;
   }, [repCount]);
 
-  const readiness = deriveReadiness({ isRecording, isLunge, gotResponse, aiError, lastSkip, squat, lunge });
+  // ── 운동 중 연결 끊김 (F2, 2026-12-02 결정: 배너 + 자동 재개) ─────────────
+  // 끊긴 동안은 아래 폴링이 멈춘다(프레임을 찍어도 못 보내고, 실패가 «AI 서버 문제» 로 잘못 보인다).
+  // 연결이 돌아오면 폴링 effect 가 다시 돌아 이어서 센다. 세션은 서버·AI 에 그대로 살아 있다 —
+  // AI 는 유입이 1시간 없을 때까지 세션을 들고 있고(SESSION_IDLE_TTL_SEC), 백엔드는 마지막 활동 뒤
+  // 10분(exercise.session.timeout.idle-minutes 기본값)이 지나야 세션을 끝낸다.
+  const offline = useIsOffline();
+  useEffect(() => {
+    if (!offline || !isRecording) return;
+    const t = setTimeout(() => {
+      Alert.alert(
+        '인터넷 연결이 30초째 끊겨 있어요',
+        '연결되면 자동으로 이어서 셉니다.\n지금 나가도 운동은 끝나지 않아요 — 10분 안에 이 화면으로 돌아오면 이어서 할 수 있어요.',
+        [
+          { text: '계속 기다리기', style: 'cancel' },
+          // 끊긴 상태라 서버에 종료를 알릴 수 없다. 세션은 그대로 두고 화면만 나간다 — 돌아오면 tryResume 이 되찾는다.
+          { text: '나가기', onPress: () => router.back() },
+        ],
+      );
+    }, WORKOUT_OFFLINE_PROMPT_MS);
+    return () => clearTimeout(t);
+  }, [offline, isRecording, router]);
+
+  const readiness = deriveReadiness({ isRecording, isLunge, gotResponse, aiError, offline, lastSkip, squat, lunge });
   const liveSyncColor = syncColorOf(syncRate, thresholds);
 
   // ── 효과음(비프) ───────────────────────────────────────────
@@ -432,7 +456,8 @@ export default function ExerciseScreen() {
     // 프레임을 쏘면서 «세션 없음» 을 반복해 받느니 아예 시작을 안 하는 편이 낫다.
     // 화면이 포커스를 잃었거나 앱이 백그라운드면 폴링 자체를 안 돈다(§2) — 세션은 끝내지
     // 않고 그대로 두며, 돌아오면 이 effect 가 재실행돼 이어서 폴링한다.
-    if (busy || !isRecording || sessionId == null || sessionNonce == null || !isForeground || !isScreenFocused) return;
+    // 오프라인이면 폴링하지 않는다(F2) — 돌아오면 이 effect 가 다시 돌아 이어서 센다.
+    if (busy || !isRecording || sessionId == null || sessionNonce == null || !isForeground || !isScreenFocused || offline) return;
     const token = process.env.EXPO_PUBLIC_AI_PUBLIC_TOKEN;
     if (!token) return;
 
@@ -578,7 +603,7 @@ export default function ExerciseScreen() {
       cancelled = true;
       clearInterval(id);
     };
-  }, [busy, isRecording, sessionId, sessionNonce, exerciseId, aiWorkerIndex, isForeground, isScreenFocused, beep]);
+  }, [busy, isRecording, sessionId, sessionNonce, exerciseId, aiWorkerIndex, isForeground, isScreenFocused, beep, offline]);
 
   // 카메라 권한 없을 때
   if (!permission) {

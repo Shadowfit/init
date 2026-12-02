@@ -28,6 +28,12 @@ export function isOffline(state: NetState | null | undefined): boolean {
  * 정상으로 떠 있는 화면은 건드리지 않는다 — 와이파이가 흔들릴 때마다 모든 화면이 깜빡이며 다시 불러오면
  * 오히려 서버에 몰리고 사용자는 보던 위치를 잃는다.
  */
+/**
+ * 운동 중 오프라인이 이만큼 이어지면 «계속 기다릴까, 나갈까» 를 묻는다(F2, 2026-12-02 결정).
+ * 짧은 끊김(엘리베이터·와이파이 전환)에는 묻지 않고 조용히 이어서 센다.
+ */
+export const WORKOUT_OFFLINE_PROMPT_MS = 30_000;
+
 export function shouldReloadOnReconnect(wasOffline: boolean, nowOffline: boolean, failed: boolean): boolean {
   return wasOffline && !nowOffline && failed;
 }
