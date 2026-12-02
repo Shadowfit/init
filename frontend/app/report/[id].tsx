@@ -337,6 +337,9 @@ export default function ReportScreen() {
         {report.totalReps === 0 && rejected === 0 && (
           <Text style={styles.zeroNote}>{unmeasuredMessage(report.measurementStatus)}</Text>
         )}
+        {report.completedWithoutAi && (
+          <Text style={styles.zeroNote}>AI 요약 없이 완료됐어요. 연결이 끊겨 분석 결과를 받지 못해, 저장된 자세 기록으로 횟수와 점수를 계산했어요.</Text>
+        )}
         {rejectedText && (
           <Text style={[styles.zeroNote, styles.rejectedNote]}>{rejectedText}</Text>
         )}
