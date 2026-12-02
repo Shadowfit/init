@@ -118,11 +118,11 @@ function QnABody() {
     <SafeAreaView style={styles.container}>
       {/* 헤더 */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로가기" onPress={() => router.back()}>
           <ChevronLeft size={20} color={COLORS.text} strokeWidth={2} />
         </TouchableOpacity>
         <Text style={styles.title}>Q&A</Text>
-        <TouchableOpacity onPress={() => setModalVisible(true)}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="질문 쓰기" onPress={() => setModalVisible(true)}>
           <Plus size={20} color={COLORS.primary} strokeWidth={2} />
         </TouchableOpacity>
       </View>

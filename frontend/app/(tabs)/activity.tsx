@@ -59,11 +59,11 @@ export default function ActivityScreen() {
 
         {/* 주간 네비게이션 (현재 주만 표시 - 추후 이전/다음 주 기능 확장) */}
         <View style={styles.weekNav}>
-          <TouchableOpacity disabled>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="이전 주" accessibilityState={{ disabled: true }} disabled>
             <ChevronLeft size={16} color={COLORS.textMuted} strokeWidth={2} />
           </TouchableOpacity>
           <Text style={styles.weekRange}>{data?.dateRange ?? '이번 주'}</Text>
-          <TouchableOpacity disabled>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="다음 주" accessibilityState={{ disabled: true }} disabled>
             <ChevronRight size={16} color={COLORS.textMuted} strokeWidth={2} />
           </TouchableOpacity>
         </View>

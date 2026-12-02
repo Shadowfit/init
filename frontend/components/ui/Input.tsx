@@ -47,6 +47,8 @@ export default function Input({
           </View>
         )}
         <TextInput
+          // 이름은 위의 label, 없으면 자리표시자. 호출하는 쪽이 accessibilityLabel 을 주면 그게 이긴다({...props} 가 뒤).
+          accessibilityLabel={label ?? props.placeholder}
           style={styles.input}
           placeholderTextColor={COLORS.textPlaceholder}
           selectionColor={COLORS.primary}
@@ -56,7 +58,7 @@ export default function Input({
           {...props}
         />
         {isPassword && (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={showPassword ? '비밀번호 숨기기' : '비밀번호 보기'}
             onPress={() => setShowPassword(!showPassword)}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
