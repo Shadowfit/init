@@ -1,19 +1,11 @@
 /* DevOnlyRoute 시험 — 릴리스에서 딥링크로 목업 화면(공지·Q&A)에 못 닿는지 실제로 렌더링해 본다:
  *   node utils/devOnlyRoute.test.cjs
- * expo-router 는 네이티브·라우터 환경이 필요해 Redirect 만 바꿔치기한다. .tsx 는 이 파일 안에서 변환 훅을 건다. */
+ * expo-router 는 네이티브·라우터 환경이 필요해 Redirect 만 바꿔치기한다. .tsx 변환은 register.cjs 가 건다. */
 const assert = require('assert/strict');
 const fs = require('fs');
 const path = require('path');
 const Module = require('module');
-const ts = require('typescript');
 require('../lib/motion/register.cjs');
-
-require.extensions['.tsx'] = (module, filename) => {
-  const out = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX },
-  }).outputText;
-  module._compile(out, filename);
-};
 
 const React = require('react');
 const origLoad = Module._load;
