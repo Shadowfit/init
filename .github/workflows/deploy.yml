@@ -14,7 +14,7 @@ name: Deploy — prod 호스트
 
 on:
   workflow_run:
-    workflows: ["CD — backend 이미지", "CD — ai-server 이미지"]
+    workflows: ["CD — backend 이미지", "CD — ai-server 이미지", "CD — admin-web 이미지"]
     types: [completed]
     branches: [main]
 
@@ -26,6 +26,10 @@ on:
         default: ""
       ai_tag:
         description: "ai-server 이미지 태그. 비우면 지금 떠 있는 태그 유지"
+        required: false
+        default: ""
+      admin_tag:
+        description: "admin-web 이미지 태그. 비우면 지금 떠 있는 태그 유지(한 번도 배포 안 했으면 관리자 웹을 띄우지 않는다)"
         required: false
         default: ""
       git_ref:
@@ -61,30 +65,33 @@ jobs:
           RUN_SHA: ${{ github.event.workflow_run.head_sha }}
           IN_BACKEND: ${{ inputs.backend_tag }}
           IN_AI: ${{ inputs.ai_tag }}
+          IN_ADMIN: ${{ inputs.admin_tag }}
           IN_REF: ${{ inputs.git_ref }}
         run: |
-          backend=""; ai=""; ref="main"
+          backend=""; ai=""; admin=""; ref="main"
           if [ "$EVENT" = "workflow_run" ]; then
             ref="$RUN_SHA"
             case "$RUN_NAME" in
               *backend*)   backend="sha-$RUN_SHA" ;;
               *ai-server*) ai="sha-$RUN_SHA" ;;
+              *admin-web*) admin="sha-$RUN_SHA" ;;
             esac
           else
-            backend="$IN_BACKEND"; ai="$IN_AI"
+            backend="$IN_BACKEND"; ai="$IN_AI"; admin="$IN_ADMIN"
             [ -n "$IN_REF" ] && ref="$IN_REF"
           fi
           # 태그와 ref 는 뒤에서 호스트 셸 명령에 들어간다 — 허용 문자만 통과시킨다.
-          for v in "$backend" "$ai"; do
+          for v in "$backend" "$ai" "$admin"; do
             [[ "$v" =~ ^[A-Za-z0-9._-]*$ ]] || { echo "허용되지 않는 태그 문자: $v"; exit 1; }
           done
           [[ "$ref" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "허용되지 않는 ref: $ref"; exit 1; }
           {
             echo "backend=$backend"
             echo "ai=$ai"
+            echo "admin=$admin"
             echo "ref=$ref"
           } >> "$GITHUB_OUTPUT"
-          echo "배포 대상 — backend='${backend:-유지}' ai='${ai:-유지}' 번들 ref=$ref"
+          echo "배포 대상 — backend='${backend:-유지}' ai='${ai:-유지}' admin-web='${admin:-유지}' 번들 ref=$ref"
 
       - uses: actions/checkout@v4
         with:
@@ -121,13 +128,14 @@ jobs:
           KEY: ${{ steps.bundle.outputs.key }}
           BACKEND: ${{ steps.plan.outputs.backend }}
           AI: ${{ steps.plan.outputs.ai }}
+          ADMIN: ${{ steps.plan.outputs.admin }}
         run: |
           # 입력값은 env 로만 받는다 — 스크립트 문자열에 직접 끼워 넣지 않는다.
           cmd="set -euo pipefail; source /opt/shadowfit/host.env; \
             rm -rf /tmp/bs && mkdir -p /tmp/bs; \
             aws s3 cp s3://$BUCKET/$KEY /tmp/bs.tgz --only-show-errors --region \$AWS_REGION; \
             tar -xzf /tmp/bs.tgz -C /tmp/bs; \
-            bash /tmp/bs/infra/host/deploy.sh '$KEY' '$BACKEND' '$AI'"
+            bash /tmp/bs/infra/host/deploy.sh '$KEY' '$BACKEND' '$AI' '$ADMIN'"
 
           id=$(aws ssm send-command \
             --instance-ids "$INSTANCE" \
@@ -165,5 +173,6 @@ jobs:
             echo "## 배포"
             echo "- backend: \`${{ steps.plan.outputs.backend || '유지' }}\`"
             echo "- ai-server: \`${{ steps.plan.outputs.ai || '유지' }}\`"
+            echo "- admin-web: \`${{ steps.plan.outputs.admin || '유지' }}\`"
             echo "- 번들: \`${{ steps.bundle.outputs.key }}\`"
           } >> "$GITHUB_STEP_SUMMARY"

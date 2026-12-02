@@ -1,0 +1,39 @@
+# 관리자 웹 컨테이너 — 정적 파일 + 같은 출처의 /api 를 백엔드로 (문서 38 G1, 2026-12-02 결정: 같은 EC2 + admin.<도메인>).
+#
+# 이 컨테이너는 TLS 를 하지 않는다. 운영 호스트에서는 127.0.0.1:8090 에만 열리고(docker-compose.prod.yml),
+# 인터넷 쪽 TLS·도메인(admin.<도메인>)은 앞단 리버스 프록시가 맡는다(문서 38 C2 — 도메인이 정해진 뒤).
+# 개발 서버(vite.config.ts)의 프록시와 같은 규칙이다: /api/admin/... → 백엔드 /admin/...
+{
+	admin off
+	auto_https off
+}
+
+:8090 {
+	encode zstd gzip
+
+	# 백엔드 — 경로 앞의 /api 를 떼고 넘긴다(피드 사진 /api/feed-photos/... 도 같은 길).
+	handle_path /api/* {
+		reverse_proxy {$ADMIN_API_UPSTREAM:shadowfit-backend:8080}
+	}
+
+	handle {
+		root * /srv
+		# 화면 경로(/members 등)는 SPA 라 전부 index.html 로.
+		try_files {path} /index.html
+		file_server
+
+		# 빌드 산출물(assets/ 아래, 파일명에 해시)은 오래 캐시하고, index.html 은 매번 새로 받는다 — 배포 직후 옛 화면이 남지 않게.
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@html path / /index.html
+		header @html Cache-Control "no-cache"
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		# 남의 사이트가 관리자 화면을 iframe 으로 감싸지 못하게(클릭재킹). 3D 시범 iframe 은 srcdoc 이라 영향 없다.
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy no-referrer
+		-Server
+	}
+}

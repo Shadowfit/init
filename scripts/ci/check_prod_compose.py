@@ -11,6 +11,7 @@
   3. 호스트에 게시되는 포트가 허용 목록과 정확히 같다. 3306(MySQL)·9090(관리 포트)·AI gRPC 가 열리면 실패한다.
   4. 백엔드의 AI_CHANNEL_POOL_SIZE 가 AI 의 AI_WORKER_COUNT 와 같은 값이다(#552 — 어긋나면 세션이 엉뚱한 워커로 간다).
   5. 백엔드·AI 에 메모리·CPU 상한이 실제로 걸린다.
+  7. 관리자 웹(admin 프로파일)을 켜도 게시 포트가 루프백(127.0.0.1)에만 열린다 — TLS 없는 관리자 화면이 인터넷에 안 나가게.
 
 허용 포트를 일부러 바꿀 때는 아래 ALLOWED_PUBLISHED 를 같이 고친다 — 그것이 이 점검의 목적이다(조용히 바뀌지 않게).
 
@@ -197,6 +198,25 @@ def main():
                 ok(f"{name} 전달")
             else:
                 fail(f"{name} 가 shadowfit-backend 의 environment 에 없다 — .env 에 넣어도 컨테이너가 받지 못해 조용히 꺼진다")
+        print("\n7. 관리자 웹(admin 프로파일)은 루프백에만 열린다")
+        rc, out3, err3 = run_config({**full, "COMPOSE_PROFILES": "admin"}, empty_env)
+        if rc != 0:
+            fail(f"admin 프로파일로 해석하지 못했다: {err3.strip()[:300]}")
+        else:
+            admin = json.loads(out3)["services"].get("admin-web")
+            if admin is None:
+                fail("admin 프로파일을 켰는데 admin-web 서비스가 없다")
+            else:
+                ports = admin.get("ports", []) or []
+                bad = [p for p in ports if str(p.get("host_ip", "")) not in ("127.0.0.1",)]
+                if not ports:
+                    fail("admin-web 이 아무 포트도 게시하지 않는다 — 앞단 프록시가 붙을 곳이 없다")
+                elif bad:
+                    fail(f"admin-web 이 루프백 밖으로 열린다: {bad} — TLS 가 없는 관리자 화면이 인터넷에 노출된다")
+                else:
+                    ok(f"admin-web 게시 = {[(p.get('host_ip'), p.get('published')) for p in ports]}")
+                if not admin.get("mem_limit"):
+                    fail("admin-web 의 mem_limit 이 걸리지 않는다")
     finally:
         os.unlink(empty_env)
 
