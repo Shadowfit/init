@@ -54,13 +54,14 @@ CREATE TABLE content_reports (
 ALTER TABLE group_events  ADD COLUMN moderation_status VARCHAR(20) NULL; -- NULL=정상 | HIDDEN(자동 숨김·검토 대기) | REMOVED(관리자 삭제)
 ALTER TABLE event_cheers  ADD COLUMN moderation_status VARCHAR(20) NULL;
 
--- 차단. 한 방향으로 저장하고, 조회는 양방향으로 본다(R3).
+-- 차단. 한 방향으로 저장하고, 조회는 양방향으로 본다(R3). ✅ V41 로 구현(PR ①) — 대리키 id + UNIQUE(blocker_id, blocked_id).
 CREATE TABLE member_blocks (
-  blocker_id  BIGINT   NOT NULL,
-  blocked_id  BIGINT   NOT NULL,
+  id          BIGINT   AUTO_INCREMENT PRIMARY KEY,
+  blocker_id  BIGINT   NOT NULL,   -- FK users ON DELETE CASCADE
+  blocked_id  BIGINT   NOT NULL,   -- FK users ON DELETE CASCADE
   created_at  DATETIME NOT NULL,
-  PRIMARY KEY (blocker_id, blocked_id),
-  KEY ix_blocked (blocked_id)
+  UNIQUE KEY uk_member_blocks_pair (blocker_id, blocked_id),
+  KEY ix_member_blocks_blocked (blocked_id)
 );
 
 -- 정지.
@@ -115,9 +116,13 @@ CREATE TABLE moderation_actions (
 
 **WebSocket 실시간 이벤트** — `GroupSocketRegistry.broadcast` 는 그룹 단위 fan-out 이라 받는 사람별로 거를 수 없다. 서버가 수신자별로 거르려면 구조가 바뀐다. **제안: 앱이 거른다** — 차단 목록을 앱이 들고 있고(`GET /blocks`), 실시간으로 받은 글의 `senderId` 가 차단 목록에 있으면 안 그린다. 새로고침(REST)은 서버가 거르므로 최종 상태는 맞다. HIDDEN 전환은 실시간으로 빼지 않는다(다음 조회부터 사라진다).
 
+**PR ① 구현 메모(2026-12-03)** — 피드·백필은 **JPQL `NOT IN`** 으로 DB 에서 거른다(`GroupEventRepository.findVisibleFeed/findVisibleAfter`). 그래서 위의 «페이지가 덜 차서 올 수 있다» 는 차단에는 해당하지 않는다 — 꽉 찬 페이지가 오고 기존 커서 규칙이 그대로 맞다. 신고·숨김(PR ②)도 같은 방식으로 붙인다. 빈 목록의 `NOT IN ()` 을 피하려고 쓸 수 없는 id(-1)를 넣는다(`MemberBlockService.forNotIn`).
+
 **R3 차단의 다른 효과**
 - 재촉하기·응원 보내기(`NotificationService.nudge/cheer`): 차단 관계면 404(«없는 사람» 과 같은 응답) — 403 을 주면 상대가 차단 사실을 알아챈다
 - 친구 현황(`/friends`): 차단 관계인 사람을 뺀다
+- 알림함·안 읽은 수: 차단 관계인 사람이 보낸 알림을 뺀다(차단 전에 받은 것도, 해제하면 돌아온다). 배지 숫자와 목록이 같은 규칙이어야 «안 읽은 1» 이 안 남는다
+- 막힌 사람의 글에 반응·응원: 404(`G009`, «없는 글» 과 같게)
 - 모임 멤버 목록: 그대로 보인다(멤버십 유지). 닉네임 옆 «차단함» 표시는 앱에서
 
 **R4 정지**
