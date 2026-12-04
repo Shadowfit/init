@@ -118,6 +118,8 @@ CREATE TABLE moderation_actions (
 
 **PR ① 구현 메모(2026-12-03)** — 피드·백필은 **JPQL `NOT IN`** 으로 DB 에서 거른다(`GroupEventRepository.findVisibleFeed/findVisibleAfter`). 그래서 위의 «페이지가 덜 차서 올 수 있다» 는 차단에는 해당하지 않는다 — 꽉 찬 페이지가 오고 기존 커서 규칙이 그대로 맞다. 신고·숨김(PR ②)도 같은 방식으로 붙인다. 빈 목록의 `NOT IN ()` 을 피하려고 쓸 수 없는 id(-1)를 넣는다(`MemberBlockService.forNotIn`).
 
+**PR ② 구현 메모(2026-12-04)** — 마이그레이션은 V42(`content_reports`·`moderation_actions`·`moderation_status` 두 컬럼). `content_reports.target_owner_id` 는 FK CASCADE(피신고자가 탈퇴하면 신고도 지운다). 자동 숨김은 `UPDATE … WHERE moderation_status IS NULL` 조건부라 동시 신고에도 한 번만 전환·한 번만 집계된다. 관리자 «삭제» 는 행을 지우지 않고 REMOVED 로 둔다 — **사진 파일은 남고 `/feed-photos/{name}` 으로 여전히 열린다**(이름을 아는 사람만). 파일까지 지우려면 기존 `DELETE /admin/feed-posts/{id}` 를 쓴다. 알람 지표 두 개(`shadowfit.moderation.pending`·`oldest_pending_minutes`)는 이 PR 에, 호스트 스크립트·terraform 은 따로.
+
 **R3 차단의 다른 효과**
 - 재촉하기·응원 보내기(`NotificationService.nudge/cheer`): 차단 관계면 404(«없는 사람» 과 같은 응답) — 403 을 주면 상대가 차단 사실을 알아챈다
 - 친구 현황(`/friends`): 차단 관계인 사람을 뺀다
