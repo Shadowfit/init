@@ -61,7 +61,7 @@
 | D2 | ✅ | **#968**: 실패 원인 기록 + 관리자 화면(`admin-web/src/pages/OutboxFailed.tsx`, `AdminOutboxController` `/admin/outbox`) 목록·다시 보내기. 알람(#915)은 코드만, AWS 미적용 그대로(C4) (12-04) |
 | D3 | ✅ | `session_reaper`(60초 주기, `reap_idle`) |
 | D4 | ✅ | `StartAnalysis` 멱등(`create_if_absent`, 중복이면 기존 상태 유지) |
-| D5 | ❌ | `entrypoint.sh` 의 `wait -n` 구조 그대로(재검증은 안 함) |
+| D5 | 🔶 | `entrypoint.sh` 가 **죽은 워커만 다시 띄운다**(60초 안 5번 넘게 죽으면 예전처럼 컨테이너 종료, SIGTERM 은 워커 전부에 전달). prod healthcheck 도 워커 전부를 본다. 가짜 uvicorn 시험 9건(`ai-server/tests/entrypoint_supervise_test.sh`, CI). **실컨테이너 재측정(`loadtest/measure_ai_worker_kill_recovery.sh`)은 아직** |
 | D6 | ✅ | **#965**: `@Async` 큐 상한(application.yml) + 넘치면 `CallerRunsPolicy`(유실 없음, 제출한 쪽이 느려지는 것이 역압) + 횟수 집계(`AsyncConfig`). pose_data 적재 자체의 rate limit 은 프레임 경로 `limit_req`(#943) 가 앞에서 막는다 (12-04) |
 | D7 | ✅ | **#967**: ShedLock(`SchedulerLockConfig`) — `SessionTimeoutScheduler`·`OutboxRetentionCleaner`·`PoseDataPartitionScheduler`·`PoseDataOrphanMonitor` 에 `@SchedulerLock` (12-04) |
 | D8 | ✅ | 데드락 재시도 소진은 gRPC `ABORTED`(#276 ②). **#966**: 콜백의 예상 못 한 예외를 갈라 경합은 `ABORTED`, DB 일시 장애는 `UNAVAILABLE` 로 — `INTERNAL`(영구 실패로 오인) 대신 재시도 가능한 상태로 돌려준다(`ExerciseGrpcService`) (12-04) |
