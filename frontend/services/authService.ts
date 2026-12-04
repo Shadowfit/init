@@ -11,9 +11,9 @@ export const authService = {
   login: (data: LoginRequest) =>
     api.post<LoginResponse>('/member/login', data),
 
-  // 백엔드 signup 응답은 단순 String("회원가입 성공" 등)
+  // 응답은 { username } JSON — 2026-12-04 이전엔 username 문자열 그대로였다(반사형 XSS 로 잡혀 바꿨다). 앱은 본문을 안 쓴다.
   signup: (data: SignupRequest) =>
-    api.post<string>('/member/signup', data),
+    api.post<{ username: string }>('/member/signup', data),
 
   // 본문이 없다 — 서버는 지울 대상을 Authorization 헤더의 요청자로 정한다 (#137 ㄴ-4).
   // 예전에는 accessToken·refreshToken 을 실어 보냈는데, 전자는 블랙리스트 등록에만 쓰이다
