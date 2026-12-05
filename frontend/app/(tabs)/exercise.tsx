@@ -257,11 +257,6 @@ export default function ExerciseScreen() {
       return;
     }
 
-    if (!isRecording && !process.env.EXPO_PUBLIC_AI_PUBLIC_TOKEN) {
-      Alert.alert('AI 서버 설정 오류', 'AI 연결 설정이 없어 운동을 분석할 수 없습니다.');
-      return;
-    }
-
     setBusy(true);
     try {
       if (!isRecording) {
@@ -474,8 +469,7 @@ export default function ExerciseScreen() {
   // ── AI 폴링 (분기 H2) ────────────────────────────────────
   // takePictureAsync 는 셔터·인코딩 비용이 크므로 10fps 는 비현실적.
   // ~3fps (330ms) 로 시작, 실제 디바이스에서 부담되면 더 줄여도 됨.
-  // AI_PUBLIC_TOKEN 미설정 시 폴링 비활성 (DEV 시연 모드 — DEV 패널만 동작)
-  // 내부 gRPC 토큰과 값이 분리돼 있다 (이슈 #134) — aiService.ts 주석 참고
+  // 인증은 세션(sessionId + sessionNonce)으로 한다 — 앱 번들에 토큰이 없다(B-4, aiService.ts 주석).
   useEffect(() => {
     // nonce 가 없으면 폴링을 시작하지 않는다 (#187 2단계). 보내봐야 AI 가 전부 버리므로,
     // 프레임을 쏘면서 «세션 없음» 을 반복해 받느니 아예 시작을 안 하는 편이 낫다.
@@ -483,8 +477,6 @@ export default function ExerciseScreen() {
     // 않고 그대로 두며, 돌아오면 이 effect 가 재실행돼 이어서 폴링한다.
     // 오프라인이면 폴링하지 않는다(F2) — 돌아오면 이 effect 가 다시 돌아 이어서 센다.
     if (busy || !isRecording || sessionId == null || sessionNonce == null || !isForeground || !isScreenFocused || offline) return;
-    const token = process.env.EXPO_PUBLIC_AI_PUBLIC_TOKEN;
-    if (!token) return;
 
     let cancelled = false;
     // AI가 느려질수록 이전 tick이 안 끝난 채 다음 tick이 겹쳐 쌓이는 걸 막는 가드

@@ -133,11 +133,11 @@ flowchart TB
 ```bash
 git clone https://github.com/Shadowfit/init.git
 cd init
-cp .env.example .env   # JWT_SECRET · INTERNAL_API_TOKEN · AI_PUBLIC_TOKEN 등을 직접 생성해 채우기
+cp .env.example .env   # JWT_SECRET · INTERNAL_API_TOKEN 등을 직접 생성해 채우기
 docker compose up -d   # mysql + backend + ai-server
 ```
 
-앱은 별도로 실행합니다. `frontend/.env` 의 `EXPO_PUBLIC_AI_PUBLIC_TOKEN` 은 루트 `.env` 의 `AI_PUBLIC_TOKEN` 과 **같은 값**이어야 운동 분석이 시작됩니다([`frontend/.env.example`](./frontend/.env.example)).
+앱은 별도로 실행합니다. 앱에 넣을 AI 토큰은 없습니다 — 앱 → AI `/pose` 는 Spring 이 세션마다 발급하는 `session_nonce` 로 인증합니다(B-4, [`frontend/.env.example`](./frontend/.env.example)).
 
 ```bash
 cd frontend

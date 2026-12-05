@@ -74,8 +74,6 @@ jest.mock('@/services/exercisesService', () => ({
 import ExerciseScreen from '@/app/(tabs)/exercise';
 import { exercisesService } from '@/services/exercisesService';
 
-process.env.EXPO_PUBLIC_AI_PUBLIC_TOKEN = 'test-token';
-
 beforeEach(() => {
   jest.clearAllMocks();
   mockOffline = false;

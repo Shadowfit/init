@@ -114,8 +114,9 @@ def time_repeated(fn, n):
 
 def run_http_probe(b64_image: str, port: int = 18321):
     env = os.environ.copy()
-    env["AI_PUBLIC_TOKEN"] = TOKEN
-    env["INTERNAL_API_TOKEN"] = "measure-base64-cost-internal-token"
+    # 세션 없는 /pose 와 /diag 는 내부 토큰으로 연다 (B-4 — 옛 AI_PUBLIC_TOKEN 은 없앴다).
+    env["INTERNAL_API_TOKEN"] = TOKEN
+    env["POSE_ALLOW_STATELESS"] = "true"
     env["FRAME_PATH_METRICS"] = "true"
     proc = subprocess.Popen(
         [os.path.join(AI_SERVER_DIR, ".venv", "Scripts", "python.exe"), "-m", "uvicorn",

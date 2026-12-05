@@ -73,8 +73,6 @@ jest.mock('@/services/exercisesService', () => ({
 
 import ExerciseScreen from '@/app/(tabs)/exercise';
 
-process.env.EXPO_PUBLIC_AI_PUBLIC_TOKEN = 'test-token';
-
 let hardwareBack: (() => boolean) | null = null;
 
 beforeEach(() => {

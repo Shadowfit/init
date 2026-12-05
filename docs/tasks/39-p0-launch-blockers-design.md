@@ -25,7 +25,7 @@
 | A-4 빌드 | 🔶 | `app.json`·`eas.json`·권한 문구·재설정 화면 제거 ✅. **Sentry·`expo-updates` 코드 ✅(#960) — `EXPO_PUBLIC_SENTRY_DSN` 이 없으면 꺼진 채 빌드, 계정·DSN 미발급.** Android `RECORD_AUDIO` 권한 차단(#940 — `app.json` 의 카메라·이미지 피커 플러그인에 `microphonePermission: false`). **bundle id ❌**(D-2) (12-04) |
 | B-1 | ✅ | `typ` claim + 필터가 refresh 거부 + 전환 규칙(`typ`·`ver` 없는 구 토큰은 access) |
 | B-2·B-3 | ✅ | 응답 통일·더미 해시, 이메일 로그 제거 |
-| B-4 | 🔶 | 세션 nonce 대조·`compare_digest`·거절 응답 통일 ✅. #943: 소유권 대조를 디코딩 앞으로, 프레임 경로 `limit_req`(키당 20r/s), 세션 없는 `/pose` 기본 거절(`POSE_ALLOW_STATELESS=False`) ✅. **정적 공개 토큰(`AI_PUBLIC_TOKEN`) 제거(3단계) ❌** (12-04) |
+| B-4 | 🔶 | 세션 nonce 대조·`compare_digest`·거절 응답 통일 ✅. #943: 소유권 대조를 디코딩 앞으로, 프레임 경로 `limit_req`(키당 20r/s), 세션 없는 `/pose` 기본 거절(`POSE_ALLOW_STATELESS=False`) ✅. **정적 공개 토큰(`AI_PUBLIC_TOKEN`) 제거 ✅** — 앱 미출시·운영 호스트 0대라 3단계 대신 한 번에(옛 앱의 헤더는 무시되므로 AI 먼저 배포해도 호환). 남은 것: 배포 후 SSM·EAS 의 옛 값 삭제 (12-04) |
 | B-5 | ❓ | 토큰 해시 비교·교체는 **사람 절차** |
 | B-6 | 🔶 | `/video/analyze` 제거 ✅. gRPC reflection 운영 기본 off ✅(`application-prod.yml` `GRPC_REFLECTION_ENABLED:false`). CORS 환경별 ✅(#954 — 백엔드는 `CORS_ALLOWED_ORIGINS` 필수·`*` 불가, AI 는 운영 기본 `[]`), API 응답 CSP ✅(#954). 내부 토큰 상수 시간 비교 ✅(#943). **비밀번호 정책·DTO 검증은 재확인 못 함** (12-04) |
 | C-1 TLS·프록시 | ❌ | 공개 TLS 앞단 없음, `forward-headers-strategy` 기본 none, 8080·8000 평문 게시. 레포의 `admin-web/Caddyfile`(#964)은 관리자 웹 컨테이너 안의 정적 파일·`/api` 프록시용이고 `127.0.0.1:8090` 에만 게시된다 — **관리자 웹의 공개 접근도 이 항목(C-1)을 기다린다** (12-04) |
@@ -179,6 +179,7 @@ member_consents(
 - 그러면 번들에 비밀이 없어지고 `EXPO_PUBLIC_AI_PUBLIC_TOKEN`·`frontend/.env`의 옛 토큰 문제가 사라진다(이슈 #187의 근본 해결).
 - 보강: nginx `limit_req`(IP 기준) + 세션당 유입 상한(이미 있음), 세션 없는 경로·`/api/v1/video/analyze` 제거(B-6), 진단 엔드포인트(`diag/*`)는 prod에서 라우팅 제외.
 - 순서: 앱·AI·Spring이 같이 바뀌므로 **AI가 두 방식을 모두 받는 릴리스 → 앱 릴리스 → 공개 토큰 방식 제거** 3단계.
+- ✅ **적용 (2026-12-04)**: 한 번에 했다. 출시된 앱이 없고 운영 호스트가 0대라 3단계가 지킬 대상이 없다. 그래도 순서 호환은 남겼다 — AI 미들웨어가 `/pose` 의 `Authorization` 헤더를 무시하므로 옛 앱이 붙어도 깨지지 않는다. 보관 nonce 가 없는 세션도 거절한다(레거시 허용 분기 제거). 진단 경로(`diag/*`)·`/sync` 는 `INTERNAL_API_TOKEN` 으로만 연다.
 
 ### B-5. 토큰 로테이션 (설계가 아니라 절차 — 사람이 해야 함)
 

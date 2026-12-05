@@ -69,8 +69,8 @@ gRPC 8585 는 Spring 만 같은 도커 네트워크에서 부르므로 `expose` 
   내부 서비스 토큰이 모든 설치본에 들어갔다
 - 2026-08-09 에 값을 분리했다([`ai-auth-token-flow.md`](./decisions/ai-auth-token-flow.md) ㄱ):
   HTTP 는 `AI_PUBLIC_TOKEN`, gRPC 양방향은 `INTERNAL_API_TOKEN`. **내부 토큰은 이제 클라이언트로 안 나간다**
-- 🔴 **남은 것**: `AI_PUBLIC_TOKEN` 도 번들에 인라인된다 — **토큰을 추출한 누구나 `POST /pose` 를 부를 수 있다.**
-  피해가 AI 세션 상태로 한정될 뿐 호출자 신원은 여전히 없다. 근본 해결(세션 단위 단기 토큰)은 **미결정**
+- ~~🔴 **남은 것**: `AI_PUBLIC_TOKEN` 도 번들에 인라인된다 — 토큰을 추출한 누구나 `POST /pose` 를 부를 수 있다.~~
+  → **B-4(2026-12)로 공개 토큰을 없앴다.** `/pose` 는 세션 nonce(#187)로만 열고, 그 밖의 AI HTTP 는 `INTERNAL_API_TOKEN`
 
 ### `mem_limit` 은 어디서 나온 값인가 — #164
 

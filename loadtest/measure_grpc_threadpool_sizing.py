@@ -108,7 +108,6 @@ def wait_health(addr: str, deadline_sec: float = 90) -> bool:
 def boot(py: str, bind: str):
     env = dict(os.environ)
     env.update({
-        "AI_PUBLIC_TOKEN": PUBLIC_TOKEN,
         "INTERNAL_API_TOKEN": INTERNAL_TOKEN,
         "POSE_DETECTOR_POOL_SIZE": "5",   # 이 실험은 검출기를 안 쓴다 — 최솟값으로 충분
         "AI_GRPC_PORT": str(GRPC_PORT),

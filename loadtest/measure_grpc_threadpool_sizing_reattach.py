@@ -148,7 +148,6 @@ def boot(py: str, bind: str, pool_size: int, http_port: int = HTTP_PORT, grpc_po
     """
     env = dict(os.environ)
     env.update({
-        "AI_PUBLIC_TOKEN": PUBLIC_TOKEN,
         "INTERNAL_API_TOKEN": INTERNAL_TOKEN,
         "POSE_DETECTOR_POOL_SIZE": str(pool_size),
         "AI_GRPC_PORT": str(grpc_port),

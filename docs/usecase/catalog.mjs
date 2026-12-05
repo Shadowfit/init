@@ -148,7 +148,7 @@ export const UC = [
   {
     id: 'B-01', name: '운동 세션', status: 'partial', demo: 4, actors: ['회원', 'AI 서버'],
     screen: 'app/(tabs)/exercise.tsx',
-    api: ['POST /exercises/sessions', 'AI: POST /pose (Bearer AI_PUBLIC_TOKEN, X-AI-Worker)', 'PATCH /sessions/{id}/end'],
+    api: ['POST /exercises/sessions', 'AI: POST /pose (session_id + session_nonce, X-AI-Worker)', 'PATCH /sessions/{id}/end'],
     pre: '로그인 · 온보딩 완료(A-03) · 그 종목의 기준 영상 좌표 등록(G-03) · 카메라 권한',
     main: [
       '운동 탭에 들어오면 카메라 권한을 확인한다(없으면 권한 요청 화면).',
@@ -162,7 +162,6 @@ export const UC = [
     alt: [
       '앱이 백그라운드로 가면 프레임 전송만 멈춘다 — 세션은 끝내지 않고 돌아오면 이어간다(B-02).',
       '종료를 못 누르고 앱이 죽으면 → 다시 켰을 때 B-02, 너무 오래 지났으면 B-03.',
-      'EXPO_PUBLIC_AI_PUBLIC_TOKEN 이 없으면 **에러 없이** 프레임 전송이 꺼진다(싱크로율이 0 에서 안 움직임).',
     ],
     post: '세션 COMPLETED → 캘린더·주간 요약에 반영, 내 모임 피드에 완료 글(E-07), 리포트(C-01) 조회 가능.',
     note: '«부분» 인 이유: exerciseId 가 1(스쿼트)로 고정이고 종목 선택 화면이 없다. 발표 범위(스쿼트 하나)에서는 그대로 시연된다.',

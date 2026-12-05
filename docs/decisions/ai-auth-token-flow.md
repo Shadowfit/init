@@ -1,6 +1,9 @@
 # Decision: AI 인증 토큰 흐름 (분기 I 재개)
 
-상태: **부분 채택** — ㄱ(값 분리) **적용 완료 2026-08-09**(§10). 나머지(I2 전환·소유권 갭)는 **여전히 미결정**
+상태: **대체됨 (2026-12, B-4)** — ㄱ(값 분리, 2026-08-09 §10)으로 만든 `AI_PUBLIC_TOKEN` 을 **없앴다.**
+앱 → AI `/pose` 는 세션 nonce(#187, [`ai-session-ownership-verification.md`](./ai-session-ownership-verification.md))로만 열고,
+그 밖의 AI HTTP(`/api/v1/sync`·`/api/v1/diag/*`)는 `INTERNAL_API_TOKEN` 으로 연다. 근거·설계: [`docs/tasks/39`](../tasks/39-p0-launch-blockers-design.md) B-4.
+아래 본문은 당시 기록이다 — 현행 계약은 `ai-server/app/middleware/auth.py` 머리 주석의 표를 볼 것.
 작성: 2026-08-09
 계기: [#134](https://github.com/Shadowfit/init/issues/134) (내부 서비스 토큰이 앱 번들에 들어간다)
 대체: [`ai-backend-coupling.md`](./ai-backend-coupling.md) §5-γ (분기 I) — 이 문서가 그 분기의 현행 판이다

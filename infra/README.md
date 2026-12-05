@@ -64,7 +64,7 @@ aws ssm start-session --target <인스턴스 ID> --document-name AWS-StartPortFo
    aws ssm put-parameter --type SecureString --name /shadowfit/prod/JWT_SECRET --value "<값>"
    ```
    필수: `MYSQL_ROOT_PASSWORD` `MYSQL_USER` `MYSQL_PASSWORD` `DB_USERNAME` `DB_PASSWORD` `JWT_SECRET`
-   `INTERNAL_API_TOKEN` `AI_PUBLIC_TOKEN`(INTERNAL 과 달라야 함). 선택: `OPENAI_API_KEY` `EXPO_ACCESS_TOKEN`.
+   `INTERNAL_API_TOKEN`. 선택: `OPENAI_API_KEY` `EXPO_ACCESS_TOKEN`.
    GHCR 패키지가 비공개면 `GHCR_USER`·`GHCR_TOKEN`(read:packages)도 넣는다.
    ⚠️ 값에 `$` 가 있어도 `deploy.sh` 가 이스케이프하지만, 되도록 피한다.
 3. **GitHub 저장소 변수** (Settings → Variables). `terraform output` 에서 가져온다.

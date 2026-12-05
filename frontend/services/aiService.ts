@@ -64,19 +64,12 @@ const aiApi = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
-// AI 서버 InternalAuthMiddleware: Authorization: Bearer <AI_PUBLIC_TOKEN> 강제.
-// 토큰 미설정 시 헤더 없이 보냄(=401) — exercise.tsx 가 토큰 없으면 폴링 자체를 안 함.
+// 인증 헤더를 보내지 않는다 (B-4, 2026-12). 예전에는 앱 번들에 넣은 공개 토큰(EXPO_PUBLIC_AI_PUBLIC_TOKEN)을
+// Authorization 헤더로 붙였는데, 번들 안의 값은 누구나 꺼낼 수 있어 비밀이 아니었다. 이제 `/pose` 는
+// 요청 본문의 session_id + session_nonce(Spring 이 세션마다 발급)로만 열린다 — ai-server/app/middleware/auth.py.
 //
-// ⚠️ 이 값은 앱 번들에 인라인된다(EXPO_PUBLIC_ 접두). 그래서 Spring↔AI 내부 gRPC 토큰
-// (INTERNAL_API_TOKEN)과 **값이 분리돼 있다** — 이슈 #134. 여기에 내부 토큰을 다시
-// 붙이면 앱에서 추출한 값으로 Spring 내부 RPC 를 칠 수 있게 되므로 되돌리지 말 것.
-aiApi.interceptors.request.use((config) => {
-  const token = process.env.EXPO_PUBLIC_AI_PUBLIC_TOKEN;
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
+// 🔴 여기에 어떤 토큰도 다시 붙이지 말 것. 특히 INTERNAL_API_TOKEN 을 붙이면 앱에서 추출한 값으로
+//    Spring 내부 gRPC 까지 칠 수 있게 된다(이슈 #134).
 
 export const aiService = {
   // 이 경로를 쓸 수 있는 상태인가. false 면 aiConfigError 에 이유가 있다.
