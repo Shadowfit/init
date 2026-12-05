@@ -29,8 +29,8 @@ resource "aws_iam_role_policy_attachment" "host_ssm_core" {
 
 data "aws_iam_policy_document" "host" {
   statement {
-    sid       = "ReadAppSecrets"
-    actions   = ["ssm:GetParametersByPath", "ssm:GetParameter", "ssm:GetParameters"]
+    sid     = "ReadAppSecrets"
+    actions = ["ssm:GetParametersByPath", "ssm:GetParameter", "ssm:GetParameters"]
     # GetParametersByPath 는 경로 자체(parameter/shadowfit/prod)에 대해 권한을 검사한다 — "/*" 만으로는 거부된다.
     # 2026-12-05 첫 실배포에서 AccessDenied 로 드러남.
     resources = [
