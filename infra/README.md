@@ -51,7 +51,7 @@ aws ssm start-session --target <인스턴스 ID> --document-name AWS-StartPortFo
 
 ## 처음 켜는 순서
 
-사전 준비: AWS 계정, `aws configure`(또는 SSO), Terraform ≥ 1.6, GHCR 패키지 공개 여부 확인.
+사전 준비: AWS 계정, `aws configure`(또는 SSO), Terraform ≥ 1.10, GHCR 패키지 공개 여부 확인. 새 계정이면 state 버킷부터 만든다(아래 «상태 백엔드»).
 
 1. **인프라 생성**
    ```powershell
@@ -77,6 +77,24 @@ aws ssm start-session --target <인스턴스 ID> --document-name AWS-StartPortFo
 5. **확인** — `https://api.<SITE_DOMAIN>`, `https://ai.<SITE_DOMAIN>/health`. 호스트 로그는 SSM 세션으로 `docker logs`.
 
 이후에는 main 병합 → 이미지 푸시 → 자동 배포.
+
+## 상태 백엔드
+
+state 는 S3 `shadowfit-tfstate-055447613012` 의 `shadowfit/prod/terraform.tfstate` 에 있다(2026-12-05 로컬에서 이전).
+잠금은 같은 버킷의 `.tflock` 객체(`use_lockfile`, Terraform ≥ 1.10)라 DynamoDB 가 없다.
+
+- **누구든 같은 state 를 본다.** `terraform init` 만 하면 된다. 로컬 `terraform.tfstate` 를 만들거나 커밋하지 않는다.
+- **버킷은 Terraform 밖에서 만들었다**(닭과 달걀 — 자기 state 를 담을 버킷을 자기가 만들 수 없다). 설정은 아래와 같다:
+  공개 접근 전부 차단 · 버전 관리(잘못 덮어쓴 state 를 되살린다) · SSE-S3 암호화 · HTTP 거부 정책.
+  ```powershell
+  $B="shadowfit-tfstate-<계정ID>"
+  aws s3api create-bucket --bucket $B --create-bucket-configuration LocationConstraint=ap-northeast-2
+  aws s3api put-public-access-block --bucket $B --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+  aws s3api put-bucket-versioning --bucket $B --versioning-configuration Status=Enabled
+  # 암호화(SSE-S3)·aws:SecureTransport=false 거부 정책도 같이 건다
+  ```
+- **state 에는 시크릿이 없지만 민감하다** — 리소스 ID·IP·ARN 이 다 들어 있다. 버킷 읽기 권한은 apply 하는 사람에게만 준다.
+- **잠금이 남았을 때**(apply 도중 끊김): `terraform force-unlock <ID>` — 다른 사람이 정말 안 돌리고 있는지 먼저 확인한다.
 
 ## 공개 주소·TLS
 
@@ -206,4 +224,3 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 - **PITR·물리 백업(XtraBackup)·복구 훈련.** 위 논리 백업만 붙어 있다. binlog 보존과 물리 백업은 데이터가 커질 때.
 - **모니터링.** `obs` 프로파일을 이 호스트에 올리는 일. 알람은 위 outbox FAILED **하나뿐**이다 — 백업 실패·백엔드 다운·pending 적체는 아직 없다.
 - **HA.** 단일 노드다. DB 리플리카·수동 승격 훈련은 이 위에 얹는다.
-- **상태 백엔드.** state 는 로컬. 팀이 같이 쓰기 전에 `versions.tf` 의 S3 backend 로 옮긴다.
