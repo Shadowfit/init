@@ -39,7 +39,7 @@ resource "aws_route_table_association" "public" {
 
 resource "aws_security_group" "app" {
   name_prefix = "${var.name}-app-"
-  description = "ShadowFit app host: REST 8080 and AI HTTP 8000 only. No SSH, no MySQL."
+  description = "ShadowFit app host: HTTP 80 and HTTPS 443 (Caddy edge) only. No SSH, no MySQL."
   vpc_id      = aws_vpc.main.id
 
   tags = { Name = "${var.name}-app" }
@@ -49,28 +49,32 @@ resource "aws_security_group" "app" {
   }
 }
 
-# 3306(MySQL)·6565/8585(gRPC)·9090(actuator)는 의도적으로 열지 않는다.
+# 공개 문은 edge(Caddy) 하나다 — 80·443 만 연다(infra/edge/Caddyfile).
+# 8080(REST)·8000(AI)은 compose 가 127.0.0.1 에만 게시하고, 여기서도 열지 않는다. 예전에는 둘을 평문으로 열었다(문서 38 C2).
+# 3306(MySQL)·6565/8585(gRPC)·9090(actuator)는 처음부터 열지 않는다.
 # 컨테이너끼리는 compose 네트워크 안에서 서비스 이름으로 붙는다.
-resource "aws_vpc_security_group_ingress_rule" "rest" {
+#
+# 80 을 닫으면 안 된다: Let's Encrypt HTTP-01 검증과 http→https 리다이렉트가 80 으로 들어온다.
+resource "aws_vpc_security_group_ingress_rule" "http" {
   for_each = toset(var.allowed_cidrs)
 
   security_group_id = aws_security_group.app.id
   cidr_ipv4         = each.value
-  from_port         = 8080
-  to_port           = 8080
+  from_port         = 80
+  to_port           = 80
   ip_protocol       = "tcp"
-  description       = "backend REST"
+  description       = "Caddy edge: ACME HTTP-01 and redirect to https"
 }
 
-resource "aws_vpc_security_group_ingress_rule" "ai_http" {
+resource "aws_vpc_security_group_ingress_rule" "https" {
   for_each = toset(var.allowed_cidrs)
 
   security_group_id = aws_security_group.app.id
   cidr_ipv4         = each.value
-  from_port         = 8000
-  to_port           = 8000
+  from_port         = 443
+  to_port           = 443
   ip_protocol       = "tcp"
-  description       = "AI HTTP via nginx (session-sticky)"
+  description       = "Caddy edge: api./ai./admin. over TLS"
 }
 
 # 아웃바운드는 전부 연다: GHCR·SSM·S3·OpenAI·Expo 푸시 등이 모두 외부로 나간다.
