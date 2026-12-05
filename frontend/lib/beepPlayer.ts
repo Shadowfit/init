@@ -29,7 +29,7 @@ export async function initBeeps(): Promise<void> {
     await setAudioModeAsync({
       // 효과음이라 사용자가 틀어 둔 음악을 끊지 않는다(iOS·Android 공통).
       interruptionMode: 'mixWithOthers',
-      // 무음 스위치를 켜 둬도 울린다(expo-audio 기본값). 끄고 싶으면 마이페이지의 «효과음 안내» 토글을 쓴다.
+      // 무음 스위치를 켜 둬도 울린다(expo-audio 기본값). 끄고 싶으면 마이페이지의 «음성 · 효과음 안내» 토글을 쓴다.
       playsInSilentMode: true,
       allowsRecording: false,
       shouldPlayInBackground: false,
