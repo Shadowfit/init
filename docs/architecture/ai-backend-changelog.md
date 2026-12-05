@@ -1,5 +1,23 @@
 # Spring ↔ FastAPI 결합 변경 이력
 
+## 2026-11-23 — 세션 ↔ AI 워커 배정을 «매번 계산» 에서 «시작 때 기록» 으로
+
+재부착·중단·폰에 내려가는 `aiWorkerIndex` 가 전부 `sessionId % N` 을 **그때그때 다시 계산**하던 것을, 세션 시작 때 한 번 정해
+`exercise_sessions.ai_instance_endpoint`(V14, 지금까지 항상 NULL)에 `host:port` 로 **기록**하고 이후엔 그 값을 읽도록 바꿨다.
+
+- **배치는 그대로다** — 정책은 예전과 같은 해시(`sessionId % N`)라 어느 세션이 어느 워커로 가는지는 안 바뀐다. 달라지는 건
+  `AI_WORKER_COUNT` 가 바뀌어도(롤링 배포 중 N 불일치 포함) **진행 중 세션이 시작 때 붙은 워커에 그대로 붙어 있다**는 점.
+  전엔 N 이 바뀌면 같은 세션이 다른 워커로 계산돼 «AI 가 세션을 모른다» 로 반려됐다.
+- **폰·nginx 계약은 그대로** — 응답의 `aiWorkerIndex` 와 `X-AI-Worker` 헤더, nginx 인덱스→포트 맵 모두 불변. 값만 기록에서 나온다.
+  (`ai-sticky-routing.md` §3 의 «라우팅 주체가 없다» 는 2026-08-26 `X-AI-Worker` 도입으로 이미 풀려 있었다 — 남은 건 «기록» 뿐이었다.)
+- **기록이 없는 옛 세션·기록이 현재 풀에 없는 경우** → 해시로 되돌아간다(후자는 경고 로그). DB 읽기 실패는 해시로 «대신» 가지 않고
+  예외를 던진다 — 틀린 워커로 보내면 세션이 FAILED 로 걷힌다. 아웃박스는 예외를 재시도로 처리한다.
+- **`@Version` 은 안 오른다** — `@OptimisticLock(excluded = true)`. 배정 갱신이 AI 완료 콜백·타임아웃 스케줄러의 낙관적 락 재시도율을 올리지 않게.
+- **하지 않은 것** — 장애 시 **다른 워커로 재배정**은 이번에 안 넣었다(지금은 서킷 OPEN 뒤 같은 워커 재기동을 기다려 `ReattachAnalysis`, #581).
+  재배정은 `@Version` 충돌 실측(§10-6 ⑥-(c))이 선행돼야 한다. proto 변경 없음.
+- 코드: `AiWorkerEndpoints`(값 계산), `SessionService.createSession`(기록), `ExerciseAnalysisService.routeKeyFor`(읽기),
+  `SessionRepository.findAiInstanceEndpointById`. 결정: [`../decisions/ai-sticky-routing.md`](../decisions/ai-sticky-routing.md) §8 ㉮·㉯.
+
 ## 2026-10-21 (3) — «미인정 시도» 를 세어 보여주고 리포트에 반영 — 새 RPC `SaveRejectedAttempt`
 
 «자세가 나쁘면 안 세져서 리포트가 좋게만 나온다» 는 지적으로, 세지 않은 시도가 리포트·DB 어디에도 남지 않는다는 것을 확인했다.
