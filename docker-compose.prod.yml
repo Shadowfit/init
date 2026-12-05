@@ -209,7 +209,9 @@ services:
       # 위 shadowfit-backend 와 같은 폴더 — 읽기 전용.
       - ${REFERENCE_VIDEO_HOST_DIR:-./data/reference-videos}:/data/reference-videos:ro
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      # 워커 0(8000)만 보던 것을 AI_WORKER_COUNT 만큼 전부 확인한다 — dev(docker-compose.yml, #580)와 같다.
+      # entrypoint.sh 가 죽은 워커만 다시 띄우므로(D5), 워커 0 만 보면 다른 워커가 못 뜨는 상태가 healthy 로 숨는다(#430).
+      test: ["CMD", "python", "-c", "import os,urllib.request; [urllib.request.urlopen(f'http://localhost:{8000+i}/health', timeout=2) for i in range(int(os.environ.get('AI_WORKER_COUNT', 3)))]"]
       interval: 10s
       timeout: 5s
       retries: 5
