@@ -1,0 +1,44 @@
+# 공개 TLS 앞단 (문서 38 C2 · 39 C-1). 인터넷에서 들어오는 문은 이 컨테이너의 80·443 뿐이다.
+#
+#   api.<SITE_DOMAIN>    → shadowfit-backend:8080   (앱 REST · SSE · WebSocket)
+#   ai.<SITE_DOMAIN>     → ai-nginx:8000            (프레임 경로. 세션 고정 라우팅은 ai-nginx 가 그대로 한다)
+#   admin.<SITE_DOMAIN>  → admin-web:8090           (관리자 웹. admin 프로파일이 꺼져 있으면 502)
+#
+# 서브도메인 셋은 문서 39 D-1 방침(api./ai./admin.)을 따른다. 도메인 이름 자체는 SSM 의 SITE_DOMAIN 하나다 —
+# 도메인을 사기 전에는 `<공인IP 점을 하이픈으로>.sslip.io`(예: 3-36-184-180.sslip.io)를 넣는다.
+# sslip.io 는 이름 안의 IP 를 그대로 돌려주는 공개 DNS 라, 도메인 없이도 Let's Encrypt 인증서가 나온다.
+# 도메인을 사면 DNS 에 A 레코드 3개(api·ai·admin → 공인 IP)를 걸고 SITE_DOMAIN 만 바꿔 재배포한다.
+#
+# 인증서는 Caddy 가 자동으로 받고 갱신한다(ACME HTTP-01 / TLS-ALPN-01 — 그래서 80·443 이 둘 다 열려 있어야 한다).
+# 인증서·계정 키는 /data 에 남는다. deploy.sh 가 이 경로를 데이터 EBS(/mnt/shadowfit/caddy)로 돌려서
+# 인스턴스를 바꿔도 다시 발급받지 않는다(Let's Encrypt 의 같은 이름 재발급 주간 한도를 피한다).
+#
+# X-Forwarded-For: trusted_proxies 를 두지 않았으므로 Caddy 는 클라이언트가 보낸 XFF 를 믿지 않고
+# **자기가 본 접속 IP 로 덮어쓴다.** 백엔드의 FORWARD_HEADERS_STRATEGY=framework 는 이 전제에서만 안전하다
+# (application-prod.yml 주석, AuthRateLimitFilter). 8080 은 127.0.0.1 에만 열려 있어 이 앞단을 건너뛸 수 없다.
+
+{
+	# 관리 API(2019)는 쓰지 않는다 — 설정은 파일로만 바꾸고 재시작한다.
+	admin off
+}
+
+api.{$SITE_DOMAIN} {
+	# encode 를 걸지 않는다: 코칭 스트림이 SSE(text/event-stream)라 압축 버퍼가 이벤트를 붙잡으면 안 된다.
+	reverse_proxy shadowfit-backend:8080
+}
+
+ai.{$SITE_DOMAIN} {
+	# 지표는 밖에 내보내지 않는다(문서 38 C2: nginx `location /` 가 /metrics 까지 통과시키던 문제).
+	@internal path /metrics /metrics/*
+	respond @internal 404
+
+	# nginx-ai/default.conf 의 client_max_body_size 21m 과 같은 값. 앞단이 더 작으면 앱의 상한이 죽은 설정이 된다.
+	request_body {
+		max_size 21MB
+	}
+	reverse_proxy ai-nginx:8000
+}
+
+admin.{$SITE_DOMAIN} {
+	reverse_proxy admin-web:8090
+}

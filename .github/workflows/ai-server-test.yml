@@ -87,6 +87,10 @@ jobs:
             echo "::error::ai-server/exercise_pb2*.py 가 proto/exercise.proto 와 다릅니다 — cd ai-server && ./scripts/gen_proto.sh 로 재생성해서 커밋하세요."
             exit 1
           fi
+      # 컨테이너 PID 1 인 entrypoint.sh 의 워커 감시(D5) — 가짜 uvicorn 으로 docker 없이 돈다.
+      - name: entrypoint 워커 감시 (죽은 워커만 재기동·연속 실패 시 종료·SIGTERM 전달)
+        run: bash ai-server/tests/entrypoint_supervise_test.sh
+
       - name: Run ai-server test suite
         working-directory: ai-server
         run: |

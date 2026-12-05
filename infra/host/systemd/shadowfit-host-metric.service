@@ -1,0 +1,8 @@
+[Unit]
+Description=Publish ShadowFit host disk usage to CloudWatch
+
+[Service]
+Type=oneshot
+# AWS_REGION 은 host.env 에 있다 (infra/terraform/user_data.sh.tftpl)
+EnvironmentFile=/opt/shadowfit/host.env
+ExecStart=/opt/shadowfit/alarm/publish-host-metrics.sh
