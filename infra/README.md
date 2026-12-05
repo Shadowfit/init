@@ -219,10 +219,28 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 - 백업: `systemctl start shadowfit-backup.service` → 덤프·S3 전송 성공 → `BackupSucceeded=1` 도착.
 - 디스크: `/=17%`, `/mnt/shadowfit=2%` 도착, 두 알람 OK.
 
+## 자동 복구·예산·로그
+
+`infra/terraform/ops.tf`.
+
+| 무엇 | 동작 |
+|---|---|
+| `*-auto-recover` | EC2 **시스템** 점검(`StatusCheckFailed_System`) 2분 실패 → 인스턴스를 다른 하드웨어로 **자동 복구**. ID·EIP·EBS 그대로, 부팅 후 컨테이너는 restart 정책으로 다시 뜬다 |
+| `*-auto-reboot` | EC2 **인스턴스** 점검(`StatusCheckFailed_Instance`) 5분 실패 → **자동 재부팅**(OS 멈춤·메모리 고갈) |
+| `*-monthly` 예산 | 월 `monthly_budget_usd`(기본 $100) 의 실제 80% · 예측 100% 초과 → 같은 알림 채널. 알림 토픽 정책에 `budgets.amazonaws.com` 발행 허용을 넣었다 |
+| 컨테이너 로그 | 운영 컨테이너 6개 전부 awslogs(non-blocking) → `/shadowfit-prod/containers`, 스트림 = 컨테이너 이름, 14일 보관. `docker logs` 도 그대로 된다 |
+
+- 둘 다 알림(🔴/🟢)이 같이 온다. 자동 조치가 일어났다는 걸 사람이 알아야 한다.
+- 로그 보기: 콘솔 CloudWatch → 로그 그룹, 또는 `aws logs tail /shadowfit-prod/containers --log-stream-names shadowfit-backend --follow`.
+- 예산 알림은 CloudWatch 알람 형식이 아니라 `ℹ️` 로 시작하는 원문 그대로 온다(Lambda 의 일반 메시지 경로).
+
+**2026-12-06 확인**: 적용 후 수동 배포 → 컨테이너 6개 로그 드라이버 `awslogs`, 스트림 6개에 기동 로그 도착, `docker logs` 정상, 외부 api·ai·admin 200.
+토픽 정책 교체 뒤 `*-disk-root` 를 `set-alarm-state` 로 시험 발행 → Lambda 오류 없이 전달. **자동 복구·재부팅과 예산 알림 자체는 실제로 일으켜 보지 않았다**(복구·재부팅 액션은 시험 발행만으로도 실행된다).
+
 ## 아직 없는 것 (숨기지 않는다)
 
 - **진짜 도메인.** TLS 는 Caddy + sslip.io 로 붙었지만 도메인 구매(문서 39 D-1)는 사람이 할 일이다. 앱 스토어 빌드는 그 뒤에 주소를 굳힌다.
 - **앞단 rate limit.** 로그인 경로 IP 한도는 백엔드(`AuthRateLimitFilter`)에 있다. Caddy 에는 없다 — 표준 이미지에 그 모듈이 없어서다.
-- **PITR·물리 백업(XtraBackup)·복구 훈련.** 위 논리 백업만 붙어 있다. binlog 보존과 물리 백업은 데이터가 커질 때.
-- **모니터링.** `obs` 프로파일을 이 호스트에 올리는 일. 알람은 위 outbox FAILED **하나뿐**이다 — 백업 실패·백엔드 다운·pending 적체는 아직 없다.
+- **PITR·물리 백업(XtraBackup).** 위 논리 백업만 붙어 있다(복구 훈련은 2026-12-05 에 했다 — docs/21). binlog 보존과 물리 백업은 데이터가 커질 때.
+- **지표 수집·대시보드.** `obs` 프로파일(Prometheus·Grafana)을 이 호스트에 올리는 일. 알람은 위 표들이 전부다 — pending 적체 같은 앱 지표 알람은 아직 없다.
 - **HA.** 단일 노드다. DB 리플리카·수동 승격 훈련은 이 위에 얹는다.
