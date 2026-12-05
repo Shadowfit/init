@@ -73,6 +73,13 @@ data "aws_iam_policy_document" "host" {
     }
   }
 
+  # 컨테이너 로그(docker awslogs 드라이버 — docker-compose.prod.yml). 스트림은 컨테이너마다 docker 가 만든다.
+  statement {
+    sid       = "ShipContainerLogs"
+    actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+    resources = ["${aws_cloudwatch_log_group.containers.arn}:*"]
+  }
+
   # outbox FAILED 지표 발행(infra/host/alarm). PutMetricData 는 리소스 단위 제한이 없어서 네임스페이스로 좁힌다.
   statement {
     sid       = "PublishAppMetrics"
