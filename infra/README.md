@@ -73,9 +73,32 @@ aws ssm start-session --target <인스턴스 ID> --document-name AWS-StartPortFo
 3. **GitHub 저장소 변수** (Settings → Variables). `terraform output` 에서 가져온다.
    `AWS_DEPLOY_ROLE_ARN` · `DEPLOY_INSTANCE_ID` · `DEPLOY_BUCKET` · `AWS_REGION` · 마지막에 `DEPLOY_ENABLED=true`
 4. **첫 배포** — Actions → "Deploy — prod 호스트" → Run workflow. 첫 배포는 `backend_tag`·`ai_tag` 를 둘 다 준다(`sha-<40자>`).
-5. **확인** — `http://<public_ip>:8080`, `http://<public_ip>:8000/health`. 호스트 로그는 SSM 세션으로 `docker logs`.
+   그 전에 공개 도메인을 넣는다(아래 «공개 주소·TLS»). 없으면 compose 가 `SITE_DOMAIN` 필수 오류로 멈춘다.
+5. **확인** — `https://api.<SITE_DOMAIN>`, `https://ai.<SITE_DOMAIN>/health`. 호스트 로그는 SSM 세션으로 `docker logs`.
 
 이후에는 main 병합 → 이미지 푸시 → 자동 배포.
+
+## 공개 주소·TLS
+
+인터넷에서 닿는 문은 `edge`(Caddy) 컨테이너의 80·443 하나다. 8080·8000 은 `127.0.0.1` 에만 게시되고 보안 그룹도 열지 않는다.
+
+| 주소 | 넘기는 곳 | 쓰는 쪽 |
+|---|---|---|
+| `https://api.<SITE_DOMAIN>` | `shadowfit-backend:8080` | 앱 `EXPO_PUBLIC_API_BASE_URL` |
+| `https://ai.<SITE_DOMAIN>/api/v1` | `ai-nginx:8000` (세션 고정 라우팅 유지, `/metrics` 는 404) | 앱 `EXPO_PUBLIC_AI_BASE_URL` |
+| `https://admin.<SITE_DOMAIN>` | `admin-web:8090` | 관리자 웹 (`CORS_ALLOWED_ORIGINS` 에 이 주소) |
+
+- **도메인을 사기 전**: `SITE_DOMAIN` 에 `terraform output sslip_domain` 값(예: `3-36-184-180.sslip.io`)을 넣는다.
+  sslip.io 는 이름 안의 IP 를 돌려주는 공개 DNS 라, 도메인 없이도 Let's Encrypt 인증서가 나온다. 베타·시연용이다.
+- **도메인을 산 뒤**: DNS 에 `api`·`ai`·`admin` A 레코드(→ 고정 IP)를 걸고 `SITE_DOMAIN`·`CORS_ALLOWED_ORIGINS` 를 바꿔 재배포한다.
+- 인증서는 Caddy 가 받고 갱신한다. 저장 위치는 데이터 EBS(`/mnt/shadowfit/caddy`)라 인스턴스를 바꿔도 재발급하지 않는다.
+- 백엔드는 `FORWARD_HEADERS_STRATEGY=framework` 로 뜬다. Caddy 가 `X-Forwarded-For` 를 덮어쓰고 8080 을 밖에서 직접 칠 수 없다는
+  두 전제 위에서만 안전하다 — 8080 을 다시 공개하면 이 값도 꺼야 한다(`AuthRateLimitFilter` 주석).
+
+```powershell
+aws ssm put-parameter --type String --name /shadowfit/prod/SITE_DOMAIN --value "<terraform output sslip_domain>"
+aws ssm put-parameter --type String --overwrite --name /shadowfit/prod/CORS_ALLOWED_ORIGINS --value "https://admin.<SITE_DOMAIN>"
+```
 
 ## 롤백
 
@@ -151,7 +174,8 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 
 ## 아직 없는 것 (숨기지 않는다)
 
-- **TLS·도메인.** 지금은 HTTP. `docs/decisions/reverse-proxy-and-tls.md` 가 미결정이라 건드리지 않았다. Caddy 나 ALB 는 다음 단계.
+- **진짜 도메인.** TLS 는 Caddy + sslip.io 로 붙었지만 도메인 구매(문서 39 D-1)는 사람이 할 일이다. 앱 스토어 빌드는 그 뒤에 주소를 굳힌다.
+- **앞단 rate limit.** 로그인 경로 IP 한도는 백엔드(`AuthRateLimitFilter`)에 있다. Caddy 에는 없다 — 표준 이미지에 그 모듈이 없어서다.
 - **PITR·물리 백업(XtraBackup)·복구 훈련.** 위 논리 백업만 붙어 있다. binlog 보존과 물리 백업은 데이터가 커질 때.
 - **모니터링.** `obs` 프로파일을 이 호스트에 올리는 일. 알람은 위 outbox FAILED **하나뿐**이다 — 백업 실패·백엔드 다운·pending 적체는 아직 없다.
 - **HA.** 단일 노드다. DB 리플리카·수동 승격 훈련은 이 위에 얹는다.

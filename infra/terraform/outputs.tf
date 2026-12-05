@@ -4,8 +4,13 @@ output "instance_id" {
 }
 
 output "public_ip" {
-  description = "고정 IP. 앱 API 기준 주소는 http://<이 값>:8080"
+  description = "고정 IP. 도메인을 사기 전에는 SSM SITE_DOMAIN 에 <이 값의 점을 하이픈으로>.sslip.io 를 넣는다"
   value       = aws_eip.app.public_ip
+}
+
+output "sslip_domain" {
+  description = "도메인 없이 TLS 를 받는 임시 SITE_DOMAIN 값(sslip.io). 앱 주소는 https://api.<이 값>, https://ai.<이 값>/api/v1"
+  value       = "${replace(aws_eip.app.public_ip, ".", "-")}.sslip.io"
 }
 
 output "deploy_bucket" {
