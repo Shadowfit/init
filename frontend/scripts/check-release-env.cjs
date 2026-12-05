@@ -21,8 +21,6 @@ const FORBIDDEN = {
   EXPO_PUBLIC_AI_PORT: '개발용 포트 지정(격리 스택용)',
 };
 
-const PLACEHOLDER = /^REPLACE_WITH/i;
-
 /** @returns {{errors: string[], warnings: string[]}} 프로파일이 검사 대상이 아니면 둘 다 빈 배열. */
 function validateReleaseEnv(env, profile) {
   const errors = [];
@@ -49,10 +47,11 @@ function validateReleaseEnv(env, profile) {
     warnings.push(`EXPO_PUBLIC_AI_BASE_URL 이 /api/v1 로 끝나지 않는다(=${ai}) — 예시는 .env.example 의 http://…:8000/api/v1 모양이다. 의도한 것이 맞는지 확인`);
   }
 
-  // AI 공개 토큰 — 없으면 프레임 폴링 자체가 안 켜진다(exercise.tsx). 예시 문구가 그대로 남아 있는 것도 «없음» 과 같다.
-  const token = get('EXPO_PUBLIC_AI_PUBLIC_TOKEN');
-  if (!token) errors.push('EXPO_PUBLIC_AI_PUBLIC_TOKEN 이 비어 있다 — 없으면 실시간 분석이 조용히 안 켜진다');
-  else if (PLACEHOLDER.test(token)) errors.push('EXPO_PUBLIC_AI_PUBLIC_TOKEN 이 .env.example 의 예시 문구 그대로다');
+  // 옛 AI 공개 토큰 — 이제 쓰지 않는다(B-4). 남아 있으면 그 값이 번들에 들어가 «비밀처럼 보이는 공개값» 이 된다.
+  // get() 을 쓰지 않는다 — 쓰지 않는 값의 앞뒤 공백까지 «오류» 로 잡을 이유가 없다.
+  if ((env.EXPO_PUBLIC_AI_PUBLIC_TOKEN ?? '').trim()) {
+    warnings.push('EXPO_PUBLIC_AI_PUBLIC_TOKEN 이 남아 있다 — 앱은 더 이상 이 값을 쓰지 않는다(AI 인증은 세션으로 한다). 빌드 환경에서 지울 것');
+  }
 
   // 약관·처리방침 주소 — 비어 있으면 동의 화면의 «보기» 가 «문서가 아직 게시되지 않았어요» 만 보여 준다. 동의가 의미가 없어진다.
   for (const key of ['EXPO_PUBLIC_TERMS_URL', 'EXPO_PUBLIC_PRIVACY_URL']) {

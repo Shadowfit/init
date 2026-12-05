@@ -86,7 +86,6 @@ JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')
 JWT_EXPIRATION_TIME=1800
 JWT_REFRESH_EXPIRATION_TIME=604800
 INTERNAL_API_TOKEN=$(openssl rand -hex 24)
-AI_PUBLIC_TOKEN=$(openssl rand -hex 24)
 OPENAI_API_KEY=
 MYSQL_EXPORTER_PASSWORD=$(openssl rand -hex 12)
 GRAFANA_USER=admin

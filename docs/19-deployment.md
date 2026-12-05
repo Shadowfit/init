@@ -48,7 +48,6 @@
 | `DB_USERNAME`, `DB_PASSWORD` | Spring 측 DB 접속 (= 위와 동일) | 양쪽 동기 필수 |
 | `JWT_SECRET` | JWT 서명 키, **Base64 32바이트 이상** | 깃 절대 X. 환경별로 다른 값 |
 | `INTERNAL_API_TOKEN` | Spring ↔ AI gRPC 내부 인증 | 양쪽 컨테이너에 동일 값 주입 |
-| `AI_PUBLIC_TOKEN` | 프론트 → AI HTTP 직결 전용 | 🔴 위 값과 **달라야** 한다 (이슈 #134). 앱 번들에 인라인되므로 비밀 아님 |
 | `AI_MEM_LIMIT` | AI 컨테이너 메모리 한도 | 🔴 **운영 필수.** prod compose 는 값이 없으면 **`up` 이 멈춘다.** compose 를 안 거치면 «첫 세션에서 죽는다» (#214) — 아래 |
 | `POSE_DETECTOR_POOL_SIZE` | 검출기 풀 크기 (선택) | `0` = 위 한도에서 유도(권장). 한도를 못 거는 형태에서만 직접 지정 |
 | `OPENAI_API_KEY` | GPT 피드백 (선택) | 발급 후 주입 |
@@ -285,7 +284,7 @@ docker compose up -d
 
 - [x] AI 서버 외부 노출 차단 (커밋 c7657f1, `expose` 만 — 프레임 경로는 `ai-nginx` 8000 만 연다)
 - [x] gRPC 내부 통신 토큰 인증 (`INTERNAL_API_TOKEN`) — 상수 시간 비교(2026-12-02)
-- [x] 앱 번들 토큰과 내부 토큰 분리 (`AI_PUBLIC_TOKEN`, #134), 같으면 기동 거부 (#230)
+- [x] 앱 번들 토큰 제거 — `/pose` 는 세션 nonce 로만 연다 (B-4, 2026-12. 그 전엔 `AI_PUBLIC_TOKEN` 을 내부 토큰과 분리해 썼다, #134·#230)
 - [x] AI 프레임 세션 소유권 — 세션 nonce 대조 (#187, 2026-08-29 동적 재현)
 - [x] JWT 서명 (`JWT_SECRET`), access 30분 · refresh 회전·해시 저장·재사용 탐지 (#135, #137)
 - [x] MySQL·Spring gRPC(6565) 호스트 노출 차단 — `docker-compose.prod.yml` 에 `ports:` 없음

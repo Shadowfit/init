@@ -81,8 +81,6 @@ jest.mock('@/services/exercisesService', () => ({
 import ExerciseScreen from '@/app/(tabs)/exercise';
 import { queryClient } from '@/lib/queryClient';
 
-process.env.EXPO_PUBLIC_AI_PUBLIC_TOKEN = 'test-token';
-
 beforeEach(() => {
   jest.clearAllMocks();
   queryClient.clear();

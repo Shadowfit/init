@@ -42,7 +42,7 @@
 | B1 | ✅ | `JwtUtil` `typ` claim, `JwtAuthFilter` 가 refresh 를 거부 |
 | B2 | ✅ | 계정 없음·비밀번호 불일치를 같은 코드로, 더미 해시로 응답 시간도 맞춤(`MemberService`) |
 | B3 | ✅ | `JwtUtil` 에 이메일 로그 없음 |
-| B4 | 🔶 | **세션 소유권(nonce) 대조·`compare_digest`·«세션 없음» 과 같은 거절 응답** 구현(#187 안 d, 2단계 강제). **정적 공개 토큰(`AI_PUBLIC_TOKEN`)은 아직 있다** — 39번의 «공개 토큰 제거(3단계)» 는 미착수. ~~`limit_req` 는 미확인~~ → **#943**: 프레임 경로 `limit_req`(`nginx-ai/default.conf`, 키당 20r/s), 소유권 대조를 디코딩 앞으로, 내부 토큰 상수 시간 비교(`hmac.compare_digest`·`MessageDigest.isEqual`) (12-04) |
+| B4 | 🔶 | **세션 소유권(nonce) 대조·`compare_digest`·«세션 없음» 과 같은 거절 응답** 구현(#187 안 d, 2단계 강제). **정적 공개 토큰(`AI_PUBLIC_TOKEN`) 제거 ✅ (12-04, B-4)** — `/pose` 는 세션 nonce 로만, 그 밖은 내부 토큰. 보관 nonce 없는 세션도 거절. ~~`limit_req` 는 미확인~~ → **#943**: 프레임 경로 `limit_req`(`nginx-ai/default.conf`, 키당 20r/s), 소유권 대조를 디코딩 앞으로, 내부 토큰 상수 시간 비교(`hmac.compare_digest`·`MessageDigest.isEqual`) (12-04) |
 | B5 | ✅ | 세션 없는 `/pose` 는 **기본 거절**된다 — `POSE_ALLOW_STATELESS: bool = False`(`ai-server/app/config.py`), 꺼져 있으면 디코딩 전에 «session_id 가 필요합니다» 로 돌려보낸다(`pose.py` 사전 검사). 켜는 것은 측정용 스위치뿐. 프레임 경로 `limit_req`(#943)도 앞에 있다 (12-04) |
 | B6 | ✅ | `/video/analyze` 제거(`router.py:11`) |
 | B7·B8 | ❓ | **사람이 확인할 항목**(토큰 폐기·교체) — 코드로 닫을 수 없다 |

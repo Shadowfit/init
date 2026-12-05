@@ -21,7 +21,7 @@ ShadowFit — 3개 서비스로 구성된 모노레포. 제품 소개는 [조직
 
 ### 전체 스택 (Docker Compose)
 ```bash
-cp .env.example .env   # 값 채우기 — INTERNAL_API_TOKEN·AI_PUBLIC_TOKEN 등 필수
+cp .env.example .env   # 값 채우기 — INTERNAL_API_TOKEN 등 필수 (앱 번들 토큰은 없다, B-4)
 docker compose up -d   # mysql + backend + ai-server 전부 기동
 ```
 - `docker compose build shadowfit-backend`(또는 `shadowfit-ai`) — **컨테이너가 떠 있어도 코드 변경 후엔 항상 재빌드**. `up -d`만으로는 캐시된 이미지를 재사용해 구코드가 조용히 돈다.

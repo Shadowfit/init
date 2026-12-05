@@ -202,9 +202,8 @@ services:
       DEBUG: "false"
       TZ: Asia/Seoul
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?운영 배포에는 필수}
-      # 프론트 → AI HTTP 직결 전용. 앱 번들에 배포되는 값이라 위 내부 토큰과 **다른 값**이어야
-      # 한다 (이슈 #134, decisions/ai-auth-token-flow.md ㄱ). 같은 값을 넣으면 분리가 무의미하다.
-      AI_PUBLIC_TOKEN: ${AI_PUBLIC_TOKEN:?운영 배포에는 필수. INTERNAL_API_TOKEN 과 달라야 함}
+      # (옛 AI_PUBLIC_TOKEN 은 없앴다 — B-4. 앱 → AI /pose 는 세션 nonce 로, 그 밖의 AI HTTP 는 위 내부 토큰으로 연다.
+      #  SSM /shadowfit/prod/ 에 값이 남아 있어도 컨테이너에 전달되지 않는다.)
       # AI 를 브라우저에서 부르는 운영 클라이언트가 없다 — 앱(네이티브)은 CORS 를 안 탄다. 기본값 ["*"] 를
       # 운영에서 닫는다(보안 점검 2026-12-02). 웹 클라이언트가 생기면 JSON 배열로 그 주소를 넣는다.
       CORS_ORIGINS: '${AI_CORS_ORIGINS:-[]}'

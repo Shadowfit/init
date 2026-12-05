@@ -45,8 +45,6 @@ jest.mock('@/services/exercisesService', () => ({
 
 import ExerciseScreen from '@/app/(tabs)/exercise';
 
-process.env.EXPO_PUBLIC_AI_PUBLIC_TOKEN = 'test-token';
-
 const REATTACH_OK = {
   data: { sessionId: 9, sessionNonce: 'n', aiWorkerIndex: 0, restoredRepCount: 3, restoredRejectedCount: 0, analyzerStateReset: false },
 };

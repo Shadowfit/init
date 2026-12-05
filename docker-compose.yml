@@ -263,10 +263,7 @@ services:
       #
       #    (변수 하나에 `:?` 가 한 번이라도 있으면 전체가 필수가 되므로 74행에는 안 겹쳐 적는다.)
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?INTERNAL_API_TOKEN 미설정 — AI gRPC 가 안 뜬다 (.env.example 참고)}
-      # 프론트 → AI HTTP 직결 전용. 앱 번들에 배포되는 값이라 위 내부 토큰과 분리한다
-      # (이슈 #134, decisions/ai-auth-token-flow.md ㄱ). 프론트는 같은 값을
-      # EXPO_PUBLIC_AI_PUBLIC_TOKEN 으로 갖는다.
-      AI_PUBLIC_TOKEN: ${AI_PUBLIC_TOKEN}
+      # (옛 AI_PUBLIC_TOKEN 은 없앴다 — B-4. 앱 → AI /pose 는 세션 nonce 로, 그 밖의 AI HTTP 는 위 내부 토큰으로 연다.)
       POSE_MODEL_COMPLEXITY: 1
       # 워커 프로세스 수 — entrypoint.sh 가 이 값으로 몇 개를 띄우고 포트를 어떻게 나눌지 정한다.
       # 위 shadowfit-backend 의 AI_CHANNEL_POOL_SIZE 와 같은 소스(${AI_WORKER_COUNT})를 쓴다.

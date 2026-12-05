@@ -856,9 +856,8 @@ phase_coresidency_preflight() {
   [ -n "$TARGET_HOST" ] \
     && note "✅ 대상 호스트: $TARGET_HOST" \
     || { note "🔴 TARGET_HOST 가 없다 — 무엇을 재는지가 안 정해졌다"; ok=1; }
-  [ -n "$AI_PUBLIC_TOKEN" ] \
-    && note "✅ AI_PUBLIC_TOKEN 있음" \
-    || { note "🔴 AI_PUBLIC_TOKEN 이 비었다 — 프레임 경로가 전부 401 이다"; ok=1; }
+  # (B-4, 2026-12) AI 는 /pose 에서 더 이상 Authorization 을 보지 않는다 — 세션 nonce 로 인증한다.
+  #  AI_PUBLIC_TOKEN 은 옛 rig 호환으로 넘기기만 하고 필수 조건이 아니다.
 
   # 🔴 rig 은 «python» 을 부른다(probe.sh G0·G1·G2 · coresidency_sweep.sh:94).
   #    AL2023 은 python3 만 있는 경우가 흔한데, 그러면 게이트가 통째로 죽는다.
