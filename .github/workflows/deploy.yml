@@ -70,7 +70,12 @@ jobs:
         run: |
           backend=""; ai=""; admin=""; ref="main"
           if [ "$EVENT" = "workflow_run" ]; then
-            ref="$RUN_SHA"
+            # 번들은 이미지를 구운 커밋(RUN_SHA)이 아니라 **지금의 main** 에서 만든다.
+            # workflow_run 은 워크플로 파일을 항상 기본 브랜치 최신본으로 돌린다. 번들을 RUN_SHA 에서 만들면
+            # «새 워크플로 + 옛 파일» 이 섞여, PR 을 연달아 병합했을 때 새 워크플로가 담으려는 파일
+            # (예: infra/edge/Caddyfile)이 옛 커밋에 없어 tar 가 실패했다(2026-12-05, 배포 2건).
+            # main 은 RUN_SHA 를 포함하므로(아래 단계에서 확인) 이미지보다 뒤처진 설정이 배포되는 일은 없다.
+            ref="main"
             case "$RUN_NAME" in
               *backend*)   backend="sha-$RUN_SHA" ;;
               *ai-server*) ai="sha-$RUN_SHA" ;;
@@ -96,6 +101,20 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ steps.plan.outputs.ref }}
+          # 아래 «번들이 이미지 커밋을 포함하는가» 확인에 이력이 필요하다.
+          fetch-depth: 0
+
+      - name: 번들이 이미지 커밋을 포함하는가
+        if: github.event_name == 'workflow_run'
+        env:
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          # main 이 강제로 되감기지 않는 한 늘 참이다. 거짓이면 이미지와 설정의 짝이 어긋나므로 멈춘다.
+          if ! git merge-base --is-ancestor "$RUN_SHA" HEAD; then
+            echo "::error::번들 커밋 $(git rev-parse --short HEAD) 이 이미지 커밋 ${RUN_SHA::8} 을 포함하지 않는다 — 배포 중단"
+            exit 1
+          fi
+          echo "이미지 ${RUN_SHA::8} · 번들 $(git rev-parse --short HEAD)"
 
       - name: AWS 자격 (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
