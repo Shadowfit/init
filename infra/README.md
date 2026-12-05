@@ -2,8 +2,10 @@
 
 단일 EC2 노드 1대를 Terraform 으로 만들고, main 병합 후 이미지가 GHCR 에 올라가면 GitHub Actions 가 그 호스트에 자동 반영한다.
 
-> ⚠️ **이 디렉터리의 코드는 아직 실제 AWS 에 적용해 본 적이 없다.** `terraform validate`·`plan` 까지만 확인 대상이고,
-> `apply` → 배포 → 롤백 훈련을 마치기 전까지는 "돌려봤다"고 말하지 않는다. 훈련 결과는 `docs/decisions/` 에 기록한다.
+> ✅ **2026-12-05 처음 실제 AWS 에 적용했다** (t3.large · `concurrent_sessions=5` · 데이터 20GB, 기본값보다 작게).
+> `apply` → 첫 배포(세 번째 시도에 성공) → 롤백 훈련(없는 backend 태그 → 직전 태그로 자동 복귀, 약 51초)까지 했다.
+> 첫 배포에서 드러난 두 가지: 호스트 정책이 SSM 경로 자체를 허용하지 않아 `GetParametersByPath` 가 거부됨(`iam.tf` 수정),
+> `CORS_ALLOWED_ORIGINS` 가 필수인데 아래 목록에 없었음(추가). **알람 시험은 아직 안 했다**(웹훅 미등록). 실사용자는 없다.
 
 ## 구성
 
@@ -64,13 +66,15 @@ aws ssm start-session --target <인스턴스 ID> --document-name AWS-StartPortFo
    aws ssm put-parameter --type SecureString --name /shadowfit/prod/JWT_SECRET --value "<값>"
    ```
    필수: `MYSQL_ROOT_PASSWORD` `MYSQL_USER` `MYSQL_PASSWORD` `DB_USERNAME` `DB_PASSWORD` `JWT_SECRET`
-   `INTERNAL_API_TOKEN` `AI_PUBLIC_TOKEN`(INTERNAL 과 달라야 함). 선택: `OPENAI_API_KEY` `EXPO_ACCESS_TOKEN`.
+   `INTERNAL_API_TOKEN` `AI_PUBLIC_TOKEN`(INTERNAL 과 달라야 함) `CORS_ALLOWED_ORIGINS`(관리자 웹 주소, `*` 불가 — 관리자 웹이 없으면 호스트 주소).
+   선택: `OPENAI_API_KEY` `EXPO_ACCESS_TOKEN`.
    GHCR 패키지가 비공개면 `GHCR_USER`·`GHCR_TOKEN`(read:packages)도 넣는다.
    ⚠️ 값에 `$` 가 있어도 `deploy.sh` 가 이스케이프하지만, 되도록 피한다.
 3. **GitHub 저장소 변수** (Settings → Variables). `terraform output` 에서 가져온다.
    `AWS_DEPLOY_ROLE_ARN` · `DEPLOY_INSTANCE_ID` · `DEPLOY_BUCKET` · `AWS_REGION` · 마지막에 `DEPLOY_ENABLED=true`
 4. **첫 배포** — Actions → "Deploy — prod 호스트" → Run workflow. 첫 배포는 `backend_tag`·`ai_tag` 를 둘 다 준다(`sha-<40자>`).
-5. **확인** — `http://<public_ip>:8080`, `http://<public_ip>:8000/health`. 호스트 로그는 SSM 세션으로 `docker logs`.
+   그 전에 공개 도메인을 넣는다(아래 «공개 주소·TLS»). 없으면 compose 가 `SITE_DOMAIN` 필수 오류로 멈춘다.
+5. **확인** — `https://api.<SITE_DOMAIN>`, `https://ai.<SITE_DOMAIN>/health`. 호스트 로그는 SSM 세션으로 `docker logs`.
 
 이후에는 main 병합 → 이미지 푸시 → 자동 배포.
 
@@ -91,6 +95,28 @@ state 는 S3 `shadowfit-tfstate-055447613012` 의 `shadowfit/prod/terraform.tfst
   ```
 - **state 에는 시크릿이 없지만 민감하다** — 리소스 ID·IP·ARN 이 다 들어 있다. 버킷 읽기 권한은 apply 하는 사람에게만 준다.
 - **잠금이 남았을 때**(apply 도중 끊김): `terraform force-unlock <ID>` — 다른 사람이 정말 안 돌리고 있는지 먼저 확인한다.
+
+## 공개 주소·TLS
+
+인터넷에서 닿는 문은 `edge`(Caddy) 컨테이너의 80·443 하나다. 8080·8000 은 `127.0.0.1` 에만 게시되고 보안 그룹도 열지 않는다.
+
+| 주소 | 넘기는 곳 | 쓰는 쪽 |
+|---|---|---|
+| `https://api.<SITE_DOMAIN>` | `shadowfit-backend:8080` | 앱 `EXPO_PUBLIC_API_BASE_URL` |
+| `https://ai.<SITE_DOMAIN>/api/v1` | `ai-nginx:8000` (세션 고정 라우팅 유지, `/metrics` 는 404) | 앱 `EXPO_PUBLIC_AI_BASE_URL` |
+| `https://admin.<SITE_DOMAIN>` | `admin-web:8090` | 관리자 웹 (`CORS_ALLOWED_ORIGINS` 에 이 주소) |
+
+- **도메인을 사기 전**: `SITE_DOMAIN` 에 `terraform output sslip_domain` 값(예: `3-36-184-180.sslip.io`)을 넣는다.
+  sslip.io 는 이름 안의 IP 를 돌려주는 공개 DNS 라, 도메인 없이도 Let's Encrypt 인증서가 나온다. 베타·시연용이다.
+- **도메인을 산 뒤**: DNS 에 `api`·`ai`·`admin` A 레코드(→ 고정 IP)를 걸고 `SITE_DOMAIN`·`CORS_ALLOWED_ORIGINS` 를 바꿔 재배포한다.
+- 인증서는 Caddy 가 받고 갱신한다. 저장 위치는 데이터 EBS(`/mnt/shadowfit/caddy`)라 인스턴스를 바꿔도 재발급하지 않는다.
+- 백엔드는 `FORWARD_HEADERS_STRATEGY=framework` 로 뜬다. Caddy 가 `X-Forwarded-For` 를 덮어쓰고 8080 을 밖에서 직접 칠 수 없다는
+  두 전제 위에서만 안전하다 — 8080 을 다시 공개하면 이 값도 꺼야 한다(`AuthRateLimitFilter` 주석).
+
+```powershell
+aws ssm put-parameter --type String --name /shadowfit/prod/SITE_DOMAIN --value "<terraform output sslip_domain>"
+aws ssm put-parameter --type String --overwrite --name /shadowfit/prod/CORS_ALLOWED_ORIGINS --value "https://admin.<SITE_DOMAIN>"
+```
 
 ## 롤백
 
@@ -157,16 +183,44 @@ aws ssm put-parameter --type SecureString --name /shadowfit/alerts/webhook-url -
 aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --state-value ALARM --state-reason "알람 시험"
 ```
 
-웹훅 채널에 🔴 메시지가 오면 끝이다. 안 오면 `aws logs tail /aws/lambda/shadowfit-prod-alert-forwarder` 로 본다
+웹훅 채널에 🔴 메시지가 오면 끝이다. 웹훅 URL 이 새면(그 안의 토큰으로 누구나 채널에 쓸 수 있다) Discord 에서 웹후크를 지우고 새로 만든 뒤
+같은 명령에 `--overwrite` 를 붙여 바꾼다. 안 오면 `aws logs tail /aws/lambda/shadowfit-prod-alert-forwarder` 로 본다
 (웹훅 URL 미등록이면 `ParameterNotFound`).
 
-- ⚠️ **실제 AWS 에서 돌려 보지 못했다.** 스크립트와 Lambda 는 가짜 `docker`·`aws` 로 시험했고 Terraform 은 `validate` 까지만 했다.
+- ✅ **2026-12-05 실제 AWS 에서 울렸다.** `set-alarm-state` → SNS → Lambda(오류 없음, 3.1초) → Discord 채널에 🔴 메시지 도착을 확인했다.
+- 🔧 그 전에 지표 발행이 1분 실행의 약 17% 에서 조용히 실패하던 결함을 찾아 고쳤다 — 지표 응답(약 68KB)이 파이프 버퍼(64KiB)를
+  넘으면 `awk` 의 조기 `exit` 가 SIGPIPE 를 일으켰다. 교체 후 연속 성공. 회귀 시험: `bash infra/host/alarm/test-publish-outbox-failed.sh`.
+  이 결함이 15분 넘게 이어졌다면 `*-outbox-metric-missing` 이 거짓으로 울렸을 것이다.
 - ⚠️ 한 분 안에 «정리로 N건 삭제 + 새 실패 N건» 이 겹치면 증가분이 0 으로 보인다. 정리는 1시간마다 돌고 겹치려면 삭제와 새 실패가 같은 분에 일어나야 해서 드물며, `OutboxFailed` 에는 남는다.
 - 위 시험의 `set-alarm-state` 는 상태만 잠시 바꾼다. 다음 평가 때 실제 값으로 되돌아간다.
 
+## 알람 (서비스·호스트)
+
+`infra/terraform/alarm_host.tf`. 알림은 outbox 알람과 같은 Lambda → 같은 웹훅으로 간다. 다운·디스크·백업·인스턴스 알람은 **복구(🟢)도 알린다.**
+
+| 알람 | 무엇을 보나 | 울리는 조건 |
+|---|---|---|
+| `*-api-down` · `*-ai-down` (us-east-1) | Route 53 헬스 체커가 밖에서 `https://api.`·`ai.<도메인>/health` | 30초 × 3 실패 → 비정상, 그게 2분 |
+| `*-instance-status-check` | EC2 `StatusCheckFailed` | 3분 연속 |
+| `*-disk-root` · `*-disk-data` | 호스트 타이머(5분)가 올리는 `ShadowFit/DiskUsedPercent` | 85% 초과 10분 |
+| `*-backup-missing` | `shadowfit-backup.service` 성공 시 `ExecStartPost` 가 올리는 `BackupSucceeded` | 26시간째 성공 없음 |
+
+- **헬스 체크 알람이 us-east-1 에 있는 이유**: Route 53 헬스 체크 지표는 거기에만 생긴다. 그래서 같은 이름의 SNS 토픽을 us-east-1 에도 두고 서울의 Lambda 가 구독한다.
+- **도메인**: `site_domain` 변수(비우면 고정 IP 의 sslip.io). 도메인을 사면 SSM `SITE_DOMAIN` 과 함께 바꾼다.
+- **백업은 실패가 아니라 «성공 없음» 을 본다** — 실패·타이머 꺼짐·호스트 사망이 한 신호로 잡힌다.
+- **디스크 알람은 무데이터를 판단하지 않는다**(`missing`). 처음엔 «위반» 으로 셌다가 알람 생성 직후 17% 에서 거짓으로 울렸다(2026-12-05). 지표 끊김은 다른 알람이 맡는다.
+- 알람을 처음 만들면 상태가 «데이터 부족 → OK» 로 바뀌며 🟢 가 한 번씩 온다. 정상이다.
+- 비용: 헬스 체크 2개(HTTPS)·알람 6개·지표 3개로 월 몇 달러.
+
+**2026-12-05 실제 시험**
+- `*-ai-down`: `docker stop shadowfit-ai-nginx` → 약 4분 뒤 ALARM(🔴), 다시 시작 → 약 5분 뒤 OK(🟢). 두 번 다 Lambda 오류 없이 전달.
+- 백업: `systemctl start shadowfit-backup.service` → 덤프·S3 전송 성공 → `BackupSucceeded=1` 도착.
+- 디스크: `/=17%`, `/mnt/shadowfit=2%` 도착, 두 알람 OK.
+
 ## 아직 없는 것 (숨기지 않는다)
 
-- **TLS·도메인.** 지금은 HTTP. `docs/decisions/reverse-proxy-and-tls.md` 가 미결정이라 건드리지 않았다. Caddy 나 ALB 는 다음 단계.
+- **진짜 도메인.** TLS 는 Caddy + sslip.io 로 붙었지만 도메인 구매(문서 39 D-1)는 사람이 할 일이다. 앱 스토어 빌드는 그 뒤에 주소를 굳힌다.
+- **앞단 rate limit.** 로그인 경로 IP 한도는 백엔드(`AuthRateLimitFilter`)에 있다. Caddy 에는 없다 — 표준 이미지에 그 모듈이 없어서다.
 - **PITR·물리 백업(XtraBackup)·복구 훈련.** 위 논리 백업만 붙어 있다. binlog 보존과 물리 백업은 데이터가 커질 때.
 - **모니터링.** `obs` 프로파일을 이 호스트에 올리는 일. 알람은 위 outbox FAILED **하나뿐**이다 — 백업 실패·백엔드 다운·pending 적체는 아직 없다.
 - **HA.** 단일 노드다. DB 리플리카·수동 승격 훈련은 이 위에 얹는다.

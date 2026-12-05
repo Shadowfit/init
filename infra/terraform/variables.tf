@@ -39,7 +39,7 @@ variable "data_volume_gb" {
 }
 
 variable "allowed_cidrs" {
-  description = "8080(백엔드 REST)·8000(AI HTTP)에 접근을 허용할 CIDR. SSH 는 열지 않는다(SSM 사용)"
+  description = "80·443(Caddy 앞단)에 접근을 허용할 CIDR. SSH 는 열지 않는다(SSM 사용)"
   type        = list(string)
   default     = ["0.0.0.0/0"]
 }

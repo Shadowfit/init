@@ -1,0 +1,11 @@
+[Unit]
+Description=Every 5 minutes: publish ShadowFit host disk usage
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+# 디스크는 분 단위로 차지 않는다. 알람은 10분(5분 × 2) 연속 85% 초과(infra/terraform/alarm_host.tf).
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target
