@@ -141,10 +141,39 @@ jobs:
           aws s3 cp bundle.tgz "s3://$BUCKET/$key" --only-show-errors
           echo "key=$key" >> "$GITHUB_OUTPUT"
 
+      # 호스트를 교체하면(terraform -replace) 인스턴스 ID 가 바뀐다. 태그(Name·Project)로 찾고,
+      # 못 찾을 때만 저장소 변수 DEPLOY_INSTANCE_ID 로 물러선다 (2026-12-05 복구 훈련에서 손으로 고친 것).
+      - name: 배포 대상 인스턴스 찾기
+        id: host
+        env:
+          NAME: ${{ vars.DEPLOY_INSTANCE_NAME || 'shadowfit-prod' }}
+          FALLBACK: ${{ vars.DEPLOY_INSTANCE_ID }}
+        run: |
+          ids=$(aws ec2 describe-instances \
+            --filters "Name=tag:Name,Values=$NAME" "Name=tag:Project,Values=shadowfit" \
+                      "Name=instance-state-name,Values=running" \
+            --query 'Reservations[].Instances[].InstanceId' --output text 2>/dev/null || echo "LOOKUP_FAILED")
+          n=$(echo "$ids" | wc -w)
+          if [ "$ids" = "LOOKUP_FAILED" ] || [ "$n" = 0 ]; then
+            [ -n "$FALLBACK" ] || { echo "::error::태그로 인스턴스를 못 찾았고 DEPLOY_INSTANCE_ID 도 없다"; exit 1; }
+            echo "::warning::태그(Name=$NAME)로 못 찾아 DEPLOY_INSTANCE_ID($FALLBACK)를 쓴다 (${ids:-결과 없음})"
+            id="$FALLBACK"
+          elif [ "$n" -gt 1 ]; then
+            echo "::error::Name=$NAME 인 실행 중 인스턴스가 여러 대다: $ids — 어느 쪽인지 정할 수 없다"
+            exit 1
+          else
+            id="$ids"
+            [ -z "$FALLBACK" ] || [ "$FALLBACK" = "$id" ] \
+              || echo "::notice::DEPLOY_INSTANCE_ID($FALLBACK)가 지금 인스턴스($id)와 다르다 — 태그로 찾은 쪽을 쓴다"
+          fi
+          [[ "$id" =~ ^i-[0-9a-f]+$ ]] || { echo "::error::인스턴스 ID 형식이 이상하다: $id"; exit 1; }
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          echo "배포 대상: $id"
+
       - name: 호스트에서 deploy.sh 실행 (SSM)
         env:
           BUCKET: ${{ vars.DEPLOY_BUCKET }}
-          INSTANCE: ${{ vars.DEPLOY_INSTANCE_ID }}
+          INSTANCE: ${{ steps.host.outputs.id }}
           KEY: ${{ steps.bundle.outputs.key }}
           BACKEND: ${{ steps.plan.outputs.backend }}
           AI: ${{ steps.plan.outputs.ai }}

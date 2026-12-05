@@ -2,6 +2,12 @@
 # 호스트에서 도는 배포 스크립트. GitHub Actions 가 SSM Run Command 로 부른다.
 #
 #   deploy.sh <번들 S3 키> [backend 태그] [ai 태그] [admin-web 태그]
+#   deploy.sh --mysql-only <번들 S3 키>      # 복구 전용 — MySQL 만 올리고 멈춘다 (docs/21 «실제 복구»)
+#
+# 새 호스트(호스트 통째 유실 뒤)에서 사람이 넣을 것이 없게 한다 (2026-12-05 복구 훈련에서 드러난 것):
+#   - 떠 있던 태그(state.env)를 배포 버킷 state/ 에도 둔다. 로컬에 없으면 거기서 읽는다 → 첫 배포에 태그를 안 줘도 된다
+#   - Caddy 인증서(/mnt/shadowfit/caddy)를 배포 버킷 caddy/ 에 올려 두고, 새 호스트에 없으면 내려받는다
+#     → Let's Encrypt 재발급(같은 이름 주간 5회 한도)을 피한다
 #
 # admin-web(문서 38 G1)은 선택이다. 태그가 한 번도 주어지지 않은 호스트에서는 띄우지 않고(compose 프로파일 admin 을 안 켠다),
 # 한 번 배포되면 backend·ai 처럼 state.env 에 남아 다음 배포가 그대로 유지한다.
@@ -15,6 +21,15 @@
 # (infra/README.md "롤백이 못 하는 것").
 set -euo pipefail
 
+# 복구 전용 모드: MySQL 만 올린다. 백엔드를 올리면 Flyway 가 빈 스키마를 먼저 만들어, 덤프를 부을 때
+# --force 로 덮어야 한다(훈련에서 그렇게 했다). 이 모드는 태그·state·타이머를 건드리지 않는다 —
+# 특히 백업 타이머를 켜지 않는다(복구 전 빈 DB 를 «최신 백업» 으로 올리지 않게).
+MYSQL_ONLY=""
+if [ "${1:-}" = "--mysql-only" ]; then
+  MYSQL_ONLY=1
+  shift
+fi
+
 BUNDLE_KEY="${1:?번들 S3 키가 필요하다}"
 NEW_BACKEND_TAG="${2:-}"
 NEW_AI_TAG="${3:-}"
@@ -24,6 +39,7 @@ ROOT=/opt/shadowfit
 PROJECT=shadowfit
 IMAGE_REPO="${IMAGE_REPO:-ghcr.io/shadowfit/init}"
 STATE="$ROOT/state.env"
+CADDY_DIR=/mnt/shadowfit/caddy
 
 # 동시에 두 배포가 돌면 한쪽이 다른 쪽의 compose 를 덮는다.
 exec 9>"$ROOT/deploy.lock"
@@ -36,13 +52,27 @@ export AWS_DEFAULT_REGION="$AWS_REGION"
 log() { echo "[deploy $(date +%H:%M:%S)] $*"; }
 
 # ── 상태 ────────────────────────────────────────────────────────────────────
+# 로컬 state.env 가 없으면(새 호스트) 배포 버킷의 사본을 쓴다. 사본은 배포가 성공할 때마다 올린다(아래).
+STATE_S3="s3://$DEPLOY_BUCKET/state/state.env"
+if [ ! -f "$STATE" ]; then
+  if aws s3 cp "$STATE_S3" "$STATE.s3" --only-show-errors 2>/dev/null; then
+    # 사본은 «KEY=값» 줄만 받는다 — 다른 것이 섞여 있으면 source 하지 않는다.
+    if grep -qvE '^(CUR|PREV)_(BACKEND|AI|ADMIN)_TAG=[A-Za-z0-9._-]*$' "$STATE.s3"; then
+      log "⚠️ 버킷의 state 사본 형식이 이상하다 — 쓰지 않는다"
+    else
+      mv "$STATE.s3" "$STATE"
+      log "로컬 state 가 없어 버킷 사본을 썼다: $STATE_S3"
+    fi
+  fi
+  rm -f "$STATE.s3"
+fi
 CUR_BACKEND_TAG=""; CUR_AI_TAG=""; CUR_ADMIN_TAG=""
 [ -f "$STATE" ] && source "$STATE"   # CUR_BACKEND_TAG, CUR_AI_TAG, CUR_ADMIN_TAG
 BACKEND_TAG="${NEW_BACKEND_TAG:-$CUR_BACKEND_TAG}"
 AI_TAG="${NEW_AI_TAG:-$CUR_AI_TAG}"
 ADMIN_TAG="${NEW_ADMIN_TAG:-$CUR_ADMIN_TAG}"   # 비어 있으면 관리자 웹을 띄우지 않는다
-if [ -z "$BACKEND_TAG" ] || [ -z "$AI_TAG" ]; then
-  echo "첫 배포에는 backend·ai 태그를 둘 다 줘야 한다 (backend='$BACKEND_TAG' ai='$AI_TAG')"
+if [ -z "$MYSQL_ONLY" ] && { [ -z "$BACKEND_TAG" ] || [ -z "$AI_TAG" ]; }; then
+  echo "첫 배포에는 backend·ai 태그를 둘 다 줘야 한다 (backend='$BACKEND_TAG' ai='$AI_TAG', 버킷 사본도 없음)"
   exit 1
 fi
 
@@ -107,7 +137,21 @@ EOF
 }
 
 # 인증서는 데이터 EBS 에 둔다 — 인스턴스를 바꿔도 Let's Encrypt 에서 다시 받지 않는다(infra/edge/Caddyfile).
-mkdir -p /mnt/shadowfit/caddy
+# 데이터 EBS 까지 잃은 새 호스트에서는 비어 있다 → 배포 버킷 사본을 내려받는다(배포 성공 때마다 올린다, 아래).
+# 사본이 오래돼 만료됐어도 해는 없다 — Caddy 가 그때 새로 받는다.
+CADDY_S3="s3://$DEPLOY_BUCKET/caddy"
+mkdir -p "$CADDY_DIR"
+if [ -z "$MYSQL_ONLY" ] && [ ! -d "$CADDY_DIR/caddy/certificates" ]; then
+  if aws s3 sync "$CADDY_S3/" "$CADDY_DIR/" --only-show-errors --exclude '*/locks/*'; then
+    if [ -d "$CADDY_DIR/caddy/certificates" ]; then
+      log "인증서 사본을 내려받았다: $CADDY_S3 (재발급 안 함)"
+    else
+      log "인증서 사본이 없다 — Caddy 가 새로 받는다"
+    fi
+  else
+    log "⚠️ 인증서 사본 내려받기 실패 — Caddy 가 새로 받는다(주간 한도 주의)"
+  fi
+fi
 
 # rollout 이 정한다 — 이번에 띄울 태그에 admin-web 이 있는가.
 ADMIN_ENABLED=""
@@ -154,6 +198,21 @@ rollout() {
     && wait_healthy \
     && smoke
 }
+
+# ── 복구 전용: MySQL 만 ─────────────────────────────────────────────────────
+if [ -n "$MYSQL_ONLY" ]; then
+  # 다른 서비스는 안 띄우지만 compose 가 override 의 image 를 해석하므로 태그 자리를 채운다.
+  write_override "${BACKEND_TAG:-unused}" "${AI_TAG:-unused}" ""
+  log "복구 모드: MySQL 만 올린다 (백엔드·AI·edge 는 띄우지 않는다)"
+  dc up -d mysql
+  deadline=$((SECONDS + 300))
+  until [ "$(docker inspect -f '{{.State.Health.Status}}' shadowfit-mysql 2>/dev/null || echo none)" = "healthy" ]; do
+    [ $SECONDS -lt $deadline ] || { log "MySQL 이 300초 안에 healthy 가 안 됐다"; exit 1; }
+    sleep 5
+  done
+  log "MySQL healthy. 다음: 덤프 복구(mysql-restore.sh) → 태그 없이 deploy.sh 로 전체 배포 (docs/21 «실제 복구»)"
+  exit 0
+fi
 
 # ── 백업 스크립트·타이머 설치 ──────────────────────────────────────────────
 # 앱 배포의 성패와 무관하게 멱등으로 갱신한다. 실패해도 배포를 막지 않는다 — 대신 크게 알린다.
@@ -205,6 +264,12 @@ PREV_BACKEND_TAG=${CUR_BACKEND_TAG}
 PREV_AI_TAG=${CUR_AI_TAG}
 PREV_ADMIN_TAG=${CUR_ADMIN_TAG}
 EOF
+  # 새 호스트가 태그를 물려받도록 버킷에도 둔다. 실패해도 배포는 성공이다 — 다만 크게 알린다.
+  if aws s3 cp "$STATE" "$STATE_S3" --only-show-errors; then
+    log "state 사본 저장: $STATE_S3"
+  else
+    log "⚠️ state 사본 저장 실패 — 호스트를 잃으면 첫 배포에 태그를 손으로 줘야 한다"
+  fi
   log "성공"
 else
   log "실패 — 로그 마지막 줄:"
@@ -229,6 +294,15 @@ if [ "$edge_code" = "308" ]; then
   log "edge 확인: api.$SITE_DOMAIN → https 리다이렉트(308). 인증서 상태는 'docker logs shadowfit-edge'"
 else
   log "⚠️ edge 응답이 예상과 다르다(http $edge_code) — 공개 경로가 막혀 있을 수 있다. 'docker logs shadowfit-edge' 확인"
+fi
+
+# 인증서 사본 올리기 — 새 호스트가 재발급 없이 쓰게 한다. 잠금 파일은 뺀다.
+if [ -d "$CADDY_DIR/caddy/certificates" ]; then
+  if aws s3 sync "$CADDY_DIR/" "$CADDY_S3/" --only-show-errors --exclude '*/locks/*'; then
+    log "인증서 사본 저장: $CADDY_S3"
+  else
+    log "⚠️ 인증서 사본 저장 실패 — 호스트를 잃으면 Let's Encrypt 에서 다시 받는다"
+  fi
 fi
 
 # 오래된 릴리스·이미지 정리 (최근 5개 유지)
