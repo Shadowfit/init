@@ -24,6 +24,10 @@ ROOT=/opt/shadowfit
 PROJECT=shadowfit
 IMAGE_REPO="${IMAGE_REPO:-ghcr.io/shadowfit/init}"
 STATE="$ROOT/state.env"
+# 떠 있는 태그의 호스트 밖 사본. 호스트를 잃으면 state.env 도 같이 사라져서, 새 호스트의 첫 배포에 사람이 태그를
+# 찾아 넣어야 했다(2026-12-05 복구 훈련, docs/21-backup-and-restore.md). /shadowfit/prod/ 밖에 두는 이유:
+# 그 아래는 전부 앱 .env 로 들어간다.
+STATE_PARAM="${STATE_PARAM:-/shadowfit/deploy/state}"
 
 # 동시에 두 배포가 돌면 한쪽이 다른 쪽의 compose 를 덮는다.
 exec 9>"$ROOT/deploy.lock"
@@ -36,13 +40,27 @@ export AWS_DEFAULT_REGION="$AWS_REGION"
 log() { echo "[deploy $(date +%H:%M:%S)] $*"; }
 
 # ── 상태 ────────────────────────────────────────────────────────────────────
+# state.env 는 source 로 읽으므로 «KEY=태그» 줄만 통과시킨다 — SSM 값이 셸 코드로 실행되지 않게.
+valid_state() { grep -Evq '^((CUR|PREV)_(BACKEND|AI|ADMIN)_TAG=[A-Za-z0-9._-]*)?$' <<<"$1" && return 1 || return 0; }
+
+if [ ! -f "$STATE" ]; then
+  if remote="$(aws ssm get-parameter --name "$STATE_PARAM" --query Parameter.Value --output text 2>/dev/null)"; then
+    if valid_state "$remote"; then
+      printf '%s\n' "$remote" > "$STATE"
+      log "state.env 가 없어 SSM($STATE_PARAM)에서 되살렸다 — 새 호스트"
+    else
+      log "⚠️ SSM($STATE_PARAM) 값이 형식에 안 맞아 쓰지 않는다"
+    fi
+  fi
+fi
+
 CUR_BACKEND_TAG=""; CUR_AI_TAG=""; CUR_ADMIN_TAG=""
 [ -f "$STATE" ] && source "$STATE"   # CUR_BACKEND_TAG, CUR_AI_TAG, CUR_ADMIN_TAG
 BACKEND_TAG="${NEW_BACKEND_TAG:-$CUR_BACKEND_TAG}"
 AI_TAG="${NEW_AI_TAG:-$CUR_AI_TAG}"
 ADMIN_TAG="${NEW_ADMIN_TAG:-$CUR_ADMIN_TAG}"   # 비어 있으면 관리자 웹을 띄우지 않는다
 if [ -z "$BACKEND_TAG" ] || [ -z "$AI_TAG" ]; then
-  echo "첫 배포에는 backend·ai 태그를 둘 다 줘야 한다 (backend='$BACKEND_TAG' ai='$AI_TAG')"
+  echo "첫 배포에는 backend·ai 태그를 둘 다 줘야 한다 (backend='$BACKEND_TAG' ai='$AI_TAG') — state.env·SSM($STATE_PARAM) 둘 다 없다"
   exit 1
 fi
 
@@ -191,6 +209,13 @@ PREV_BACKEND_TAG=${CUR_BACKEND_TAG}
 PREV_AI_TAG=${CUR_AI_TAG}
 PREV_ADMIN_TAG=${CUR_ADMIN_TAG}
 EOF
+  # 호스트 밖 사본. 실패해도 배포는 성공이다 — 다만 호스트를 잃으면 태그를 손으로 찾아야 한다.
+  if aws ssm put-parameter --name "$STATE_PARAM" --type String --overwrite \
+       --value "$(cat "$STATE")" --output text >/dev/null; then
+    log "태그를 SSM($STATE_PARAM)에도 남겼다"
+  else
+    log "⚠️ SSM($STATE_PARAM)에 태그를 남기지 못했다 — 호스트를 잃으면 첫 배포에 태그를 직접 줘야 한다"
+  fi
   log "성공"
 else
   log "실패 — 로그 마지막 줄:"

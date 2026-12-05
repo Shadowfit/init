@@ -68,7 +68,9 @@ aws ssm start-session --target <인스턴스 ID> --document-name AWS-StartPortFo
    GHCR 패키지가 비공개면 `GHCR_USER`·`GHCR_TOKEN`(read:packages)도 넣는다.
    ⚠️ 값에 `$` 가 있어도 `deploy.sh` 가 이스케이프하지만, 되도록 피한다.
 3. **GitHub 저장소 변수** (Settings → Variables). `terraform output` 에서 가져온다.
-   `AWS_DEPLOY_ROLE_ARN` · `DEPLOY_INSTANCE_ID` · `DEPLOY_BUCKET` · `AWS_REGION` · 마지막에 `DEPLOY_ENABLED=true`
+   `AWS_DEPLOY_ROLE_ARN` · `DEPLOY_BUCKET` · `AWS_REGION` · 마지막에 `DEPLOY_ENABLED=true`.
+   인스턴스 ID 는 넣지 않는다 — 워크플로가 태그 `Name=shadowfit-prod`(`var.name`, 다르면 변수 `DEPLOY_HOST_NAME`)로 찾는다.
+   떠 있는 이미지 태그는 SSM `/shadowfit/deploy/state` 에도 남아서, 호스트를 교체해도 첫 배포에 태그를 다시 줄 필요가 없다.
 4. **첫 배포** — Actions → "Deploy — prod 호스트" → Run workflow. 첫 배포는 `backend_tag`·`ai_tag` 를 둘 다 준다(`sha-<40자>`).
 5. **확인** — `http://<public_ip>:8080`, `http://<public_ip>:8000/health`. 호스트 로그는 SSM 세션으로 `docker logs`.
 

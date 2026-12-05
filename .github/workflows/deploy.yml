@@ -121,10 +121,28 @@ jobs:
           aws s3 cp bundle.tgz "s3://$BUCKET/$key" --only-show-errors
           echo "key=$key" >> "$GITHUB_OUTPUT"
 
+      # 인스턴스 ID 를 변수로 들고 있지 않는다 — 호스트를 교체하면 ID 가 바뀌어 변수를 손으로 고쳐야 했다
+      # (2026-12-05 복구 훈련). Terraform 이 붙이는 태그(Name=<name>, Project=shadowfit)로 실행 중인 것을 찾는다.
+      - name: 배포 대상 호스트 찾기
+        id: host
+        env:
+          HOST_NAME: ${{ vars.DEPLOY_HOST_NAME || 'shadowfit-prod' }}
+        run: |
+          ids=$(aws ec2 describe-instances \
+            --filters "Name=tag:Name,Values=$HOST_NAME" "Name=tag:Project,Values=shadowfit" "Name=instance-state-name,Values=running" \
+            --query 'Reservations[].Instances[].InstanceId' --output text)
+          n=$(wc -w <<<"$ids")
+          if [ "$n" -ne 1 ]; then
+            echo "::error::태그 Name=$HOST_NAME 인 실행 중 인스턴스가 1대가 아니다($n): $ids"
+            exit 1
+          fi
+          echo "배포 대상: $ids"
+          echo "instance=$ids" >> "$GITHUB_OUTPUT"
+
       - name: 호스트에서 deploy.sh 실행 (SSM)
         env:
           BUCKET: ${{ vars.DEPLOY_BUCKET }}
-          INSTANCE: ${{ vars.DEPLOY_INSTANCE_ID }}
+          INSTANCE: ${{ steps.host.outputs.instance }}
           KEY: ${{ steps.bundle.outputs.key }}
           BACKEND: ${{ steps.plan.outputs.backend }}
           AI: ${{ steps.plan.outputs.ai }}

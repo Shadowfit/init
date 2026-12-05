@@ -1,5 +1,5 @@
 output "instance_id" {
-  description = "배포 워크플로가 SSM 명령을 보낼 대상 (GitHub 변수 DEPLOY_INSTANCE_ID)"
+  description = "현재 호스트. 배포 워크플로는 이 값이 아니라 태그로 찾는다(deploy.yml «배포 대상 호스트 찾기»)"
   value       = aws_instance.app.id
 }
 

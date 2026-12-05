@@ -47,6 +47,13 @@ data "aws_iam_policy_document" "host" {
     resources = ["${aws_s3_bucket.deploy.arn}/bundles/*"]
   }
 
+  # 떠 있는 이미지 태그의 호스트 밖 사본(deploy.sh). 시크릿이 아니라 String 이고, 이 파라미터 하나만 쓸 수 있다.
+  statement {
+    sid       = "DeployStateParam"
+    actions   = ["ssm:GetParameter", "ssm:PutParameter"]
+    resources = ["arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/shadowfit/deploy/state"]
+  }
+
   # outbox FAILED 지표 발행(infra/host/alarm). PutMetricData 는 리소스 단위 제한이 없어서 네임스페이스로 좁힌다.
   statement {
     sid       = "PublishAppMetrics"
@@ -132,6 +139,14 @@ data "aws_iam_policy_document" "github_deploy" {
       "arn:aws:ec2:${var.region}:${data.aws_caller_identity.current.account_id}:instance/${aws_instance.app.id}",
       "arn:aws:ssm:${var.region}::document/AWS-RunShellScript",
     ]
+  }
+
+  # 배포 대상을 태그로 찾는다(deploy.yml) — 인스턴스를 교체해도 GitHub 변수를 안 고쳐도 되게.
+  # DescribeInstances 는 리소스 단위 제한이 없다. 읽기 전용이고, 명령은 위 SendCommand 가 이 인스턴스로만 허용한다.
+  statement {
+    sid       = "FindHost"
+    actions   = ["ec2:DescribeInstances"]
+    resources = ["*"]
   }
 
   statement {
