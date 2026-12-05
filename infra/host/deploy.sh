@@ -174,11 +174,18 @@ install_outbox_metric() {
   install -m 0644 "$REL/infra/host/systemd/shadowfit-outbox-metric.timer"   /etc/systemd/system/
   systemctl daemon-reload
   systemctl enable --now shadowfit-outbox-metric.timer
+  # 디스크 사용률(5분) — 같은 묶음으로 설치한다. 알람은 infra/terraform/alarm_host.tf.
+  install -m 0755 "$REL/infra/host/alarm/publish-host-metrics.sh" "$ROOT/alarm/publish-host-metrics.sh"
+  install -m 0644 "$REL/infra/host/systemd/shadowfit-host-metric.service" /etc/systemd/system/
+  install -m 0644 "$REL/infra/host/systemd/shadowfit-host-metric.timer"   /etc/systemd/system/
+  systemctl daemon-reload
+  systemctl enable --now shadowfit-host-metric.timer
 }
 if install_outbox_metric; then
   log "outbox 지표 타이머 설치 완료: $(systemctl list-timers shadowfit-outbox-metric.timer --no-legend | head -1)"
+  log "디스크 지표 타이머 설치 완료: $(systemctl list-timers shadowfit-host-metric.timer --no-legend | head -1)"
 else
-  log "⚠️ outbox 지표 타이머 설치 실패 — 앱 배포는 계속하지만 FAILED 알람이 «데이터 없음» 으로 울릴 것이다"
+  log "⚠️ 지표 타이머 설치 실패 — 앱 배포는 계속하지만 outbox·디스크 알람이 «데이터 없음» 으로 울릴 것이다"
 fi
 
 log "배포: backend=$BACKEND_TAG ai=$AI_TAG admin-web=${ADMIN_TAG:-없음} (이전: backend=${CUR_BACKEND_TAG:-없음} ai=${CUR_AI_TAG:-없음} admin-web=${CUR_ADMIN_TAG:-없음})"
