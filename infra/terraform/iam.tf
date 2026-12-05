@@ -52,6 +52,27 @@ data "aws_iam_policy_document" "host" {
     resources = ["${aws_s3_bucket.deploy.arn}/bundles/*"]
   }
 
+  # 새 호스트가 사람 손 없이 이어받을 것 (2026-12-05 복구 훈련, docs/21):
+  #   state/ — 떠 있던 이미지 태그(state.env). caddy/ — TLS 인증서(Let's Encrypt 재발급 한도 회피).
+  # 백업 버킷과 달리 읽기도 준다 — 새 호스트가 직접 내려받아야 하기 때문이다. 인증서 개인키는 이 호스트가 원래 갖는 값이다.
+  statement {
+    sid       = "HostCarryOverObjects"
+    actions   = ["s3:GetObject", "s3:PutObject"]
+    resources = ["${aws_s3_bucket.deploy.arn}/state/*", "${aws_s3_bucket.deploy.arn}/caddy/*"]
+  }
+
+  # `aws s3 sync` 는 목록을 본다 — caddy/ 아래로만.
+  statement {
+    sid       = "ListCaddyCopy"
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.deploy.arn]
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = ["caddy/", "caddy/*"]
+    }
+  }
+
   # outbox FAILED 지표 발행(infra/host/alarm). PutMetricData 는 리소스 단위 제한이 없어서 네임스페이스로 좁힌다.
   statement {
     sid       = "PublishAppMetrics"
@@ -142,6 +163,14 @@ data "aws_iam_policy_document" "github_deploy" {
   statement {
     sid       = "ReadCommandResult"
     actions   = ["ssm:GetCommandInvocation", "ssm:ListCommandInvocations"]
+    resources = ["*"]
+  }
+
+  # 배포 대상 인스턴스를 태그로 찾는다 — 호스트를 교체해도 DEPLOY_INSTANCE_ID 를 손으로 안 고치게(복구 훈련 2).
+  # 읽기 전용이고 리소스 단위 제한이 없는 API 다. 명령을 보낼 수 있는 대상은 위 SendCommand 가 여전히 이 인스턴스 하나로 묶는다.
+  statement {
+    sid       = "FindHostByTag"
+    actions   = ["ec2:DescribeInstances"]
     resources = ["*"]
   }
 }

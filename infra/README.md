@@ -71,6 +71,8 @@ aws ssm start-session --target <인스턴스 ID> --document-name AWS-StartPortFo
    ⚠️ 값에 `$` 가 있어도 `deploy.sh` 가 이스케이프하지만, 되도록 피한다.
 3. **GitHub 저장소 변수** (Settings → Variables). `terraform output` 에서 가져온다.
    `AWS_DEPLOY_ROLE_ARN` · `DEPLOY_INSTANCE_ID` · `DEPLOY_BUCKET` · `AWS_REGION` · 마지막에 `DEPLOY_ENABLED=true`
+   배포는 인스턴스를 태그(`Name=shadowfit-prod`, `Project=shadowfit`)로 찾는다 — `DEPLOY_INSTANCE_ID` 는 못 찾을 때만 쓰는 예비값이다.
+   이름을 바꿨다면 `DEPLOY_INSTANCE_NAME` 변수도 넣는다.
 4. **첫 배포** — Actions → "Deploy — prod 호스트" → Run workflow. 첫 배포는 `backend_tag`·`ai_tag` 를 둘 다 준다(`sha-<40자>`).
    그 전에 공개 도메인을 넣는다(아래 «공개 주소·TLS»). 없으면 compose 가 `SITE_DOMAIN` 필수 오류로 멈춘다.
 5. **확인** — `https://api.<SITE_DOMAIN>`, `https://ai.<SITE_DOMAIN>/health`. 호스트 로그는 SSM 세션으로 `docker logs`.
@@ -134,7 +136,8 @@ terraform apply        # 다시 올릴 때
 ```
 
 ⚠️ 인자 없는 `terraform destroy` 는 데이터 볼륨까지 지운다.
-⚠️ 다시 올리면 호스트가 새로 만들어지므로 `deploy.sh` 의 `state.env` 가 없다 → 첫 배포처럼 태그를 둘 다 지정한다.
+다시 올리면 호스트가 새로 만들어져 로컬 `state.env` 가 없지만, `deploy.sh` 가 배포 버킷의 사본(`state/state.env`)을 읽으므로
+태그를 비워 두고 Run workflow 해도 된다. 인증서도 사본(`caddy/`)에서 가져와 다시 받지 않는다. 둘 다 배포가 성공할 때마다 올린다.
 
 ## 백업
 

@@ -81,11 +81,13 @@ LATEST=$(ls -1 /var/backups/shadowfit/shadowfit-*.sql.gz | sort | tail -1)
 
 새 호스트에서 운영 compose 를 올리고 MySQL 만 뜬 상태에서 한다. **백엔드는 아직 올리지 않는다** — 복구 중에 쓰기가 들어오면 덤프 시점과 섞인다.
 
-1. 새 호스트에 `docker-compose.prod.yml` 과 `.env` 를 준비하고 `docker compose up -d mysql` 로 MySQL 만 올린다.
+1. MySQL 만 올린다: 호스트에서 `deploy.sh --mysql-only <번들 키>` (번들은 배포 버킷 `bundles/` 의 최신). 태그·인증서·타이머를 건드리지 않고,
+   백업 타이머도 켜지 않는다(빈 DB 를 «최신 백업» 으로 올리지 않게). 손으로 하려면 `docker compose up -d mysql`.
 2. S3(또는 보관해 둔 곳)에서 가장 최근 덤프를 내려받는다.
 3. `mysql-restore.sh <덤프> --into shadowfit` — 빈 DB 면 `--force` 없이 된다.
 4. 출력의 행 수와 Flyway 버전을 확인한다.
-5. 백엔드를 올린다. 덤프 시점보다 새 마이그레이션이 있으면 기동 로그에서 Flyway 가 올리는 것을 확인한다.
+5. 백엔드를 올린다 — Actions «Deploy — prod 호스트» 를 **태그 없이** Run workflow. 태그는 배포 버킷의 `state/state.env` 사본에서,
+   인증서는 `caddy/` 사본에서 이어받는다. 덤프 시점보다 새 마이그레이션이 있으면 기동 로그에서 Flyway 가 올리는 것을 확인한다.
 6. 사용자에게 «마지막 백업 이후의 기록은 사라졌다» 를 알린다(RPO = 백업 주기).
 
 ## 복구 훈련 기록 — 호스트 통째 유실 (2026-12-05)
@@ -108,11 +110,15 @@ LATEST=$(ls -1 /var/backups/shadowfit/shadowfit-*.sql.gz | sort | tail -1)
 - **RPO**: 이번엔 직전 수동 백업이라 약 1분. 평소에는 **최대 하루**(백업 주기).
 - 확인: 표식 행 존재, 행 합계 113(표식 1 포함), Flyway V42 «up to date», 컨테이너 5개 healthy. 끝난 뒤 표식 테이블은 지웠다.
 
-**훈련에서 드러난 것 (고칠 일)**
-1. **새 호스트의 첫 배포에 이미지 태그를 사람이 넣어야 한다** — 떠 있던 태그가 호스트의 `state.env` 에만 있어서 호스트와 같이 사라진다. S3·SSM 에 두면 자동화된다.
-2. **인스턴스 ID 가 바뀌어 GitHub 변수 `DEPLOY_INSTANCE_ID` 를 손으로 고쳤다** — 안 고치면 다음 자동 배포가 없는 인스턴스로 간다. 워크플로가 태그(`Project=shadowfit`)로 인스턴스를 찾게 하면 없어진다.
-3. **위 절차의 «MySQL 만 먼저» 는 `deploy.sh` 로는 안 된다** — 배포가 백엔드까지 올려 Flyway 가 빈 스키마를 먼저 만든다. 그래서 백엔드를 멈추고 `--force` 로 덮었다(동작은 했다). 복구 전용 «mysql 만» 모드가 있으면 절차와 맞는다.
-4. 인증서는 데이터 볼륨과 같이 사라져 Let's Encrypt 에서 다시 받았다(같은 이름 주간 한도 5회 — 훈련을 자주 하면 걸린다).
+**훈련에서 드러난 것 → 고친 것** (2026-12-05, 코드만. ⚠️ 다음 훈련에서 실제로 확인할 것)
+1. ~~새 호스트의 첫 배포에 이미지 태그를 사람이 넣어야 한다~~ → `deploy.sh` 가 성공할 때마다 `state.env` 를 배포 버킷 `state/` 에 올리고, 로컬에 없으면 거기서 읽는다.
+2. ~~인스턴스 ID 가 바뀌어 `DEPLOY_INSTANCE_ID` 를 손으로 고쳤다~~ → 워크플로가 태그(`Name`·`Project`)로 인스턴스를 찾는다. 못 찾으면 변수로 물러선다.
+3. ~~«MySQL 만 먼저» 가 `deploy.sh` 로 안 된다~~ → `deploy.sh --mysql-only` (위 1단계).
+4. ~~인증서가 데이터 볼륨과 같이 사라져 다시 받았다~~ → 배포 성공 때마다 `/mnt/shadowfit/caddy` 를 배포 버킷 `caddy/` 에 올리고, 새 호스트에 없으면 내려받는다.
+   사본이 오래돼 만료됐으면 Caddy 가 그때 새로 받는다(해 없음). 갱신분은 다음 배포 때 올라간다.
+
+권한(`infra/terraform/iam.tf`): 호스트 역할에 배포 버킷 `state/*`·`caddy/*` 읽기·쓰기와 `caddy/` 목록, 배포 역할에 `ec2:DescribeInstances`.
+**`terraform apply` 전에는** 사본 저장이 «⚠️ 실패» 로그만 남기고(배포는 성공), 인스턴스 조회는 `DEPLOY_INSTANCE_ID` 로 물러선다.
 
 ## 시험
 
