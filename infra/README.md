@@ -2,8 +2,10 @@
 
 단일 EC2 노드 1대를 Terraform 으로 만들고, main 병합 후 이미지가 GHCR 에 올라가면 GitHub Actions 가 그 호스트에 자동 반영한다.
 
-> ⚠️ **이 디렉터리의 코드는 아직 실제 AWS 에 적용해 본 적이 없다.** `terraform validate`·`plan` 까지만 확인 대상이고,
-> `apply` → 배포 → 롤백 훈련을 마치기 전까지는 "돌려봤다"고 말하지 않는다. 훈련 결과는 `docs/decisions/` 에 기록한다.
+> ✅ **2026-12-05 처음 실제 AWS 에 적용했다** (t3.large · `concurrent_sessions=5` · 데이터 20GB, 기본값보다 작게).
+> `apply` → 첫 배포(세 번째 시도에 성공) → 롤백 훈련(없는 backend 태그 → 직전 태그로 자동 복귀, 약 51초)까지 했다.
+> 첫 배포에서 드러난 두 가지: 호스트 정책이 SSM 경로 자체를 허용하지 않아 `GetParametersByPath` 가 거부됨(`iam.tf` 수정),
+> `CORS_ALLOWED_ORIGINS` 가 필수인데 아래 목록에 없었음(추가). **알람 시험은 아직 안 했다**(웹훅 미등록). 실사용자는 없다.
 
 ## 구성
 
@@ -64,7 +66,8 @@ aws ssm start-session --target <인스턴스 ID> --document-name AWS-StartPortFo
    aws ssm put-parameter --type SecureString --name /shadowfit/prod/JWT_SECRET --value "<값>"
    ```
    필수: `MYSQL_ROOT_PASSWORD` `MYSQL_USER` `MYSQL_PASSWORD` `DB_USERNAME` `DB_PASSWORD` `JWT_SECRET`
-   `INTERNAL_API_TOKEN` `AI_PUBLIC_TOKEN`(INTERNAL 과 달라야 함). 선택: `OPENAI_API_KEY` `EXPO_ACCESS_TOKEN`.
+   `INTERNAL_API_TOKEN` `AI_PUBLIC_TOKEN`(INTERNAL 과 달라야 함) `CORS_ALLOWED_ORIGINS`(관리자 웹 주소, `*` 불가 — 관리자 웹이 없으면 호스트 주소).
+   선택: `OPENAI_API_KEY` `EXPO_ACCESS_TOKEN`.
    GHCR 패키지가 비공개면 `GHCR_USER`·`GHCR_TOKEN`(read:packages)도 넣는다.
    ⚠️ 값에 `$` 가 있어도 `deploy.sh` 가 이스케이프하지만, 되도록 피한다.
 3. **GitHub 저장소 변수** (Settings → Variables). `terraform output` 에서 가져온다.
