@@ -93,6 +93,10 @@ services:
     volumes:
       - /mnt/shadowfit/mysql:/var/lib/mysql
       - $REL/mysql/my.cnf:/etc/mysql/conf.d/charset.cnf:ro
+  edge:
+    volumes:
+      - $REL/infra/edge/Caddyfile:/etc/caddy/Caddyfile:ro
+      - /mnt/shadowfit/caddy:/data
 EOF
   if [ -n "${3:-}" ]; then
     cat >> "$ROOT/override.yml" <<EOF
@@ -101,6 +105,9 @@ EOF
 EOF
   fi
 }
+
+# 인증서는 데이터 EBS 에 둔다 — 인스턴스를 바꿔도 Let's Encrypt 에서 다시 받지 않는다(infra/edge/Caddyfile).
+mkdir -p /mnt/shadowfit/caddy
 
 # rollout 이 정한다 — 이번에 띄울 태그에 admin-web 이 있는가.
 ADMIN_ENABLED=""
@@ -174,11 +181,18 @@ install_outbox_metric() {
   install -m 0644 "$REL/infra/host/systemd/shadowfit-outbox-metric.timer"   /etc/systemd/system/
   systemctl daemon-reload
   systemctl enable --now shadowfit-outbox-metric.timer
+  # 디스크 사용률(5분) — 같은 묶음으로 설치한다. 알람은 infra/terraform/alarm_host.tf.
+  install -m 0755 "$REL/infra/host/alarm/publish-host-metrics.sh" "$ROOT/alarm/publish-host-metrics.sh"
+  install -m 0644 "$REL/infra/host/systemd/shadowfit-host-metric.service" /etc/systemd/system/
+  install -m 0644 "$REL/infra/host/systemd/shadowfit-host-metric.timer"   /etc/systemd/system/
+  systemctl daemon-reload
+  systemctl enable --now shadowfit-host-metric.timer
 }
 if install_outbox_metric; then
   log "outbox 지표 타이머 설치 완료: $(systemctl list-timers shadowfit-outbox-metric.timer --no-legend | head -1)"
+  log "디스크 지표 타이머 설치 완료: $(systemctl list-timers shadowfit-host-metric.timer --no-legend | head -1)"
 else
-  log "⚠️ outbox 지표 타이머 설치 실패 — 앱 배포는 계속하지만 FAILED 알람이 «데이터 없음» 으로 울릴 것이다"
+  log "⚠️ 지표 타이머 설치 실패 — 앱 배포는 계속하지만 outbox·디스크 알람이 «데이터 없음» 으로 울릴 것이다"
 fi
 
 log "배포: backend=$BACKEND_TAG ai=$AI_TAG admin-web=${ADMIN_TAG:-없음} (이전: backend=${CUR_BACKEND_TAG:-없음} ai=${CUR_AI_TAG:-없음} admin-web=${CUR_ADMIN_TAG:-없음})"
@@ -204,6 +218,17 @@ else
     fi
   fi
   exit 1
+fi
+
+# ── 공개 앞단(edge) 확인 ───────────────────────────────────────────────────
+# 실패해도 배포를 되돌리지 않는다 — 롤백은 이미지 태그만 바꾸므로 Caddyfile·도메인 문제를 못 고친다.
+# 대신 크게 알린다. 80 으로 api.<도메인> 을 치면 Caddy 는 https 로 넘기는 308 을 준다 — 그게 «라우팅이 산다» 는 뜻이다.
+SITE_DOMAIN="$(sed -n 's/^SITE_DOMAIN=//p' "$ENV_FILE" | tail -1)"
+edge_code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H "Host: api.$SITE_DOMAIN" http://127.0.0.1/ || true)"
+if [ "$edge_code" = "308" ]; then
+  log "edge 확인: api.$SITE_DOMAIN → https 리다이렉트(308). 인증서 상태는 'docker logs shadowfit-edge'"
+else
+  log "⚠️ edge 응답이 예상과 다르다(http $edge_code) — 공개 경로가 막혀 있을 수 있다. 'docker logs shadowfit-edge' 확인"
 fi
 
 # 오래된 릴리스·이미지 정리 (최근 5개 유지)

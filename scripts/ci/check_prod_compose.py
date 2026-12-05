@@ -9,6 +9,7 @@
   2. 필수 변수를 **하나씩 빼면 그 변수 이름을 말하며 실패한다** — 「필수」 가드가 그대로 살아 있는가. 가드가 사라지면
      운영에서 시크릿이 빈 값으로 뜬다(JWT_SECRET 폴백이 그 사고의 모양이다).
   3. 호스트에 게시되는 포트가 허용 목록과 정확히 같다. 3306(MySQL)·9090(관리 포트)·AI gRPC 가 열리면 실패한다.
+     인터넷 쪽(0.0.0.0)은 edge(Caddy)의 80·443 뿐이고, 8080·8000 은 127.0.0.1 에만 게시돼야 한다(문서 38 C2).
   4. 백엔드의 AI_CHANNEL_POOL_SIZE 가 AI 의 AI_WORKER_COUNT 와 같은 값이다(#552 — 어긋나면 세션이 엉뚱한 워커로 간다).
   5. 백엔드·AI 에 메모리·CPU 상한이 실제로 걸린다.
   7. 관리자 웹(admin 프로파일)을 켜도 게시 포트가 루프백(127.0.0.1)에만 열린다 — TLS 없는 관리자 화면이 인터넷에 안 나가게.
@@ -27,8 +28,15 @@ import tempfile
 
 COMPOSE = sys.argv[1] if len(sys.argv) > 1 else "docker-compose.prod.yml"
 
-# 호스트에 게시돼도 되는 (서비스, 호스트 포트). 이 밖의 게시는 사고다.
-ALLOWED_PUBLISHED = {("shadowfit-backend", 8080), ("ai-nginx", 8000)}
+# 호스트에 게시돼도 되는 (서비스, 호스트 포트, 공개 여부). 이 밖의 게시는 사고다.
+# 공개(True) = 모든 인터페이스. 루프백(False) = 127.0.0.1 — 호스트 안 헬스 체크용.
+# 8080 을 다시 공개하면 백엔드의 FORWARD_HEADERS_STRATEGY=framework 가 위조 가능한 XFF 를 믿게 된다.
+ALLOWED_PUBLISHED = {
+    ("edge", 80, True),
+    ("edge", 443, True),
+    ("shadowfit-backend", 8080, False),
+    ("ai-nginx", 8000, False),
+}
 # 어떤 서비스에서도 게시되면 안 되는 포트와 그 이유 — 위 허용 목록과 별개로 이유를 말해 주려고 둔다.
 NEVER_PUBLISHED = {
     3306: "MySQL — 인터넷에 열면 그 자체로 사고다(compose 머리말 2번)",
@@ -144,8 +152,9 @@ def main():
             for p in body.get("ports", []) or []:
                 pub = p.get("published")
                 if pub is not None and str(pub) != "":
-                    published.add((svc, int(pub)))
-        for svc, port in sorted(published):
+                    host_ip = p.get("host_ip") or ""
+                    published.add((svc, int(pub), host_ip not in ("127.0.0.1", "::1")))
+        for svc, port, _ in sorted(published):
             if port in NEVER_PUBLISHED:
                 fail(f"{svc} 가 {port} 을 호스트에 게시한다 — {NEVER_PUBLISHED[port]}")
         extra = published - ALLOWED_PUBLISHED
@@ -154,7 +163,7 @@ def main():
             fail(f"허용 목록에 없는 게시 포트: {sorted(extra)} — 의도한 것이면 ALLOWED_PUBLISHED 를 같이 고칠 것")
         if missing:
             fail(f"있어야 할 게시 포트가 없다: {sorted(missing)} — 앱이 서버에 못 붙는다")
-        if not extra and not missing and not any(p in NEVER_PUBLISHED for _, p in published):
+        if not extra and not missing and not any(p in NEVER_PUBLISHED for _, p, _ in published):
             ok(f"게시 포트 = {sorted(published)}")
 
         print("\n4. AI 채널 풀 크기 = AI 워커 수")

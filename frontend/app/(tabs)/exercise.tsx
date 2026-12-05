@@ -19,6 +19,8 @@ import { initBeeps, playBeep, releaseBeeps } from '@/lib/beepPlayer';
 import {
   beepKindForResponse, createBeepGate, decideBeep, shouldNoticeOnReadiness, type BeepKind,
 } from '@/utils/beep';
+import { speak, stopSpeaking } from '@/lib/speechPlayer';
+import { createSpeechGate, decideSpeech, speechForResponse, speechRate } from '@/utils/speech';
 import MannequinDemo from '@/components/exercise/MannequinDemo';
 import { motionRecorder } from '@/lib/motion/recorder';
 import * as Haptics from 'expo-haptics';
@@ -105,8 +107,8 @@ export default function ExerciseScreen() {
       setLunge(null);
     }
   }, [params.exerciseId, isRecording, busy, sessionId]);
-  // 페르소나 멘트 프리로드 (TTS 보류 — 일단 받아서 보관만)
-  const [, setFeedbackTemplates] = useState<FeedbackTemplate[]>([]);
+  // 페르소나 멘트 프리로드 — 자세 결함 cue 를 음성으로 말할 문장(utils/speech.ts). 폴링 콜백이 읽으므로 ref 로 든다.
+  const feedbackTemplatesRef = useRef<FeedbackTemplate[]>([]);
   // AI 응답 — 최근 자세 결함 라벨 (시각 표시용)
   const [lastFeedback, setLastFeedback] = useState<AiFeedbackType | null>(null);
   const [coachingNotice, setCoachingNotice] = useState<{ message: string; success: boolean } | null>(null);
@@ -271,10 +273,11 @@ export default function ExerciseScreen() {
         setSessionNonce(res.data.sessionNonce);
         setAiWorkerIndex(res.data.aiWorkerIndex ?? null);
         setThresholds(syncThresholdsFrom(res.data));
-        // 멘트 프리로드는 실패해도 운동은 진행
+        // 멘트 프리로드는 실패해도 운동은 진행(그동안은 화면 라벨로 말한다). 이전 운동 종목의 문장은 먼저 비운다.
+        feedbackTemplatesRef.current = [];
         exercisesService
           .getFeedbackTemplates(exerciseId)
-          .then((tpl) => setFeedbackTemplates(tpl.data))
+          .then((tpl) => { feedbackTemplatesRef.current = tpl.data; })
           .catch(() => {});
         setIsRecording(true);
       } else {
@@ -387,18 +390,24 @@ export default function ExerciseScreen() {
   const readiness = deriveReadiness({ isRecording, isLunge, gotResponse, aiError, offline, lastSkip, squat, lunge });
   const liveSyncColor = syncColorOf(syncRate, thresholds);
 
-  // ── 효과음(비프) ───────────────────────────────────────────
-  // 어떤 이벤트에 어떤 소리를 얼마나 자주 낼지는 utils/beep.ts, 실제 재생은 lib/beepPlayer.ts.
-  // 마이페이지의 «효과음 안내»(서버 ttsEnabled)가 꺼져 있으면 울리지 않는다. 진동·화면 문구는 그대로다.
+  // ── 소리 안내: 효과음(비프) + 음성(TTS) ───────────────────────
+  // 비프음은 utils/beep.ts → lib/beepPlayer.ts, 음성은 utils/speech.ts → lib/speechPlayer.ts.
+  // 마이페이지의 «소리 안내»(서버 ttsEnabled)가 꺼져 있으면 둘 다 내지 않는다. 진동·화면 문구는 그대로다.
+  // 음성 속도는 서버 ttsSpeed.
   const user = useAuthStore((s) => s.user);
   const beepEnabledRef = useRef(true);
+  const speechRateRef = useRef(1.0);
   const beepGateRef = useRef(createBeepGate());
+  const speechGateRef = useRef(createSpeechGate());
   const prevToneRef = useRef<ReadinessTone | null>(null);
 
-  // 플레이어를 미리 만들어 둔다(울릴 때 만들면 첫 소리가 늦다).
+  // 플레이어를 미리 만들어 둔다(울릴 때 만들면 첫 소리가 늦다). 화면을 떠나면 하던 말도 멈춘다.
   useEffect(() => {
     void initBeeps();
-    return () => releaseBeeps();
+    return () => {
+      releaseBeeps();
+      stopSpeaking();
+    };
   }, []);
 
   // 설정은 화면이 보일 때마다 확인한다 — 마이페이지에서 방금 바꾼 값이 캐시에 있으므로 서버까지 가지 않는다.
@@ -413,7 +422,10 @@ export default function ExerciseScreen() {
           queryFn: () => preferenceService.getTts().then((res) => res.data),
           staleTime: STALE.profile,
         })
-        .then((pref) => { beepEnabledRef.current = pref.ttsEnabled; })
+        .then((pref) => {
+          beepEnabledRef.current = pref.ttsEnabled;
+          speechRateRef.current = speechRate(pref.ttsSpeed);
+        })
         .catch(() => {});
     }, [user?.email]),
   );
@@ -424,11 +436,24 @@ export default function ExerciseScreen() {
     if (decision.play) playBeep(kind);
   }, []);
 
+  // AI 응답 한 건 → 말할 것이 있으면 말한다(같은 안내는 4초 안에 되풀이하지 않는다).
+  const say = useCallback((r: Parameters<typeof speechForResponse>[0]) => {
+    const cue = speechForResponse(r, feedbackTemplatesRef.current, FEEDBACK_TYPE_LABEL);
+    if (!cue) return;
+    const decision = decideSpeech(speechGateRef.current, cue.key, Date.now(), beepEnabledRef.current);
+    speechGateRef.current = decision.gate;
+    if (decision.speak) speak(cue.text, speechRateRef.current);
+  }, []);
+
   // 운동을 시작할 때마다 쿨다운 이력과 «직전 준비 상태» 를 비운다(이전 운동의 이력이 새 운동의 첫 소리를 막지 않게).
+  // 운동이 끝나면 하던 말을 멈춘다 — 리포트 화면에서 «3회» 가 늦게 들리지 않게.
   useEffect(() => {
     if (isRecording) {
       beepGateRef.current = createBeepGate();
+      speechGateRef.current = createSpeechGate();
       prevToneRef.current = null;
+    } else {
+      stopSpeaking();
     }
   }, [isRecording]);
 
@@ -596,6 +621,8 @@ export default function ExerciseScreen() {
           // rep 완료 = 성공음, 자세 결함·미인정 = 경고음. 같은 소리가 반복되지 않게 beep() 이 쿨다운을 건다.
           const beepKind = beepKindForResponse(r);
           if (beepKind) beep(beepKind);
+          // 무엇인지는 음성으로 — 인정이면 횟수, 미인정이면 이유, 자세 결함이면 템플릿 문장(utils/speech.ts).
+          say(r);
           if (r.rep_count != null) setRepCount(r.rep_count);
           if (r.rejected_count != null) setRejectedCount(r.rejected_count);
           if (r.rejected_reason && Platform.OS !== 'web') {
@@ -622,7 +649,7 @@ export default function ExerciseScreen() {
       cancelled = true;
       clearInterval(id);
     };
-  }, [busy, isRecording, sessionId, sessionNonce, exerciseId, aiWorkerIndex, isForeground, isScreenFocused, beep, offline]);
+  }, [busy, isRecording, sessionId, sessionNonce, exerciseId, aiWorkerIndex, isForeground, isScreenFocused, beep, say, offline]);
 
   // 카메라 권한 없을 때
   if (!permission) {

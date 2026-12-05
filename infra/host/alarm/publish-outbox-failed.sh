@@ -21,13 +21,22 @@ NAMESPACE="ShadowFit"
 
 log() { echo "[outbox-metric] $*"; }
 
+# set -e 로 끝날 때 무엇이 실패했는지 남긴다. 이게 없어서 위 SIGPIPE 실패가 journal 에 «status=1» 한 줄로만 보였다.
+trap 'rc=$?; log "예상 못 한 실패: 줄 $LINENO, 종료 코드 $rc: $BASH_COMMAND" >&2' ERR
+
 if ! body="$(docker exec "$CONTAINER" wget -qO- http://localhost:9090/actuator/prometheus)"; then
   log "백엔드 지표를 읽지 못했다 (container=$CONTAINER) — 지표를 올리지 않는다" >&2
   exit 1
 fi
 
 # `shadowfit_outbox_failed{application="shadowfit"} 3.0` 또는 태그 없는 `shadowfit_outbox_failed 3.0`
-raw="$(printf '%s\n' "$body" | awk '$1 ~ /^shadowfit_outbox_failed(\{|$)/ { print $NF; exit }')"
+#
+# 🔴 awk 가 첫 줄을 찾고 `exit` 하면 안 된다 (2026-12-05 운영 호스트에서 1분 실행의 약 17% 가 실패).
+#    응답이 파이프 버퍼(64KiB)보다 크면(실측 약 68KB) awk 가 먼저 닫은 파이프에 printf 가 쓰다가 SIGPIPE/EPIPE 를
+#    받고, pipefail 이 그 실패를 파이프라인 전체의 실패로 만든다 → set -e 로 «메시지 없이» 종료.
+#    그래서 입력을 끝까지 읽고 첫 일치만 출력한다. 응답이 작던 시기에는 버퍼에 다 들어가 드러나지 않았다.
+#    회귀 시험: infra/host/alarm/test-publish-outbox-failed.sh
+raw="$(printf '%s\n' "$body" | awk '!found && $1 ~ /^shadowfit_outbox_failed(\{|$)/ { print $NF; found = 1 }')"
 if [[ -z "$raw" ]]; then
   log "shadowfit_outbox_failed 지표가 응답에 없다 — 지표를 올리지 않는다" >&2
   exit 1
