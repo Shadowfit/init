@@ -165,10 +165,14 @@ aws ssm put-parameter --type SecureString --name /shadowfit/alerts/webhook-url -
 aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --state-value ALARM --state-reason "알람 시험"
 ```
 
-웹훅 채널에 🔴 메시지가 오면 끝이다. 안 오면 `aws logs tail /aws/lambda/shadowfit-prod-alert-forwarder` 로 본다
+웹훅 채널에 🔴 메시지가 오면 끝이다. 웹훅 URL 이 새면(그 안의 토큰으로 누구나 채널에 쓸 수 있다) Discord 에서 웹후크를 지우고 새로 만든 뒤
+같은 명령에 `--overwrite` 를 붙여 바꾼다. 안 오면 `aws logs tail /aws/lambda/shadowfit-prod-alert-forwarder` 로 본다
 (웹훅 URL 미등록이면 `ParameterNotFound`).
 
-- ⚠️ **실제 AWS 에서 돌려 보지 못했다.** 스크립트와 Lambda 는 가짜 `docker`·`aws` 로 시험했고 Terraform 은 `validate` 까지만 했다.
+- ✅ **2026-12-05 실제 AWS 에서 울렸다.** `set-alarm-state` → SNS → Lambda(오류 없음, 3.1초) → Discord 채널에 🔴 메시지 도착을 확인했다.
+- 🔧 그 전에 지표 발행이 1분 실행의 약 17% 에서 조용히 실패하던 결함을 찾아 고쳤다 — 지표 응답(약 68KB)이 파이프 버퍼(64KiB)를
+  넘으면 `awk` 의 조기 `exit` 가 SIGPIPE 를 일으켰다. 교체 후 연속 성공. 회귀 시험: `bash infra/host/alarm/test-publish-outbox-failed.sh`.
+  이 결함이 15분 넘게 이어졌다면 `*-outbox-metric-missing` 이 거짓으로 울렸을 것이다.
 - ⚠️ 한 분 안에 «정리로 N건 삭제 + 새 실패 N건» 이 겹치면 증가분이 0 으로 보인다. 정리는 1시간마다 돌고 겹치려면 삭제와 새 실패가 같은 분에 일어나야 해서 드물며, `OutboxFailed` 에는 남는다.
 - 위 시험의 `set-alarm-state` 는 상태만 잠시 바꾼다. 다음 평가 때 실제 값으로 되돌아간다.
 
