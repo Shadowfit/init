@@ -124,7 +124,7 @@ resource "aws_cloudwatch_metric_alarm" "disk" {
   for_each = local.disk_mounts
 
   alarm_name        = "${var.name}-disk-${each.key}"
-  alarm_description = "${each.value} 사용률이 85% 를 넘었다. 루트면 docker image prune·/var/backups/shadowfit, 데이터면 볼륨 확장(data_volume_gb). 지표가 20분째 없으면 호스트 타이머(shadowfit-host-metric) 확인"
+  alarm_description = "${each.value} 사용률이 85% 를 넘었다. 루트면 docker image prune·/var/backups/shadowfit, 데이터면 볼륨 확장(data_volume_gb)."
   namespace         = "ShadowFit"
   metric_name       = "DiskUsedPercent"
   dimensions        = { MountPath = each.value }
@@ -133,10 +133,12 @@ resource "aws_cloudwatch_metric_alarm" "disk" {
   # 85% 는 측정에서 고른 값이 아니다. MySQL 은 꽉 차기 전에 쓰기를 멈추고, 그 전에 사람이 손쓸 시간을 남기는 통상적 여유다.
   threshold           = 85
   comparison_operator = "GreaterThanThreshold"
-  evaluation_periods  = 4
+  evaluation_periods  = 2
   datapoints_to_alarm = 2
-  # 지표가 끊기면(타이머가 죽음) 알린다 — 4개 창(20분) 중 2개 이상이 비면 울린다.
-  treat_missing_data = "breaching"
+  # 지표가 없는 창은 판단하지 않는다("missing"). 처음엔 "breaching" 이었는데, 알람을 만든 직후(2026-12-05)와
+  # 인스턴스를 새로 만든 직후처럼 «아직 지표가 몇 개 없는» 때마다 사용률 17% 에서 거짓으로 울렸다.
+  # 지표가 끊기는 경우(호스트·타이머 사망)는 outbox-metric-missing·*-down·instance-status-check 가 맡는다.
+  treat_missing_data = "missing"
   alarm_actions      = [aws_sns_topic.alerts.arn]
   ok_actions         = [aws_sns_topic.alerts.arn]
 }

@@ -146,6 +146,29 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 - ⚠️ 한 분 안에 «정리로 N건 삭제 + 새 실패 N건» 이 겹치면 증가분이 0 으로 보인다. 정리는 1시간마다 돌고 겹치려면 삭제와 새 실패가 같은 분에 일어나야 해서 드물며, `OutboxFailed` 에는 남는다.
 - 위 시험의 `set-alarm-state` 는 상태만 잠시 바꾼다. 다음 평가 때 실제 값으로 되돌아간다.
 
+## 알람 (서비스·호스트)
+
+`infra/terraform/alarm_host.tf`. 알림은 outbox 알람과 같은 Lambda → 같은 웹훅으로 간다. 다운·디스크·백업·인스턴스 알람은 **복구(🟢)도 알린다.**
+
+| 알람 | 무엇을 보나 | 울리는 조건 |
+|---|---|---|
+| `*-api-down` · `*-ai-down` (us-east-1) | Route 53 헬스 체커가 밖에서 `https://api.`·`ai.<도메인>/health` | 30초 × 3 실패 → 비정상, 그게 2분 |
+| `*-instance-status-check` | EC2 `StatusCheckFailed` | 3분 연속 |
+| `*-disk-root` · `*-disk-data` | 호스트 타이머(5분)가 올리는 `ShadowFit/DiskUsedPercent` | 85% 초과 10분 |
+| `*-backup-missing` | `shadowfit-backup.service` 성공 시 `ExecStartPost` 가 올리는 `BackupSucceeded` | 26시간째 성공 없음 |
+
+- **헬스 체크 알람이 us-east-1 에 있는 이유**: Route 53 헬스 체크 지표는 거기에만 생긴다. 그래서 같은 이름의 SNS 토픽을 us-east-1 에도 두고 서울의 Lambda 가 구독한다.
+- **도메인**: `site_domain` 변수(비우면 고정 IP 의 sslip.io). 도메인을 사면 SSM `SITE_DOMAIN` 과 함께 바꾼다.
+- **백업은 실패가 아니라 «성공 없음» 을 본다** — 실패·타이머 꺼짐·호스트 사망이 한 신호로 잡힌다.
+- **디스크 알람은 무데이터를 판단하지 않는다**(`missing`). 처음엔 «위반» 으로 셌다가 알람 생성 직후 17% 에서 거짓으로 울렸다(2026-12-05). 지표 끊김은 다른 알람이 맡는다.
+- 알람을 처음 만들면 상태가 «데이터 부족 → OK» 로 바뀌며 🟢 가 한 번씩 온다. 정상이다.
+- 비용: 헬스 체크 2개(HTTPS)·알람 6개·지표 3개로 월 몇 달러.
+
+**2026-12-05 실제 시험**
+- `*-ai-down`: `docker stop shadowfit-ai-nginx` → 약 4분 뒤 ALARM(🔴), 다시 시작 → 약 5분 뒤 OK(🟢). 두 번 다 Lambda 오류 없이 전달.
+- 백업: `systemctl start shadowfit-backup.service` → 덤프·S3 전송 성공 → `BackupSucceeded=1` 도착.
+- 디스크: `/=17%`, `/mnt/shadowfit=2%` 도착, 두 알람 OK.
+
 ## 아직 없는 것 (숨기지 않는다)
 
 - **TLS·도메인.** 지금은 HTTP. `docs/decisions/reverse-proxy-and-tls.md` 가 미결정이라 건드리지 않았다. Caddy 나 ALB 는 다음 단계.
