@@ -79,14 +79,24 @@ LATEST=$(ls -1 /var/backups/shadowfit/shadowfit-*.sql.gz | sort | tail -1)
 
 ## 실제 복구 (호스트를 잃었을 때)
 
-새 호스트에서 운영 compose 를 올리고 MySQL 만 뜬 상태에서 한다. **백엔드는 아직 올리지 않는다** — 복구 중에 쓰기가 들어오면 덤프 시점과 섞인다.
+새 호스트가 부트스트랩까지 끝난 상태(Terraform 이 만든 직후)에서 한다. `deploy.sh` 의 **복구 모드**가 MySQL 만 먼저 띄워 덤프를 붓고, 그다음에 앱을 띄운다 — 백엔드가 먼저 뜨면 Flyway 가 빈 DB 에 스키마를 먼저 만들어 버리기 때문이다.
 
-1. 새 호스트에 `docker-compose.prod.yml` 과 `.env` 를 준비하고 `docker compose up -d mysql` 로 MySQL 만 올린다.
-2. S3(또는 보관해 둔 곳)에서 가장 최근 덤프를 내려받는다.
-3. `mysql-restore.sh <덤프> --into shadowfit` — 빈 DB 면 `--force` 없이 된다.
-4. 출력의 행 수와 Flyway 버전을 확인한다.
-5. 백엔드를 올린다. 덤프 시점보다 새 마이그레이션이 있으면 기동 로그에서 Flyway 가 올리는 것을 확인한다.
-6. 사용자에게 «마지막 백업 이후의 기록은 사라졌다» 를 알린다(RPO = 백업 주기).
+1. 가장 최근 덤프를 고른다. 호스트 역할은 백업 버킷을 못 읽으므로, 사람이 자기 자격으로 일회용 주소를 만든다.
+   ```bash
+   aws s3 ls s3://<백업 버킷>/shadowfit/ | sort | tail -1
+   aws s3 presign s3://<백업 버킷>/shadowfit/<파일> --expires-in 600
+   ```
+2. 호스트(SSM 세션)에서 덤프를 받고, 배포 번들을 풀어 복구 모드로 배포한다. 태그는 비워 두면 SSM 의 마지막 배포 기록을 쓴다.
+   ```bash
+   curl -fsS -o /tmp/restore.sql.gz '<presign 주소>'
+   source /opt/shadowfit/host.env
+   aws s3 cp s3://$DEPLOY_BUCKET/<번들 키> /tmp/b.tgz && rm -rf /tmp/b && mkdir /tmp/b && tar -xzf /tmp/b.tgz -C /tmp/b
+   sudo RESTORE_DUMP=/tmp/restore.sql.gz bash /tmp/b/infra/host/deploy.sh '<번들 키>'
+   ```
+   빈 DB 라 `--force` 가 필요 없다. 이미 테이블이 있으면 거절하고 앱은 띄우지 않는다 — 정말 덮어쓸 때만 `RESTORE_FORCE=1` (백엔드를 먼저 멈춘다).
+3. 출력의 행 수·`마지막 Flyway 마이그레이션` 을 확인한다. 덤프보다 새 마이그레이션은 이어지는 배포에서 Flyway 가 올린다.
+4. 밖에서 `https://api.<도메인>/health` 가 200 인지 본다.
+5. 사용자에게 «마지막 백업 이후의 기록은 사라졌다» 를 알린다(RPO = 백업 주기).
 
 ## 복구 훈련 기록 — 호스트 통째 유실 (2026-12-05)
 
@@ -111,7 +121,7 @@ LATEST=$(ls -1 /var/backups/shadowfit/shadowfit-*.sql.gz | sort | tail -1)
 **훈련에서 드러난 것 (고칠 일)**
 1. **새 호스트의 첫 배포에 이미지 태그를 사람이 넣어야 한다** — 떠 있던 태그가 호스트의 `state.env` 에만 있어서 호스트와 같이 사라진다. S3·SSM 에 두면 자동화된다.
 2. **인스턴스 ID 가 바뀌어 GitHub 변수 `DEPLOY_INSTANCE_ID` 를 손으로 고쳤다** — 안 고치면 다음 자동 배포가 없는 인스턴스로 간다. 워크플로가 태그(`Project=shadowfit`)로 인스턴스를 찾게 하면 없어진다.
-3. **위 절차의 «MySQL 만 먼저» 는 `deploy.sh` 로는 안 된다** — 배포가 백엔드까지 올려 Flyway 가 빈 스키마를 먼저 만든다. 그래서 백엔드를 멈추고 `--force` 로 덮었다(동작은 했다). 복구 전용 «mysql 만» 모드가 있으면 절차와 맞는다.
+3. ~~**«MySQL 만 먼저» 를 `deploy.sh` 로는 못 했다**~~ — 배포가 백엔드까지 올려 Flyway 가 빈 스키마를 먼저 만들어, 백엔드를 멈추고 `--force` 로 덮었다. → `RESTORE_DUMP` 복구 모드로 고쳤다(위 «실제 복구»).
 4. 인증서는 데이터 볼륨과 같이 사라져 Let's Encrypt 에서 다시 받았다(같은 이름 주간 한도 5회 — 훈련을 자주 하면 걸린다).
 
 ## 시험

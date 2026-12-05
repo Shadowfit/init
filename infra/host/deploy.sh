@@ -2,6 +2,7 @@
 # 호스트에서 도는 배포 스크립트. GitHub Actions 가 SSM Run Command 로 부른다.
 #
 #   deploy.sh <번들 S3 키> [backend 태그] [ai 태그] [admin-web 태그]
+#   RESTORE_DUMP=<dump.sql.gz> deploy.sh ...   호스트를 새로 만든 뒤: MySQL 만 먼저 띄워 덤프를 붓고 앱을 띄운다
 #
 # admin-web(문서 38 G1)은 선택이다. 태그가 한 번도 주어지지 않은 호스트에서는 띄우지 않고(compose 프로파일 admin 을 안 켠다),
 # 한 번 배포되면 backend·ai 처럼 state.env 에 남아 다음 배포가 그대로 유지한다.
@@ -193,6 +194,45 @@ if install_outbox_metric; then
   log "디스크 지표 타이머 설치 완료: $(systemctl list-timers shadowfit-host-metric.timer --no-legend | head -1)"
 else
   log "⚠️ 지표 타이머 설치 실패 — 앱 배포는 계속하지만 outbox·디스크 알람이 «데이터 없음» 으로 울릴 것이다"
+fi
+
+# ── 복구 모드: MySQL 만 먼저 띄워 덤프를 붓고 나서 앱을 띄운다 ──────────────────
+# 호스트를 잃고 새로 만든 뒤(docs/21 «실제 복구»)에 쓴다. 보통 배포처럼 백엔드부터 뜨면 Flyway 가 빈 DB 에
+# 스키마·시드를 먼저 만들어, 덤프를 부으려면 백엔드를 멈추고 --force 로 덮어써야 했다(2026-12-05 복구 훈련).
+# 여기서는 백엔드가 뜨기 전에 붓기 때문에 --force 가 필요 없다. 덤프보다 새 마이그레이션은 이어지는 rollout 에서
+# Flyway 가 적용한다.
+#   RESTORE_DUMP=<호스트의 .sql.gz 경로>   붓는 덤프. 비어 있으면 보통 배포
+#   RESTORE_FORCE=1                        DB 에 이미 테이블이 있어도 덮어쓴다(백엔드를 먼저 멈춘다)
+# `if ! restore_first` 안에서 불리므로 set -e 가 꺼진다 — 단계마다 실패를 직접 돌려준다.
+restore_first() {
+  local db
+  db="$(sed -n 's/^MYSQL_DATABASE=//p' "$ENV_FILE" | tail -1)"
+  db="${db:-shadowfit}"
+  ADMIN_ENABLED="$ADMIN_TAG"
+  write_override "$BACKEND_TAG" "$AI_TAG" "$ADMIN_TAG" || return 1
+  log "복구 모드: MySQL 만 띄운다"
+  { dc pull mysql && dc up -d mysql; } || return 1
+  local deadline=$((SECONDS + 300))
+  until [ "$(docker inspect -f '{{.State.Health.Status}}' shadowfit-mysql 2>/dev/null)" = "healthy" ]; do
+    [ $SECONDS -lt $deadline ] || { log "MySQL 이 5분 안에 healthy 가 되지 않았다"; return 1; }
+    sleep 5
+  done
+  local force=()
+  if [ "${RESTORE_FORCE:-}" = "1" ]; then
+    force=(--force)
+    # 붓는 동안 쓰기가 섞이지 않게 한다. 백엔드가 없으면 그냥 넘어간다.
+    docker stop shadowfit-backend >/dev/null 2>&1 && log "백엔드를 멈췄다(--force 복구)"
+  fi
+  log "복구 모드: $RESTORE_DUMP → $db"
+  bash "$REL/scripts/backup/mysql-restore.sh" "$RESTORE_DUMP" --into "$db" "${force[@]}"
+}
+if [ -n "${RESTORE_DUMP:-}" ]; then
+  [ -f "$RESTORE_DUMP" ] || { log "RESTORE_DUMP 파일이 없다: $RESTORE_DUMP"; exit 1; }
+  if ! restore_first; then
+    log "복구 실패 — 앱은 띄우지 않는다(state.env 그대로). 원인을 고친 뒤 같은 명령으로 다시 부를 것"
+    exit 1
+  fi
+  log "복구 완료 — 이어서 앱을 띄운다"
 fi
 
 log "배포: backend=$BACKEND_TAG ai=$AI_TAG admin-web=${ADMIN_TAG:-없음} (이전: backend=${CUR_BACKEND_TAG:-없음} ai=${CUR_AI_TAG:-없음} admin-web=${CUR_ADMIN_TAG:-없음})"

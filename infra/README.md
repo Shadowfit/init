@@ -155,6 +155,8 @@ terraform apply        # 다시 올릴 때
 2. 호스트에서 확인 모드: `/opt/shadowfit/backup/mysql-restore.sh <덤프>` (임시 DB 에 부어 테이블·행 수를 보여 주고 지운다)
 3. 선택: 새 호스트를 `terraform apply` 로 띄우고 S3 덤프로 복구해 걸린 시간 측정(RTO)
 
+호스트를 잃고 새로 만든 뒤 실제로 되살릴 때는 `RESTORE_DUMP=<덤프> deploy.sh <번들 키>` — MySQL 만 먼저 띄워 붓고 앱을 띄운다. 절차는 `docs/21-backup-and-restore.md` «실제 복구».
+
 ## 알람 (outbox FAILED)
 
 재시도를 소진해 `FAILED` 가 된 outbox 행(탈퇴 후 개인정보 삭제·AI 통보 등)을 사람이 알아야 한다. 흐름:
