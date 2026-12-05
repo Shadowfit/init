@@ -147,6 +147,7 @@
 - [db-portfolio-roadmap.md](./db-portfolio-roadmap.md) — 이 프로젝트를 백엔드 DB 포폴로 만들기 — 로드맵 (진행중 — 미결정 대부분 해소, "1초 평균 집계 위치" 1건만 남음)
 - [portfolio-benchmark.md](./portfolio-benchmark.md) — 유사 포폴 벤치마크 — 채울 키워드 vs 밀 차별점 (확정 — 서사 정정 반영된 참고자료)
 - [professor-vision-backend-impact.md](./professor-vision-backend-impact.md) — 교수님 피드백 3갈래 — 백엔드 영향 분석 (보류 — 채택 여부 전부 미결)
+- [product-direction-trainer-homework.md](./product-direction-trainer-homework.md) — 제품 방향: 강사 숙제형 + 단계 진행 + 영상 없는 기준 동작(3D 애니메이션·시범 캡처) (보류 — 방향 합의, 착수 미정)
 - [project-destination-and-exit-criteria.md](./project-destination-and-exit-criteria.md) — 프로젝트 목적지와 종료 조건 (확정 — 종료조건 E1~E4 확정, 일부 세부만 미결)
 
 ---
