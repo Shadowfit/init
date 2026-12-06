@@ -217,7 +217,7 @@ const cardsRoot = document.getElementById("cards");
 
 // 1. Projection
 {
-  const card = makeCard("② Ch.11", "Projection — JSON off-page 회피", "리포트 조회가 안 쓰는 JSON 컬럼(2.3KB)까지 통째로 로드하고 있었음. joint_coordinates가 InnoDB off-page 저장이라 추가 랜덤 I/O 발생 — projection으로 회피(측정 시점 3컬럼, 현재 4컬럼).");
+  const card = makeCard("② Ch.11", "Projection — JSON 미적재", "리포트 조회가 안 쓰는 JSON 컬럼(2.3KB)까지 통째로 로드하고 있었음. projection으로 JSON을 꺼내 앱으로 보내는 비용을 제거(측정 시점 3컬럼, 현재 4컬럼). 2.3KB JSON은 off-page가 아니라 행 안에 저장된다(정정 #822).");
   renderBarCard(card, {
     scale: "log", domainMax: 2000, domainMin: 10,
     bars: [
