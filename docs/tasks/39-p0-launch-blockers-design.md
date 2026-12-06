@@ -1,18 +1,18 @@
 # P0 출시 차단 항목 설계 (A 개인정보·탈퇴·스토어 / B 인증 / C 운영 기반)
 
-작성: 2026-11-18 · **갱신: 2026-12-04** (`origin/main` `6ac1c8f5` 기준, 직전 갱신 11-26 `fa83eff3`) · 상태: **A·B 대부분 구현, C 는 코드만 있고 호스트 0대 — 아래 «진행 현황» 이 최신, 본문은 11-18 설계 원문**
+작성: 2026-11-18 · **갱신: 2026-12-06** (`origin/main` `baedb048` 기준, 직전 갱신 12-04 `6ac1c8f5`) · 상태: **A·B 대부분 구현, C 는 운영 호스트 1대에서 가동(12-05) — 남은 것은 도메인·bundle id·법률 검토 같은 사람 결정 — 아래 «진행 현황» 이 최신, 본문은 11-18 설계 원문**
 입력: [`38-product-readiness-improvements.md`](./38-product-readiness-improvements.md)의 P0. 코드 근거는 이 문서를 쓰며 다시 읽은 부분(`MemberService`, `GroupService`, `FeedPhotoStorage`, `JwtUtil`, `JwtAuthFilter`, `V12__add_group_tables.sql`, 온보딩 화면)과 38번 점검 보고다.
 **법률 문서(처리방침·약관)의 문구는 법률 자문이 아니다.** 아래는 구조와 필요 항목까지이고, 최종 문구는 KISA 작성 지침 등 공식 양식과 필요 시 전문가 검토를 거칠 것.
 
 ---
 
-## 진행 현황 (2026-12-04 갱신)
+## 진행 현황 (2026-12-06 갱신)
 
-방법·표기는 [38번](./38-product-readiness-improvements.md#현재-상태-2026-12-04-갱신)과 같다(코드·이력 대조, **실행해 확인한 것은 아님**). 12-04 에 11-26 이후 머지(#943·#954·#959~#968)가 닿는 행만 main 코드로 다시 확인해 고쳤고, 고친 행 끝에 «(12-04)» 를 달았다. ✅ 구현 · 🔶 부분 · ❌ 미착수 · ❓ 재확인 못 함.
+방법·표기는 [38번](./38-product-readiness-improvements.md#현재-상태-2026-12-04-갱신)과 같다(코드·이력 대조, **실행해 확인한 것은 아님**). 12-04 에 11-26 이후 머지(#943·#954·#959~#968)가 닿는 행만 main 코드로 다시 확인해 고쳤고, 고친 행 끝에 «(12-04)» 를 달았다. **12-06 에 `baedb048` 로 #969~#989 가 닿는 행을 다시 고쳤고 «(12-06)» 을 달았다** — 호스트 쪽은 Actions 배포 기록·PR 본문의 `terraform apply` 기록·`docs/21` 복구 훈련 기록으로 확인했다(AWS 콘솔 직접 조회는 아님). ✅ 구현 · 🔶 부분 · ❌ 미착수 · ❓ 재확인 못 함.
 
 | 절 | 상태 | 현재 |
 |---|---|---|
-| D-1~D-3 | 🔶 | 방침만 확정. **도메인 이름·bundle id 미정**. 호스트는 EC2 단일이나 **0대**(11-26 EC2 조회 0건·tfstate 없음) |
+| D-1~D-3 | 🔶 | **D-3 은 닫혔다** — EC2 단일 호스트 가동(12-05), tfstate 는 S3(#980). **D-1 도메인 이름·D-2 bundle id 는 여전히 미정** — 도메인 전에는 `SITE_DOMAIN` 에 sslip.io 임시 주소를 쓴다 (12-06) |
 | D-4 | ✅ | 탈퇴 시 작성 글 본문 삭제(`GroupWithdrawalService`) |
 | D-5 | ✅ | 그룹장 양도 후 탈퇴(`OWNER_MUST_TRANSFER_FIRST`) |
 | D-6 | ❓ | 법정 보관 범위 — 법률 확인 항목 그대로 |
@@ -25,19 +25,19 @@
 | A-4 빌드 | 🔶 | `app.json`·`eas.json`·권한 문구·재설정 화면 제거 ✅. **Sentry·`expo-updates` 코드 ✅(#960) — `EXPO_PUBLIC_SENTRY_DSN` 이 없으면 꺼진 채 빌드, 계정·DSN 미발급.** Android `RECORD_AUDIO` 권한 차단(#940 — `app.json` 의 카메라·이미지 피커 플러그인에 `microphonePermission: false`). **bundle id ❌**(D-2) (12-04) |
 | B-1 | ✅ | `typ` claim + 필터가 refresh 거부 + 전환 규칙(`typ`·`ver` 없는 구 토큰은 access) |
 | B-2·B-3 | ✅ | 응답 통일·더미 해시, 이메일 로그 제거 |
-| B-4 | 🔶 | 세션 nonce 대조·`compare_digest`·거절 응답 통일 ✅. #943: 소유권 대조를 디코딩 앞으로, 프레임 경로 `limit_req`(키당 20r/s), 세션 없는 `/pose` 기본 거절(`POSE_ALLOW_STATELESS=False`) ✅. **정적 공개 토큰(`AI_PUBLIC_TOKEN`) 제거 ✅** — 앱 미출시·운영 호스트 0대라 3단계 대신 한 번에(옛 앱의 헤더는 무시되므로 AI 먼저 배포해도 호환). 남은 것: 배포 후 SSM·EAS 의 옛 값 삭제 (12-04) |
+| B-4 | ✅ | 세션 nonce 대조·`compare_digest`·거절 응답 통일 ✅. #943: 소유권 대조를 디코딩 앞으로, 프레임 경로 `limit_req`(키당 20r/s), 세션 없는 `/pose` 기본 거절(`POSE_ALLOW_STATELESS=False`) ✅. **정적 공개 토큰(`AI_PUBLIC_TOKEN`) 제거 ✅** — 앱 미출시·운영 호스트 0대라 3단계 대신 한 번에(옛 앱의 헤더는 무시되므로 AI 먼저 배포해도 호환). 남은 것: 배포 후 SSM·EAS 의 옛 값 삭제 (12-04). **#985 머지 확인**(코드·compose 에 주석만 남음). 옛 값 삭제는 사람 절차, 운영 호스트에서 `/pose` 직접 확인은 아직 (12-06) |
 | B-5 | ❓ | 토큰 해시 비교·교체는 **사람 절차** |
 | B-6 | 🔶 | `/video/analyze` 제거 ✅. gRPC reflection 운영 기본 off ✅(`application-prod.yml` `GRPC_REFLECTION_ENABLED:false`). CORS 환경별 ✅(#954 — 백엔드는 `CORS_ALLOWED_ORIGINS` 필수·`*` 불가, AI 는 운영 기본 `[]`), API 응답 CSP ✅(#954). 내부 토큰 상수 시간 비교 ✅(#943). **비밀번호 정책·DTO 검증은 재확인 못 함** (12-04) |
-| C-1 TLS·프록시 | ❌ | 공개 TLS 앞단 없음, `forward-headers-strategy` 기본 none, 8080·8000 평문 게시. 레포의 `admin-web/Caddyfile`(#964)은 관리자 웹 컨테이너 안의 정적 파일·`/api` 프록시용이고 `127.0.0.1:8090` 에만 게시된다 — **관리자 웹의 공개 접근도 이 항목(C-1)을 기다린다** (12-04) |
-| C-2 배포 | 🔶 | `deploy.yml`(SSM Run Command, **SSH 아님**)·`sha-` 태그 고정·`deploy.sh`(#909). 헬스체크 게이트·자동 복귀는 재확인 못 함. **첫 실호스트 검증 0회** |
+| C-1 TLS·프록시 | ✅ | **#979**: 앞단 Caddy(`infra/edge/Caddyfile`)가 80·443 만 게시, `api.`·`ai.`·`admin.<SITE_DOMAIN>` 으로 나눠 넘김(인증서 자동). 8080·8000·8090 은 `127.0.0.1` 에만, 보안 그룹에서 8080·8000 제거, `FORWARD_HEADERS_STRATEGY: framework`, `ai.` 의 `/metrics` 는 404. **도메인은 sslip.io 임시 주소**(D-1) (12-06) |
+| C-2 배포 | ✅ | `deploy.yml`(GitHub OIDC, SSM Run Command, **SSH 아님**)·`sha-` 태그 고정·`deploy.sh`(#909). `deploy.sh` 가 컨테이너 healthy·`/health` 스모크를 보고 실패하면 직전 태그로 되돌린다(이미지만, Flyway 스키마는 그대로 — 코드 확인). **12-05 실호스트 자동 배포 성공**. 번들을 지금의 main 에서 만들도록 고침(#986). 자동 롤백이 실제로 발동한 기록은 확인 못 함 (12-06) |
 | C-3 시크릿 | 🔶 | SSM Parameter Store 방침 채택(웹훅 URL 은 `/shadowfit/alerts/`, 앱 시크릿은 `/shadowfit/prod/`). 로테이션 절차(`19-deployment.md` §2.2)는 재확인 못 함 |
-| C-4 백업 | 🔶 | 일일 mysqldump + S3 업로드(코드). **binlog 5분 반출 ❌, 복구 리허설 ❌, 백업 성공 알람 ❌**. 실호스트 가동 미검증 |
-| C-5 알람 | 🔶 | **설계 변경** — 아래 참고. outbox FAILED 알람만 코드 머지(#915), AWS 미적용 |
+| C-4 백업 | 🔶 | 일일 mysqldump + S3 업로드. **복구 리허설 ✅**(12-05, 호스트 통째 유실 → RTO 6분 16초, `docs/21`·#983, 훈련 때 수작업 4건은 #988 로 자동화). **백업 없음 알람 ✅**(`backup-missing`, #982). **binlog 5분 반출 ❌**(RPO=1일 그대로) (12-06) |
+| C-5 알람 | 🔶 | **설계 변경** — 아래 참고. **AWS 적용됨**: outbox FAILED·지표 끊김(#915), `api`·`ai` 다운·인스턴스 상태·디스크·백업 없음(#982), 자동 복구·재부팅·월 예산(#989). 본문 규칙 10개 중 인스턴스 다운·outbox FAILED·디스크·마지막 백업 4개가 들어갔다. 5xx·pending 지연·낙관락·Hikari·AI 활성 세션·스케줄러 정체·인증서 만료는 아직 (12-06) |
 | C-6 | — | 범위 밖 그대로 |
 
-**Phase 현황 (12-04).** Phase 1(보안 핫픽스) ✅(B-5 사람 절차 제외) · Phase 2(데이터 책임) ✅(A-1 은 🔶) · Phase 3(빌드) 🔶 — Sentry·OTA 코드는 들어왔고(#960) bundle id·DSN 이 남았다 · Phase 4(인프라) 🔶(코드만, 관리자 웹 배포 구성 #964 추가) · Phase 5(실전 검증) ❌ — 11-26 이후에도 실호스트·스토어 제출·법률 검토 중 진행된 것은 없다(12-04 에 AWS 는 다시 조회하지 않았다).
+**Phase 현황 (12-06).** Phase 1(보안 핫픽스) ✅(B-5 사람 절차 제외) · Phase 2(데이터 책임) ✅(A-1 은 🔶) · Phase 3(빌드) 🔶 — Sentry·OTA 코드는 들어왔고(#960) bundle id·DSN 이 남았다 · Phase 4(인프라) 🔶 — 호스트·자동 배포·TLS 앞단·알람이 실제 AWS 에서 돈다. 남은 것은 binlog 반출과 앱 지표 알람 · Phase 5(실전 검증) 🔶 — **복구 리허설 1회 ✅(12-05)**. 내부 배포(preview)·베타·스토어 제출·법률 검토는 아직.
 
-**코드로 못 닫는 것(12-04 그대로).** D-1 운영 도메인 · D-2 스토어 계정 소유자·bundle id · D-3 운영 호스트 프로비저닝 · A-1 처리방침 법률 검토 · B-5 토큰 폐기·교체(사람 절차). 이 다섯이 정해져야 C-1(TLS)·A-4(빌드)·Phase 5 가 움직인다.
+**코드로 못 닫는 것(12-06).** D-1 운영 도메인 · D-2 스토어 계정 소유자·bundle id · A-1 처리방침 법률 검토 · B-5 토큰 폐기·교체(사람 절차) · Sentry 계정·DSN 발급. (D-3 운영 호스트는 12-05 에 닫혔다.) 이것들이 정해져야 진짜 도메인 전환·A-4(빌드)·Phase 5 의 나머지가 움직인다.
 
 **C-5 설계 변경 (2026-11-24 결정).** 본문은 «prod 에 prometheus + alertmanager + node-exporter» 를 제안했으나, 컨테이너를 추가하지 않는 **CloudWatch + SNS + Lambda → Slack/Discord 웹훅** 으로 구현하기로 했다(알림 채널도 이때 Slack/Discord 웹훅으로 정함)(`infra/terraform/alarm.tf`, `infra/host/alarm/`). 호스트 timer 가 1분마다 백엔드 `shadowfit_outbox_failed` 게이지를 읽어 `OutboxFailed`(누적)·`OutboxFailedNew`(증가분)를 올린다. 알람은 증가분에 건다(FAILED 는 90일 보관이라 누적값은 두 번째 실패부터 알림이 없다) + 지표가 15분째 안 오면 «데이터 없음» 알람. **본문의 규칙 목록 10개 중 구현된 것은 1개**(outbox FAILED)다. 호스트가 죽으면 호스트 안의 timer 도 같이 죽지만 «데이터 없음» 알람이 호스트 밖(CloudWatch)에서 그것을 잡는다.
 
