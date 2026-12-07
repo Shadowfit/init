@@ -5,7 +5,7 @@
 # admin-web/src 가 ../../../frontend/components/exercise/mannequin 을 import 한다. 그 폴더는 three.js 등을
 # 문자열로 내장한 자체 완결형이라 frontend 의 node_modules 없이 그 폴더만 있으면 빌드된다.
 
-FROM node:22-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /repo/admin-web
 COPY admin-web/package.json admin-web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
