@@ -92,6 +92,48 @@ jobs:
           curl -fsSI http://127.0.0.1:18090/ | grep -qi 'x-frame-options: SAMEORIGIN' || { echo "보안 헤더가 없다"; exit 1; }
           echo "✓ index·SPA 경로·자산 캐시·보안 헤더"
 
+      # ── 이미지 취약점 검사 (Trivy) — 알림 모드 ──────────────────────────────────
+      # 이미지 안의 OS 패키지·라이브러리 취약점을 본다. 지금은 **막지 않는다**(continue-on-error, exit-code 0):
+      # 첫 측정(2026-12-07)에서 backend 는 spring-webmvc 6.2.19 의 CRITICAL 2건(고친 판이 7.0.9 = Boot 4 계열뿐),
+      # admin-web 베이스 caddy:2.10-alpine 은 CRITICAL 이 나왔다. 바로 막으면 배포가 멈춘다 — 분류부터 하고
+      # 그 결과(.trivyignore 근거 + 베이스 상향)가 정리되면 exit-code 를 1 로 바꿔 게이트로 만든다.
+      # 결과는 실행 요약(Summary)에 표로, CRITICAL 이 있으면 경고 주석으로 남는다.
+      #
+      # 액션(aquasecurity/trivy-action) 대신 공식 이미지를 다이제스트로 고정해 직접 돌린다 — 태그가 바뀌어도
+      # 같은 바이너리가 돈다. 올릴 때는 태그와 다이제스트를 함께 바꾼다.
+      # 이미지 푸시 **뒤에** 두어서, 검사가 실패해도(DB 내려받기 실패 등) 이미 올린 이미지와 배포에 영향이 없다.
+      - name: 검사용 이미지 불러오기
+        continue-on-error: true
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./admin-web/Dockerfile
+          load: true
+          tags: trivy-scan/admin-web:${{ github.sha }}
+          cache-from: type=gha
+
+      - name: 이미지 취약점 검사 (Trivy)
+        continue-on-error: true
+        env:
+          TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+          TARGET: trivy-scan/admin-web:${{ github.sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/trivy-cache"
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$RUNNER_TEMP/trivy-cache:/root/.cache"             "$TRIVY_IMAGE" image --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed             --no-progress --exit-code 0 --format table "$TARGET" > trivy.txt
+          critical=$(grep -oE 'CRITICAL: [0-9]+' trivy.txt | awk '{s+=$2} END {print s+0}')
+          {
+            echo "## Trivy — admin-web 이미지 (CRITICAL·HIGH, 고친 판이 있는 것만)"
+            echo ""
+            echo "CRITICAL ${critical}건 — 지금은 알림만 한다(배포를 막지 않음)."
+            echo ""
+            echo '```'
+            cat trivy.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$critical" -gt 0 ]; then
+            echo "::warning title=Trivy admin-web::CRITICAL 취약점 ${critical}건 — 실행 요약의 표를 보세요"
+          fi
+
       - name: 요약
         if: github.event_name != 'pull_request'
         run: |
