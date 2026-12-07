@@ -1,6 +1,6 @@
 # 제품 수준(Product-level) 개선사항 — 코드 점검 결과
 
-작성: 2026-11-18 · **갱신: 2026-12-06** (`origin/main` `baedb048` 기준, 직전 갱신 12-04 `6ac1c8f5`) · 상태: **P0 약 73% — 아래 «현재 상태» 표가 최신, 그 아래 본문은 11-18 점검 원문**
+작성: 2026-11-18 · **갱신: 2026-12-07** («2026-12-07 추가 점검» 절 신설 — 위 표 아래) · 2026-12-06 (`origin/main` `baedb048` 기준, 직전 갱신 12-04 `6ac1c8f5`) · 상태: **P0 약 73% — 아래 «현재 상태» 표가 최신, 그 아래 본문은 11-18 점검 원문**
 방법: 영역별(백엔드 / AI 서버 / 프론트·관리자 / 인프라·문서) 읽기 전용 코드 점검. **앱·서버·테스트를 실행하지 않았다.** 아래 근거는 파일 읽기와 grep이다. 확인 못 한 것은 "미확인"으로 구분했다.
 검증: 이 문서를 쓰기 직전 세 항목을 직접 재확인했다 — `JwtUtil.java:80` 이메일 로그, 토큰 종류 claim 부재(`JwtUtil.java:75-97`), `deleteByStatusAndCreatedAtBefore` 호출처 0건. 나머지는 점검 에이전트 보고 그대로이며 개별 재검증 전이다.
 연관: [`31-production-readiness-plan.md`](./31-production-readiness-plan.md)(운영 완성도 점수 계획) · [`../portfolio/failure-modes.md`](../portfolio/failure-modes.md)(2026-06-08 초안, 아래 §6에서 갭 ID별 현재 상태 갱신)
@@ -81,6 +81,51 @@
 | G1 | ✅ | **#964**: 관리자 웹 배포 구성 — 이미지(`admin-web/Dockerfile`·`Caddyfile`), 운영 compose `admin-web`(`127.0.0.1:8090` 에만 게시), 배포 스크립트 (12-04). 앞단 Caddy 의 `admin.<SITE_DOMAIN>` 으로 공개(C2), 12-05 «CD — admin-web 이미지» 성공 뒤 자동 배포 성공 (12-06) |
 | G3 | 🔶 | **#976**: 신고·누적 자동 숨김·관리자 검수 API(`AdminModerationController`)와 조치 기록(`moderation_actions`). **회원 정지·해제는 아직**(`ModerationActionType` 주석: «SUSPEND·UNSUSPEND 는 ③ 에서»), 권한 변경·공지·QnA 관리 없음, 조치 기록 밖의 관리자 감사 로그 없음 (12-06) |
 | G2 | ❓ | 재확인 못 함 |
+
+### 2026-12-07 추가 점검 — 위 표에 없던 항목
+
+**방법.** 실제 화면(시드 계정 `jiho`, 웹 정적 빌드)으로 UX 를 보고, GitHub 보안 알림·Trivy·설정 파일·코드를 읽었다. 기존 ID 와 겹치는 것은 그 ID 를 적었다. 상세와 근거는 [`../decisions/on-device-pose-detection.md`](../decisions/on-device-pose-detection.md)(정확도·서버비), [`../decisions/architecture-improvement-candidates.md`](../decisions/architecture-improvement-candidates.md)(구조·코드 설계).
+
+**운영 — 먼저**
+
+| 상태 | 항목 | 근거 |
+|---|---|---|
+| 🔴 | **자동 배포 실패 중** — 12-07 #990 머지 뒤 `deploy.yml` 이 S3 `PutObject` AccessDenied. Terraform `iam.tf` 에는 권한이 있어 실제 IAM 과 어긋난 것으로 보인다 | `shadowfit-prod-github-deploy` 역할, 번들 업로드 단계 |
+| 🔶 | 월 예산 알람이 $100(t3.large 기준 주석)인데 기본 인스턴스 c7i.xlarge 는 월 약 $163 — 매달 울린다 | `ops.tf` `monthly_budget_usd`, `variables.tf` `instance_type` |
+| 🔶 | GitHub 비밀 정보 검사(secret scanning)가 꺼져 있다. public 이라 무료 | 저장소 설정 |
+
+**UX — 화면으로 확인**
+
+| 상태 | 항목 | 근거 |
+|---|---|---|
+| 🔴 | 온보딩·마이페이지가 «목표 몸무게» 로 묻는 값을 칼로리 계산이 **현재 체중**으로 쓴다 — 데이터 모델에서 현재·목표 체중이 안 나뉜다 | `CalorieEstimator`(`members.weight`) |
+| 🔶 | 보고서 회차별 그래프 x축 숫자가 겹친다. 같은 내용(최저 회차)이 세 번 반복되고 «Worst» 만 영어. «지난번 대비» 작은 감소도 빨간색, 칼로리 단위 없음 | `report/[id].tsx` |
+| 🔶 | 홈 달력만 영어(«December 2026», Sun/Mon). 라임색 꽉 찬 버튼 5개로 주 행동이 안 보인다. 데이터 오기 전 0일·0% 로 보인다 | `(tabs)/index.tsx` |
+| 🔶 | 마이페이지 스위치 손잡이가 팔레트 밖 청록색, 탭인데 뒤로가기 화살표, 라벨 #666 작은 글씨(대비 3.4) | `mypage.tsx` |
+| 🔶 | 공용 Button 이 접근성 트리에서 button 이 아니다(F6 관련). 운동 화면 싱크로율·피드백 글씨 15px(2~3m 거리) | `components/`, `exercise.tsx` |
+
+**새로 넣을 UX** — 운동 화면 세트 목표·휴식 타이머(추천 카드가 약속하는데 없다), 화면 꺼짐 방지(keep-awake 없음), 첫 운동 카메라 위치 안내, 주 단위 연속 기록, 몇 주 싱크로율 추세.
+
+**출시·제품**
+
+| 상태 | 항목 | 근거 |
+|---|---|---|
+| 🔴 | 푸시가 실제로 안 간다 — 백엔드 발송(`ExpoPushClient`)·토큰 API(`PushTokenController`)는 있는데 앱이 토큰을 등록하지 않는다(`expo-notifications` 없음) | `frontend/package.json` |
+| 🔶 | 문의 창구 없음(A7 의 «대체 안내» 와 같은 갭). 소셜 로그인을 넣으면 iOS 는 Apple 로그인도 필요 | |
+| 🔶 | 건강 면책 문구가 약관에만 있다 — «재활» 페르소나가 의료 서비스로 보일 수 있어 앱 안에도 필요 | `docs/legal/terms-of-service.md` |
+| 🔶 | 분석 가능한 종목이 스쿼트·런지 둘. 플랭크는 DB 에 있지만 분석기가 없다(`analyzer_registry.py` `{1: squat, 2: lunge}`) | 아키텍처 후보 §6 «종목을 규칙 데이터로» |
+| 🔶 | 사용자 행동 분석 없음(Sentry 는 오류만) — 가입 → 첫 운동 → 7일 재방문을 못 본다 | |
+
+**정확도(E1 관련)** — 병목은 모델이 아니라 프레임 수다. 실기기에서 사진 간격 1.3~2초(`exercise.tsx` 주석)라 rep 을 놓친다. F5(`vision-camera`)와 함께 ADR-0014(관절 인식은 폰, 판정은 서버)로 다룬다.
+
+**보안**
+
+| 상태 | 항목 | 근거 |
+|---|---|---|
+| 🔶 | spring-webmvc CRITICAL 2건(XsltView, SSE view) — 해당 경로를 안 써 영향은 낮다. 수정본은 7.0.9(Spring Boot 4) | Dependabot |
+| 🔶 | caddy:2.10-alpine(admin-web) CRITICAL — Trivy CI 6건 | #995 |
+| 🔶 | 웹 버전 토큰이 localStorage(앱은 SecureStore). `/feed-photos/**` 인증 없이 공개(UUID 이름) | `secureStorage`, `SecurityConfig` whitelist |
+| — | 프론트 알림 약 25건은 대부분 Expo 빌드 도구 하위 의존성이라 앱 번들 밖. overrides 로 정리 | Dependabot |
 
 ---
 
