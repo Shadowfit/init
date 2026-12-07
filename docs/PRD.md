@@ -155,6 +155,7 @@ ShadowFit은 사용자가 지정한 기준 영상(로컬 또는 YouTube)과 사�
 - 다국어 지원
 - 소셜/랭킹/결제 기능
 - 온디바이스 AI, 갠플 마이그레이션 — 현 서버 AI 구조 유지 ([`project_keep_server_ai_architecture`])
+  - 2026-12-07 갱신: 관절 인식만 폰으로 옮기고 판정은 서버에 남기기로 했다 — [ADR-0014](./adr/0014-detect-pose-on-device-keep-analysis-on-server.md). 분석까지 폰으로 옮기는 것(B안)은 여전히 범위 밖.
 
 ---
 
