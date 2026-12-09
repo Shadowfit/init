@@ -105,6 +105,11 @@ jobs:
           fi
 
       # 요약으로 부족할 때 볼 수 있는 HTML 리포트 원본
+      # 커버리지는 보고만 한다(기준 미달로 실패시키지 않음) — backend/build.gradle 의 jacocoTestReport 주석 참고.
+      - name: 커버리지 요약 (JaCoCo)
+        if: always()
+        run: python3 .github/scripts/jacoco-summary.py backend/build/reports/jacoco/test/jacocoTestReport.xml >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload test report
         if: always()
         uses: actions/upload-artifact@v4
@@ -113,5 +118,6 @@ jobs:
           path: |
             backend/build/reports/tests/test
             backend/build/test-results/test
+            backend/build/reports/jacoco/test
           retention-days: 7
           if-no-files-found: ignore
