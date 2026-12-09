@@ -152,6 +152,8 @@ Redis 는 미뤘다(ADR-0008). 캐시는 Caffeine 3개(`exercises`·`exerciseRef
 
 ### 2-9. 🟢 깨지는 API 변경을 PR 에서 경고
 
+> **2026-12-09 적용.** `.github/workflows/api-breaking-change.yml` — PR 의 `api/openapi.json` 을 base 브랜치 것과 oasdiff(공식 릴리스 바이너리, 버전 고정·체크섬 확인)로 비교해, 깨지는 변경이 있으면 PR 댓글·단계 요약·경고로 알린다. **막지는 않는다**(의도한 변경일 수 있다). 다음 커밋에서 해소되면 댓글을 «해소» 로 바꾼다. 응답 필드 삭제·경로 삭제를 일부러 넣어 ERR 로 잡히는 것을 확인했다.
+
 2-8 의 파일이 생기면 `oasdiff` 같은 도구로 PR 마다 **필드 삭제·타입 변경·필수 파라미터 추가** 같은 하위 호환이 깨지는 변경을 찾아 댓글로 알린다. 앱은 스토어 심사·업데이트 지연 때문에 **옛 버전이 몇 주씩 남아**, 서버만 바꾸면 옛 앱이 깨진다. 지금은 버전 경로(`/v1`)도 `@Deprecated` 표시도 없어 이 검사가 사실상 유일한 장치다. §1-C 1-15(DB 롤백 호환성)의 API 판이다.
 
 ### 2-10. 🔶 에러 코드 enum 과 문서 대조
@@ -267,7 +269,7 @@ CI(`frontend-test.yml`)는 타입 검사(`tsc --noEmit`), 노드 테스트 15개
 
 ### 5-1. 🟢 REST API 타입을 백엔드에서 생성한다
 
-> **2026-12-09 시작.** 기준 파일 `api/openapi.json`(§2-8)을 백엔드 시험 `OpenApiContractTest` 가 지키고, `tools/api-types`(openapi-typescript, 앱이 TS 7 이라 따로 둠)가 `frontend/types/api.gen.ts`·`admin-web/src/api.gen.ts` 를 만들며 프론트 CI 가 어긋남을 막는다. 손으로 쓴 타입은 **`frontend/types/auth.ts` 만** 생성 타입으로 옮겼다 — 옮기자마자 백엔드 `UserRole` 의 `TRAINER` 가 앱 타입에 빠져 있던 것이 드러났다. **같은 날 나머지도 옮겼다** — 앱 `types/` 10개와 `admin-web/src/types.ts` 의 서버 계약 타입이 모두 생성 타입 별칭이다(손으로 남은 것은 ai-server 계약 `pose.ts`, 피드 JSON 문자열 안쪽, 화면 상태뿐). 그러려고 백엔드 스펙을 사실에 맞췄다: 응답 전용 스키마는 모든 속성 필수(Jackson 이 null 도 키를 쓴다, `SwaggerConfig`), null 이 올 수 있는 필드는 `@Schema(nullable = true)`, 문자열 등급·사유는 `allowableValues`. 옮기며 **앱 활동 화면의 «오늘» 강조가 한 번도 켜지지 않던 결함**(서버는 `today`, 앱은 `isToday` 를 읽음)을 찾아 고쳤다. **남은 것**: §2-9 깨지는 변경 경고.
+> **2026-12-09 시작.** 기준 파일 `api/openapi.json`(§2-8)을 백엔드 시험 `OpenApiContractTest` 가 지키고, `tools/api-types`(openapi-typescript, 앱이 TS 7 이라 따로 둠)가 `frontend/types/api.gen.ts`·`admin-web/src/api.gen.ts` 를 만들며 프론트 CI 가 어긋남을 막는다. 손으로 쓴 타입은 **`frontend/types/auth.ts` 만** 생성 타입으로 옮겼다 — 옮기자마자 백엔드 `UserRole` 의 `TRAINER` 가 앱 타입에 빠져 있던 것이 드러났다. **같은 날 나머지도 옮겼다** — 앱 `types/` 10개와 `admin-web/src/types.ts` 의 서버 계약 타입이 모두 생성 타입 별칭이다(손으로 남은 것은 ai-server 계약 `pose.ts`, 피드 JSON 문자열 안쪽, 화면 상태뿐). 그러려고 백엔드 스펙을 사실에 맞췄다: 응답 전용 스키마는 모든 속성 필수(Jackson 이 null 도 키를 쓴다, `SwaggerConfig`), null 이 올 수 있는 필드는 `@Schema(nullable = true)`, 문자열 등급·사유는 `allowableValues`. 옮기며 **앱 활동 화면의 «오늘» 강조가 한 번도 켜지지 않던 결함**(서버는 `today`, 앱은 `isToday` 를 읽음)을 찾아 고쳤다. §2-9 깨지는 변경 경고도 같은 날 붙였다.
 
 gRPC 계약은 `proto/` 한 벌에서 생성하고, CI 가 재생성 뒤 `git diff --exit-code` 로 어긋남을 막는다(#726). 그런데 REST 는 **`frontend/types/*.ts` 를 손으로 쓴다.** 백엔드 DTO 의 필드 이름·타입이 바뀌어도 프론트 타입 검사는 통과하고, 실행할 때 화면이 깨진다. springdoc 은 이미 백엔드 의존성에 있다(`build.gradle`, 운영에서는 UI·문서 경로가 꺼져 있음). CI 에서 테스트 프로파일로 `openapi.json` 을 뽑고 TS 타입을 생성한 뒤 `git diff --exit-code` 로 검사한다 — proto 와 같은 방식이다. 처음에는 손으로 쓴 타입과 생성된 타입을 비교해서 **지금 이미 어긋난 곳**부터 찾는다.
 
