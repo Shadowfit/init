@@ -1,4 +1,25 @@
 {
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.*.local)",
+      "Read(**/.env.prod)",
+      "Read(**/.env.prod.*)",
+      "Read(**/.env.production)",
+      "Read(**/.env.production.*)",
+      "Read(**/.env.dev)",
+      "Read(**/.env.development)",
+      "Read(**/.env.staging)",
+      "Read(**/.env.test)",
+      "Read(**/terraform.tfvars)",
+      "Read(**/*.tfstate)",
+      "Read(**/*.tfstate.backup)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/application-local.properties)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
@@ -24,6 +45,14 @@
             "command": "node",
             "args": [
               ".claude/hooks/git-safety-guard.js"
+            ],
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              ".claude/hooks/secret-guard.js"
             ],
             "timeout": 5
           }
