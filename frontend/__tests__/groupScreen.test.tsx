@@ -1,0 +1,133 @@
+/**
+ * 모임 상세 화면 — 화면을 나눈 뒤에도(2026-12-09) 섹션이 그대로 그려지고 피드 동작이 같은지.
+ *
+ * - 모임 카드·멤버·구성원 현황·피드(한 줄 소식, 공유 카드, 응원)가 보인다
+ * - 리액션을 누르면 바로 숫자가 오르고, 서버가 실패하면 누르기 전으로 돌아간다
+ * - 피드 조회가 실패하면 «아직 소식이 없어요» 가 아니라 다시 시도를 보이고, 누르면 다시 받는다
+ * - 응원 펼치기: 응원이 3개 이상이면 2개만 보이다가 «더 보기» 로 펼친다
+ *
+ * 라우터·서버는 가짜로 대체한다. 파일 위치가 app/ 밖인 이유는 exerciseBack.test.tsx 참고.
+ */
+import React from 'react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react-native';
+
+const mockGetFeed = jest.fn();
+const mockAddReaction = jest.fn();
+const mockAlert = jest.fn();
+
+jest.mock('expo-router', () => {
+  const React = require('react');
+  // 실제 라우터처럼 렌더마다 같은 객체 — 화면의 loadAll 이 router 에 의존해서, 매번 새 객체면 포커스 효과가 끝없이 다시 돈다.
+  const router = { back: jest.fn(), replace: jest.fn(), push: jest.fn() };
+  return {
+    useRouter: () => router,
+    useLocalSearchParams: () => ({ id: '3' }),
+    useFocusEffect: (cb: () => void | (() => void)) => React.useEffect(cb, [cb]),
+  };
+});
+jest.mock('react-native-calendars', () => ({ Calendar: () => null }));
+jest.mock('@/utils/alert', () => ({ Alert: { alert: (...a: unknown[]) => mockAlert(...a) } }));
+jest.mock('@/utils/network', () => ({ useReloadOnReconnect: jest.fn() }));
+jest.mock('@/stores/authStore', () => ({
+  useAuthStore: (sel: (s: { user: { memberId: number } }) => unknown) => sel({ user: { memberId: 1 } }),
+}));
+jest.mock('@/components/social/CheerModal', () => () => null);
+jest.mock('@/components/social/FriendStatusList', () => {
+  const { Text } = require('react-native');
+  return ({ statuses }: { statuses: { nickname: string }[] }) => <Text>{`현황:${statuses.map((s) => s.nickname).join(',')}`}</Text>;
+});
+jest.mock('@/services/groupService', () => ({
+  groupService: {
+    getDetail: jest.fn(() => Promise.resolve({
+      data: {
+        name: '아침 스쿼트', description: '매일 10분', inviteCode: 'ABC123',
+        members: [
+          { memberId: 1, username: '나나', role: 'OWNER', status: 'ACTIVE' },
+          { memberId: 2, username: '두리', role: 'MEMBER', status: 'ACTIVE' },
+        ],
+      },
+    })),
+    getMemberStatuses: jest.fn(() => Promise.resolve({ data: [{ nickname: '두리' }] })),
+    getAttendance: jest.fn(() => Promise.resolve({ data: { activeMemberCount: 2, days: [] } })),
+    getFeed: (...a: unknown[]) => mockGetFeed(...a),
+    addReaction: (...a: unknown[]) => mockAddReaction(...a),
+    removeReaction: jest.fn(),
+    cheerEvent: jest.fn(),
+    uncheerEvent: jest.fn(),
+  },
+}));
+
+import GroupDetailScreen from '@/app/group/[id]';
+import { queryClient } from '@/lib/queryClient';
+
+const cheer = (memberId: number, username: string) => ({ memberId, username, message: `${username} 화이팅` });
+const FEED = {
+  items: [
+    {
+      seq: 11, type: 'SESSION_SHARED', occurredAt: '2026-12-09T08:00:00',
+      payload: JSON.stringify({ memberId: 2, username: '두리', exerciseName: '스쿼트', totalReps: 12, workoutMinutes: 5, caption: '오늘도 완료' }),
+      cheers: [cheer(1, '나나'), cheer(3, '세찬'), cheer(4, '네모')],
+      reactionSummary: { reactions: { HEART: 2 }, myReactions: [] },
+    },
+    {
+      seq: 10, type: 'MEMBER_JOINED', occurredAt: '2026-12-08T08:00:00',
+      payload: JSON.stringify({ username: '두리' }),
+      cheers: [], reactionSummary: { reactions: {}, myReactions: [] },
+    },
+  ],
+  nextBeforeSeq: null,
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  queryClient.clear();
+  mockGetFeed.mockResolvedValue({ data: FEED });
+});
+afterEach(() => queryClient.clear());
+
+it('모임 카드·멤버·현황·피드를 그린다', async () => {
+  await render(<GroupDetailScreen />);
+
+  await waitFor(() => expect(screen.getByText('ABC123')).toBeTruthy());
+  expect(screen.getByText('멤버 2명')).toBeTruthy();
+  expect(screen.getByText('그룹장')).toBeTruthy();
+  expect(screen.getByText('나나 (나)')).toBeTruthy();
+  expect(screen.getByText('현황:두리')).toBeTruthy();
+  await waitFor(() => expect(screen.getByText('오늘도 완료')).toBeTruthy());
+  expect(screen.getByText('스쿼트 · 12회 · 5분')).toBeTruthy();
+  expect(screen.getByText('응원 바꾸기')).toBeTruthy(); // 내가 이미 응원한 글
+  expect(screen.getByText(/님이 모임에 들어왔어요/)).toBeTruthy();
+});
+
+it('응원이 3개 이상이면 2개만 보이다가 펼친다', async () => {
+  await render(<GroupDetailScreen />);
+
+  await waitFor(() => expect(screen.getByText('응원 1개 더 보기')).toBeTruthy());
+  expect(screen.queryByText('네모 화이팅')).toBeNull();
+  fireEvent.press(screen.getByText('응원 1개 더 보기'));
+  await waitFor(() => expect(screen.getByText('네모 화이팅')).toBeTruthy());
+});
+
+it('리액션은 바로 오르고, 실패하면 되돌린다', async () => {
+  let reject: (e: unknown) => void = () => {};
+  mockAddReaction.mockReturnValue(new Promise((_, r) => { reject = r; }));
+  await render(<GroupDetailScreen />);
+
+  await waitFor(() => expect(screen.getByLabelText('하트 2개')).toBeTruthy());
+  fireEvent.press(screen.getByLabelText('하트 2개'));
+  await waitFor(() => expect(screen.getByLabelText('하트 3개, 내가 누름')).toBeTruthy());
+  reject({ response: { status: 500 } });
+  await waitFor(() => expect(screen.getByLabelText('하트 2개')).toBeTruthy());
+  expect(mockAlert).toHaveBeenCalledWith('리액션 실패', expect.any(String));
+});
+
+it('피드를 못 불러오면 다시 시도를 보이고, 누르면 다시 받는다', async () => {
+  mockGetFeed.mockRejectedValueOnce({ response: { status: 500 } });
+  await render(<GroupDetailScreen />);
+
+  await waitFor(() => expect(screen.getByText('모임 피드를 불러오지 못했어요.')).toBeTruthy());
+  expect(screen.queryByText(/아직 소식이 없어요/)).toBeNull();
+  fireEvent.press(screen.getByText('다시 시도'));
+  await waitFor(() => expect(screen.getByText('오늘도 완료')).toBeTruthy());
+  expect(mockGetFeed).toHaveBeenCalledTimes(2);
+});

@@ -1,0 +1,127 @@
+import { useCallback, useState } from 'react';
+import { devWarn } from '@/utils/devLog';
+import { Alert } from '@/utils/alert';
+import { useReloadOnReconnect } from '@/utils/network';
+import { groupService } from '@/services/groupService';
+import { hasReacted, normalizeSummary, withToggled } from '@/utils/reactions';
+import type { GroupFeedItem, ReactionKind } from '@/types/social';
+import { errorText } from './groupText';
+
+const FEED_PAGE = 20;
+
+/**
+ * 모임 피드 — 페이지 불러오기, 응원 한마디(보내기·지우기), 리액션 💗🔥, 응원 펼치기.
+ * 모임 상세 화면(app/group/[id].tsx)에서 떼어 냈다(2026-12-09). 첫 페이지는 화면의 loadAll 이 부른다.
+ */
+export function useGroupFeed(groupId: number) {
+  const [feed, setFeed] = useState<GroupFeedItem[]>([]);
+  const [nextBeforeSeq, setNextBeforeSeq] = useState<number | null>(null);
+  const [feedLoading, setFeedLoading] = useState(false);
+  // 피드 로딩 실패 — 없으면 «아직 소식이 없어요» 와 똑같이 보여 모임 기록이 사라진 것처럼 오해한다.
+  const [feedError, setFeedError] = useState(false);
+
+  const loadFeed = useCallback(async (beforeSeq: number | null, replace: boolean) => {
+    setFeedLoading(true);
+    setFeedError(false);
+    try {
+      const res = await groupService.getFeed(groupId, beforeSeq, FEED_PAGE);
+      setFeed((prev) => (replace ? res.data.items : [...prev, ...res.data.items]));
+      setNextBeforeSeq(res.data.nextBeforeSeq);
+    } catch (e: any) {
+      devWarn('[feed] status=', e?.response?.status, 'data=', JSON.stringify(e?.response?.data));
+      setFeedError(true);
+    } finally {
+      setFeedLoading(false);
+    }
+  }, [groupId]);
+
+  // 못 불러온 쪽만 연결이 돌아왔을 때 한 번 다시 부른다. 피드가 이미 보이면 건드리지 않는다.
+  const retryFeed = useCallback(() => {
+    if (feed.length === 0) loadFeed(null, true);
+    else loadFeed(nextBeforeSeq, false);
+  }, [feed.length, nextBeforeSeq, loadFeed]);
+  useReloadOnReconnect(feedError && feed.length === 0, retryFeed);
+
+  // 응원 한마디 — 공유 글 하나에 회원당 한 줄. 응답(그 글의 응원 전부)으로 그 글만 갈아끼운다
+  const [cheerTarget, setCheerTarget] = useState<GroupFeedItem | null>(null);
+  const [cheerSending, setCheerSending] = useState(false);
+  const [expanded, setExpanded] = useState<Set<number>>(new Set());
+
+  const sendCheer = async (message: string) => {
+    if (!cheerTarget) return;
+    setCheerSending(true);
+    try {
+      const res = await groupService.cheerEvent(groupId, cheerTarget.seq, message);
+      setFeed((prev) => prev.map((f) => (f.seq === cheerTarget.seq ? { ...f, cheers: res.data } : f)));
+      setCheerTarget(null);
+    } catch (e: any) {
+      Alert.alert('응원 실패', errorText(e, '응원을 보내지 못했어요.'));
+    } finally {
+      setCheerSending(false);
+    }
+  };
+
+  // 리액션 💗🔥 — 누르는 즉시 화면에 반영하고(낙관적) 서버 응답(갱신된 요약)으로 덮어쓴다.
+  // 실패하면 이 종류만 다시 뒤집어 누르기 전으로 돌린다 — 같은 글의 다른 종류 요청은 건드리지 않는다.
+  // 같은 (글, 종류) 요청이 가는 중에는 다시 못 누르게 잠근다(연타로 PUT/DELETE 가 엇갈리는 것을 막는다).
+  const [reactionBusy, setReactionBusy] = useState<Set<string>>(new Set());
+
+  const toggleReaction = async (item: GroupFeedItem, kind: ReactionKind) => {
+    const key = `${item.seq}:${kind}`;
+    if (reactionBusy.has(key)) return;
+    const wasOn = hasReacted(normalizeSummary(item.reactionSummary), kind);
+    const patch = (fn: (s: GroupFeedItem['reactionSummary']) => GroupFeedItem['reactionSummary']) =>
+      setFeed((prev) => prev.map((f) => (f.seq === item.seq ? { ...f, reactionSummary: fn(f.reactionSummary) } : f)));
+
+    setReactionBusy((prev) => new Set(prev).add(key));
+    patch((s) => withToggled(s, kind));
+    try {
+      const res = wasOn
+        ? await groupService.removeReaction(groupId, item.seq, kind)
+        : await groupService.addReaction(groupId, item.seq, kind);
+      patch(() => normalizeSummary(res.data));
+    } catch (e: any) {
+      patch((s) => withToggled(s, kind));
+      Alert.alert('리액션 실패', errorText(e, '리액션을 남기지 못했어요. 잠시 후 다시 시도해주세요.'));
+    } finally {
+      setReactionBusy((prev) => {
+        const next = new Set(prev);
+        next.delete(key);
+        return next;
+      });
+    }
+  };
+
+  const removeMyCheer = (item: GroupFeedItem) => {
+    Alert.alert('응원 지우기', '내 응원을 지울까요?', [
+      { text: '취소', style: 'cancel' },
+      {
+        text: '지우기',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            const res = await groupService.uncheerEvent(groupId, item.seq);
+            setFeed((prev) => prev.map((f) => (f.seq === item.seq ? { ...f, cheers: res.data } : f)));
+          } catch (e: any) {
+            Alert.alert('지우기 실패', errorText(e, '응원을 지우지 못했어요.'));
+          }
+        },
+      },
+    ]);
+  };
+
+  const toggleExpanded = (seq: number) => setExpanded((prev) => {
+    const next = new Set(prev);
+    if (next.has(seq)) next.delete(seq); else next.add(seq);
+    return next;
+  });
+
+  return {
+    feed, nextBeforeSeq, feedLoading, feedError, loadFeed, retryFeed,
+    cheerTarget, setCheerTarget, cheerSending, sendCheer, removeMyCheer,
+    reactionBusy, toggleReaction,
+    expanded, toggleExpanded,
+  };
+}
+
+export type GroupFeedState = ReturnType<typeof useGroupFeed>;
