@@ -1,0 +1,115 @@
+# REST API 의 «깨지는 변경» 을 PR 에서 알린다 (자동화 후보 §2-9).
+#
+# api/openapi.json 은 백엔드 코드에서 뽑은 계약이다(OpenApiContractTest 가 지킨다). 앱은 스토어 심사·업데이트
+# 지연 때문에 옛 버전이 몇 주씩 남아서, 서버만 바꿔도 깔려 있는 앱이 깨질 수 있다 — 필드 삭제, 타입 변경,
+# 필수 파라미터 추가, 엔드포인트 삭제 같은 것. 이 잡은 PR 의 api/openapi.json 을 base 브랜치 것과 oasdiff 로
+# 비교해 그런 변경을 PR 댓글과 단계 요약에 적는다.
+#
+# 🔴 막지 않는다(초록으로 끝난다). 깨지는 변경도 의도한 것일 수 있다 — 예: 아직 출시 전인 API, 관리자 웹만 쓰는
+#    경로. 판단은 사람이 한다. 막는 검사로 바꾸려면 아래 --fail-on 결과로 exit 1 하면 된다.
+#
+# oasdiff 는 서드파티 액션 대신 공식 릴리스 바이너리를 버전 고정·체크섬 확인해 받는다.
+name: API breaking change
+
+on:
+  pull_request:
+    paths:
+      - 'api/openapi.json'
+      - '.github/workflows/api-breaking-change.yml'
+
+concurrency:
+  group: api-breaking-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write   # 결과 댓글
+
+env:
+  OASDIFF_VERSION: '1.42.0'
+
+jobs:
+  breaking:
+    name: API breaking change
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: base 브랜치의 api/openapi.json
+        id: base
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --depth=1 origin "$BASE_REF"
+          if git show "origin/${BASE_REF}:api/openapi.json" > "$RUNNER_TEMP/base.json" 2>/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "base 브랜치에 api/openapi.json 이 없다 — 비교할 것이 없다." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: oasdiff 설치
+        if: steps.base.outputs.exists == 'true'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          f="oasdiff_${OASDIFF_VERSION}_linux_amd64.tar.gz"
+          base="https://github.com/oasdiff/oasdiff/releases/download/v${OASDIFF_VERSION}"
+          curl -fsSLO "$base/$f"
+          curl -fsSLO "$base/checksums.txt"
+          grep " $f\$" checksums.txt | sha256sum -c -
+          tar -xzf "$f" oasdiff
+          ./oasdiff --version
+
+      - name: 깨지는 변경 찾기
+        if: steps.base.outputs.exists == 'true'
+        id: diff
+        run: |
+          set -uo pipefail
+          o="$RUNNER_TEMP/oasdiff"
+          # ERR(옛 클라이언트가 실제로 깨짐)과 WARN(깨질 수 있음)을 모두 적는다.
+          "$o" breaking "$RUNNER_TEMP/base.json" api/openapi.json --format markdown > "$RUNNER_TEMP/breaking.md"
+          if "$o" breaking "$RUNNER_TEMP/base.json" api/openapi.json --fail-on WARN > /dev/null; then
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "### API 깨지는 변경 — 없음" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            if "$o" breaking "$RUNNER_TEMP/base.json" api/openapi.json --fail-on ERR > /dev/null; then level=WARN; else level=ERR; fi
+            echo "level=$level" >> "$GITHUB_OUTPUT"
+            echo "::warning title=API 깨지는 변경(${level})::api/openapi.json 에 옛 앱을 깨뜨릴 수 있는 변경이 있다 — 단계 요약 또는 PR 댓글을 본다"
+            { echo "### ⚠️ API 깨지는 변경 (${level})"; echo; cat "$RUNNER_TEMP/breaking.md"; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: PR 댓글
+        # 포크 PR 은 토큰이 읽기 전용이라 댓글을 못 단다 — 그때도 위 단계 요약·경고는 남는다.
+        if: steps.diff.outputs.found == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          LEVEL: ${{ steps.diff.outputs.level }}
+        run: |
+          {
+            echo "<!-- api-breaking-change -->"
+            echo "### ⚠️ API 깨지는 변경 (${LEVEL})"
+            echo
+            echo "\`api/openapi.json\` 에 **이미 깔려 있는 앱을 깨뜨릴 수 있는 변경**이 있다. 막지는 않는다 — 의도한 변경인지, 옛 앱 버전이 이 경로를 쓰는지 확인한다."
+            echo "ERR 는 옛 클라이언트가 실제로 깨지는 변경, WARN 은 깨질 수 있는 변경이다."
+            echo
+            cat "$RUNNER_TEMP/breaking.md"
+          } > "$RUNNER_TEMP/comment.md"
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/comment.md" --edit-last --create-if-none
+
+      - name: 예전 경고 댓글 정리
+        # 앞선 커밋에서 경고를 달았는데 지금은 깨지는 변경이 없으면, 그 댓글을 «해소» 로 바꾼다. 댓글이 없으면 아무것도 안 한다.
+        if: steps.diff.outputs.found == 'false' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          has=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" --paginate \
+            -q '[.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- api-breaking-change -->")))] | length')
+          if [ "${has:-0}" -gt 0 ]; then
+            printf '%s\n' "<!-- api-breaking-change -->" "### ✅ API 깨지는 변경 — 지금은 없음" "" "앞선 커밋의 경고는 최신 커밋에서 해소됐다." > "$RUNNER_TEMP/comment.md"
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/comment.md" --edit-last
+          fi
