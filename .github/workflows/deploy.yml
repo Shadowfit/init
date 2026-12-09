@@ -98,7 +98,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "배포 대상 — backend='${backend:-유지}' ai='${ai:-유지}' admin-web='${admin:-유지}' 번들 ref=$ref"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ steps.plan.outputs.ref }}
           # 아래 «번들이 이미지 커밋을 포함하는가» 확인에 이력이 필요하다.
@@ -117,7 +117,7 @@ jobs:
           echo "이미지 ${RUN_SHA::8} · 번들 $(git rev-parse --short HEAD)"
 
       - name: AWS 자격 (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
