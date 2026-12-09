@@ -98,7 +98,7 @@ jobs:
       - name: node tests — *.test.cjs 전부
         working-directory: frontend
         env:
-          MIN_NODE_TESTS: '14'
+          MIN_NODE_TESTS: '16'
         run: |
           mapfile -t tests < <(find . -name '*.test.cjs' -not -path './node_modules/*' | sort)
           echo "찾은 시험 파일 ${#tests[@]}개"
@@ -117,14 +117,6 @@ jobs:
             exit 1
           fi
           echo "전부 통과"
-
-      - name: node tests — 운동 일지(메모·기분) 로직·백엔드 Mood enum 일치
-        working-directory: frontend
-        run: node utils/dailyLog.test.cjs
-
-      - name: node tests — 운동 일지 카드·입력 모달 렌더링
-        working-directory: frontend
-        run: node utils/dailyLogUi.test.cjs
 
       # 화면·컴포넌트 단위 테스트 (jest-expo + React Native Testing Library). 위 node 테스트는 순수 로직이라
       # «이 버튼을 누르면 확인창이 뜨는가» 같은 화면 동작은 지금까지 검증이 없었다. 시범으로 운동 화면의
