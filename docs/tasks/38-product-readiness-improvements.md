@@ -129,6 +129,38 @@
 | 🔶 | 웹 버전 토큰이 localStorage(앱은 SecureStore). `/feed-photos/**` 인증 없이 공개(UUID 이름) | `secureStorage`, `SecurityConfig` whitelist |
 | — | 프론트 알림 약 25건은 대부분 Expo 빌드 도구 하위 의존성이라 앱 번들 밖. overrides 로 정리 | Dependabot |
 
+### 2026-12-09 Spring(backend)에 남은 일
+
+**방법.** `origin/main`(`cae8df0`, #1010) 코드를 `grep`·파일 읽기로 확인했다. 서버를 띄워 보지는 않았다. 핵심 흐름(인증·세션·gRPC 콜백·outbox·리포트·신고·차단)은 갖춰져 있고, 아래는 **출시 전에 Spring 에서 직접 만들거나 고쳐야 하는 것**만 모았다. 푸시는 백엔드 발송(`ExpoPushClient`)·토큰 API(`PushTokenController`)가 이미 있어 남은 일이 프론트 쪽이라 여기서 뺐다.
+
+**출시 차단 — 스토어 심사·법적 요구**
+
+| 상태 | 항목 | 근거 |
+|---|---|---|
+| ❌ | 금칙어 필터(문서 40 R5) — 캡션·응원·닉네임·모임 이름·설명 저장 때 거절. Apple 1.2 의 «부적절 콘텐츠를 거르는 수단» | 관련 코드 grep 0건 |
+| ❌ | 회원 기간 정지·해제(문서 40 R4) — 신고·누적 자동 숨김·관리자 검수는 있다(G3) | `ModerationActionType` 주석 «SUSPEND·UNSUSPEND 는 ③ 에서» |
+| ❌ | 커뮤니티 약관 동의(문서 40 R6) — 모임 기능 첫 진입 때 받기로 정했다 | `ConsentType` 에 `TERMS`·`PRIVACY`·`HEALTH_INFO` 만 있음 |
+| ❌ | 문의 창구·공지·QnA 서버 API(A7·F7 과 같은 갭) | `controller/` 에 해당 컨트롤러 없음 |
+| ❌ | 비밀번호 재설정 실구현 — 가짜 화면은 지웠다(A7 ✅) | 관련 서비스 grep 0건 |
+
+**결함**
+
+| 상태 | 항목 | 근거 |
+|---|---|---|
+| 🔴 | 운영에서 피드 사진이 재배포 때 사라진다 — 위 «운영 — 먼저» 표의 같은 항목. Spring 코드가 아니라 운영 compose 설정이다 | [`../decisions/automation-and-data-pipeline-candidates.md`](../decisions/automation-and-data-pipeline-candidates.md) §2-1 |
+| 🔴 | 현재·목표 체중이 안 나뉜다 — 위 «UX» 표의 같은 항목. 고치려면 `members` 스키마를 나누는 마이그레이션이 필요하다 | `Member.weight` 한 칸, `CalorieEstimator` |
+
+**운영 보강 — 출시는 막지 않음**
+
+| 상태 | 항목 | 근거 |
+|---|---|---|
+| 🔶 | 앱 지표가 운영에서 안 보인다 — 고아 행·`@Async` 큐 넘침·주간 리포트 `TEMPLATE_FALLBACK` 비율·outbox `PENDING` 나이·`pfuture` 행 수. 운영은 Prometheus 가 꺼져 있고 알람은 호스트 스크립트 → CloudWatch 경로뿐(C4) | 같은 문서 §2-3·§4-1 |
+| 🔶 | 고아 사진 파일 청소 없음 — 삭제가 `deleteQuietly` 라 실패하면 파일이 남는다 | 같은 문서 §2-2 |
+| 🔶 | 관리자 감사 로그 — 신고 조치 기록(`moderation_actions`) 밖의 관리자 행동(글·모임 삭제, 권한 변경)은 안 남는다(G3) | |
+| 🔶 | spring-webmvc CRITICAL 2건 — 위 «보안» 표의 같은 항목. 수정본이 Spring Boot 4 에만 있어 메이저 업그레이드가 필요하다 | Dependabot, [`../decisions/major-version-upgrade-policy.md`](../decisions/major-version-upgrade-policy.md) |
+
+**정리.** Spring 에 남은 큰 덩어리는 **문서 40 ③(정지·필터·커뮤니티 동의)** 과 **체중 스키마 분리** 둘이다. 이 둘이 끝나면 Spring 쪽 출시 차단은 문의·비밀번호 재설정만 남는다.
+
 ---
 
 ## P0 — 출시 전에 반드시 (차단)
