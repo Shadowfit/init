@@ -30,3 +30,15 @@ describe('deriveReadiness — 카메라 프레임 실패', () => {
     expect(deriveReadiness({ ...base, aiError: true }).title).toBe('AI 서버 연결을 확인하고 있어요');
   });
 });
+
+describe('deriveReadiness — 다른 사람 감지(TARGET_CHANGED, 2026-12-10)', () => {
+  it('대상이 바뀌면 한 명만 들어오게 안내한다', () => {
+    const r = deriveReadiness({ ...base, lastSkip: 'TARGET_CHANGED' });
+    expect(r.tone).toBe('warn');
+    expect(r.title).toBe('다른 사람이 보여요');
+  });
+
+  it('사람이 아예 안 보이는 것이 먼저다', () => {
+    expect(deriveReadiness({ ...base, lastSkip: 'NO_POSE' }).title).toBe('사람이 보이지 않아요');
+  });
+});
