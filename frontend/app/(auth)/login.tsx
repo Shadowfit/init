@@ -109,7 +109,6 @@ export default function LoginScreen() {
 
 // ─── 로그인 폼 ───────────────────────────────────
 function LoginForm() {
-  const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});

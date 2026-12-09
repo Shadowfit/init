@@ -11,12 +11,12 @@ const assert = require('assert/strict');
 require('./register.cjs');
 
 const { dtw, dtwAsymmetric } = require('./dtw');
-const { compareRecording, splitReps, MIN_REP_FRAMES } = require('./analysis');
+const { compareRecording, splitReps } = require('./analysis');
 const { prepareReference, segmentsOf } = require('./reference');
 const { feedbackForRep, feedbackForSession } = require('./feedback');
 const { cleanRecording, MAX_GAP_FRAMES } = require('./preprocess');
 const { buildPayloads } = require('./viz');
-const { featuresFromLandmarks, featuresFromJoints, rawVector, scaledVector, weightsOf } = require('./features');
+const { featuresFromLandmarks, featuresFromJoints } = require('./features');
 
 let passed = 0, failed = 0;
 function test(name, fn) {

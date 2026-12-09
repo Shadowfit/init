@@ -1,4 +1,4 @@
-import { median, mean } from './geometry';
+import { median } from './geometry';
 import { cleanRecording, type CleanFrame } from './preprocess';
 import type { RepComparison, ReferenceSet } from './analysis';
 import type { PreparedReference } from './reference';

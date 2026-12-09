@@ -2,7 +2,7 @@ import { devError, devWarn } from '@/utils/devLog';
 import { useIsOffline } from '@/utils/network';
 import { WORKOUT_OFFLINE_PROMPT_MS } from '@/utils/offline';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Animated, AppState, BackHandler, Platform, Linking, type AppStateStatus } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, AppState, BackHandler, Platform, Linking, type AppStateStatus } from 'react-native';
 import { Alert } from '@/utils/alert';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useLocalSearchParams, useFocusEffect } from 'expo-router';
@@ -67,6 +67,10 @@ export default function ExerciseScreen() {
   const [aiError, setAiError] = useState(false);
   // 횟수가 올라간 순간 화면 중앙에 잠깐 띄우는 «✓ N회»
   const [repFlash, setRepFlash] = useState<number | null>(null);
+  // captureMessage 는 설정만 되고 읽히지 않는다 — 88603bb2(2026-10-20)에서 표시를 ReadinessBanner 로 옮긴 뒤 남은 것이다.
+  //    배너가 사람 안 보임·가시성 부족·AI 오류를 대신 보여 준다. 배너가 못 덮는 것은 «카메라 프레임을 못 가져옴» 하나다.
+  //    정리는 따로 한다 — 린트 도입(oxlint) PR 에서 발견, 동작은 바꾸지 않았다.
+  // oxlint-disable-next-line no-unused-vars
   const [captureMessage, setCaptureMessage] = useState<string | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [cameraRetryKey, setCameraRetryKey] = useState(0);

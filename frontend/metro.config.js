@@ -22,7 +22,7 @@ const RULES = [
 
 const previous = config.server && config.server.enhanceMiddleware;
 config.server = {
-  ...(config.server || {}),
+  ...config.server,
   enhanceMiddleware: (middleware, metroServer) => {
     const base = previous ? previous(middleware, metroServer) : middleware;
     return (req, res, next) => {

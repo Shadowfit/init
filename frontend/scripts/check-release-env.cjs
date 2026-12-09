@@ -43,7 +43,7 @@ function validateReleaseEnv(env, profile) {
     else if (!/^https:\/\/[^/\s?#]+/.test(v)) errors.push(`${key} 가 올바른 https 주소가 아니다(=${v}) — 평문 HTTP 는 앱에서 차단된다`);
   }
   const ai = get('EXPO_PUBLIC_AI_BASE_URL');
-  if (/^https:\/\//.test(ai) && !/\/api\/v1\/?$/.test(ai)) {
+  if (ai.startsWith('https://') && !/\/api\/v1\/?$/.test(ai)) {
     warnings.push(`EXPO_PUBLIC_AI_BASE_URL 이 /api/v1 로 끝나지 않는다(=${ai}) — 예시는 .env.example 의 http://…:8000/api/v1 모양이다. 의도한 것이 맞는지 확인`);
   }
 

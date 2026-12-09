@@ -289,7 +289,7 @@ export default function HomeScreen() {
     ...(selectedDate
       ? {
           [selectedDate]: {
-            ...(baseMarked[selectedDate] ?? {}),
+            ...baseMarked[selectedDate],
             selected: true,
             selectedColor: COLORS.primary,
           },
