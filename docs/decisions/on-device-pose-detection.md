@@ -34,6 +34,8 @@
 
 ## 2. 정확도 병목은 프레임 수다
 
+> **2026-12-10 정정.** 아래 «6개 중 2개, 평균 3.3회 덜 셈» 은 2026-09-18 값이다. 2026-09-21 카운터 수정 뒤 3fps 로는 **6개 중 5개가 정확**하다([`../verification/2026-09-21-verification-report.md`](../verification/2026-09-21-verification-report.md) §2) — 남은 하나는 빠른 템포가 3fps 표본 사이로 빠진 것. 병목이 프레임 수라는 결론은 그대로지만, 비교 대상은 «3fps» 가 아니라 **실기기가 실제로 내는 0.5~0.75fps** 다. 측정 설계는 [`on-device-landmarks-input-design.md`](./on-device-landmarks-input-design.md) §10.
+
 [`../verification/squat-lunge-2026-09-18.md`](../verification/squat-lunge-2026-09-18.md): 사람이 센 스쿼트 영상 6개 중 횟수가 정확히 맞은 것 2개, 평균 3.3회 **덜** 셌다(3fps 재생 기준).
 
 `exercise.tsx` 는 `takePictureAsync` 로 330ms 간격(목표 초당 3장)을 잡지만, 2026-10-06 실기기(안드로이드)에서 간격이 1.3~2초였다고 주석에 남아 있다. 스쿼트 한 번(2~3초)에 바닥 자세 사진이 1~2장이거나 없으니 rep 을 놓친다. 카메라 프레임을 직접 처리하면 초당 15~30장이 되고, 모델은 서버와 같은 BlazePose full(`POSE_MODEL_COMPLEXITY=1`)을 폰에서 쓸 수 있다.
