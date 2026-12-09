@@ -50,11 +50,13 @@ export interface PoseDetectRequest {
 // 프레임이 판정에 못 들어간 사유 (이슈 #267). AI PoseSkipReason 과 1:1 이다.
 //   RATE_LIMITED         서버가 의도적으로 잘랐다 — 세션이 건강해도 나온다
 //   NO_POSE·LOW_VISIBILITY   입력 문제 — 프레임은 왔는데 쓸 수가 없다
+//   TARGET_CHANGED       다른 사람(또는 거울 속 모습)으로 넘어간 것으로 보인다 — 진행 중 시도 무효
 //   NO_LEASE·SESSION_NOT_FOUND·UNSUPPORTED_EXERCISE   세션 순서·상태 문제
 export type PoseSkipReason =
   | 'RATE_LIMITED'
   | 'NO_POSE'
   | 'LOW_VISIBILITY'
+  | 'TARGET_CHANGED'
   | 'NO_LEASE'
   | 'SESSION_NOT_FOUND'
   | 'UNSUPPORTED_EXERCISE';
