@@ -21,6 +21,9 @@ on:
       - 'gradle/**'
       - 'gradlew'
       - '.github/workflows/backend-test.yml'
+      # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
+      - '.github/scripts/test_count_guard.py'
+      - '.github/test-count-baseline.json'
   push:
     branches: [main]
     paths:
@@ -32,6 +35,9 @@ on:
       - 'gradle/**'
       - 'gradlew'
       - '.github/workflows/backend-test.yml'
+      # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
+      - '.github/scripts/test_count_guard.py'
+      - '.github/test-count-baseline.json'
 
 # 같은 브랜치에 연속 푸시하면 이전 실행은 취소 — 러너 시간 낭비 방지
 # github.workflow 를 섞는 이유: 이 파일은 CD 가 reusable 로도 호출한다. 호출될 때 github.workflow 는
@@ -105,6 +111,11 @@ jobs:
                 | sort -u
             } >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      # 테스트가 «조용히» 빠지는 것을 잡는다(§6-7) — 실행 수가 기준보다 적거나 건너뜀이 기준보다 많으면 실패.
+      # 기준: .github/test-count-baseline.json. 테스트를 지우거나 조건부 테스트를 더할 때만 같은 PR 에서 고친다.
+      - name: 테스트 수 검사 (조용히 빠진 테스트)
+        run: python3 .github/scripts/test_count_guard.py backend --junit backend/build/test-results/test
 
       # 요약으로 부족할 때 볼 수 있는 HTML 리포트 원본
       # 커버리지는 보고만 한다(기준 미달로 실패시키지 않음) — backend/build.gradle 의 jacocoTestReport 주석 참고.

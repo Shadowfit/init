@@ -42,3 +42,6 @@ yarn-error.*
 
 # 화면 캡처 결과 (npm run capture)
 screenshots/
+
+# CI 테스트 수 검사(§6-7)가 읽는 jest 결과
+jest-results.json

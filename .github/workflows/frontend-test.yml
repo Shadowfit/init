@@ -25,6 +25,9 @@ on:
       - 'api/**'
       - 'tools/api-types/**'
       - '.github/workflows/frontend-test.yml'
+      # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
+      - '.github/scripts/test_count_guard.py'
+      - '.github/test-count-baseline.json'
   push:
     branches: [main]
     paths:
@@ -33,6 +36,9 @@ on:
       - 'api/**'
       - 'tools/api-types/**'
       - '.github/workflows/frontend-test.yml'
+      # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
+      - '.github/scripts/test_count_guard.py'
+      - '.github/test-count-baseline.json'
 
 # 같은 브랜치에 연속 푸시하면 이전 실행은 취소 — 러너 시간 낭비 방지
 concurrency:
@@ -123,4 +129,9 @@ jobs:
       # 뒤로가기 확인과 LoadError 가 걸려 있다(__tests__/, components/ui/__tests__/).
       - name: jest — 화면·컴포넌트
         working-directory: frontend
-        run: npm test -- --ci
+        run: npm test -- --ci --json --outputFile=jest-results.json
+
+      # 테스트가 «조용히» 빠지는 것을 잡는다(§6-7) — 실행 수가 기준보다 적거나 건너뜀이 기준보다 많으면 실패.
+      # 기준: .github/test-count-baseline.json. 테스트를 지우거나 조건부 테스트를 더할 때만 같은 PR 에서 고친다.
+      - name: 테스트 수 검사 — jest (조용히 빠진 테스트)
+        run: python3 .github/scripts/test_count_guard.py frontend-jest --jest-json frontend/jest-results.json

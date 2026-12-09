@@ -20,12 +20,18 @@ on:
       - 'ai-server/**'
       - 'proto/**'
       - '.github/workflows/ai-server-test.yml'
+      # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
+      - '.github/scripts/test_count_guard.py'
+      - '.github/test-count-baseline.json'
   push:
     branches: [main]
     paths:
       - 'ai-server/**'
       - 'proto/**'
       - '.github/workflows/ai-server-test.yml'
+      # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
+      - '.github/scripts/test_count_guard.py'
+      - '.github/test-count-baseline.json'
 
 # 같은 브랜치에 연속 푸시하면 이전 실행은 취소 — 러너 시간 낭비 방지
 # github.workflow 를 섞는 이유: 이 파일은 CD 가 reusable 로도 호출한다. 호출될 때 github.workflow 는
@@ -96,7 +102,13 @@ jobs:
         run: |
           set -o pipefail
           # 요약 단계가 tail 로 읽으므로 stderr 도 합친다.
-          python -m pytest tests -q 2>&1 | tee test-output.txt
+          python -m pytest tests -q --junitxml=test-results.xml 2>&1 | tee test-output.txt
+
+      # 테스트가 «조용히» 빠지는 것을 잡는다(§6-7) — 실행 수가 기준보다 적거나 건너뜀이 기준보다 많으면 실패.
+      # 기준: .github/test-count-baseline.json. 테스트를 지우거나 조건부 테스트를 더할 때만 같은 PR 에서 고친다.
+      #   #465(unittest 가 138판 중 88판만 돌림)가 이 검사가 잡으려는 바로 그 모양이다.
+      - name: 테스트 수 검사 (조용히 빠진 테스트)
+        run: python .github/scripts/test_count_guard.py ai-server --junit ai-server/test-results.xml
 
       # 실패 원인을 로그 전체를 뒤지지 않고 PR 화면에서 바로 보기 위한 요약.
       # 설치 단계에서 죽으면 출력 파일 자체가 없으므로 그 경우도 명시적으로 알린다.

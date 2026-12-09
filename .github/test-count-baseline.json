@@ -1,0 +1,17 @@
+{
+  "_설명": "test_count_guard.py 의 기준값(§6-7). min_executed 는 테스트를 지울 때만 낮추고, max_skipped 는 조건부 테스트를 더할 때만 올린다 — 둘 다 같은 PR 에서. 늘어난 실행 수는 notice 를 보고 올려 둔다.",
+  "backend": {
+    "min_executed": 1321,
+    "max_skipped": 6,
+    "_건너뜀": "평소에 안 도는 6개(@EnabledIfSystemProperty): race.mysql 1, explain.capture 3, sweep.load 1, measure.orphan.window 1 — test-opt-in-weekly.yml 이 주 1회 켠다"
+  },
+  "ai-server": {
+    "min_executed": 404,
+    "max_skipped": 1,
+    "_건너뜀": "test_reference_extraction 의 마네킹 영상 시험(영상이 레포에 없다)"
+  },
+  "frontend-jest": {
+    "min_executed": 55,
+    "max_skipped": 0
+  }
+}
