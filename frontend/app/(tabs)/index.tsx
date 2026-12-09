@@ -14,6 +14,12 @@ import { styles } from '@/components/home/screen/styles';
 import GoalCard from '@/components/home/screen/GoalCard';
 import { FriendsSection, HomeHeader, ShootingGuide, StatCard } from '@/components/home/screen/sections';
 import { buildMarkedDates, localDateString, useCalendarMonth, useDailyActivity } from '@/components/home/screen/useHomeRecords';
+import DailyLogCard from '@/components/home/DailyLogCard';
+import DailyLogModal from '@/components/home/DailyLogModal';
+import { reportService } from '@/services/reportService';
+import { queryClient, queryKeys } from '@/lib/queryClient';
+import { buildDailyLogRequest, canWriteLog, type DailyLogDraft } from '@/utils/dailyLog';
+import type { DailyActivityResponse } from '@/types/report';
 
 // 목록·달력은 여러 종목이 섞여 종목별 기준을 알 수 없어 기본 판정 기준(80 / 60)으로 색을 낸다 — constants/sync.ts
 const getSyncColor = (rate: number) => syncColor(rate);
@@ -26,6 +32,7 @@ const getSyncColor = (rate: number) => syncColor(rate);
  * - components/home/screen/GoalCard.tsx      — 나의 운동 약속(조회·저장·삭제)
  * - components/home/screen/sections.tsx      — 헤더(알림 배지), 통계 카드, 모임 친구 현황, 촬영 가이드
  * - components/home/screen/styles.ts         — 스타일
+ * - components/home/DailyLogCard·DailyLogModal — 그날의 운동 일지(메모·기분) 카드와 입력 모달
  */
 export default function HomeScreen() {
   const router = useRouter();
@@ -39,7 +46,26 @@ export default function HomeScreen() {
   const [viewMonth, setViewMonth] = useState(initialDate.getMonth() + 1);
 
   const { data, calendarError, reloadCalendar } = useCalendarMonth(viewYear, viewMonth);
-  const { daily, dailyLoading, dailyError, reloadDaily } = useDailyActivity(selectedDate, today);
+  const { daily, dailyLoading, dailyError, reloadDaily, patchDaily } = useDailyActivity(selectedDate, today);
+
+  // 운동 일지(메모·기분) 입력 모달
+  const [logOpen, setLogOpen] = useState(false);
+  // 운동 일지 저장 — 성공하면 «그 날짜» 의 캐시와 화면 상태만 새 값으로 바꾼다.
+  // 기록 전체 무효화(bumpRecordsVersion)는 쓰지 않는다: 캘린더·다른 날짜까지 다시 받아 깜빡이고, 일지는 세션 기록이 아니다.
+  // 지난 날짜는 일별 응답을 30분 캐시하므로(useDailyActivity) 캐시를 안 고치면 방금 쓴 메모가 다음 진입에 옛 값으로 보인다.
+  const logDate = selectedDate || today;
+  const handleSaveLog = useCallback(
+    async (draft: DailyLogDraft) => {
+      const body = buildDailyLogRequest(logDate, draft);
+      await reportService.saveDailyLog(body);
+      const patch = { memo: body.memo, mood: body.mood };
+      queryClient.setQueryData<DailyActivityResponse>(queryKeys.daily(logDate), (old) =>
+        old ? { ...old, ...patch } : old,
+      );
+      patchDaily(logDate, patch);
+    },
+    [logDate, patchDaily],
+  );
 
   const baseMarked = data ? buildMarkedDates(data.records) : {};
   const markedDates = {
@@ -176,6 +202,20 @@ export default function HomeScreen() {
             </View>
           </TouchableOpacity>
         ))}
+
+        {/* 운동 일지(메모·기분) — 오늘까지만. 불러오는 중·실패 때는 숨긴다: 값을 모르는 채 «작성» 을 열면 저장이 서버 값을 덮어쓴다. */}
+        {!dailyLoading && !dailyError && daily && canWriteLog(logDate, today) && (
+          <DailyLogCard memo={daily.memo} mood={daily.mood} onEdit={() => setLogOpen(true)} />
+        )}
+        <DailyLogModal
+          visible={logOpen}
+          dateLabel={`${new Date(logDate).getMonth() + 1}월 ${new Date(logDate).getDate()}일`}
+          initialMemo={daily?.memo}
+          initialMood={daily?.mood}
+          onClose={() => setLogOpen(false)}
+          onSave={handleSaveLog}
+        />
+
         {/* 촬영 가이드 */}
         <ShootingGuide />
 

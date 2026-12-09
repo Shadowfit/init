@@ -1181,6 +1181,15 @@
           "date" : {
             "type" : "string"
           },
+          "memo" : {
+            "description" : "그 날의 운동 메모 (없으면 null)",
+            "type" : [ "string", "null" ]
+          },
+          "mood" : {
+            "description" : "그 날의 기분 (없으면 null)",
+            "enum" : [ "GREAT", "GOOD", "NORMAL", "BAD", "TERRIBLE" ],
+            "type" : [ "string", "null" ]
+          },
           "sessions" : {
             "items" : {
               "$ref" : "#/components/schemas/ExerciseSessionDto"
@@ -1192,7 +1201,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "date", "sessions", "totalWorkouts" ],
+        "required" : [ "date", "memo", "mood", "sessions", "totalWorkouts" ],
         "type" : "object"
       },
       "DailyLogRequestDto" : {

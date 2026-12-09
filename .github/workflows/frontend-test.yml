@@ -98,7 +98,7 @@ jobs:
       - name: node tests — *.test.cjs 전부
         working-directory: frontend
         env:
-          MIN_NODE_TESTS: '14'
+          MIN_NODE_TESTS: '16'
         run: |
           mapfile -t tests < <(find . -name '*.test.cjs' -not -path './node_modules/*' | sort)
           echo "찾은 시험 파일 ${#tests[@]}개"
