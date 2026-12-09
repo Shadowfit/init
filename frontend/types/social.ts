@@ -1,30 +1,19 @@
+// 백엔드 응답·요청 모양은 api.gen.ts(← api/openapi.json, 백엔드 OpenApiContractTest 가 지킨다)를 그대로 쓴다.
+// 손으로 따라 쓰면 DTO 가 바뀌어도 아무 검사도 실패하지 않는다. 여기 남은 interface 는 서버 계약이 아닌 것(화면 상태·JSON 문자열 안쪽 등)이다.
+import type { components } from './api.gen';
+
+type S = components['schemas'];
+
 // 백엔드 dto/group/*, dto/notification/* 와 1:1 매칭되는 프론트 타입.
 // 계약 원본: docs/07-api-design.md «모임·소셜 API», docs/tasks/35-frontend-api-handoff.md
 
 /* ── 친구/구성원 현황 (MemberAttendanceStatusDto) ── */
-export interface MemberAttendanceStatus {
-  memberId: number;
-  username: string;
-  profileImageUrl: string | null;
-  attendedToday: boolean;          // 오늘 COMPLETED 세션이 있는가
-  streak: number;                  // 연속 운동 일수
-}
+export type MemberAttendanceStatus = S['MemberAttendanceStatusDto'];
 
 /* ── 알림 (NotificationDto) ── */
-export type NotificationType = 'NUDGE' | 'CHEER';
+export type NotificationType = Notification['type'];
 
-export interface Notification {
-  id: number;
-  type: NotificationType;
-  senderId: number | null;         // 보낸 사람 탈퇴 시 null
-  senderUsername: string | null;
-  senderProfileImageUrl: string | null;
-  targetDate: string;              // "2026-09-17" — 하루 1회 판정 날짜
-  message: string | null;          // CHEER 본문. NUDGE 는 null
-  read: boolean;
-  readAt: string | null;
-  createdAt: string;               // "2026-09-17T08:00:00"
-}
+export type Notification = S['NotificationDto'];
 
 // dto/common/PageResponse
 export interface PageResponse<T> {
@@ -36,99 +25,40 @@ export interface PageResponse<T> {
 }
 
 /* ── 모임 (GroupResponseDto, GroupDetailResponseDto, GroupMemberResponseDto) ── */
-export type GroupRole = 'OWNER' | 'MEMBER';
-export type GroupMemberStatus = 'ACTIVE' | 'LEFT';
+export type GroupRole = GroupMember['role'];
+export type GroupMemberStatus = GroupMember['status'];
 
-export interface Group {
-  id: number;
-  name: string;
-  description: string | null;
-  inviteCode: string;
-  createdById: number;
-  createdAt: string;
-}
+export type Group = S['GroupResponseDto'];
 
-export interface GroupMember {
-  memberId: number;
-  username: string;
-  role: GroupRole;
-  status: GroupMemberStatus;
-  joinedAt: string;
-}
+export type GroupMember = S['GroupMemberResponseDto'];
 
-export interface GroupDetail {
-  id: number;
-  name: string;
-  description: string | null;
-  inviteCode: string;
-  createdAt: string;
-  members: GroupMember[];
-}
+export type GroupDetail = S['GroupDetailResponseDto'];
 
-export interface CreateGroupRequest {
-  name: string;
-  description?: string;
-}
+export type CreateGroupRequest = S['CreateGroupRequestDto'];
 
-export interface InviteCodeResponse {
-  inviteCode: string;
-}
+export type InviteCodeResponse = S['InviteCodeResponseDto'];
 
 /* ── 초대 (InvitationResponseDto) ── */
-export type InvitationStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED';
+export type InvitationStatus = Invitation['status'];
 
-export interface Invitation {
-  id: number;
-  groupId: number;
-  groupName: string;
-  inviterId: number;
-  status: InvitationStatus;
-  createdAt: string;
-}
+export type Invitation = S['InvitationResponseDto'];
 
 /* ── 출석 캘린더 (GroupAttendanceCalendarDto) ── */
-export interface AttendanceDay {
-  date: string;                    // "2026-09-03"
-  attendedCount: number;           // 그 날 COMPLETED 세션이 있는 ACTIVE 멤버 수
-}
+export type AttendanceDay = S['Day'];
 
-export interface GroupAttendanceCalendar {
-  year: number;
-  month: number;
-  activeMemberCount: number;       // 농도의 분모
-  days: AttendanceDay[];
-}
+export type GroupAttendanceCalendar = S['GroupAttendanceCalendarDto'];
 
 /* ── 피드 (GroupFeedResponseDto, ReactionSummaryDto) ── */
-export type ReactionKind = 'HEART' | 'FIRE';
+export type ReactionKind = ReactionSummary['myReactions'][number];
 
-export interface ReactionSummary {
-  reactions: Partial<Record<ReactionKind, number>>;
-  myReactions: ReactionKind[];
-}
+export type ReactionSummary = S['ReactionSummaryDto'];
 
 /** 피드 글 아래 응원 한 줄 — 한 글에 회원당 하나 */
-export interface EventCheer {
-  memberId: number;
-  username: string;
-  message: string;
-}
+export type EventCheer = S['EventCheerDto'];
 
-export interface GroupFeedItem {
-  seq: number;
-  groupId: number;
-  type: string;                    // SESSION_SHARED | SESSION_COMPLETED | MEMBER_JOINED | 그 외(무시)
-  senderId: number | null;
-  payload: string;                 // ⚠️ JSON **문자열** — parseFeedPayload 로 풀어서 쓴다
-  occurredAt: string;
-  reactionSummary: ReactionSummary;
-  cheers: EventCheer[];
-}
+export type GroupFeedItem = GroupFeedResponse['items'][number];
 
-export interface GroupFeedResponse {
-  items: GroupFeedItem[];
-  nextBeforeSeq: number | null;    // null 이면 끝
-}
+export type GroupFeedResponse = S['GroupFeedResponseDto'];
 
 // 서버가 만드는 두 타입의 payload 모양
 export interface SessionCompletedPayload {

@@ -1818,12 +1818,12 @@ export interface components {
              * Format: int32
              * @description AI 워커 인덱스. POST /pose 의 X-AI-Worker 헤더에 그대로 실을 것
              */
-            aiWorkerIndex?: number;
+            aiWorkerIndex: number;
             /**
              * Format: date-time
              * @description 종료 요청 시각. null이면 운동 중(이어하기 가능), 값이 있으면 결과 처리 대기 중
              */
-            endTime?: string;
+            endTime: string;
             /**
              * Format: int64
              * @description 운동 id
@@ -1837,7 +1837,7 @@ export interface components {
              */
             sessionId: number;
             /** @description 세션 소유권 검증용 비밀값 (#187). POST /pose 에 동봉할 것. null이면 이 기능 배포 전 세션 */
-            sessionNonce?: string;
+            sessionNonce: string;
             /**
              * Format: date-time
              * @description 시작 시간
@@ -1853,25 +1853,25 @@ export interface components {
              * @description 정석 기준 — 싱크로율이 이 점수 이상이면 정석
              * @example 80
              */
-            syncGoodThreshold?: number;
+            syncGoodThreshold: number;
             /**
              * Format: double
              * @description 위험 기준 — 이 점수 이상이면 교정 필요, 미만이면 위험
              * @example 60
              */
-            syncWarnThreshold?: number;
+            syncWarnThreshold: number;
             /**
              * Format: int32
              * @description 세트당 목표 횟수. null 이면 세트 도입 전 세션
              * @example 12
              */
-            targetRepsPerSet?: number;
+            targetRepsPerSet: number;
             /**
              * Format: int32
              * @description 목표 세트 수. null = 열린 세트
              * @example 3
              */
-            targetSets?: number;
+            targetSets: number;
         };
         /** @description 관리자 대시보드 — 커뮤니티 지표 */
         AdminCommunityStatsDto: {
@@ -1879,27 +1879,27 @@ export interface components {
              * Format: int64
              * @description ACTIVE 모임 멤버십 수 (한 회원이 여러 모임이면 여러 번)
              */
-            activeMembershipCount?: number;
+            activeMembershipCount: number;
             /**
              * Format: int64
              * @description 응원 한마디 수
              */
-            cheerCount?: number;
+            cheerCount: number;
             /**
              * Format: int64
              * @description 모임 수
              */
-            groupCount?: number;
+            groupCount: number;
             /**
              * Format: int64
              * @description 공유 글 수
              */
-            sharedPostCount?: number;
+            sharedPostCount: number;
             /**
              * Format: int64
              * @description 오늘 보낸 재촉 수
              */
-            todayNudgeCount?: number;
+            todayNudgeCount: number;
         };
         /** @description 관리자 대시보드 — 하루치 추이 */
         AdminDailyStatDto: {
@@ -1907,125 +1907,125 @@ export interface components {
              * Format: double
              * @description 완료 세션 평균 싱크로율 (없으면 null)
              */
-            averageSyncRate?: number;
+            averageSyncRate: number | null;
             /**
              * Format: int64
              * @description 그중 완료
              */
-            completedCount?: number;
+            completedCount: number;
             /** Format: date */
-            date?: string;
+            date: string;
             /**
              * Format: int64
              * @description 그날 가입한 회원 수
              */
-            newMemberCount?: number;
+            newMemberCount: number;
             /**
              * Format: int64
              * @description 그날 시작된 세션 수
              */
-            sessionCount?: number;
+            sessionCount: number;
         };
         /** @description 관리자 운동 상세 */
         AdminExerciseDetailDto: {
             /** @description AI 분석 지원 여부. 이 API 로는 바꿀 수 없다 — 클래스 주석 참고 */
-            analysisSupported?: boolean;
+            analysisSupported: boolean;
             /**
              * Format: int64
              * @description 부위 카테고리 ID
              */
-            categoryId?: number;
+            categoryId: number;
             /** @description 부위 카테고리 이름 */
-            categoryName?: string;
+            categoryName: string;
             /**
              * @description 종목 코드 — AI 분석기 키. null 이면 분석기가 없는 종목(분석을 켤 수 없다, W020)
              * @example SQUAT
              */
-            code?: string;
+            code: string | null;
             /**
              * Format: date-time
              * @description 등록일시
              */
-            createdAt?: string;
+            createdAt: string;
             /** @description 설명 */
-            description?: string;
+            description: string | null;
             /**
              * Format: int32
              * @description 예상 운동시간(분)
              * @example 15
              */
-            expectedDurationMinutes?: number;
+            expectedDurationMinutes: number | null;
             /**
              * Format: int64
              * @description 운동 ID
              * @example 1
              */
-            id?: number;
+            id: number;
             /**
              * @description 운동명
              * @example 스쿼트
              */
-            name?: string;
+            name: string;
             /** @description 대표 영상 URL */
-            preferredUrl?: string;
+            preferredUrl: string | null;
             /**
              * @description 기준 좌표를 뽑은 업로드 영상(저장 루트 기준 상대 경로). 업로드 이력이 없으면 null
              * @example 1/6f9a1c2e-….mp4
              */
-            referenceVideoPath?: string;
+            referenceVideoPath: string | null;
             /**
              * Format: double
              * @description 정석 기준 — 싱크로율이 이 점수 이상이면 정석
              * @example 80
              */
-            syncGoodThreshold?: number;
+            syncGoodThreshold: number;
             /**
              * Format: double
              * @description 위험 기준 — 이 점수 이상이면 교정 필요, 미만이면 위험
              * @example 60
              */
-            syncWarnThreshold?: number;
+            syncWarnThreshold: number;
             /** @description 분석 대상 관절 (JSON 문자열) */
-            targetJoints?: string;
+            targetJoints: string | null;
         };
         /** @description 관리자 운동 목록 항목 */
         AdminExerciseListItemDto: {
             /** @description AI 분석 지원 여부. false 면 이 종목으로 세션을 시작할 수 없다(W007) */
-            analysisSupported?: boolean;
+            analysisSupported: boolean;
             /**
              * Format: int64
              * @description 부위 카테고리 ID
              */
-            categoryId?: number;
+            categoryId: number;
             /** @description 부위 카테고리 이름 */
-            categoryName?: string;
+            categoryName: string;
             /**
              * @description 종목 코드 — AI 분석기 키. null 이면 분석을 켤 수 없는 종목
              * @example SQUAT
              */
-            code?: string;
+            code: string | null;
             /**
              * Format: date-time
              * @description 등록일시
              */
-            createdAt?: string;
+            createdAt: string;
             /**
              * Format: int32
              * @description 예상 운동시간(분)
              * @example 15
              */
-            expectedDurationMinutes?: number;
+            expectedDurationMinutes: number | null;
             /**
              * Format: int64
              * @description 운동 ID
              * @example 1
              */
-            id?: number;
+            id: number;
             /**
              * @description 운동명
              * @example 스쿼트
              */
-            name?: string;
+            name: string;
         };
         /** @description 관리자 운동 목록 검색 조건 (모든 항목 선택) */
         AdminExerciseSearchCondition: {
@@ -2043,34 +2043,34 @@ export interface components {
         /** @description 관리자 — 피드 공유 글 한 줄 (사진 검수용) */
         AdminFeedPostDto: {
             /** Format: int64 */
-            authorId?: number;
-            authorUsername?: string;
-            caption?: string;
+            authorId: number | null;
+            authorUsername: string | null;
+            caption: string | null;
             /** Format: int64 */
-            cheerCount?: number;
+            cheerCount: number;
             /** Format: date-time */
-            createdAt?: string;
-            exerciseName?: string;
+            createdAt: string;
+            exerciseName: string | null;
             /** Format: int64 */
-            groupId?: number;
-            groupName?: string;
+            groupId: number;
+            groupName: string;
             /** @description 사진 경로 "/feed-photos/…" (없으면 null) */
-            photoUrl?: string;
+            photoUrl: string | null;
             /**
              * Format: int64
              * @description group_events.id — 삭제 경로의 {postId}
              */
-            postId?: number;
+            postId: number;
             /** Format: int64 */
-            seq?: number;
+            seq: number;
             /** Format: int32 */
-            totalReps?: number;
+            totalReps: number | null;
         };
         /** @description 관리자 — 모임 상세 */
         AdminGroupDetailDto: {
             /** @description 멤버 (탈퇴 포함, 가입순) */
-            members?: components["schemas"]["Member"][];
-            summary?: components["schemas"]["AdminGroupListItemDto"];
+            members: components["schemas"]["Member"][];
+            summary: components["schemas"]["AdminGroupListItemDto"];
         };
         /** @description 관리자 — 모임 목록 한 줄 */
         AdminGroupListItemDto: {
@@ -2078,26 +2078,26 @@ export interface components {
              * Format: int64
              * @description ACTIVE 멤버 수
              */
-            activeMemberCount?: number;
+            activeMemberCount: number;
             /** Format: date-time */
-            createdAt?: string;
-            description?: string;
+            createdAt: string;
+            description: string | null;
             /** Format: int64 */
-            id?: number;
-            inviteCode?: string;
+            id: number;
+            inviteCode: string;
             /**
              * Format: date-time
              * @description 마지막 피드 활동 시각 (없으면 null)
              */
-            lastActivityAt?: string;
-            name?: string;
+            lastActivityAt: string;
+            name: string;
             /** @description 그룹장 닉네임 (없으면 null) */
-            ownerUsername?: string;
+            ownerUsername: string | null;
             /**
              * Format: int64
              * @description 공유 글(SESSION_SHARED) 수
              */
-            sharedPostCount?: number;
+            sharedPostCount: number;
         };
         /** @description 관리자 — 회원 상세 */
         AdminMemberDetailDto: {
@@ -2105,42 +2105,42 @@ export interface components {
              * Format: double
              * @description 완료 세션 평균 싱크로율 (없으면 null)
              */
-            averageSyncRate?: number;
+            averageSyncRate: number | null;
             /**
              * Format: int64
              * @description 완료 세션 수
              */
-            completedSessionCount?: number;
+            completedSessionCount: number;
             /** Format: date-time */
-            createdAt?: string;
-            email?: string;
+            createdAt: string;
+            email: string;
             /** @description 참여 중인 모임 */
-            groups?: components["schemas"]["GroupMembership"][];
+            groups: components["schemas"]["GroupMembership"][];
             /** Format: double */
-            height?: number;
+            height: number | null;
             /** Format: int64 */
-            id?: number;
+            id: number;
             /** Format: date-time */
-            lastSessionAt?: string;
-            onboardingCompleted?: boolean;
+            lastSessionAt: string;
+            onboardingCompleted: boolean;
             /** @description 최근 세션 10개 (최신순) */
-            recentSessions?: components["schemas"]["RecentSession"][];
+            recentSessions: components["schemas"]["RecentSession"][];
             /** @enum {string} */
-            role?: "USER" | "ADMIN" | "TRAINER";
+            role: "USER" | "ADMIN" | "TRAINER";
             /** @enum {string} */
-            selectedPersona?: "BEGINNER" | "ADVANCED" | "DIET" | "REHAB";
+            selectedPersona: "BEGINNER" | "ADVANCED" | "DIET" | "REHAB";
             /**
              * Format: int64
              * @description 전체 세션 수
              */
-            sessionCount?: number;
-            /** @enum {string} */
-            sex?: "MALE" | "FEMALE" | "NONE";
-            username?: string;
+            sessionCount: number;
+            /** @enum {string|null} */
+            sex: "MALE" | "FEMALE" | "NONE" | null;
+            username: string;
             /** Format: double */
-            weight?: number;
-            /** @enum {string} */
-            workoutLevel?: "STARTER" | "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXPERT";
+            weight: number | null;
+            /** @enum {string|null} */
+            workoutLevel: "STARTER" | "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXPERT" | null;
         };
         /** @description 관리자 회원 목록 항목 */
         AdminMemberListItemDto: {
@@ -2148,35 +2148,35 @@ export interface components {
              * Format: date-time
              * @description 가입일시
              */
-            createdAt?: string;
+            createdAt: string;
             /**
              * @description 이메일
              * @example hong@example.com
              */
-            email?: string;
+            email: string;
             /**
              * Format: int64
              * @description 회원 ID
              * @example 1
              */
-            id?: number;
+            id: number;
             /** @description 온보딩 완료 여부 */
-            onboardingCompleted?: boolean;
+            onboardingCompleted: boolean;
             /**
              * @description 페르소나
              * @enum {string}
              */
-            selectedPersona?: "BEGINNER" | "ADVANCED" | "DIET" | "REHAB";
+            selectedPersona: "BEGINNER" | "ADVANCED" | "DIET" | "REHAB";
             /**
              * @description 회원명
              * @example hong
              */
-            username?: string;
+            username: string;
             /**
              * @description 운동 레벨. 온보딩 전이면 null
-             * @enum {string}
+             * @enum {string|null}
              */
-            workoutLevel?: "STARTER" | "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXPERT";
+            workoutLevel: "STARTER" | "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXPERT" | null;
         };
         /** @description 관리자 회원 목록 검색 조건 (모든 항목 선택) */
         AdminMemberSearchCondition: {
@@ -2216,39 +2216,39 @@ export interface components {
              * Format: int64
              * @description 대상 id(세션 id 등)
              */
-            aggregateId?: number;
+            aggregateId: number;
             /**
              * @description 대상 종류
              * @example SESSION
              */
-            aggregateType?: string;
+            aggregateType: string;
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /**
              * @description 이벤트 종류
              * @example STOP_ANALYSIS
              */
-            eventType?: string;
+            eventType: string;
             /** Format: int64 */
-            id?: number;
+            id: number;
             /** @description 마지막 실패 원인 */
-            lastError?: string;
+            lastError: string | null;
             /** Format: date-time */
-            lastRequeuedAt?: string;
+            lastRequeuedAt: string | null;
             /** @description 마지막으로 다시 보낸 관리자 */
-            lastRequeuedBy?: string;
+            lastRequeuedBy: string | null;
             /**
              * Format: int32
              * @description 관리자가 다시 보낸 횟수
              */
-            requeueCount?: number;
+            requeueCount: number;
             /** @description 이 화면에서 다시 보낼 수 있는가 */
-            requeueable?: boolean;
+            requeueable: boolean;
             /**
              * Format: int32
              * @description 실패 전 재시도 횟수
              */
-            retryCount?: number;
+            retryCount: number;
         };
         /** @description 기준 좌표 직접 등록 (3D 시범) */
         AdminReferencePosesDto: {
@@ -2262,77 +2262,83 @@ export interface components {
         };
         /** @description 기준 좌표 요약 */
         AdminReferenceSummaryDto: {
-            /** @description 기준 깊이 판정 — STRICT(너무 깊어 대부분 감점) · OK · LENIENT(얕은 스쿼트도 만점) · null(프레임 없음) */
-            depthVerdict?: string;
+            /**
+             * @description 기준 깊이 판정 — STRICT(너무 깊어 대부분 감점) · OK · LENIENT(얕은 스쿼트도 만점) · null(프레임 없음)
+             * @enum {string|null}
+             */
+            depthVerdict: "STRICT" | "OK" | "LENIENT" | null;
             /**
              * Format: double
              * @description 첫 프레임부터 마지막 프레임까지(초). 없으면 null
              */
-            durationSec?: number;
+            durationSec: number | null;
             /**
              * Format: date-time
              * @description 등록 상태가 바뀐 시각. 시도가 없으면 null
              * @example 2026-10-21T14:03:12
              */
-            extractionAt?: string;
+            extractionAt: string;
             /** @description FAILED 사유(관리자에게 그대로 보여줄 문장). 아니면 null */
-            extractionError?: string;
-            /** @description 가장 최근 등록 시도 — NONE(시도 없음) · EXTRACTING(AI 추출 중) · READY · FAILED. EXTRACTING 이 10분 넘게 그대로면 FAILED 로 보인다 */
-            extractionStatus?: string;
+            extractionError: string | null;
+            /**
+             * @description 가장 최근 등록 시도 — NONE(시도 없음) · EXTRACTING(AI 추출 중) · READY · FAILED. EXTRACTING 이 10분 넘게 그대로면 FAILED 로 보인다
+             * @enum {string}
+             */
+            extractionStatus: "NONE" | "EXTRACTING" | "READY" | "FAILED";
             /**
              * Format: int64
              * @description 프레임 수. 0 이면 기준 없음
              */
-            frameCount?: number;
+            frameCount: number;
             /**
              * Format: double
              * @description 기준의 가장 깊은 고관절각(도) — 좌우 평균. 없으면 null
              * @example 71.2
              */
-            minHipDeg?: number;
+            minHipDeg: number | null;
             /**
              * Format: double
              * @description 기준의 가장 깊은 무릎각(도) — 좌우 평균, 이미지 평면 2D(AI 와 같은 정의). 없으면 null
              * @example 88.4
              */
-            minKneeDeg?: number;
+            minKneeDeg: number | null;
             /** @description MANNEQUIN_3D(3D 시범 관절) · VIDEO(업로드 영상에서 AI 가 추출) · null(없음) */
-            source?: string;
+            source: string | null;
         };
         AdminReportTargetDto: {
             /** Format: date-time */
-            firstReportedAt?: string;
+            firstReportedAt: string;
             /**
              * Format: int64
              * @description 글·응원이 속한 모임(MEMBER 면 null)
              */
-            groupId?: number;
-            groupName?: string;
+            groupId: number;
+            groupName: string;
             /** @description FEED_POST 의 사진 "/feed-photos/…" 또는 MEMBER 의 프로필 사진(없으면 null) */
-            imageUrl?: string;
+            imageUrl: string;
             /** Format: date-time */
-            lastReportedAt?: string;
+            lastReportedAt: string;
             /**
              * @description 글·응원의 현재 검수 상태 — null 정상, HIDDEN 자동 숨김, REMOVED 삭제
              * @enum {string}
              */
-            moderationStatus?: "HIDDEN" | "REMOVED";
+            moderationStatus: "HIDDEN" | "REMOVED";
             /** Format: int64 */
-            ownerId?: number;
-            ownerUsername?: string;
-            reasons?: {
+            ownerId: number;
+            ownerUsername: string;
+            reasons: {
                 [key: string]: number;
             };
             /** Format: int64 */
-            reportCount?: number;
+            reportCount: number;
             /** @description 대상이 이미 지워졌으면 false(모임 삭제·탈퇴 등) — 미리보기가 비어 있다 */
-            targetExists?: boolean;
+            targetExists: boolean;
             /** Format: int64 */
-            targetId?: number;
+            targetId: number;
             /** @enum {string} */
-            targetType?: "FEED_POST" | "CHEER" | "MEMBER";
+            targetType: "FEED_POST" | "CHEER" | "MEMBER";
             /** @description FEED_POST: 캡션, CHEER: 응원 문구, MEMBER: 닉네임 */
-            text?: string;
+            text: string;
         };
         /** @description 관리자 세션 목록 항목 */
         AdminSessionListItemDto: {
@@ -2340,56 +2346,56 @@ export interface components {
              * @description 평균 싱크로율. 분석 결과가 회수되기 전이면 null
              * @example 75
              */
-            avgSyncRate?: number;
+            avgSyncRate: number | null;
             /**
              * Format: date-time
              * @description 종료 시각. 진행 중이거나 타임아웃 처리 전이면 null
              */
-            endTime?: string;
+            endTime: string;
             /**
              * Format: int64
              * @description 운동 종목 ID
              * @example 1
              */
-            exerciseId?: number;
+            exerciseId: number;
             /**
              * @description 운동 종목명
              * @example 스쿼트
              */
-            exerciseName?: string;
+            exerciseName: string;
             /**
              * Format: int64
              * @description 세션 ID
              * @example 1
              */
-            id?: number;
+            id: number;
             /**
              * Format: int64
              * @description 회원 ID
              * @example 1
              */
-            memberId?: number;
+            memberId: number;
             /**
              * Format: date-time
              * @description 시작 시각
              */
-            startTime?: string;
+            startTime: string;
             /**
              * @description 세션 상태
              * @enum {string}
              */
-            status?: "IN_PROGRESS" | "COMPLETED" | "CANCELLED" | "FAILED";
+            status: "IN_PROGRESS" | "COMPLETED" | "CANCELLED" | "FAILED";
             /**
              * Format: int32
              * @description 총 반복 수
              * @example 30
              */
-            totalReps?: number;
+            totalReps: number | null;
             /**
              * @description 회원명
              * @example hong
              */
-            username?: string;
+            username: string;
         };
         /** @description 관리자 세션 목록 검색 조건 (모든 항목 선택) */
         AdminSessionSearchCondition: {
@@ -2429,21 +2435,21 @@ export interface components {
              * @description 활성 회원 수 — 최근 N일 내 세션을 시작한 서로 다른 회원
              * @example 153
              */
-            activeMemberCount?: number;
+            activeMemberCount: number;
             /**
              * Format: int32
              * @description 활성 회원 판정 기간(일). activeMemberCount 의 N
              * @example 7
              */
-            activeMemberWindowDays?: number;
+            activeMemberWindowDays: number;
             /**
              * Format: date
              * @description 집계 기준 날짜 ('오늘' 위젯들의 기준)
              * @example 2026-08-06
              */
-            baseDate?: string;
+            baseDate: string;
             /** @description 상태별 세션 분포 (전체 기간). 0 건인 상태도 0 으로 포함된다 */
-            sessionCountByStatus?: {
+            sessionCountByStatus: {
                 [key: string]: number;
             };
             /**
@@ -2451,26 +2457,26 @@ export interface components {
              * @description 오늘 완료된 세션의 평균 싱크로율(%). 완료 세션이 없으면 null — '0%' 와 '잰 적 없음'은 다르다
              * @example 78.35
              */
-            todayAverageSyncRate?: number;
+            todayAverageSyncRate: number | null;
             /**
              * Format: int64
              * @description 오늘 신규 가입자 수
              * @example 7
              */
-            todayNewMemberCount?: number;
+            todayNewMemberCount: number;
             /**
              * Format: int64
              * @description 오늘 시작된 세션 수
              * @example 42
              */
-            todaySessionCount?: number;
+            todaySessionCount: number;
         };
         Agreed: {
             /** Format: date-time */
-            agreedAt?: string;
+            agreedAt: string;
             /** @enum {string} */
-            type?: "TERMS" | "PRIVACY" | "HEALTH_INFO";
-            version?: string;
+            type: "TERMS" | "PRIVACY" | "HEALTH_INFO";
+            version: string;
         };
         /** @description AI 분석 활성화 여부 변경 요청 */
         AnalysisSupportUpdateDto: {
@@ -2479,30 +2485,30 @@ export interface components {
         };
         BlockedMemberDto: {
             /** Format: date-time */
-            blockedAt?: string;
+            blockedAt: string;
             /** Format: int64 */
-            memberId?: number;
-            profileImageUrl?: string;
-            username?: string;
+            memberId: number;
+            profileImageUrl: string;
+            username: string;
         };
         CalendarDayDto: {
             /** Format: double */
-            dailyAvgSyncRate?: number;
-            date?: string;
-            hasRecord?: boolean;
+            dailyAvgSyncRate: number | null;
+            date: string;
+            hasRecord: boolean;
         };
         CalendarMainResponseDto: {
             /** Format: int32 */
-            consecutiveDays?: number;
+            consecutiveDays: number;
             /** Format: int32 */
-            month?: number;
+            month: number;
             /** Format: int32 */
-            monthlyExerciseDays?: number;
-            records?: components["schemas"]["CalendarDayDto"][];
+            monthlyExerciseDays: number;
+            records: components["schemas"]["CalendarDayDto"][];
             /** Format: int32 */
-            totalAvgSyncRate?: number;
+            totalAvgSyncRate: number;
             /** Format: int32 */
-            year?: number;
+            year: number;
         };
         /** @description 카테고리 등록 요청 */
         CategoryCreateDto: {
@@ -2518,18 +2524,18 @@ export interface components {
              * Format: date-time
              * @description 등록일시
              */
-            createdAt?: string;
+            createdAt: string;
             /**
              * Format: int64
              * @description 카테고리 ID
              * @example 1
              */
-            id?: number;
+            id: number;
             /**
              * @description 카테고리 이름
              * @example 하체
              */
-            name?: string;
+            name: string;
         };
         /** @description 카테고리 수정 요청 */
         CategoryUpdateDto: {
@@ -2549,11 +2555,11 @@ export interface components {
         };
         ComparisonWithPreviousDto: {
             /** Format: int32 */
-            caloriesDiff?: number;
+            caloriesDiff: number | null;
             /** Format: int32 */
-            syncRateDiff?: number;
+            syncRateDiff: number;
             /** Format: int32 */
-            workoutMinutesDiff?: number;
+            workoutMinutesDiff: number;
         };
         /** @description 동의 한 건 */
         ConsentItemDto: {
@@ -2576,19 +2582,19 @@ export interface components {
         };
         /** @description 동의 현황 */
         ConsentStatusDto: {
-            agreed?: components["schemas"]["Agreed"][];
-            current?: {
+            agreed: components["schemas"]["Agreed"][];
+            current: {
                 [key: string]: string;
             };
-            enforced?: boolean;
-            missing?: ("TERMS" | "PRIVACY" | "HEALTH_INFO")[];
+            enforced: boolean;
+            missing: ("TERMS" | "PRIVACY" | "HEALTH_INFO")[];
         };
         ConsistencyResponseDto: {
             /** Format: int32 */
-            currentStreakDays?: number;
+            currentStreakDays: number;
             /** Format: int32 */
-            missedDaysInLast4Weeks?: number;
-            sufficientData?: boolean;
+            missedDaysInLast4Weeks: number;
+            sufficientData: boolean;
         };
         /** @description 그룹 생성 req dto */
         CreateGroupRequestDto: {
@@ -2606,10 +2612,10 @@ export interface components {
             inviteeId: number;
         };
         DailyActivityResponseDto: {
-            date?: string;
-            sessions?: components["schemas"]["ExerciseSessionDto"][];
+            date: string;
+            sessions: components["schemas"]["ExerciseSessionDto"][];
             /** Format: int32 */
-            totalWorkouts?: number;
+            totalWorkouts: number;
         };
         DailyLogRequestDto: {
             /** Format: date */
@@ -2619,10 +2625,10 @@ export interface components {
             mood?: "GREAT" | "GOOD" | "NORMAL" | "BAD" | "TERRIBLE";
         };
         DailyLogSummaryDto: {
-            dayOfWeek?: string;
-            today?: boolean;
+            dayOfWeek: string;
+            today: boolean;
             /** Format: int32 */
-            workoutMinutes?: number;
+            workoutMinutes: number;
         };
         /** @description 하루 */
         Day: {
@@ -2639,9 +2645,9 @@ export interface components {
         };
         DayOfWeekCount: {
             /** @enum {string} */
-            dayOfWeek?: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
+            dayOfWeek: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
             /** Format: int64 */
-            sessionCount?: number;
+            sessionCount: number;
         };
         /** @description 피드 글 응원 한 줄 */
         EventCheerDto: {
@@ -2650,17 +2656,17 @@ export interface components {
              * @description 응원한 회원 id
              * @example 3
              */
-            memberId?: number;
+            memberId: number;
             /**
              * @description 응원 문구
              * @example 😆 다음에 같이 운동하자
              */
-            message?: string;
+            message: string;
             /**
              * @description 응원한 회원 닉네임
              * @example 채린
              */
-            username?: string;
+            username: string;
         };
         /** @description 피드 글 응원 req dto */
         EventCheerRequestDto: {
@@ -2673,43 +2679,43 @@ export interface components {
         /** @description 회원용 운동 종목 목록 항목 */
         ExerciseCatalogItemDto: {
             /** @description AI 분석 지원 여부. false 면 세션을 시작할 수 없다(W007) — 화면은 «준비 중» 으로 */
-            analysisSupported?: boolean;
+            analysisSupported: boolean;
             /**
              * Format: int64
              * @description 부위 카테고리 ID
              */
-            categoryId?: number;
+            categoryId: number;
             /**
              * @description 부위 카테고리 이름
              * @example LOWER
              */
-            categoryName?: string;
+            categoryName: string;
             /**
              * @description 종목 코드 — AI 분석기 키. null 이면 분석기가 없는 종목
              * @example SQUAT
              */
-            code?: string;
+            code: string;
             /** @description 설명 */
-            description?: string;
+            description: string;
             /**
              * Format: int32
              * @description 예상 운동시간(분)
              * @example 15
              */
-            expectedDurationMinutes?: number;
+            expectedDurationMinutes: number;
             /**
              * Format: int64
              * @description 운동 ID — POST /exercises/sessions 의 exerciseId
              * @example 1
              */
-            id?: number;
+            id: number;
             /**
              * @description 운동명
              * @example 스쿼트
              */
-            name?: string;
+            name: string;
             /** @description 대표 영상 URL */
-            preferredUrl?: string;
+            preferredUrl: string;
         };
         /** @description 운동 종목 등록 요청 */
         ExerciseCreateDto: {
@@ -2742,23 +2748,23 @@ export interface components {
             targetJoints?: string;
         };
         ExerciseSessionDto: {
-            exerciseName?: string;
-            measured?: boolean;
-            measurementStatus?: string;
-            scoreAvailable?: boolean;
+            exerciseName: string;
+            measured: boolean;
+            measurementStatus: string;
+            scoreAvailable: boolean;
             /** Format: int64 */
-            sessionId?: number;
-            setSummary?: string;
+            sessionId: number;
+            setSummary: string;
             /** Format: double */
-            syncRate?: number;
+            syncRate: number;
         };
         ExerciseSyncRateDto: {
             /** Format: int64 */
-            exerciseId?: number;
-            name?: string;
-            setInfo?: string;
+            exerciseId: number;
+            name: string;
+            setInfo: string;
             /** Format: double */
-            syncRate?: number;
+            syncRate: number;
         };
         /** @description 싱크로율 판정 기준 변경 결과 */
         ExerciseThresholdResponseDto: {
@@ -2767,19 +2773,19 @@ export interface components {
              * @description 운동 ID
              * @example 1
              */
-            exerciseId?: number;
+            exerciseId: number;
             /**
              * Format: double
              * @description 정석 기준(이 점수 이상 = 정석)
              * @example 80
              */
-            syncGoodThreshold?: number;
+            syncGoodThreshold: number;
             /**
              * Format: double
              * @description 위험 기준(이 점수 이상 = 교정 필요, 미만 = 위험)
              * @example 60
              */
-            syncWarnThreshold?: number;
+            syncWarnThreshold: number;
         };
         /** @description 운동 종목 수정 요청 (보낸 필드만 갱신) */
         ExerciseUpdateDto: {
@@ -2817,7 +2823,7 @@ export interface components {
              * Format: int32
              * @description AI 워커 인덱스(0~N-1). POST /pose 호출 시 X-AI-Worker 헤더로 동봉할 것
              */
-            aiWorkerIndex?: number;
+            aiWorkerIndex: number;
             /**
              * Format: int64
              * @description 운동 id
@@ -2829,7 +2835,7 @@ export interface components {
              */
             sessionId: number;
             /** @description 세션 소유권 검증용 비밀값 (#187). POST /pose 에 동봉할 것. null이면 이 기능 배포 전 세션 */
-            sessionNonce?: string;
+            sessionNonce: string;
             /**
              * Format: date-time
              * @description 시작 시간
@@ -2845,32 +2851,32 @@ export interface components {
              * @description 정석 기준 — 싱크로율이 이 점수 이상이면 정석
              * @example 80
              */
-            syncGoodThreshold?: number;
+            syncGoodThreshold: number;
             /**
              * Format: double
              * @description 위험 기준 — 이 점수 이상이면 교정 필요, 미만이면 위험
              * @example 60
              */
-            syncWarnThreshold?: number;
+            syncWarnThreshold: number;
             /**
              * Format: int32
              * @description 세트당 목표 횟수 — 요청값 또는 추천 공식으로 확정된 값. 세션 도중 바뀌지 않는다
              * @example 12
              */
-            targetRepsPerSet?: number;
+            targetRepsPerSet: number;
             /**
              * Format: int32
              * @description 목표 세트 수. null = 열린 세트
              * @example 3
              */
-            targetSets?: number;
+            targetSets: number;
         };
         FeedbackTemplateDto: {
             /** @enum {string} */
-            feedbackType?: "KNEE_OUT" | "KNEE_IN" | "HIP_LOW" | "HIP_HIGH" | "BACK_BENT" | "SHOULDER_TILT" | "ELBOW_BENT" | "HEAD_DOWN";
-            message?: string;
+            feedbackType: "KNEE_OUT" | "KNEE_IN" | "HIP_LOW" | "HIP_HIGH" | "BACK_BENT" | "SHOULDER_TILT" | "ELBOW_BENT" | "HEAD_DOWN";
+            message: string;
             /** Format: int32 */
-            priority?: number;
+            priority: number;
         };
         Frame: {
             /** @description 랜드마크 JSON 배열 문자열 */
@@ -2890,17 +2896,17 @@ export interface components {
         };
         GoalResponseDto: {
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: int32 */
-            currentValue?: number;
+            currentValue: number;
             /** @enum {string} */
-            goalType?: "WEEKLY_SESSIONS" | "WEEKLY_MINUTES";
+            goalType: "WEEKLY_SESSIONS" | "WEEKLY_MINUTES";
             /** Format: int64 */
-            id?: number;
+            id: number;
             /** @enum {string} */
-            status?: "IN_PROGRESS" | "ACHIEVED";
+            status: "IN_PROGRESS" | "ACHIEVED";
             /** Format: int32 */
-            targetValue?: number;
+            targetValue: number;
         };
         GoalUpdateRequestDto: {
             /** Format: int32 */
@@ -2934,7 +2940,7 @@ export interface components {
              */
             createdAt: string;
             /** @description 모임 소개 한 줄 (선택) */
-            description?: string;
+            description: string | null;
             /**
              * Format: int64
              * @description 그룹 id
@@ -2965,7 +2971,7 @@ export interface components {
              * Format: int64
              * @description 발신자 회원 id (시스템 이벤트는 null)
              */
-            senderId?: number;
+            senderId: number;
             /**
              * Format: int64
              * @description 그룹 내 시퀀스 번호
@@ -2982,7 +2988,7 @@ export interface components {
              * Format: int64
              * @description 다음 페이지의 beforeSeq — 이 페이지가 size 만큼 찼을 때 마지막 항목의 seq, 아니면 null
              */
-            nextBeforeSeq?: number;
+            nextBeforeSeq: number | null;
         };
         /** @description 그룹 멤버 res dto */
         GroupMemberResponseDto: {
@@ -3011,10 +3017,10 @@ export interface components {
         };
         GroupMembership: {
             /** Format: int64 */
-            groupId?: number;
-            name?: string;
+            groupId: number;
+            name: string;
             /** @enum {string} */
-            role?: "OWNER" | "MEMBER";
+            role: "OWNER" | "MEMBER";
         };
         /** @description 그룹 res dto */
         GroupResponseDto: {
@@ -3029,7 +3035,7 @@ export interface components {
              */
             createdById: number;
             /** @description 모임 소개 한 줄 (선택) */
-            description?: string;
+            description: string | null;
             /**
              * Format: int64
              * @description 그룹 id
@@ -3041,8 +3047,8 @@ export interface components {
             name: string;
         };
         IntensityTrendResponseDto: {
-            sufficientData?: boolean;
-            weeklyTrend?: components["schemas"]["WeeklyIntensity"][];
+            sufficientData: boolean;
+            weeklyTrend: components["schemas"]["WeeklyIntensity"][];
         };
         /** @description 그룹 초대 res dto */
         InvitationResponseDto: {
@@ -3101,7 +3107,7 @@ export interface components {
              * Format: int64
              * @description 발신자 회원 id (시스템 이벤트는 null)
              */
-            senderId?: number;
+            senderId: number | null;
             /**
              * Format: int64
              * @description 그룹 내 시퀀스 번호 — 리액션 경로의 {seq}
@@ -3142,43 +3148,46 @@ export interface components {
             role: "USER" | "ADMIN" | "TRAINER";
         };
         LungeDepthAnalysisDto: {
-            depthGrade?: string;
+            /** @enum {string} */
+            depthGrade: "EXCELLENT" | "GOOD" | "FAIR" | "NEEDS_WORK" | "POOR";
             /** Format: int32 */
-            depthScore?: number;
+            depthScore: number;
             /** Format: double */
-            leftAvgKneeAngle?: number;
-            narrative?: string[];
-            repDepths?: components["schemas"]["LungeRepDepthDto"][];
+            leftAvgKneeAngle: number | null;
+            narrative: string[];
+            repDepths: components["schemas"]["LungeRepDepthDto"][];
             /** Format: double */
-            rightAvgKneeAngle?: number;
+            rightAvgKneeAngle: number | null;
         };
         LungeRepDepthDto: {
             /** Format: int32 */
-            depthScore?: number;
+            depthScore: number;
             /** Format: double */
-            minKneeAngle?: number;
+            minKneeAngle: number;
             /** Format: int32 */
-            repNumber?: number;
-            side?: string;
-            timeStamp?: string;
+            repNumber: number;
+            /** @enum {string|null} */
+            side: "left" | "right" | null;
+            timeStamp: string;
         };
         LungeStepLengthAnalysisDto: {
-            narrative?: string[];
-            repStepLengths?: components["schemas"]["RepStepLengthDto"][];
-            stepGrade?: string;
+            narrative: string[];
+            repStepLengths: components["schemas"]["RepStepLengthDto"][];
+            /** @enum {string} */
+            stepGrade: "EXCELLENT" | "GOOD" | "FAIR" | "NEEDS_WORK" | "POOR";
             /** Format: int32 */
-            stepScore?: number;
+            stepScore: number;
         };
         Member: {
             /** Format: date-time */
-            joinedAt?: string;
+            joinedAt: string;
             /** Format: int64 */
-            memberId?: number;
+            memberId: number;
             /** @enum {string} */
-            role?: "OWNER" | "MEMBER";
+            role: "OWNER" | "MEMBER";
             /** @enum {string} */
-            status?: "ACTIVE" | "LEFT";
-            username?: string;
+            status: "ACTIVE" | "LEFT";
+            username: string;
         };
         /** @description 구성원/친구 출석 상태 res dto */
         MemberAttendanceStatusDto: {
@@ -3190,7 +3199,7 @@ export interface components {
              */
             memberId: number;
             /** @description 프로필 이미지 URL (없으면 null) */
-            profileImageUrl?: string;
+            profileImageUrl: string | null;
             /**
              * Format: int32
              * @description 연속 출석 일수 (오늘 또는 어제까지 이어진 것, 없으면 0)
@@ -3224,17 +3233,17 @@ export interface components {
         };
         ModerationActionDto: {
             /** @enum {string} */
-            action?: "REMOVE_CONTENT" | "RESTORE_CONTENT" | "DISMISS_REPORT";
-            adminEmail?: string;
+            action: "REMOVE_CONTENT" | "RESTORE_CONTENT" | "DISMISS_REPORT";
+            adminEmail: string;
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: int64 */
-            id?: number;
-            reason?: string;
+            id: number;
+            reason: string;
             /** Format: int64 */
-            targetId?: number;
+            targetId: number;
             /** @enum {string} */
-            targetType?: "FEED_POST" | "CHEER" | "MEMBER";
+            targetType: "FEED_POST" | "CHEER" | "MEMBER";
         };
         ModerationRequestDto: {
             /** @description 조치 사유(선택, 300자) */
@@ -3253,7 +3262,7 @@ export interface components {
              * Format: date
              * @description 현재 연속 구간의 첫날. currentStreak 이 0 이면 null
              */
-            currentStreakStart?: string;
+            currentStreakStart: string;
             /**
              * Format: int32
              * @description 전 기간 최장 연속 출석 일수. 기록 없으면 0
@@ -3263,12 +3272,12 @@ export interface components {
              * Format: date
              * @description 최장 구간의 마지막 날. longestStreak 이 0 이면 null
              */
-            longestStreakEnd?: string;
+            longestStreakEnd: string;
             /**
              * Format: date
              * @description 최장 구간의 첫날 — 동률이면 가장 최근 구간. longestStreak 이 0 이면 null
              */
-            longestStreakStart?: string;
+            longestStreakStart: string;
             /** @description 이번 주 월~일 7개 고정 — 오늘 이후의 날은 attended=false */
             thisWeek: components["schemas"]["Day"][];
             /**
@@ -3279,13 +3288,13 @@ export interface components {
         };
         NextSessionRecommendationResponseDto: {
             /** Format: int32 */
-            difficultyLevel?: number;
-            reason?: string;
+            difficultyLevel: number;
+            reason: string;
             /** Format: int32 */
-            restTimeSec?: number;
+            restTimeSec: number;
             /** Format: int32 */
-            targetReps?: number;
-            targetSyncRate?: number;
+            targetReps: number;
+            targetSyncRate: number;
         };
         /** @description 알림 res dto */
         NotificationDto: {
@@ -3300,23 +3309,23 @@ export interface components {
              */
             id: number;
             /** @description 응원 본문 (CHEER). 재촉(NUDGE)은 null */
-            message?: string;
+            message: string | null;
             /** @description 읽었는가 */
             read: boolean;
             /**
              * Format: date-time
              * @description 읽은 시각 (안 읽었으면 null)
              */
-            readAt?: string;
+            readAt: string | null;
             /**
              * Format: int64
              * @description 보낸 회원 id (탈퇴했으면 null)
              */
-            senderId?: number;
+            senderId: number | null;
             /** @description 보낸 회원 프로필 이미지 URL (없거나 탈퇴했으면 null) */
-            senderProfileImageUrl?: string;
+            senderProfileImageUrl: string | null;
             /** @description 보낸 회원 닉네임 (탈퇴했으면 null) */
-            senderUsername?: string;
+            senderUsername: string | null;
             /**
              * Format: date
              * @description 하루 1회 판정 날짜 (서버 기준)
@@ -3346,7 +3355,7 @@ export interface components {
              * @description 선택한 기준 영상 유튜브 URL
              * @example https://www.youtube.com/watch?v=q6hBSSis_60
              */
-            preferredUrl?: string;
+            preferredUrl: string | null;
             /**
              * @description 선택한 운동 페르소나
              * @example DIET
@@ -3406,268 +3415,268 @@ export interface components {
         /** @description 페이징 목록 응답 */
         PageResponseAdminExerciseListItemDto: {
             /** @description 현재 페이지 내용 */
-            content?: components["schemas"]["AdminExerciseListItemDto"][];
+            content: components["schemas"]["AdminExerciseListItemDto"][];
             /**
              * Format: int32
              * @description 현재 페이지 번호 (0부터)
              * @example 0
              */
-            page?: number;
+            page: number;
             /**
              * Format: int32
              * @description 페이지 크기
              * @example 20
              */
-            size?: number;
+            size: number;
             /**
              * Format: int64
              * @description 조건에 맞는 전체 건수
              * @example 1234
              */
-            totalElements?: number;
+            totalElements: number;
             /**
              * Format: int32
              * @description 전체 페이지 수
              * @example 62
              */
-            totalPages?: number;
+            totalPages: number;
         };
         /** @description 페이징 목록 응답 */
         PageResponseAdminFeedPostDto: {
             /** @description 현재 페이지 내용 */
-            content?: components["schemas"]["AdminFeedPostDto"][];
+            content: components["schemas"]["AdminFeedPostDto"][];
             /**
              * Format: int32
              * @description 현재 페이지 번호 (0부터)
              * @example 0
              */
-            page?: number;
+            page: number;
             /**
              * Format: int32
              * @description 페이지 크기
              * @example 20
              */
-            size?: number;
+            size: number;
             /**
              * Format: int64
              * @description 조건에 맞는 전체 건수
              * @example 1234
              */
-            totalElements?: number;
+            totalElements: number;
             /**
              * Format: int32
              * @description 전체 페이지 수
              * @example 62
              */
-            totalPages?: number;
+            totalPages: number;
         };
         /** @description 페이징 목록 응답 */
         PageResponseAdminGroupListItemDto: {
             /** @description 현재 페이지 내용 */
-            content?: components["schemas"]["AdminGroupListItemDto"][];
+            content: components["schemas"]["AdminGroupListItemDto"][];
             /**
              * Format: int32
              * @description 현재 페이지 번호 (0부터)
              * @example 0
              */
-            page?: number;
+            page: number;
             /**
              * Format: int32
              * @description 페이지 크기
              * @example 20
              */
-            size?: number;
+            size: number;
             /**
              * Format: int64
              * @description 조건에 맞는 전체 건수
              * @example 1234
              */
-            totalElements?: number;
+            totalElements: number;
             /**
              * Format: int32
              * @description 전체 페이지 수
              * @example 62
              */
-            totalPages?: number;
+            totalPages: number;
         };
         /** @description 페이징 목록 응답 */
         PageResponseAdminMemberListItemDto: {
             /** @description 현재 페이지 내용 */
-            content?: components["schemas"]["AdminMemberListItemDto"][];
+            content: components["schemas"]["AdminMemberListItemDto"][];
             /**
              * Format: int32
              * @description 현재 페이지 번호 (0부터)
              * @example 0
              */
-            page?: number;
+            page: number;
             /**
              * Format: int32
              * @description 페이지 크기
              * @example 20
              */
-            size?: number;
+            size: number;
             /**
              * Format: int64
              * @description 조건에 맞는 전체 건수
              * @example 1234
              */
-            totalElements?: number;
+            totalElements: number;
             /**
              * Format: int32
              * @description 전체 페이지 수
              * @example 62
              */
-            totalPages?: number;
+            totalPages: number;
         };
         /** @description 페이징 목록 응답 */
         PageResponseAdminOutboxFailedDto: {
             /** @description 현재 페이지 내용 */
-            content?: components["schemas"]["AdminOutboxFailedDto"][];
+            content: components["schemas"]["AdminOutboxFailedDto"][];
             /**
              * Format: int32
              * @description 현재 페이지 번호 (0부터)
              * @example 0
              */
-            page?: number;
+            page: number;
             /**
              * Format: int32
              * @description 페이지 크기
              * @example 20
              */
-            size?: number;
+            size: number;
             /**
              * Format: int64
              * @description 조건에 맞는 전체 건수
              * @example 1234
              */
-            totalElements?: number;
+            totalElements: number;
             /**
              * Format: int32
              * @description 전체 페이지 수
              * @example 62
              */
-            totalPages?: number;
+            totalPages: number;
         };
         /** @description 페이징 목록 응답 */
         PageResponseAdminReportTargetDto: {
             /** @description 현재 페이지 내용 */
-            content?: components["schemas"]["AdminReportTargetDto"][];
+            content: components["schemas"]["AdminReportTargetDto"][];
             /**
              * Format: int32
              * @description 현재 페이지 번호 (0부터)
              * @example 0
              */
-            page?: number;
+            page: number;
             /**
              * Format: int32
              * @description 페이지 크기
              * @example 20
              */
-            size?: number;
+            size: number;
             /**
              * Format: int64
              * @description 조건에 맞는 전체 건수
              * @example 1234
              */
-            totalElements?: number;
+            totalElements: number;
             /**
              * Format: int32
              * @description 전체 페이지 수
              * @example 62
              */
-            totalPages?: number;
+            totalPages: number;
         };
         /** @description 페이징 목록 응답 */
         PageResponseAdminSessionListItemDto: {
             /** @description 현재 페이지 내용 */
-            content?: components["schemas"]["AdminSessionListItemDto"][];
+            content: components["schemas"]["AdminSessionListItemDto"][];
             /**
              * Format: int32
              * @description 현재 페이지 번호 (0부터)
              * @example 0
              */
-            page?: number;
+            page: number;
             /**
              * Format: int32
              * @description 페이지 크기
              * @example 20
              */
-            size?: number;
+            size: number;
             /**
              * Format: int64
              * @description 조건에 맞는 전체 건수
              * @example 1234
              */
-            totalElements?: number;
+            totalElements: number;
             /**
              * Format: int32
              * @description 전체 페이지 수
              * @example 62
              */
-            totalPages?: number;
+            totalPages: number;
         };
         /** @description 페이징 목록 응답 */
         PageResponseModerationActionDto: {
             /** @description 현재 페이지 내용 */
-            content?: components["schemas"]["ModerationActionDto"][];
+            content: components["schemas"]["ModerationActionDto"][];
             /**
              * Format: int32
              * @description 현재 페이지 번호 (0부터)
              * @example 0
              */
-            page?: number;
+            page: number;
             /**
              * Format: int32
              * @description 페이지 크기
              * @example 20
              */
-            size?: number;
+            size: number;
             /**
              * Format: int64
              * @description 조건에 맞는 전체 건수
              * @example 1234
              */
-            totalElements?: number;
+            totalElements: number;
             /**
              * Format: int32
              * @description 전체 페이지 수
              * @example 62
              */
-            totalPages?: number;
+            totalPages: number;
         };
         /** @description 페이징 목록 응답 */
         PageResponseNotificationDto: {
             /** @description 현재 페이지 내용 */
-            content?: components["schemas"]["NotificationDto"][];
+            content: components["schemas"]["NotificationDto"][];
             /**
              * Format: int32
              * @description 현재 페이지 번호 (0부터)
              * @example 0
              */
-            page?: number;
+            page: number;
             /**
              * Format: int32
              * @description 페이지 크기
              * @example 20
              */
-            size?: number;
+            size: number;
             /**
              * Format: int64
              * @description 조건에 맞는 전체 건수
              * @example 1234
              */
-            totalElements?: number;
+            totalElements: number;
             /**
              * Format: int32
              * @description 전체 페이지 수
              * @example 62
              */
-            totalPages?: number;
+            totalPages: number;
         };
         PeriodicityResponseDto: {
-            byDayOfWeek?: components["schemas"]["DayOfWeekCount"][];
-            byTimeOfDay?: components["schemas"]["TimeOfDayCount"][];
-            sufficientData?: boolean;
+            byDayOfWeek: components["schemas"]["DayOfWeekCount"][];
+            byTimeOfDay: components["schemas"]["TimeOfDayCount"][];
+            sufficientData: boolean;
         };
         /** @description 푸시 토큰 등록 req dto */
         PushTokenRegisterRequestDto: {
@@ -3685,17 +3694,17 @@ export interface components {
              * Format: date-time
              * @description 처음 등록된 때
              */
-            createdAt?: string;
+            createdAt: string;
             /** Format: int64 */
-            id?: number;
+            id: number;
             /** @enum {string} */
-            platform?: "IOS" | "ANDROID";
-            token?: string;
+            platform: "IOS" | "ANDROID";
+            token: string;
             /**
              * Format: date-time
              * @description 마지막으로 등록(갱신)된 때 — 첫 등록이면 null
              */
-            updatedAt?: string;
+            updatedAt: string;
         };
         /** @description 리액션 요약 res dto */
         ReactionSummaryDto: {
@@ -3718,7 +3727,7 @@ export interface components {
              * Format: int32
              * @description AI 워커 인덱스. POST /pose 의 X-AI-Worker 헤더에 그대로 실을 것
              */
-            aiWorkerIndex?: number;
+            aiWorkerIndex: number;
             /** @description AI 상태가 이미 살아있어 복원이 불필요했는지 여부 */
             alreadyActive: boolean;
             /** @description 분석기 내부 상태가 리셋됐는지 여부 (true면 잠시 자세 판정이 흔들릴 수 있음) */
@@ -3742,31 +3751,31 @@ export interface components {
              */
             sessionId: number;
             /** @description 세션 소유권 검증용 비밀값 (#187). POST /pose 에 동봉할 것. null이면 이 기능 배포 전 세션 */
-            sessionNonce?: string;
+            sessionNonce: string;
             /**
              * Format: double
              * @description 정석 기준 — 싱크로율이 이 점수 이상이면 정석
              * @example 80
              */
-            syncGoodThreshold?: number;
+            syncGoodThreshold: number;
             /**
              * Format: double
              * @description 위험 기준 — 이 점수 이상이면 교정 필요, 미만이면 위험
              * @example 60
              */
-            syncWarnThreshold?: number;
+            syncWarnThreshold: number;
         };
         RecentSession: {
-            avgSyncRate?: number;
-            exerciseName?: string;
+            avgSyncRate: number;
+            exerciseName: string;
             /** Format: int64 */
-            id?: number;
+            id: number;
             /** Format: date-time */
-            startTime?: string;
+            startTime: string;
             /** @enum {string} */
-            status?: "IN_PROGRESS" | "COMPLETED" | "CANCELLED" | "FAILED";
+            status: "IN_PROGRESS" | "COMPLETED" | "CANCELLED" | "FAILED";
             /** Format: int32 */
-            totalReps?: number;
+            totalReps: number;
         };
         /** @description 토큰 재발급 req dto */
         ReissueRequestDto: {
@@ -3775,49 +3784,50 @@ export interface components {
         };
         RepDepthDto: {
             /** Format: int32 */
-            attemptNumber?: number;
-            counted?: boolean;
+            attemptNumber: number | null;
+            counted: boolean;
             /** Format: int32 */
-            depthScore?: number;
+            depthScore: number;
             /** Format: double */
-            minKneeAngle?: number;
+            minKneeAngle: number;
             /** Format: int32 */
-            repNumber?: number;
-            timeStamp?: string;
+            repNumber: number | null;
+            timeStamp: string;
         };
         RepStepLengthDto: {
             /** Format: int32 */
-            repNumber?: number;
+            repNumber: number;
             /** Format: double */
-            staggerRatio?: number;
+            staggerRatio: number;
             /** Format: int32 */
-            stepScore?: number;
-            timeStamp?: string;
+            stepScore: number;
+            timeStamp: string;
         };
         RepSyncRateDto: {
             /** Format: int32 */
-            attemptNumber?: number;
-            counted?: boolean;
-            rejectReason?: string;
+            attemptNumber: number | null;
+            counted: boolean;
+            /** @enum {string|null} */
+            rejectReason: "DEPTH_NOT_CONFIRMED" | "SPLIT_STANCE" | null;
             /** Format: int32 */
-            repNumber?: number;
+            repNumber: number | null;
             /** Format: double */
-            syncRate?: number;
-            timeStamp?: string;
+            syncRate: number;
+            timeStamp: string;
             /** Format: double */
-            timestampSec?: number;
+            timestampSec: number | null;
         };
         RepTrunkLeanDto: {
             /** Format: int32 */
-            attemptNumber?: number;
+            attemptNumber: number | null;
             /** Format: double */
-            avgTiltDeg?: number;
-            counted?: boolean;
+            avgTiltDeg: number;
+            counted: boolean;
             /** Format: int32 */
-            repNumber?: number;
+            repNumber: number | null;
             /** Format: int32 */
-            tiltScore?: number;
-            timeStamp?: string;
+            tiltScore: number;
+            timeStamp: string;
         };
         ReportRequestDto: {
             /** @description 자세한 내용(선택, 300자) */
@@ -3840,56 +3850,56 @@ export interface components {
         };
         SessionFeedbackEventDto: {
             /** @enum {string} */
-            feedbackType?: "KNEE_OUT" | "KNEE_IN" | "HIP_LOW" | "HIP_HIGH" | "BACK_BENT" | "SHOULDER_TILT" | "ELBOW_BENT" | "HEAD_DOWN";
+            feedbackType: "KNEE_OUT" | "KNEE_IN" | "HIP_LOW" | "HIP_HIGH" | "BACK_BENT" | "SHOULDER_TILT" | "ELBOW_BENT" | "HEAD_DOWN";
             /** Format: int64 */
-            id?: number;
+            id: number;
             /** Format: date-time */
-            occurredAt?: string;
-            syncRateAtTrigger?: number;
+            occurredAt: string;
+            syncRateAtTrigger: number | null;
         };
         SessionFeedbackSummaryDto: {
-            byType?: components["schemas"]["TypeBucket"][];
+            byType: components["schemas"]["TypeBucket"][];
             /** Format: int64 */
-            sessionId?: number;
+            sessionId: number;
             /** Format: int64 */
-            totalCount?: number;
+            totalCount: number;
         };
         SessionReportResponseDto: {
-            aiSafetyReport?: string;
+            aiSafetyReport: string | null;
             /** Format: int32 */
-            avgSyncRate?: number;
+            avgSyncRate: number;
             /** Format: int32 */
-            caloriesBurned?: number;
-            comparisonWithPrevious?: components["schemas"]["ComparisonWithPreviousDto"];
-            completedWithoutAi?: boolean;
-            lungeDepthAnalysis?: components["schemas"]["LungeDepthAnalysisDto"];
-            lungeStepLengthAnalysis?: components["schemas"]["LungeStepLengthAnalysisDto"];
-            lungeTrunkLeanAnalysis?: components["schemas"]["TrunkLeanAnalysisDto"];
-            measurementStatus?: string;
+            caloriesBurned: number | null;
+            comparisonWithPrevious: components["schemas"]["ComparisonWithPreviousDto"];
+            completedWithoutAi: boolean;
+            lungeDepthAnalysis: components["schemas"]["LungeDepthAnalysisDto"];
+            lungeStepLengthAnalysis: components["schemas"]["LungeStepLengthAnalysisDto"];
+            lungeTrunkLeanAnalysis: components["schemas"]["TrunkLeanAnalysisDto"];
+            measurementStatus: string | null;
             /** Format: int32 */
-            rejectedReps?: number;
-            rejectedRepsByReason?: {
+            rejectedReps: number;
+            rejectedRepsByReason: {
                 [key: string]: number;
-            };
-            repTrend?: components["schemas"]["RepSyncRateDto"][];
-            scoreAvailable?: boolean;
+            } | null;
+            repTrend: components["schemas"]["RepSyncRateDto"][];
+            scoreAvailable: boolean;
             /** Format: int64 */
-            sessionId?: number;
-            sets?: components["schemas"]["SessionSetDto"][];
-            squatDepthAnalysis?: components["schemas"]["SquatDepthAnalysisDto"];
-            squatTrunkLeanAnalysis?: components["schemas"]["TrunkLeanAnalysisDto"];
+            sessionId: number;
+            sets: components["schemas"]["SessionSetDto"][];
+            squatDepthAnalysis: components["schemas"]["SquatDepthAnalysisDto"];
+            squatTrunkLeanAnalysis: components["schemas"]["TrunkLeanAnalysisDto"];
             /** Format: date-time */
-            startTime?: string;
+            startTime: string;
             /** Format: double */
-            syncGoodThreshold?: number;
-            syncRateDetails?: components["schemas"]["ExerciseSyncRateDto"][];
+            syncGoodThreshold: number | null;
+            syncRateDetails: components["schemas"]["ExerciseSyncRateDto"][];
             /** Format: double */
-            syncWarnThreshold?: number;
+            syncWarnThreshold: number | null;
             /** Format: int32 */
-            totalReps?: number;
+            totalReps: number;
             /** Format: int32 */
-            workoutMinutes?: number;
-            worstSection?: components["schemas"]["WorstSectionDto"];
+            workoutMinutes: number;
+            worstSection: components["schemas"]["WorstSectionDto"];
         };
         /** @description 세트별 요약 */
         SessionSetDto: {
@@ -3898,48 +3908,50 @@ export interface components {
              * @description rep 가중 평균 싱크로율. 횟수만 세는 종목(채점 없음)은 null
              * @example 78.5
              */
-            avgSyncRate?: number | null;
+            avgSyncRate: number | null;
             /**
              * Format: double
              * @description 세트 끝 — 첫 프레임 기준 경과 초
              * @example 58.9
              */
-            endedSec?: number;
+            endedSec: number;
             /**
              * Format: int32
              * @description 이 세트의 횟수. 마지막 세트만 목표 미달일 수 있다
              * @example 12
              */
-            reps?: number;
+            reps: number;
             /**
              * Format: int32
              * @description 세트 번호(1-based)
              * @example 2
              */
-            setNo?: number;
+            setNo: number;
             /**
              * Format: double
              * @description 세트 시작 — 첫 프레임 기준 경과 초
              * @example 12.3
              */
-            startedSec?: number;
+            startedSec: number;
         };
         SignupResponseDto: {
-            username?: string;
+            username: string;
         };
         SquatDepthAnalysisDto: {
-            depthGrade?: string;
-            depthMode?: string;
+            /** @enum {string} */
+            depthGrade: "EXCELLENT" | "GOOD" | "FAIR" | "NEEDS_WORK" | "POOR";
+            /** @enum {string} */
+            depthMode: "FULL" | "HALF";
             /** Format: int32 */
-            depthScore?: number;
-            narrative?: string[];
-            repDepths?: components["schemas"]["RepDepthDto"][];
+            depthScore: number;
+            narrative: string[];
+            repDepths: components["schemas"]["RepDepthDto"][];
             /** Format: double */
-            targetKneeDeg?: number;
+            targetKneeDeg: number | null;
         };
         SseEmitter: {
             /** Format: int64 */
-            timeout?: number | null;
+            timeout: number | null;
         };
         /** @description 싱크로율 판정 기준 변경 */
         ThresholdUpdateDto: {
@@ -3956,9 +3968,9 @@ export interface components {
         };
         TimeOfDayCount: {
             /** @enum {string} */
-            bucket?: "MORNING" | "AFTERNOON" | "EVENING" | "NIGHT";
+            bucket: "MORNING" | "AFTERNOON" | "EVENING" | "NIGHT";
             /** Format: int64 */
-            sessionCount?: number;
+            sessionCount: number;
         };
         /** @description 그룹장 양도 req dto */
         TransferOwnershipRequestDto: {
@@ -3969,28 +3981,29 @@ export interface components {
             memberId: number;
         };
         TrunkLeanAnalysisDto: {
-            narrative?: string[];
-            repTrunkLeans?: components["schemas"]["RepTrunkLeanDto"][];
-            tiltGrade?: string;
+            narrative: string[];
+            repTrunkLeans: components["schemas"]["RepTrunkLeanDto"][];
+            /** @enum {string} */
+            tiltGrade: "EXCELLENT" | "GOOD" | "FAIR" | "NEEDS_WORK" | "POOR";
             /** Format: int32 */
-            tiltScore?: number;
+            tiltScore: number;
         };
         TtsPreferenceDto: {
-            ttsEnabled?: boolean;
-            ttsSpeed?: number;
+            ttsEnabled: boolean;
+            ttsSpeed: number;
         };
         TtsPreferenceUpdateDto: {
             ttsEnabled?: boolean;
             ttsSpeed?: number;
         };
         TypeBucket: {
-            avgSyncRate?: number;
+            avgSyncRate: number;
             /** Format: int64 */
-            count?: number;
+            count: number;
             /** @enum {string} */
-            feedbackType?: "KNEE_OUT" | "KNEE_IN" | "HIP_LOW" | "HIP_HIGH" | "BACK_BENT" | "SHOULDER_TILT" | "ELBOW_BENT" | "HEAD_DOWN";
-            maxSyncRate?: number;
-            minSyncRate?: number;
+            feedbackType: "KNEE_OUT" | "KNEE_IN" | "HIP_LOW" | "HIP_HIGH" | "BACK_BENT" | "SHOULDER_TILT" | "ELBOW_BENT" | "HEAD_DOWN";
+            maxSyncRate: number;
+            minSyncRate: number;
         };
         /** @description 운동세션 시작 req dto(앱->스프링) */
         VideoRequestDto: {
@@ -4018,65 +4031,65 @@ export interface components {
             targetSets?: number;
         };
         WeeklyActivityResponseDto: {
-            dailyLogs?: components["schemas"]["DailyLogSummaryDto"][];
-            dateRange?: string;
-            summary?: components["schemas"]["WeeklySummaryResponseDto"];
-            todayDetails?: components["schemas"]["ExerciseSessionDto"][];
+            dailyLogs: components["schemas"]["DailyLogSummaryDto"][];
+            dateRange: string;
+            summary: components["schemas"]["WeeklySummaryResponseDto"];
+            todayDetails: components["schemas"]["ExerciseSessionDto"][];
             /** Format: int32 */
-            totalCalories?: number;
+            totalCalories: number;
             /** Format: int32 */
-            totalMinutes?: number;
+            totalMinutes: number;
             /** Format: int32 */
-            totalWorkouts?: number;
+            totalWorkouts: number;
         };
         WeeklyIntensity: {
-            avgSyncRate?: number;
+            avgSyncRate: number;
             /** Format: int32 */
-            totalMinutes?: number;
+            totalMinutes: number;
             /** Format: date */
-            weekStart?: string;
+            weekStart: string;
         };
         WeeklyReportResponseDto: {
             /** Format: date-time */
-            aiGeneratedAt?: string;
-            aiSummary?: string;
+            aiGeneratedAt: string;
+            aiSummary: string;
             /** @enum {string} */
-            aiSummarySource?: "PENDING" | "LLM" | "TEMPLATE_FALLBACK";
+            aiSummarySource: "PENDING" | "LLM" | "TEMPLATE_FALLBACK";
             /** Format: date */
-            periodEnd?: string;
+            periodEnd: string;
             /** Format: date */
-            periodStart?: string;
-            summary?: components["schemas"]["WeeklySummaryResponseDto"];
+            periodStart: string;
+            summary: components["schemas"]["WeeklySummaryResponseDto"];
         };
         WeeklySummaryResponseDto: {
-            lastWeek?: components["schemas"]["WeeklyTotalsDto"];
+            lastWeek: components["schemas"]["WeeklyTotalsDto"];
             /** Format: date */
-            periodEnd?: string;
+            periodEnd: string;
             /** Format: date */
-            periodStart?: string;
-            sentences?: string[];
-            thisWeek?: components["schemas"]["WeeklyTotalsDto"];
+            periodStart: string;
+            sentences: string[];
+            thisWeek: components["schemas"]["WeeklyTotalsDto"];
         };
         WeeklyTotalsDto: {
             /** Format: int64 */
-            activeDays?: number;
-            empty?: boolean;
-            repWeightedSyncRate?: number;
-            sessionWeightedSyncRate?: number;
+            activeDays: number;
+            empty: boolean;
+            repWeightedSyncRate: number;
+            sessionWeightedSyncRate: number;
             /** Format: int64 */
-            sessions?: number;
+            sessions: number;
             /** Format: int64 */
-            totalReps?: number;
+            totalReps: number;
         };
         WorstSectionDto: {
-            exerciseName?: string;
-            jointCoordinates?: string;
+            exerciseName: string;
+            jointCoordinates: string | null;
             /** Format: int64 */
-            poseDataId?: number;
-            reason?: string;
+            poseDataId: number;
+            reason: string;
             /** Format: int32 */
-            repNumber?: number;
-            timeStamp?: string;
+            repNumber: number;
+            timeStamp: string;
         };
     };
     responses: never;

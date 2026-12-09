@@ -67,7 +67,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "exerciseId", "exerciseName", "sessionId", "startTime", "status" ],
+        "required" : [ "aiWorkerIndex", "endTime", "exerciseId", "exerciseName", "sessionId", "sessionNonce", "startTime", "status", "syncGoodThreshold", "syncWarnThreshold", "targetRepsPerSet", "targetSets" ],
         "type" : "object"
       },
       "AdminCommunityStatsDto" : {
@@ -99,6 +99,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "activeMembershipCount", "cheerCount", "groupCount", "sharedPostCount", "todayNudgeCount" ],
         "type" : "object"
       },
       "AdminDailyStatDto" : {
@@ -107,7 +108,7 @@
           "averageSyncRate" : {
             "description" : "완료 세션 평균 싱크로율 (없으면 null)",
             "format" : "double",
-            "type" : "number"
+            "type" : [ "number", "null" ]
           },
           "completedCount" : {
             "description" : "그중 완료",
@@ -129,6 +130,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "averageSyncRate", "completedCount", "date", "newMemberCount", "sessionCount" ],
         "type" : "object"
       },
       "AdminExerciseDetailDto" : {
@@ -150,7 +152,7 @@
           "code" : {
             "description" : "종목 코드 — AI 분석기 키. null 이면 분석기가 없는 종목(분석을 켤 수 없다, W020)",
             "example" : "SQUAT",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "createdAt" : {
             "description" : "등록일시",
@@ -159,13 +161,13 @@
           },
           "description" : {
             "description" : "설명",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "expectedDurationMinutes" : {
             "description" : "예상 운동시간(분)",
             "example" : 15,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "id" : {
             "description" : "운동 ID",
@@ -180,12 +182,12 @@
           },
           "preferredUrl" : {
             "description" : "대표 영상 URL",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "referenceVideoPath" : {
             "description" : "기준 좌표를 뽑은 업로드 영상(저장 루트 기준 상대 경로). 업로드 이력이 없으면 null",
             "example" : "1/6f9a1c2e-….mp4",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "syncGoodThreshold" : {
             "description" : "정석 기준 — 싱크로율이 이 점수 이상이면 정석",
@@ -201,9 +203,10 @@
           },
           "targetJoints" : {
             "description" : "분석 대상 관절 (JSON 문자열)",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           }
         },
+        "required" : [ "analysisSupported", "categoryId", "categoryName", "code", "createdAt", "description", "expectedDurationMinutes", "id", "name", "preferredUrl", "referenceVideoPath", "syncGoodThreshold", "syncWarnThreshold", "targetJoints" ],
         "type" : "object"
       },
       "AdminExerciseListItemDto" : {
@@ -225,7 +228,7 @@
           "code" : {
             "description" : "종목 코드 — AI 분석기 키. null 이면 분석을 켤 수 없는 종목",
             "example" : "SQUAT",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "createdAt" : {
             "description" : "등록일시",
@@ -236,7 +239,7 @@
             "description" : "예상 운동시간(분)",
             "example" : 15,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "id" : {
             "description" : "운동 ID",
@@ -250,6 +253,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "analysisSupported", "categoryId", "categoryName", "code", "createdAt", "expectedDurationMinutes", "id", "name" ],
         "type" : "object"
       },
       "AdminExerciseSearchCondition" : {
@@ -273,13 +277,13 @@
         "properties" : {
           "authorId" : {
             "format" : "int64",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "authorUsername" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "caption" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "cheerCount" : {
             "format" : "int64",
@@ -290,7 +294,7 @@
             "type" : "string"
           },
           "exerciseName" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "groupId" : {
             "format" : "int64",
@@ -301,7 +305,7 @@
           },
           "photoUrl" : {
             "description" : "사진 경로 \"/feed-photos/…\" (없으면 null)",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "postId" : {
             "description" : "group_events.id — 삭제 경로의 {postId}",
@@ -314,9 +318,10 @@
           },
           "totalReps" : {
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           }
         },
+        "required" : [ "authorId", "authorUsername", "caption", "cheerCount", "createdAt", "exerciseName", "groupId", "groupName", "photoUrl", "postId", "seq", "totalReps" ],
         "type" : "object"
       },
       "AdminGroupDetailDto" : {
@@ -333,6 +338,7 @@
             "$ref" : "#/components/schemas/AdminGroupListItemDto"
           }
         },
+        "required" : [ "members", "summary" ],
         "type" : "object"
       },
       "AdminGroupListItemDto" : {
@@ -348,7 +354,7 @@
             "type" : "string"
           },
           "description" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "id" : {
             "format" : "int64",
@@ -367,7 +373,7 @@
           },
           "ownerUsername" : {
             "description" : "그룹장 닉네임 (없으면 null)",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "sharedPostCount" : {
             "description" : "공유 글(SESSION_SHARED) 수",
@@ -375,6 +381,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "activeMemberCount", "createdAt", "description", "id", "inviteCode", "lastActivityAt", "name", "ownerUsername", "sharedPostCount" ],
         "type" : "object"
       },
       "AdminMemberDetailDto" : {
@@ -383,7 +390,7 @@
           "averageSyncRate" : {
             "description" : "완료 세션 평균 싱크로율 (없으면 null)",
             "format" : "double",
-            "type" : "number"
+            "type" : [ "number", "null" ]
           },
           "completedSessionCount" : {
             "description" : "완료 세션 수",
@@ -406,7 +413,7 @@
           },
           "height" : {
             "format" : "double",
-            "type" : "number"
+            "type" : [ "number", "null" ]
           },
           "id" : {
             "format" : "int64",
@@ -441,20 +448,21 @@
           },
           "sex" : {
             "enum" : [ "MALE", "FEMALE", "NONE" ],
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "username" : {
             "type" : "string"
           },
           "weight" : {
             "format" : "double",
-            "type" : "number"
+            "type" : [ "number", "null" ]
           },
           "workoutLevel" : {
             "enum" : [ "STARTER", "BEGINNER", "INTERMEDIATE", "ADVANCED", "EXPERT" ],
-            "type" : "string"
+            "type" : [ "string", "null" ]
           }
         },
+        "required" : [ "averageSyncRate", "completedSessionCount", "createdAt", "email", "groups", "height", "id", "lastSessionAt", "onboardingCompleted", "recentSessions", "role", "selectedPersona", "sessionCount", "sex", "username", "weight", "workoutLevel" ],
         "type" : "object"
       },
       "AdminMemberListItemDto" : {
@@ -493,9 +501,10 @@
           "workoutLevel" : {
             "description" : "운동 레벨. 온보딩 전이면 null",
             "enum" : [ "STARTER", "BEGINNER", "INTERMEDIATE", "ADVANCED", "EXPERT" ],
-            "type" : "string"
+            "type" : [ "string", "null" ]
           }
         },
+        "required" : [ "createdAt", "email", "id", "onboardingCompleted", "selectedPersona", "username", "workoutLevel" ],
         "type" : "object"
       },
       "AdminMemberSearchCondition" : {
@@ -563,15 +572,15 @@
           },
           "lastError" : {
             "description" : "마지막 실패 원인",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "lastRequeuedAt" : {
             "format" : "date-time",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "lastRequeuedBy" : {
             "description" : "마지막으로 다시 보낸 관리자",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "requeueCount" : {
             "description" : "관리자가 다시 보낸 횟수",
@@ -588,6 +597,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "aggregateId", "aggregateType", "createdAt", "eventType", "id", "lastError", "lastRequeuedAt", "lastRequeuedBy", "requeueCount", "requeueable", "retryCount" ],
         "type" : "object"
       },
       "AdminReferencePosesDto" : {
@@ -617,12 +627,13 @@
         "properties" : {
           "depthVerdict" : {
             "description" : "기준 깊이 판정 — STRICT(너무 깊어 대부분 감점) · OK · LENIENT(얕은 스쿼트도 만점) · null(프레임 없음)",
-            "type" : "string"
+            "enum" : [ "STRICT", "OK", "LENIENT" ],
+            "type" : [ "string", "null" ]
           },
           "durationSec" : {
             "description" : "첫 프레임부터 마지막 프레임까지(초). 없으면 null",
             "format" : "double",
-            "type" : "number"
+            "type" : [ "number", "null" ]
           },
           "extractionAt" : {
             "description" : "등록 상태가 바뀐 시각. 시도가 없으면 null",
@@ -632,10 +643,11 @@
           },
           "extractionError" : {
             "description" : "FAILED 사유(관리자에게 그대로 보여줄 문장). 아니면 null",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "extractionStatus" : {
             "description" : "가장 최근 등록 시도 — NONE(시도 없음) · EXTRACTING(AI 추출 중) · READY · FAILED. EXTRACTING 이 10분 넘게 그대로면 FAILED 로 보인다",
+            "enum" : [ "NONE", "EXTRACTING", "READY", "FAILED" ],
             "type" : "string"
           },
           "frameCount" : {
@@ -647,19 +659,20 @@
             "description" : "기준의 가장 깊은 고관절각(도) — 좌우 평균. 없으면 null",
             "example" : 71.2,
             "format" : "double",
-            "type" : "number"
+            "type" : [ "number", "null" ]
           },
           "minKneeDeg" : {
             "description" : "기준의 가장 깊은 무릎각(도) — 좌우 평균, 이미지 평면 2D(AI 와 같은 정의). 없으면 null",
             "example" : 88.4,
             "format" : "double",
-            "type" : "number"
+            "type" : [ "number", "null" ]
           },
           "source" : {
             "description" : "MANNEQUIN_3D(3D 시범 관절) · VIDEO(업로드 영상에서 AI 가 추출) · null(없음)",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           }
         },
+        "required" : [ "depthVerdict", "durationSec", "extractionAt", "extractionError", "extractionStatus", "frameCount", "minHipDeg", "minKneeDeg", "source" ],
         "type" : "object"
       },
       "AdminReportTargetDto" : {
@@ -724,6 +737,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "firstReportedAt", "groupId", "groupName", "imageUrl", "lastReportedAt", "moderationStatus", "ownerId", "ownerUsername", "reasons", "reportCount", "targetExists", "targetId", "targetType", "text" ],
         "type" : "object"
       },
       "AdminSessionListItemDto" : {
@@ -732,7 +746,7 @@
           "avgSyncRate" : {
             "description" : "평균 싱크로율. 분석 결과가 회수되기 전이면 null",
             "example" : 75.0,
-            "type" : "number"
+            "type" : [ "number", "null" ]
           },
           "endTime" : {
             "description" : "종료 시각. 진행 중이거나 타임아웃 처리 전이면 null",
@@ -776,7 +790,7 @@
             "description" : "총 반복 수",
             "example" : 30,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "username" : {
             "description" : "회원명",
@@ -784,6 +798,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "avgSyncRate", "endTime", "exerciseId", "exerciseName", "id", "memberId", "startTime", "status", "totalReps", "username" ],
         "type" : "object"
       },
       "AdminSessionSearchCondition" : {
@@ -853,7 +868,7 @@
             "description" : "오늘 완료된 세션의 평균 싱크로율(%). 완료 세션이 없으면 null — '0%' 와 '잰 적 없음'은 다르다",
             "example" : 78.35,
             "format" : "double",
-            "type" : "number"
+            "type" : [ "number", "null" ]
           },
           "todayNewMemberCount" : {
             "description" : "오늘 신규 가입자 수",
@@ -868,6 +883,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "activeMemberCount", "activeMemberWindowDays", "baseDate", "sessionCountByStatus", "todayAverageSyncRate", "todayNewMemberCount", "todaySessionCount" ],
         "type" : "object"
       },
       "Agreed" : {
@@ -884,6 +900,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "agreedAt", "type", "version" ],
         "type" : "object"
       },
       "AnalysisSupportUpdateDto" : {
@@ -914,13 +931,14 @@
             "type" : "string"
           }
         },
+        "required" : [ "blockedAt", "memberId", "profileImageUrl", "username" ],
         "type" : "object"
       },
       "CalendarDayDto" : {
         "properties" : {
           "dailyAvgSyncRate" : {
             "format" : "double",
-            "type" : "number"
+            "type" : [ "number", "null" ]
           },
           "date" : {
             "type" : "string"
@@ -929,6 +947,7 @@
             "type" : "boolean"
           }
         },
+        "required" : [ "dailyAvgSyncRate", "date", "hasRecord" ],
         "type" : "object"
       },
       "CalendarMainResponseDto" : {
@@ -960,6 +979,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "consecutiveDays", "month", "monthlyExerciseDays", "records", "totalAvgSyncRate", "year" ],
         "type" : "object"
       },
       "CategoryCreateDto" : {
@@ -996,6 +1016,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "createdAt", "id", "name" ],
         "type" : "object"
       },
       "CategoryUpdateDto" : {
@@ -1030,7 +1051,7 @@
         "properties" : {
           "caloriesDiff" : {
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "syncRateDiff" : {
             "format" : "int32",
@@ -1041,6 +1062,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "caloriesDiff", "syncRateDiff", "workoutMinutesDiff" ],
         "type" : "object"
       },
       "ConsentItemDto" : {
@@ -1104,6 +1126,7 @@
             "type" : "array"
           }
         },
+        "required" : [ "agreed", "current", "enforced", "missing" ],
         "type" : "object"
       },
       "ConsistencyResponseDto" : {
@@ -1120,6 +1143,7 @@
             "type" : "boolean"
           }
         },
+        "required" : [ "currentStreakDays", "missedDaysInLast4Weeks", "sufficientData" ],
         "type" : "object"
       },
       "CreateGroupRequestDto" : {
@@ -1168,6 +1192,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "date", "sessions", "totalWorkouts" ],
         "type" : "object"
       },
       "DailyLogRequestDto" : {
@@ -1200,6 +1225,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "dayOfWeek", "today", "workoutMinutes" ],
         "type" : "object"
       },
       "Day" : {
@@ -1230,6 +1256,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "dayOfWeek", "sessionCount" ],
         "type" : "object"
       },
       "EventCheerDto" : {
@@ -1252,6 +1279,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "memberId", "message", "username" ],
         "type" : "object"
       },
       "EventCheerRequestDto" : {
@@ -1316,6 +1344,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "analysisSupported", "categoryId", "categoryName", "code", "description", "expectedDurationMinutes", "id", "name", "preferredUrl" ],
         "type" : "object"
       },
       "ExerciseCreateDto" : {
@@ -1390,6 +1419,7 @@
             "type" : "number"
           }
         },
+        "required" : [ "exerciseName", "measured", "measurementStatus", "scoreAvailable", "sessionId", "setSummary", "syncRate" ],
         "type" : "object"
       },
       "ExerciseSyncRateDto" : {
@@ -1409,6 +1439,7 @@
             "type" : "number"
           }
         },
+        "required" : [ "exerciseId", "name", "setInfo", "syncRate" ],
         "type" : "object"
       },
       "ExerciseThresholdResponseDto" : {
@@ -1433,6 +1464,7 @@
             "type" : "number"
           }
         },
+        "required" : [ "exerciseId", "syncGoodThreshold", "syncWarnThreshold" ],
         "type" : "object"
       },
       "ExerciseUpdateDto" : {
@@ -1537,7 +1569,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "exerciseId", "sessionId", "startTime", "status" ],
+        "required" : [ "aiWorkerIndex", "exerciseId", "sessionId", "sessionNonce", "startTime", "status", "syncGoodThreshold", "syncWarnThreshold", "targetRepsPerSet", "targetSets" ],
         "type" : "object"
       },
       "FeedbackTemplateDto" : {
@@ -1554,6 +1586,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "feedbackType", "message", "priority" ],
         "type" : "object"
       },
       "Frame" : {
@@ -1616,6 +1649,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "createdAt", "currentValue", "goalType", "id", "status", "targetValue" ],
         "type" : "object"
       },
       "GoalUpdateRequestDto" : {
@@ -1667,7 +1701,7 @@
           },
           "description" : {
             "description" : "모임 소개 한 줄 (선택)",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "id" : {
             "description" : "그룹 id",
@@ -1690,7 +1724,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "createdAt", "id", "inviteCode", "members", "name" ],
+        "required" : [ "createdAt", "description", "id", "inviteCode", "members", "name" ],
         "type" : "object"
       },
       "GroupEventResponseDto" : {
@@ -1725,7 +1759,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "groupId", "occurredAt", "payload", "seq", "type" ],
+        "required" : [ "groupId", "occurredAt", "payload", "senderId", "seq", "type" ],
         "type" : "object"
       },
       "GroupFeedResponseDto" : {
@@ -1741,10 +1775,10 @@
           "nextBeforeSeq" : {
             "description" : "다음 페이지의 beforeSeq — 이 페이지가 size 만큼 찼을 때 마지막 항목의 seq, 아니면 null",
             "format" : "int64",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           }
         },
-        "required" : [ "items" ],
+        "required" : [ "items", "nextBeforeSeq" ],
         "type" : "object"
       },
       "GroupMemberResponseDto" : {
@@ -1792,6 +1826,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "groupId", "name", "role" ],
         "type" : "object"
       },
       "GroupResponseDto" : {
@@ -1809,7 +1844,7 @@
           },
           "description" : {
             "description" : "모임 소개 한 줄 (선택)",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "id" : {
             "description" : "그룹 id",
@@ -1825,7 +1860,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "createdAt", "createdById", "id", "inviteCode", "name" ],
+        "required" : [ "createdAt", "createdById", "description", "id", "inviteCode", "name" ],
         "type" : "object"
       },
       "IntensityTrendResponseDto" : {
@@ -1840,6 +1875,7 @@
             "type" : "array"
           }
         },
+        "required" : [ "sufficientData", "weeklyTrend" ],
         "type" : "object"
       },
       "InvitationResponseDto" : {
@@ -1920,7 +1956,7 @@
           "senderId" : {
             "description" : "발신자 회원 id (시스템 이벤트는 null)",
             "format" : "int64",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "seq" : {
             "description" : "그룹 내 시퀀스 번호 — 리액션 경로의 {seq}",
@@ -1932,7 +1968,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "cheers", "groupId", "occurredAt", "payload", "reactionSummary", "seq", "type" ],
+        "required" : [ "cheers", "groupId", "occurredAt", "payload", "reactionSummary", "senderId", "seq", "type" ],
         "type" : "object"
       },
       "JoinGroupRequestDto" : {
@@ -1990,6 +2026,7 @@
       "LungeDepthAnalysisDto" : {
         "properties" : {
           "depthGrade" : {
+            "enum" : [ "EXCELLENT", "GOOD", "FAIR", "NEEDS_WORK", "POOR" ],
             "type" : "string"
           },
           "depthScore" : {
@@ -1998,7 +2035,7 @@
           },
           "leftAvgKneeAngle" : {
             "format" : "double",
-            "type" : "number"
+            "type" : [ "number", "null" ]
           },
           "narrative" : {
             "items" : {
@@ -2014,9 +2051,10 @@
           },
           "rightAvgKneeAngle" : {
             "format" : "double",
-            "type" : "number"
+            "type" : [ "number", "null" ]
           }
         },
+        "required" : [ "depthGrade", "depthScore", "leftAvgKneeAngle", "narrative", "repDepths", "rightAvgKneeAngle" ],
         "type" : "object"
       },
       "LungeRepDepthDto" : {
@@ -2034,12 +2072,14 @@
             "type" : "integer"
           },
           "side" : {
-            "type" : "string"
+            "enum" : [ "left", "right" ],
+            "type" : [ "string", "null" ]
           },
           "timeStamp" : {
             "type" : "string"
           }
         },
+        "required" : [ "depthScore", "minKneeAngle", "repNumber", "side", "timeStamp" ],
         "type" : "object"
       },
       "LungeStepLengthAnalysisDto" : {
@@ -2057,6 +2097,7 @@
             "type" : "array"
           },
           "stepGrade" : {
+            "enum" : [ "EXCELLENT", "GOOD", "FAIR", "NEEDS_WORK", "POOR" ],
             "type" : "string"
           },
           "stepScore" : {
@@ -2064,6 +2105,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "narrative", "repStepLengths", "stepGrade", "stepScore" ],
         "type" : "object"
       },
       "Member" : {
@@ -2088,6 +2130,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "joinedAt", "memberId", "role", "status", "username" ],
         "type" : "object"
       },
       "MemberAttendanceStatusDto" : {
@@ -2104,7 +2147,7 @@
           },
           "profileImageUrl" : {
             "description" : "프로필 이미지 URL (없으면 null)",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "streak" : {
             "description" : "연속 출석 일수 (오늘 또는 어제까지 이어진 것, 없으면 0)",
@@ -2116,7 +2159,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "attendedToday", "memberId", "streak", "username" ],
+        "required" : [ "attendedToday", "memberId", "profileImageUrl", "streak", "username" ],
         "type" : "object"
       },
       "MemberRequestDto" : {
@@ -2188,6 +2231,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "action", "adminEmail", "createdAt", "id", "reason", "targetId", "targetType" ],
         "type" : "object"
       },
       "ModerationRequestDto" : {
@@ -2246,7 +2290,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "attendedToday", "currentStreak", "longestStreak", "thisWeek", "today" ],
+        "required" : [ "attendedToday", "currentStreak", "currentStreakStart", "longestStreak", "longestStreakEnd", "longestStreakStart", "thisWeek", "today" ],
         "type" : "object"
       },
       "NextSessionRecommendationResponseDto" : {
@@ -2270,6 +2314,7 @@
             "type" : "number"
           }
         },
+        "required" : [ "difficultyLevel", "reason", "restTimeSec", "targetReps", "targetSyncRate" ],
         "type" : "object"
       },
       "NotificationDto" : {
@@ -2287,7 +2332,7 @@
           },
           "message" : {
             "description" : "응원 본문 (CHEER). 재촉(NUDGE)은 null",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "read" : {
             "description" : "읽었는가",
@@ -2296,20 +2341,20 @@
           "readAt" : {
             "description" : "읽은 시각 (안 읽었으면 null)",
             "format" : "date-time",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "senderId" : {
             "description" : "보낸 회원 id (탈퇴했으면 null)",
             "format" : "int64",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "senderProfileImageUrl" : {
             "description" : "보낸 회원 프로필 이미지 URL (없거나 탈퇴했으면 null)",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "senderUsername" : {
             "description" : "보낸 회원 닉네임 (탈퇴했으면 null)",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "targetDate" : {
             "description" : "하루 1회 판정 날짜 (서버 기준)",
@@ -2322,7 +2367,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "createdAt", "id", "read", "targetDate", "type" ],
+        "required" : [ "createdAt", "id", "message", "read", "readAt", "senderId", "senderProfileImageUrl", "senderUsername", "targetDate", "type" ],
         "type" : "object"
       },
       "OnboardingDto" : {
@@ -2343,7 +2388,7 @@
           "preferredUrl" : {
             "description" : "선택한 기준 영상 유튜브 URL",
             "example" : "https://www.youtube.com/watch?v=q6hBSSis_60",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "selectedPersona" : {
             "description" : "선택한 운동 페르소나",
@@ -2369,7 +2414,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "height", "id", "selectedPersona", "username", "weight", "workoutLevel" ],
+        "required" : [ "height", "id", "preferredUrl", "selectedPersona", "username", "weight", "workoutLevel" ],
         "type" : "object"
       },
       "OnboardingRequestDto" : {
@@ -2442,6 +2487,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "content", "page", "size", "totalElements", "totalPages" ],
         "type" : "object"
       },
       "PageResponseAdminFeedPostDto" : {
@@ -2479,6 +2525,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "content", "page", "size", "totalElements", "totalPages" ],
         "type" : "object"
       },
       "PageResponseAdminGroupListItemDto" : {
@@ -2516,6 +2563,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "content", "page", "size", "totalElements", "totalPages" ],
         "type" : "object"
       },
       "PageResponseAdminMemberListItemDto" : {
@@ -2553,6 +2601,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "content", "page", "size", "totalElements", "totalPages" ],
         "type" : "object"
       },
       "PageResponseAdminOutboxFailedDto" : {
@@ -2590,6 +2639,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "content", "page", "size", "totalElements", "totalPages" ],
         "type" : "object"
       },
       "PageResponseAdminReportTargetDto" : {
@@ -2627,6 +2677,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "content", "page", "size", "totalElements", "totalPages" ],
         "type" : "object"
       },
       "PageResponseAdminSessionListItemDto" : {
@@ -2664,6 +2715,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "content", "page", "size", "totalElements", "totalPages" ],
         "type" : "object"
       },
       "PageResponseModerationActionDto" : {
@@ -2701,6 +2753,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "content", "page", "size", "totalElements", "totalPages" ],
         "type" : "object"
       },
       "PageResponseNotificationDto" : {
@@ -2738,6 +2791,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "content", "page", "size", "totalElements", "totalPages" ],
         "type" : "object"
       },
       "PeriodicityResponseDto" : {
@@ -2758,6 +2812,7 @@
             "type" : "boolean"
           }
         },
+        "required" : [ "byDayOfWeek", "byTimeOfDay", "sufficientData" ],
         "type" : "object"
       },
       "PushTokenRegisterRequestDto" : {
@@ -2804,6 +2859,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "createdAt", "id", "platform", "token", "updatedAt" ],
         "type" : "object"
       },
       "ReactionSummaryDto" : {
@@ -2886,7 +2942,7 @@
             "type" : "number"
           }
         },
-        "required" : [ "alreadyActive", "analyzerStateReset", "message", "restoredRejectedCount", "restoredRepCount", "sessionId" ],
+        "required" : [ "aiWorkerIndex", "alreadyActive", "analyzerStateReset", "message", "restoredRejectedCount", "restoredRepCount", "sessionId", "sessionNonce", "syncGoodThreshold", "syncWarnThreshold" ],
         "type" : "object"
       },
       "RecentSession" : {
@@ -2914,6 +2970,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "avgSyncRate", "exerciseName", "id", "startTime", "status", "totalReps" ],
         "type" : "object"
       },
       "ReissueRequestDto" : {
@@ -2932,7 +2989,7 @@
         "properties" : {
           "attemptNumber" : {
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "counted" : {
             "type" : "boolean"
@@ -2947,12 +3004,13 @@
           },
           "repNumber" : {
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "timeStamp" : {
             "type" : "string"
           }
         },
+        "required" : [ "attemptNumber", "counted", "depthScore", "minKneeAngle", "repNumber", "timeStamp" ],
         "type" : "object"
       },
       "RepStepLengthDto" : {
@@ -2973,23 +3031,25 @@
             "type" : "string"
           }
         },
+        "required" : [ "repNumber", "staggerRatio", "stepScore", "timeStamp" ],
         "type" : "object"
       },
       "RepSyncRateDto" : {
         "properties" : {
           "attemptNumber" : {
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "counted" : {
             "type" : "boolean"
           },
           "rejectReason" : {
-            "type" : "string"
+            "enum" : [ "DEPTH_NOT_CONFIRMED", "SPLIT_STANCE" ],
+            "type" : [ "string", "null" ]
           },
           "repNumber" : {
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "syncRate" : {
             "format" : "double",
@@ -3000,16 +3060,17 @@
           },
           "timestampSec" : {
             "format" : "double",
-            "type" : "number"
+            "type" : [ "number", "null" ]
           }
         },
+        "required" : [ "attemptNumber", "counted", "rejectReason", "repNumber", "syncRate", "timeStamp", "timestampSec" ],
         "type" : "object"
       },
       "RepTrunkLeanDto" : {
         "properties" : {
           "attemptNumber" : {
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "avgTiltDeg" : {
             "format" : "double",
@@ -3020,7 +3081,7 @@
           },
           "repNumber" : {
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "tiltScore" : {
             "format" : "int32",
@@ -3030,6 +3091,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "attemptNumber", "avgTiltDeg", "counted", "repNumber", "tiltScore", "timeStamp" ],
         "type" : "object"
       },
       "ReportRequestDto" : {
@@ -3074,9 +3136,10 @@
             "type" : "string"
           },
           "syncRateAtTrigger" : {
-            "type" : "number"
+            "type" : [ "number", "null" ]
           }
         },
+        "required" : [ "feedbackType", "id", "occurredAt", "syncRateAtTrigger" ],
         "type" : "object"
       },
       "SessionFeedbackSummaryDto" : {
@@ -3096,12 +3159,13 @@
             "type" : "integer"
           }
         },
+        "required" : [ "byType", "sessionId", "totalCount" ],
         "type" : "object"
       },
       "SessionReportResponseDto" : {
         "properties" : {
           "aiSafetyReport" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "avgSyncRate" : {
             "format" : "int32",
@@ -3109,25 +3173,29 @@
           },
           "caloriesBurned" : {
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "comparisonWithPrevious" : {
-            "$ref" : "#/components/schemas/ComparisonWithPreviousDto"
+            "$ref" : "#/components/schemas/ComparisonWithPreviousDto",
+            "type" : "null"
           },
           "completedWithoutAi" : {
             "type" : "boolean"
           },
           "lungeDepthAnalysis" : {
-            "$ref" : "#/components/schemas/LungeDepthAnalysisDto"
+            "$ref" : "#/components/schemas/LungeDepthAnalysisDto",
+            "type" : "null"
           },
           "lungeStepLengthAnalysis" : {
-            "$ref" : "#/components/schemas/LungeStepLengthAnalysisDto"
+            "$ref" : "#/components/schemas/LungeStepLengthAnalysisDto",
+            "type" : "null"
           },
           "lungeTrunkLeanAnalysis" : {
-            "$ref" : "#/components/schemas/TrunkLeanAnalysisDto"
+            "$ref" : "#/components/schemas/TrunkLeanAnalysisDto",
+            "type" : "null"
           },
           "measurementStatus" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "rejectedReps" : {
             "format" : "int32",
@@ -3138,7 +3206,7 @@
               "format" : "int32",
               "type" : "integer"
             },
-            "type" : "object"
+            "type" : [ "object", "null" ]
           },
           "repTrend" : {
             "items" : {
@@ -3160,10 +3228,12 @@
             "type" : "array"
           },
           "squatDepthAnalysis" : {
-            "$ref" : "#/components/schemas/SquatDepthAnalysisDto"
+            "$ref" : "#/components/schemas/SquatDepthAnalysisDto",
+            "type" : "null"
           },
           "squatTrunkLeanAnalysis" : {
-            "$ref" : "#/components/schemas/TrunkLeanAnalysisDto"
+            "$ref" : "#/components/schemas/TrunkLeanAnalysisDto",
+            "type" : "null"
           },
           "startTime" : {
             "format" : "date-time",
@@ -3171,7 +3241,7 @@
           },
           "syncGoodThreshold" : {
             "format" : "double",
-            "type" : "number"
+            "type" : [ "number", "null" ]
           },
           "syncRateDetails" : {
             "items" : {
@@ -3181,7 +3251,7 @@
           },
           "syncWarnThreshold" : {
             "format" : "double",
-            "type" : "number"
+            "type" : [ "number", "null" ]
           },
           "totalReps" : {
             "format" : "int32",
@@ -3192,9 +3262,11 @@
             "type" : "integer"
           },
           "worstSection" : {
-            "$ref" : "#/components/schemas/WorstSectionDto"
+            "$ref" : "#/components/schemas/WorstSectionDto",
+            "type" : "null"
           }
         },
+        "required" : [ "aiSafetyReport", "avgSyncRate", "caloriesBurned", "comparisonWithPrevious", "completedWithoutAi", "lungeDepthAnalysis", "lungeStepLengthAnalysis", "lungeTrunkLeanAnalysis", "measurementStatus", "rejectedReps", "rejectedRepsByReason", "repTrend", "scoreAvailable", "sessionId", "sets", "squatDepthAnalysis", "squatTrunkLeanAnalysis", "startTime", "syncGoodThreshold", "syncRateDetails", "syncWarnThreshold", "totalReps", "workoutMinutes", "worstSection" ],
         "type" : "object"
       },
       "SessionSetDto" : {
@@ -3231,6 +3303,7 @@
             "type" : "number"
           }
         },
+        "required" : [ "avgSyncRate", "endedSec", "reps", "setNo", "startedSec" ],
         "type" : "object"
       },
       "SignupResponseDto" : {
@@ -3239,14 +3312,17 @@
             "type" : "string"
           }
         },
+        "required" : [ "username" ],
         "type" : "object"
       },
       "SquatDepthAnalysisDto" : {
         "properties" : {
           "depthGrade" : {
+            "enum" : [ "EXCELLENT", "GOOD", "FAIR", "NEEDS_WORK", "POOR" ],
             "type" : "string"
           },
           "depthMode" : {
+            "enum" : [ "FULL", "HALF" ],
             "type" : "string"
           },
           "depthScore" : {
@@ -3267,9 +3343,10 @@
           },
           "targetKneeDeg" : {
             "format" : "double",
-            "type" : "number"
+            "type" : [ "number", "null" ]
           }
         },
+        "required" : [ "depthGrade", "depthMode", "depthScore", "narrative", "repDepths", "targetKneeDeg" ],
         "type" : "object"
       },
       "SseEmitter" : {
@@ -3279,6 +3356,7 @@
             "type" : [ "integer", "null" ]
           }
         },
+        "required" : [ "timeout" ],
         "type" : "object"
       },
       "ThresholdUpdateDto" : {
@@ -3309,6 +3387,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "bucket", "sessionCount" ],
         "type" : "object"
       },
       "TransferOwnershipRequestDto" : {
@@ -3338,6 +3417,7 @@
             "type" : "array"
           },
           "tiltGrade" : {
+            "enum" : [ "EXCELLENT", "GOOD", "FAIR", "NEEDS_WORK", "POOR" ],
             "type" : "string"
           },
           "tiltScore" : {
@@ -3345,6 +3425,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "narrative", "repTrunkLeans", "tiltGrade", "tiltScore" ],
         "type" : "object"
       },
       "TtsPreferenceDto" : {
@@ -3356,6 +3437,7 @@
             "type" : "number"
           }
         },
+        "required" : [ "ttsEnabled", "ttsSpeed" ],
         "type" : "object"
       },
       "TtsPreferenceUpdateDto" : {
@@ -3391,6 +3473,7 @@
             "type" : "number"
           }
         },
+        "required" : [ "avgSyncRate", "count", "feedbackType", "maxSyncRate", "minSyncRate" ],
         "type" : "object"
       },
       "VideoRequestDto" : {
@@ -3457,6 +3540,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "dailyLogs", "dateRange", "summary", "todayDetails", "totalCalories", "totalMinutes", "totalWorkouts" ],
         "type" : "object"
       },
       "WeeklyIntensity" : {
@@ -3473,6 +3557,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "avgSyncRate", "totalMinutes", "weekStart" ],
         "type" : "object"
       },
       "WeeklyReportResponseDto" : {
@@ -3500,6 +3585,7 @@
             "$ref" : "#/components/schemas/WeeklySummaryResponseDto"
           }
         },
+        "required" : [ "aiGeneratedAt", "aiSummary", "aiSummarySource", "periodEnd", "periodStart", "summary" ],
         "type" : "object"
       },
       "WeeklySummaryResponseDto" : {
@@ -3525,6 +3611,7 @@
             "$ref" : "#/components/schemas/WeeklyTotalsDto"
           }
         },
+        "required" : [ "lastWeek", "periodEnd", "periodStart", "sentences", "thisWeek" ],
         "type" : "object"
       },
       "WeeklyTotalsDto" : {
@@ -3551,6 +3638,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "activeDays", "empty", "repWeightedSyncRate", "sessionWeightedSyncRate", "sessions", "totalReps" ],
         "type" : "object"
       },
       "WorstSectionDto" : {
@@ -3559,7 +3647,7 @@
             "type" : "string"
           },
           "jointCoordinates" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "poseDataId" : {
             "format" : "int64",
@@ -3576,6 +3664,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "exerciseName", "jointCoordinates", "poseDataId", "reason", "repNumber", "timeStamp" ],
         "type" : "object"
       }
     }
