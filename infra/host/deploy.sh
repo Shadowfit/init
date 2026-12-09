@@ -100,6 +100,22 @@ ENV_FILE="$ROOT/.env"
 } > "$ENV_FILE.new"
 mv "$ENV_FILE.new" "$ENV_FILE"
 
+# ── 피드 사진 호스트 폴더 ───────────────────────────────────────────────────
+# compose 가 FEED_PHOTO_HOST_DIR 를 필수로 받는다(§2-1). 2026-12-09 전에 만든 호스트는 host.env 에 이 줄이 없고
+# user_data 는 처음 부팅 때만 돌므로 여기서 채운다 — 기준 영상과 같은 데이터 EBS 쪽.
+if ! grep -q '^FEED_PHOTO_HOST_DIR=' "$ENV_FILE"; then
+  echo "FEED_PHOTO_HOST_DIR=/mnt/shadowfit/feed-photos" >> "$ENV_FILE"
+fi
+FEED_PHOTO_HOST_DIR="$(sed -n 's/^FEED_PHOTO_HOST_DIR=//p' "$ENV_FILE" | tail -1)"
+mkdir -p "$FEED_PHOTO_HOST_DIR"
+# 볼륨이 생기기 전의 백엔드 컨테이너는 사진을 컨테이너 안(/app/data/feed-photos)에 쌓았다. 이번 배포가 그 컨테이너를
+# 다시 만들면 사진이 지워지므로, 호스트 폴더가 비어 있을 때 한 번 꺼내 둔다(그 뒤로는 폴더가 비어 있지 않아 다시 돌지 않는다).
+if [ -z "$(ls -A "$FEED_PHOTO_HOST_DIR" 2>/dev/null)" ] && docker inspect shadowfit-backend >/dev/null 2>&1; then
+  if docker cp shadowfit-backend:/app/data/feed-photos/. "$FEED_PHOTO_HOST_DIR/" 2>/dev/null; then
+    log "피드 사진을 옛 컨테이너에서 호스트 폴더로 옮겼다: $(ls -1 "$FEED_PHOTO_HOST_DIR" | wc -l)개 → $FEED_PHOTO_HOST_DIR"
+  fi
+fi
+
 GHCR_USER="$(echo "$PARAMS" | jq -r '.[] | select(.[0]|endswith("/GHCR_USER")) | .[1]')"
 GHCR_TOKEN="$(echo "$PARAMS" | jq -r '.[] | select(.[0]|endswith("/GHCR_TOKEN")) | .[1]')"
 if [ -n "$GHCR_USER" ] && [ -n "$GHCR_TOKEN" ]; then

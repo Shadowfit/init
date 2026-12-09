@@ -14,7 +14,7 @@ GitHub Actions ──OIDC──► IAM 역할 ──► S3(번들) + SSM Run Com
                                               │
 EC2 (AL2023, c7i.xlarge) ◄────────────────────┘
  ├─ docker compose  (docker-compose.prod.yml + 서비스별 태그 덮어쓰기)
- ├─ /mnt/shadowfit  ← 별도 EBS(gp3, xfs): MySQL 데이터, 기준 영상
+ ├─ /mnt/shadowfit  ← 별도 EBS(gp3, xfs): MySQL 데이터, 기준 영상, 피드 사진(`feed-photos/`, 2026-12-09~)
  └─ 설정·시크릿     ← SSM Parameter Store (/shadowfit/prod/*)
 ```
 

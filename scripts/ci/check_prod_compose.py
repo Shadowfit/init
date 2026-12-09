@@ -13,6 +13,8 @@
   4. 백엔드의 AI_CHANNEL_POOL_SIZE 가 AI 의 AI_WORKER_COUNT 와 같은 값이다(#552 — 어긋나면 세션이 엉뚱한 워커로 간다).
   5. 백엔드·AI 에 메모리·CPU 상한이 실제로 걸린다.
   7. 관리자 웹(admin 프로파일)을 켜도 게시 포트가 루프백(127.0.0.1)에만 열린다 — TLS 없는 관리자 화면이 인터넷에 안 나가게.
+  8. 백엔드가 파일을 쓰는 경로(BACKEND_WRITE_DIRS)가 모두 볼륨 안에 있다. 컨테이너 안에 쓰면 재배포 때 지워진다 —
+     피드 사진이 실제로 그랬다(decisions/automation-and-data-pipeline-candidates.md §2-1).
 
 허용 포트를 일부러 바꿀 때는 아래 ALLOWED_PUBLISHED 를 같이 고친다 — 그것이 이 점검의 목적이다(조용히 바뀌지 않게).
 
@@ -54,11 +56,19 @@ MUST_BE_REQUIRED = [
     "JWT_SECRET",                                             # 비면(또는 폴백이면) 토큰을 누구나 위조한다
     "INTERNAL_API_TOKEN",                                     # Spring↔AI 내부 토큰 (앱 번들 토큰은 B-4 로 없앴다)
     "BACKEND_MEM_LIMIT", "BACKEND_CPU_LIMIT", "AI_MEM_LIMIT", # 상한 없이 뜨면 호스트가 스래싱한다(#570·#214)
+    "FEED_PHOTO_HOST_DIR",                                    # 기본값(상대 경로)이면 릴리스 폴더가 바뀔 때마다 사진이 빈 폴더로 간다(§2-1)
 ]
 
 # 선택값(`:-` 기본 비어 있음)이라 필수 점검에는 안 걸리지만 **백엔드 환경에 전달은 돼야 하는** 변수. 전달이 빠지면 .env 에 값을 넣어도
 # 컨테이너가 못 받아 «조용히 꺼진» 상태가 된다(GEMINI_API_KEY 가 실제로 그랬다 — 주간 리포트가 운영에서 항상 템플릿).
 MUST_REACH_BACKEND = ["GEMINI_API_KEY", "JWT_EXPIRATION_TIME", "JWT_REFRESH_EXPIRATION_TIME"]
+
+# 백엔드가 파일을 쓰는 경로(application.yml 의 *.dir 이 읽는 환경 변수)와 그 내용. 이 경로가 볼륨 밖이면 컨테이너를 다시 만들 때
+# (= 매 배포) 파일이 지워진다. application.yml 에 파일을 쓰는 경로를 새로 만들면 여기에도 넣을 것.
+BACKEND_WRITE_DIRS = {
+    "FEED_PHOTO_DIR": "모임 피드 사진",
+    "REFERENCE_VIDEO_DIR": "관리자가 올린 기준 영상",
+}
 
 failures = []
 
@@ -88,6 +98,9 @@ def dummy(name):
         return "2"
     if name.endswith("_MEM_LIMIT"):
         return "2g"
+    if name.endswith("_DIR"):
+        # 볼륨 원본 자리 — 경로 모양이 아니면 compose 가 «이름 있는 볼륨» 으로 읽고 정의가 없다며 실패한다.
+        return f"/tmp/dummy-{name.lower()}"
     return f"dummy-{name.lower()}"
 
 
@@ -226,6 +239,20 @@ def main():
                     ok(f"admin-web 게시 = {[(p.get('host_ip'), p.get('published')) for p in ports]}")
                 if not admin.get("mem_limit"):
                     fail("admin-web 의 mem_limit 이 걸리지 않는다")
+
+        print("\n8. 백엔드가 파일을 쓰는 경로는 모두 볼륨 안이다")
+        backend = cfg["services"]["shadowfit-backend"]
+        targets = [str(v.get("target", "")).rstrip("/") for v in backend.get("volumes", []) or []]
+        for name, what in BACKEND_WRITE_DIRS.items():
+            path = str(backend_env.get(name) or "").rstrip("/")
+            if not path:
+                fail(f"{name}({what}) 가 shadowfit-backend 환경에 없다 — 기본값(./data/…, 컨테이너 안)에 써서 재배포 때 지워진다")
+            elif not path.startswith("/"):
+                fail(f"{name}={path} 가 상대 경로다 — 컨테이너 작업 폴더 안이라 볼륨으로 덮을 수 없다")
+            elif not any(path == t or path.startswith(t + "/") for t in targets if t):
+                fail(f"{name}={path}({what}) 가 어떤 볼륨에도 들어 있지 않다 — 재배포 때 지워진다. 볼륨 대상: {targets}")
+            else:
+                ok(f"{name}={path} 는 볼륨 안")
     finally:
         os.unlink(empty_env)
 
