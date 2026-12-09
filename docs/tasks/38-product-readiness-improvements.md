@@ -93,6 +93,8 @@
 | 🔴 | **자동 배포 실패 중** — 12-07 #990 머지 뒤 `deploy.yml` 이 S3 `PutObject` AccessDenied. Terraform `iam.tf` 에는 권한이 있어 실제 IAM 과 어긋난 것으로 보인다 | `shadowfit-prod-github-deploy` 역할, 번들 업로드 단계 |
 | 🔶 | 월 예산 알람이 $100(t3.large 기준 주석)인데 기본 인스턴스 c7i.xlarge 는 월 약 $163 — 매달 울린다 | `ops.tf` `monthly_budget_usd`, `variables.tf` `instance_type` |
 | 🔶 | GitHub 비밀 정보 검사(secret scanning)가 꺼져 있다. public 이라 무료 | 저장소 설정 |
+| 🔴 | **(12-09) 운영에서 피드 사진이 재배포 때 사라진다** — 운영 compose 백엔드에 `FEED_PHOTO_DIR`·볼륨이 없어 사진이 컨테이너 안에 쌓인다. 자동 배포마다 컨테이너가 새로 만들어진다. 코드·설정으로 본 결론, 호스트 미확인 | `docker-compose.prod.yml` `shadowfit-backend`, [`../decisions/automation-and-data-pipeline-candidates.md`](../decisions/automation-and-data-pipeline-candidates.md) §2-1 |
+| 🔶 | **(12-09)** pose_data 파티션 스케줄러가 멈추면 행이 `pfuture` 로 들어가 보존 기간이 지나도 안 지워진다 — 감시 없음. 피드 사진·기준 영상 폴더는 백업 대상이 아니다 | 같은 문서 §4-1·§4-2 |
 
 **UX — 화면으로 확인**
 
@@ -126,6 +128,56 @@
 | 🔶 | caddy:2.10-alpine(admin-web) CRITICAL — Trivy CI 6건 | #995 |
 | 🔶 | 웹 버전 토큰이 localStorage(앱은 SecureStore). `/feed-photos/**` 인증 없이 공개(UUID 이름) | `secureStorage`, `SecurityConfig` whitelist |
 | — | 프론트 알림 약 25건은 대부분 Expo 빌드 도구 하위 의존성이라 앱 번들 밖. overrides 로 정리 | Dependabot |
+
+### 2026-12-09 Spring(backend)에 남은 일
+
+**방법.** `origin/main`(`cae8df0`, #1010) 코드를 `grep`·파일 읽기로 확인했다. 서버를 띄워 보지는 않았다. 핵심 흐름(인증·세션·gRPC 콜백·outbox·리포트·신고·차단)은 갖춰져 있고, 아래는 **출시 전에 Spring 에서 직접 만들거나 고쳐야 하는 것**만 모았다. 푸시는 백엔드 발송(`ExpoPushClient`)·토큰 API(`PushTokenController`)가 이미 있어 남은 일이 프론트 쪽이라 여기서 뺐다.
+
+**출시 차단 — 스토어 심사·법적 요구**
+
+| 상태 | 항목 | 근거 |
+|---|---|---|
+| ❌ | 금칙어 필터(문서 40 R5) — 캡션·응원·닉네임·모임 이름·설명 저장 때 거절. Apple 1.2 의 «부적절 콘텐츠를 거르는 수단» | 관련 코드 grep 0건 |
+| ❌ | 회원 기간 정지·해제(문서 40 R4) — 신고·누적 자동 숨김·관리자 검수는 있다(G3) | `ModerationActionType` 주석 «SUSPEND·UNSUSPEND 는 ③ 에서» |
+| ❌ | 커뮤니티 약관 동의(문서 40 R6) — 모임 기능 첫 진입 때 받기로 정했다 | `ConsentType` 에 `TERMS`·`PRIVACY`·`HEALTH_INFO` 만 있음 |
+| ❌ | 문의 창구·공지·QnA 서버 API(A7·F7 과 같은 갭) | `controller/` 에 해당 컨트롤러 없음 |
+| ❌ | 비밀번호 재설정 실구현 — 가짜 화면은 지웠다(A7 ✅) | 관련 서비스 grep 0건 |
+
+**결함**
+
+| 상태 | 항목 | 근거 |
+|---|---|---|
+| 🔴 | 운영에서 피드 사진이 재배포 때 사라진다 — 위 «운영 — 먼저» 표의 같은 항목. Spring 코드가 아니라 운영 compose 설정이다 | [`../decisions/automation-and-data-pipeline-candidates.md`](../decisions/automation-and-data-pipeline-candidates.md) §2-1 |
+| 🔴 | 현재·목표 체중이 안 나뉜다 — 위 «UX» 표의 같은 항목. 고치려면 `members` 스키마를 나누는 마이그레이션이 필요하다 | `Member.weight` 한 칸, `CalorieEstimator` |
+
+**운영 보강 — 출시는 막지 않음**
+
+| 상태 | 항목 | 근거 |
+|---|---|---|
+| 🔶 | 앱 지표가 운영에서 안 보인다 — 고아 행·`@Async` 큐 넘침·주간 리포트 `TEMPLATE_FALLBACK` 비율·outbox `PENDING` 나이·`pfuture` 행 수. 운영은 Prometheus 가 꺼져 있고 알람은 호스트 스크립트 → CloudWatch 경로뿐(C4) | 같은 문서 §2-3·§4-1 |
+| 🔶 | 고아 사진 파일 청소 없음 — 삭제가 `deleteQuietly` 라 실패하면 파일이 남는다 | 같은 문서 §2-2 |
+| 🔶 | 관리자 감사 로그 — 신고 조치 기록(`moderation_actions`) 밖의 관리자 행동(글·모임 삭제, 권한 변경)은 안 남는다(G3) | |
+| 🔶 | spring-webmvc CRITICAL 2건 — 위 «보안» 표의 같은 항목. 수정본이 Spring Boot 4 에만 있어 메이저 업그레이드가 필요하다 | Dependabot, [`../decisions/major-version-upgrade-policy.md`](../decisions/major-version-upgrade-policy.md) |
+
+**정리.** Spring 에 남은 큰 덩어리는 **문서 40 ③(정지·필터·커뮤니티 동의)** 과 **체중 스키마 분리** 둘이다. 이 둘이 끝나면 Spring 쪽 출시 차단은 문의·비밀번호 재설정만 남는다.
+
+**admin-web 쪽 (같은 날 확인)**
+
+| 상태 | 항목 | 근거 |
+|---|---|---|
+| ❌ | **신고 검수 화면이 없다** — 검수 API(`/admin/reports`·숨김·복구·조치 기록, #976)는 있는데 admin-web 이 부르지 않고 메뉴에도 없다. 자동 숨김된 글을 관리자가 보거나 처리할 수 없다(G3) | `admin-web/src` 에서 `/reports`·`moderation` grep 0건 |
+| ❌ | 자동 숨김 알림(문서 40 R7) 미구현 — 알람 스크립트는 outbox 실패·호스트 지표뿐 | `infra/host/alarm/`, [`../decisions/automation-and-data-pipeline-candidates.md`](../decisions/automation-and-data-pipeline-candidates.md) §5-7 |
+
+**DB 쪽 (같은 날 확인)**
+
+| 상태 | 항목 | 근거 |
+|---|---|---|
+| 🔴 | 운영 MySQL 이 `mysql:8.0` 태그(버전 고정 없음)이고 **8.0 은 2026년 4월 공식 지원 종료**. compose 이미지(`mysql`·`nginx`·앞단 `caddy`)는 Dependabot 이 안 본다(Dockerfile 경로만 등록) | `docker-compose.prod.yml`, `.github/dependabot.yml`, [`../decisions/automation-and-data-pipeline-candidates.md`](../decisions/automation-and-data-pipeline-candidates.md) §4-5 |
+| ✅ | 백엔드 Spring 6.2.x 의 패치 없는 치명 경고 CVE-2026-47890(SSE + view fragment)·47884(XsltView) — **해당 없음 확인(2026-12-09).** SSE 는 문자열·DTO 만 보내고 view fragment·템플릿 엔진·WebFlux 가 없다. 6.2 라인은 앞으로도 패치가 없을 수 있어 Boot 4 이전 시기는 사용자 결정 | [`../decisions/automation-and-data-pipeline-candidates.md`](../decisions/automation-and-data-pipeline-candidates.md) §1-E |
+| 🔶 | 열린 보안 경고 29개(치명 4·높음 14, 가장 오래된 것 2026-09-01)와 Dependabot PR 13개가 처리되지 않았다 | 같은 문서 §1-25·1-26 |
+| 🔶 | 탈퇴 회원 데이터 파기를 확인하는 점검이 없다(A3 의 outbox 페이로드 PII 미확인과 함께) | 같은 문서 §4-8 |
+| ❓ | 관리자 조치 기록이 일반 로그로만 남고 14일 뒤 지워진다 — 개인정보 안전성 확보조치 기준의 접속기록 보관(1년, 민감정보 2년)·정기 점검 대상인지 **법률 검토(A1) 때 확인** 필요 | `ops.tf` `retention_in_days = 14`, [`../decisions/automation-and-data-pipeline-candidates.md`](../decisions/automation-and-data-pipeline-candidates.md) §1-22 |
+| 🔶 | API 설계 문서(`07-api-design.md`, 37절)가 실제 엔드포인트 104개와 어긋난다(예: 문서 `/auth/register`, 실제 `/member/signup`). 운영은 springdoc 이 꺼져 정확한 계약 문서가 없다 | [`../decisions/automation-and-data-pipeline-candidates.md`](../decisions/automation-and-data-pipeline-candidates.md) §2-8 |
 
 ---
 
