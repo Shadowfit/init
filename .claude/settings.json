@@ -22,7 +22,9 @@
           {
             "type": "command",
             "command": "node",
-            "args": [".claude/hooks/git-safety-guard.js"],
+            "args": [
+              ".claude/hooks/git-safety-guard.js"
+            ],
             "timeout": 5
           }
         ]
@@ -35,6 +37,21 @@
             "type": "command",
             "command": "bash .claude/hooks/aws-cost-tripwire.sh",
             "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              ".claude/hooks/docs-check.js"
+            ],
+            "timeout": 10
           }
         ]
       }
