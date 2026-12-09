@@ -161,6 +161,13 @@
 
 **정리.** Spring 에 남은 큰 덩어리는 **문서 40 ③(정지·필터·커뮤니티 동의)** 과 **체중 스키마 분리** 둘이다. 이 둘이 끝나면 Spring 쪽 출시 차단은 문의·비밀번호 재설정만 남는다.
 
+**admin-web 쪽 (같은 날 확인)**
+
+| 상태 | 항목 | 근거 |
+|---|---|---|
+| ❌ | **신고 검수 화면이 없다** — 검수 API(`/admin/reports`·숨김·복구·조치 기록, #976)는 있는데 admin-web 이 부르지 않고 메뉴에도 없다. 자동 숨김된 글을 관리자가 보거나 처리할 수 없다(G3) | `admin-web/src` 에서 `/reports`·`moderation` grep 0건 |
+| ❌ | 자동 숨김 알림(문서 40 R7) 미구현 — 알람 스크립트는 outbox 실패·호스트 지표뿐 | `infra/host/alarm/`, [`../decisions/automation-and-data-pipeline-candidates.md`](../decisions/automation-and-data-pipeline-candidates.md) §5-7 |
+
 ---
 
 ## P0 — 출시 전에 반드시 (차단)
