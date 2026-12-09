@@ -173,6 +173,8 @@
 | 상태 | 항목 | 근거 |
 |---|---|---|
 | 🔴 | 운영 MySQL 이 `mysql:8.0` 태그(버전 고정 없음)이고 **8.0 은 2026년 4월 공식 지원 종료**. compose 이미지(`mysql`·`nginx`·앞단 `caddy`)는 Dependabot 이 안 본다(Dockerfile 경로만 등록) | `docker-compose.prod.yml`, `.github/dependabot.yml`, [`../decisions/automation-and-data-pipeline-candidates.md`](../decisions/automation-and-data-pipeline-candidates.md) §4-5 |
+| 🔴❓ | 백엔드 Spring Framework 6.2.x 에 **패치 없는 치명 경고** CVE-2026-47890(SSE 스트림 깨짐). `SseEmitter` 를 쓰므로(`CoachingStreamController`) 해당 가능성이 크다 — **advisory 원문으로 영향 확인 필요**, 해당되면 Boot 4 이전 시기 결정 | GitHub Dependabot 경고, [`../decisions/automation-and-data-pipeline-candidates.md`](../decisions/automation-and-data-pipeline-candidates.md) §1-E |
+| 🔶 | 열린 보안 경고 29개(치명 4·높음 14, 가장 오래된 것 2026-09-01)와 Dependabot PR 13개가 처리되지 않았다 | 같은 문서 §1-25·1-26 |
 | 🔶 | 탈퇴 회원 데이터 파기를 확인하는 점검이 없다(A3 의 outbox 페이로드 PII 미확인과 함께) | 같은 문서 §4-8 |
 | ❓ | 관리자 조치 기록이 일반 로그로만 남고 14일 뒤 지워진다 — 개인정보 안전성 확보조치 기준의 접속기록 보관(1년, 민감정보 2년)·정기 점검 대상인지 **법률 검토(A1) 때 확인** 필요 | `ops.tf` `retention_in_days = 14`, [`../decisions/automation-and-data-pipeline-candidates.md`](../decisions/automation-and-data-pipeline-candidates.md) §1-22 |
 | 🔶 | API 설계 문서(`07-api-design.md`, 37절)가 실제 엔드포인트 104개와 어긋난다(예: 문서 `/auth/register`, 실제 `/member/signup`). 운영은 springdoc 이 꺼져 정확한 계약 문서가 없다 | [`../decisions/automation-and-data-pipeline-candidates.md`](../decisions/automation-and-data-pipeline-candidates.md) §2-8 |
