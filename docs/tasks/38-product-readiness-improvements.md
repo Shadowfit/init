@@ -93,6 +93,8 @@
 | 🔴 | **자동 배포 실패 중** — 12-07 #990 머지 뒤 `deploy.yml` 이 S3 `PutObject` AccessDenied. Terraform `iam.tf` 에는 권한이 있어 실제 IAM 과 어긋난 것으로 보인다 | `shadowfit-prod-github-deploy` 역할, 번들 업로드 단계 |
 | 🔶 | 월 예산 알람이 $100(t3.large 기준 주석)인데 기본 인스턴스 c7i.xlarge 는 월 약 $163 — 매달 울린다 | `ops.tf` `monthly_budget_usd`, `variables.tf` `instance_type` |
 | 🔶 | GitHub 비밀 정보 검사(secret scanning)가 꺼져 있다. public 이라 무료 | 저장소 설정 |
+| 🔴 | **(12-09) 운영에서 피드 사진이 재배포 때 사라진다** — 운영 compose 백엔드에 `FEED_PHOTO_DIR`·볼륨이 없어 사진이 컨테이너 안에 쌓인다. 자동 배포마다 컨테이너가 새로 만들어진다. 코드·설정으로 본 결론, 호스트 미확인 | `docker-compose.prod.yml` `shadowfit-backend`, [`../decisions/automation-and-data-pipeline-candidates.md`](../decisions/automation-and-data-pipeline-candidates.md) §2-1 |
+| 🔶 | **(12-09)** pose_data 파티션 스케줄러가 멈추면 행이 `pfuture` 로 들어가 보존 기간이 지나도 안 지워진다 — 감시 없음. 피드 사진·기준 영상 폴더는 백업 대상이 아니다 | 같은 문서 §4-1·§4-2 |
 
 **UX — 화면으로 확인**
 
