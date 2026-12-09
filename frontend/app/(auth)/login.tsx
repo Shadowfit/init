@@ -150,6 +150,7 @@ function LoginForm() {
         autoCapitalize="none"
         autoComplete="email"
         containerStyle={styles.inputGap}
+        testID="login-email"
       />
       <Input
         label="비밀번호"
@@ -161,10 +162,12 @@ function LoginForm() {
         isPassword
         autoComplete="password"
         containerStyle={styles.inputGap}
+        testID="login-password"
       />
       <Button
         title="로그인  →"
         onPress={handleLogin}
+        testID="login-submit"
         loading={loading}
         style={styles.submitBtn}
       />
@@ -258,6 +261,7 @@ function SignupForm() {
         autoCapitalize="none"
         autoComplete="username"
         containerStyle={styles.inputGap}
+        testID="signup-username"
       />
       <Input
         label="이메일"
@@ -270,6 +274,7 @@ function SignupForm() {
         autoCapitalize="none"
         autoComplete="email"
         containerStyle={styles.inputGap}
+        testID="signup-email"
       />
       <Input
         label="비밀번호"
@@ -281,6 +286,7 @@ function SignupForm() {
         isPassword
         autoComplete="new-password"
         containerStyle={styles.inputGap}
+        testID="signup-password"
       />
       <Input
         label="비밀번호 확인"
@@ -292,6 +298,7 @@ function SignupForm() {
         isPassword
         autoComplete="new-password"
         containerStyle={styles.inputGap}
+        testID="signup-password-confirm"
       />
 
       <Text style={styles.fieldLabel}>성별</Text>
@@ -324,6 +331,7 @@ function SignupForm() {
             setAgreePrivacy(next);
           }}
           label="전체 동의"
+          testID="signup-consent-all"
         />
         <View style={styles.consentDivider} />
         <Checkbox
@@ -349,6 +357,7 @@ function SignupForm() {
       <Button
         title="회원가입  →"
         onPress={handleSignup}
+        testID="signup-submit"
         loading={loading}
         style={styles.submitBtn}
       />

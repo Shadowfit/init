@@ -133,7 +133,7 @@ export default function ExerciseScreen() {
 
   if (!permission.granted) {
     return (
-      <View style={styles.center}>
+      <View style={styles.center} testID="exercise-permission">
         <CameraIcon size={48} color={COLORS.textMuted} strokeWidth={1.75} />
         <Text style={styles.permTitle}>카메라 권한이 필요합니다</Text>
         <Text style={styles.permDesc}>
@@ -146,6 +146,7 @@ export default function ExerciseScreen() {
           title={permission.canAskAgain ? '카메라 허용' : '설정 열기'}
           // 영구 거부 뒤에는 requestPermission() 이 아무 일도 하지 않는다 — 버튼이 «눌러도 반응 없음» 이 되지 않게 설정 앱으로 보낸다.
           onPress={permission.canAskAgain ? requestPermission : () => { void Linking.openSettings(); }}
+          testID="exercise-permission-button"
           style={{ marginTop: SPACING.xl }}
         />
       </View>
@@ -338,6 +339,7 @@ export default function ExerciseScreen() {
               activeOpacity={0.7}
               accessibilityRole="button"
               accessibilityLabel={isRecording ? '운동 종료' : '운동 시작'}
+              testID="exercise-record-button"
             >
               <View
                 style={[styles.recordDot, isRecording && styles.recordDotActive]}

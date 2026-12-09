@@ -14,6 +14,9 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  *   정책(결정): **JS 만 무선으로** 내보낸다. `runtimeVersion` 을 앱 버전에 묶어서, 네이티브가 바뀌어 앱 버전을
  *   올리면 옛 앱은 새 업데이트를 받지 않는다(스토어 업데이트가 필요). 받은 업데이트는 **다음 실행 때** 적용된다
  *   (`fallbackToCacheTimeout: 0` — 켤 때 다운로드를 기다리지 않는다). 채널은 eas.json 의 빌드 프로파일이 정한다.
+ * - **화면 흐름 시험용 안드로이드 패키지 이름**: `E2E_ANDROID_PACKAGE` 가 있을 때만. `expo prebuild` 는 패키지 이름이
+ *   없으면 멈추는데, 실제 bundle id·package 는 아직 미정이다(문서 39 D-2). 그래서 CI 의 시험 빌드(app-e2e.yml)만
+ *   시험 전용 이름을 넘긴다 — 스토어에 올라갈 이름이 아니다. 정해지면 app.json 의 `android.package` 에 넣고 이 분기는 지운다.
  */
 export default ({ config }: ConfigContext): ExpoConfig => {
   const plugins: NonNullable<ExpoConfig['plugins']> = [...(config.plugins ?? [])];
@@ -25,12 +28,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   }
 
   const easProjectId = process.env.EAS_PROJECT_ID?.trim();
+  const e2eAndroidPackage = process.env.E2E_ANDROID_PACKAGE?.trim();
 
   return {
     ...config,
     name: config.name ?? 'ShadowFit',
     slug: config.slug ?? 'shadowfit',
     plugins,
+    ...(e2eAndroidPackage ? { android: { ...config.android, package: e2eAndroidPackage } } : {}),
     runtimeVersion: { policy: 'appVersion' },
     updates: easProjectId
       ? {

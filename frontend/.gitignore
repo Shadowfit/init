@@ -42,3 +42,7 @@ yarn-error.*
 
 # 화면 캡처 결과 (npm run capture)
 screenshots/
+
+# Maestro 화면 흐름 시험 — 시험 빌드의 네이티브 폴더(expo prebuild)와 결과물
+/android
+.maestro/out/
