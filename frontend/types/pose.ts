@@ -96,3 +96,53 @@ export interface PoseDetectResponse {
   angles?: number[] | null;
   message?: string | null;
 }
+
+// ── 좌표 입력(/pose/frames, 온디바이스 설계 2단계) ──
+// 폰이 MediaPipe 로 찾은 관절을 묶어 보낸다. 판정(횟수·싱크로율·리포트)은 서버가 사진 경로와 똑같이 한다.
+
+/** 33 × [x, y, z, visibility]. 위가 위인 원본 이미지 기준 0~1, 전면 카메라도 반전 안 함. */
+export type DeviceLandmarkTuple = [number, number, number, number];
+
+export interface DeviceFrame {
+  /** 촬영 시각(단조 시계, ms). 서버가 세션 첫 프레임을 0 으로 옮긴다. */
+  t_ms: number;
+  /** 사람을 못 찾은 프레임은 null 로 보낸다 — 빼면 진행 중 시도가 무효 처리되지 않는다. */
+  lm: DeviceLandmarkTuple[] | null;
+}
+
+export type DevicePoseModel = 'blazepose_lite' | 'blazepose_full' | 'blazepose_heavy';
+
+export interface PoseFramesRequest {
+  session_id: number;
+  session_nonce: string;
+  source: 'device';
+  pose_model: DevicePoseModel;
+  image_aspect_ratio: number;
+  frames: DeviceFrame[];
+}
+
+/** 묶음 안에서 일어난 일 — 일어난 순서대로 온다. 앱이 차례로 재생한다(소리·음성·진동). */
+export interface FrameEvent {
+  t_ms: number;
+  type: 'REP_COMPLETED' | 'REJECTED' | 'COACHING';
+  rep_count?: number | null;
+  sync_rate?: number | null;
+  reason?: RejectReason | null;
+  message?: string | null;
+}
+
+export interface PoseFramesResponse {
+  /** false 면 묶음 전체를 거절했다(세션 문제) — 모양은 /pose 의 «세션 없음» 과 같다. */
+  success: boolean;
+  skip_reason?: PoseSkipReason | null;
+  message?: string | null;
+  accepted: number;
+  skipped: Array<{ t_ms: number; reason: PoseSkipReason }>;
+  events: FrameEvent[];
+  /** 묶음 마지막 프레임 직후 상태(화면 표시용). */
+  rep_count?: number | null;
+  rejected_count?: number | null;
+  squat?: SquatProgress | null;
+  lunge?: LungeProgress | null;
+  sync_rate?: number | null;
+}

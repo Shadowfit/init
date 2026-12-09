@@ -1,0 +1,32 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.posecamera'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.posecamera"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}
+
+// expo-camera 와 같은 CameraX 를 쓴다 — 두 판이 섞이면 실행 중 클래스가 엇갈린다.
+// CameraX 1.6 은 컴파일 때 listenablefuture:1.0 이 필요한데 RN gradle 플러그인이 빈 jar(9999.0-empty)로
+// 덮는다. expo-camera 와 같은 방법으로 되돌린다.
+configurations.configureEach {
+  resolutionStrategy.force "com.google.guava:listenablefuture:1.0"
+}
+
+dependencies {
+  def camerax_version = "1.6.0"
+  implementation "androidx.camera:camera-core:${camerax_version}"
+  implementation "androidx.camera:camera-camera2:${camerax_version}"
+  implementation "androidx.camera:camera-lifecycle:${camerax_version}"
+  implementation "androidx.camera:camera-view:${camerax_version}"
+  // iOS 와 같은 판(0.10.35)으로 맞춘다 — 두 플랫폼의 관절 좌표가 같은 모델·같은 후처리에서 나오게.
+  implementation "com.google.mediapipe:tasks-vision:0.10.35"
+}

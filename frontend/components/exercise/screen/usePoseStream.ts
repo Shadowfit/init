@@ -12,6 +12,8 @@ import { exerciseTypeOf } from './exerciseType';
 import type { LiveAnalysisActions } from './useLiveAnalysis';
 
 type Args = {
+  /** 좌표 입력(usePoseFrameStream)이 세션을 맡았으면 true — 사진을 보내지 않는다. */
+  disabled?: boolean;
   cameraRef: RefObject<CameraView | null>;
   exerciseId: number;
   busy: boolean;
@@ -37,7 +39,7 @@ type Args = {
  * 인증은 세션(sessionId + sessionNonce)으로 한다 — 앱 번들에 토큰이 없다(B-4, aiService.ts 주석).
  */
 export function usePoseStream({
-  cameraRef, exerciseId, busy, isRecording, setIsRecording, sessionId, sessionNonce, aiWorkerIndex,
+  disabled = false, cameraRef, exerciseId, busy, isRecording, setIsRecording, sessionId, sessionNonce, aiWorkerIndex,
   isForeground, isScreenFocused, offline, live, beep, say,
 }: Args) {
   useEffect(() => {
@@ -46,7 +48,7 @@ export function usePoseStream({
     // 화면이 포커스를 잃었거나 앱이 백그라운드면 폴링 자체를 안 돈다(§2) — 세션은 끝내지
     // 않고 그대로 두며, 돌아오면 이 effect 가 재실행돼 이어서 폴링한다.
     // 오프라인이면 폴링하지 않는다(F2) — 돌아오면 이 effect 가 다시 돌아 이어서 센다.
-    if (busy || !isRecording || sessionId == null || sessionNonce == null || !isForeground || !isScreenFocused || offline) return;
+    if (disabled || busy || !isRecording || sessionId == null || sessionNonce == null || !isForeground || !isScreenFocused || offline) return;
 
     let cancelled = false;
     // AI가 느려질수록 이전 tick이 안 끝난 채 다음 tick이 겹쳐 쌓이는 걸 막는 가드
@@ -193,5 +195,5 @@ export function usePoseStream({
       clearInterval(id);
     };
     // cameraRef·live·setIsRecording 은 렌더마다 같은 값이다(ref, useMemo 묶음, useState setter) — 넣어도 다시 돌지 않는다.
-  }, [busy, isRecording, sessionId, sessionNonce, exerciseId, aiWorkerIndex, isForeground, isScreenFocused, beep, say, offline, cameraRef, live, setIsRecording]);
+  }, [disabled, busy, isRecording, sessionId, sessionNonce, exerciseId, aiWorkerIndex, isForeground, isScreenFocused, beep, say, offline, cameraRef, live, setIsRecording]);
 }
