@@ -15,7 +15,8 @@ initSentry();
 
 // 화면 흐름 시험(.maestro/, CI 의 app-e2e.yml) 빌드에서는 개발용 경고 띠(LogBox)를 끈다 — 디버그 빌드에서 화면 아래를 덮어
 // 탭 버튼을 가리면 시험이 앱 결함이 아닌 이유로 깨진다. 값은 Metro 가 번들에 박으므로 일반 개발·릴리스 빌드에는 없다.
-if (process.env.EXPO_PUBLIC_E2E === '1') LogBox.ignoreAllLogs();
+const IS_E2E = process.env.EXPO_PUBLIC_E2E === '1';
+if (IS_E2E) LogBox.ignoreAllLogs();
 
 /**
  * 화면 렌더 중 오류 — expo-router 의 기본 화면(다시 시도)을 그대로 쓰되 Sentry 에도 보낸다.
@@ -83,8 +84,10 @@ function RootLayoutNav() {
     const inConsent = segments[0] === 'consent';
 
     // 1. 비로그인 + 인증 화면 외 다른 곳 → 로그인으로
+    //    개발 빌드는 로그인 없이 화면을 둘러볼 수 있게 건너뛴다. 단 E2E(Maestro)는 개발 빌드로 돌지만
+    //    출시 빌드와 같은 흐름을 봐야 한다 — 건너뛰면 «/» 가 온보딩 첫 화면으로 열려 로그인 화면이 안 나온다.
     if (!isAuthenticated) {
-      if (!inAuth && !__DEV__) {
+      if (!inAuth && (!__DEV__ || IS_E2E)) {
         router.replace('/(auth)/login');
       }
       return;
