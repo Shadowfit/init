@@ -57,6 +57,10 @@ export type PoseSkipReason =
   | 'NO_POSE'
   | 'LOW_VISIBILITY'
   | 'TARGET_CHANGED'
+  // 좌표 입력(/pose/frames, 온디바이스) 전용 — 촬영 시각·화면비 규칙 위반
+  | 'OUT_OF_ORDER'
+  | 'TOO_DENSE'
+  | 'ASPECT_CHANGED'
   | 'NO_LEASE'
   | 'SESSION_NOT_FOUND'
   | 'UNSUPPORTED_EXERCISE';
