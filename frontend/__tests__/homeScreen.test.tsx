@@ -1,0 +1,112 @@
+/**
+ * 홈 화면 — 화면을 나눈 뒤에도(2026-12-09) 섹션이 그대로 그려지고 동작하는지.
+ *
+ * - 통계 카드·운동 약속·친구 현황·알림 배지·오늘의 운동 목록이 보인다
+ * - 일별 목록 조회가 실패하면 «기록 없음» 이 아니라 다시 시도를 보이고, 누르면 다시 받는다
+ * - 목표가 없으면 2·3·4회를 고를 수 있고, 고르면 저장된 목표가 보인다
+ *
+ * 라우터·서버는 가짜로 대체한다. 파일 위치가 app/ 밖인 이유는 exerciseBack.test.tsx 참고.
+ */
+import React from 'react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react-native';
+
+const mockGetDaily = jest.fn();
+const mockGetGoals = jest.fn();
+const mockCreateGoal = jest.fn();
+
+jest.mock('expo-router', () => {
+  const React = require('react');
+  return {
+    useRouter: () => ({ back: jest.fn(), replace: jest.fn(), push: jest.fn() }),
+    useFocusEffect: (cb: () => void | (() => void)) => React.useEffect(cb, [cb]),
+  };
+});
+jest.mock('react-native-calendars', () => ({ Calendar: () => null }));
+jest.mock('@/utils/alert', () => ({ Alert: { alert: jest.fn() } }));
+jest.mock('@/utils/network', () => ({ useReloadOnReconnect: jest.fn() }));
+jest.mock('@/stores/authStore', () => ({
+  useAuthStore: (sel: (s: { isAuthenticated: boolean }) => unknown) => sel({ isAuthenticated: true }),
+}));
+jest.mock('@/components/home/NextSessionCard', () => () => null);
+jest.mock('@/components/social/FriendStatusList', () => {
+  const { Text } = require('react-native');
+  return ({ statuses }: { statuses: { nickname: string }[] }) => <Text>{statuses.map((s) => s.nickname).join(',')}</Text>;
+});
+jest.mock('@/services/reportService', () => ({
+  reportService: {
+    getCalendar: jest.fn(() => Promise.resolve({
+      data: { monthlyExerciseDays: 5, totalAvgSyncRate: 77, consecutiveDays: 2, records: [] },
+    })),
+    getDaily: (...a: unknown[]) => mockGetDaily(...a),
+  },
+}));
+jest.mock('@/services/goalService', () => ({
+  goalService: {
+    getGoals: (...a: unknown[]) => mockGetGoals(...a),
+    createWeeklySessionsGoal: (...a: unknown[]) => mockCreateGoal(...a),
+    updateGoal: jest.fn(),
+    deleteGoal: jest.fn(),
+  },
+}));
+jest.mock('@/services/friendService', () => ({
+  friendService: { getStatuses: jest.fn(() => Promise.resolve({ data: [{ nickname: '친구A' }] })) },
+}));
+jest.mock('@/services/notificationService', () => ({
+  notificationService: { unreadCount: jest.fn(() => Promise.resolve({ data: { count: 12 } })) },
+}));
+
+import HomeScreen from '@/app/(tabs)/index';
+import { queryClient } from '@/lib/queryClient';
+
+const DAILY = {
+  totalWorkouts: 1,
+  sessions: [{ sessionId: 7, exerciseName: '스쿼트', setSummary: '1세트 · 10회', syncRate: 81.4, scoreAvailable: true, measured: true }],
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  queryClient.clear();
+  mockGetGoals.mockResolvedValue({ data: [] });
+  mockGetDaily.mockResolvedValue({ data: DAILY });
+});
+
+// 쿼리 캐시가 남기는 정리 타이머가 jest 를 붙잡지 않게 시험마다 비운다.
+afterEach(() => queryClient.clear());
+
+it('섹션을 모두 그린다', async () => {
+  await render(<HomeScreen />);
+
+  await waitFor(() => expect(screen.getByText('77%')).toBeTruthy());
+  expect(screen.getByText('5일')).toBeTruthy();
+  expect(screen.getByText('9+')).toBeTruthy();
+  expect(screen.getByText('친구A')).toBeTruthy();
+  expect(screen.getByText('최근 7일 목표를 정해볼까요?')).toBeTruthy();
+  await waitFor(() => expect(screen.getByText('총 1개의 운동')).toBeTruthy());
+  expect(screen.getByText('스쿼트')).toBeTruthy();
+  expect(screen.getByText('81%')).toBeTruthy();
+  expect(screen.getByText('운동 촬영 가이드')).toBeTruthy();
+});
+
+it('일별 목록이 실패하면 다시 시도를 보이고, 누르면 다시 받는다', async () => {
+  mockGetDaily.mockRejectedValueOnce({ response: { status: 500 } });
+  await render(<HomeScreen />);
+
+  await waitFor(() => expect(screen.getByText('운동 기록을 불러오지 못했어요.')).toBeTruthy());
+  expect(screen.queryByText('운동 기록이 없습니다')).toBeNull();
+  fireEvent.press(screen.getByText('다시 시도'));
+  await waitFor(() => expect(screen.getByText('총 1개의 운동')).toBeTruthy());
+  expect(mockGetDaily).toHaveBeenCalledTimes(2);
+});
+
+it('목표를 고르면 저장하고 진행 상황을 보인다', async () => {
+  mockCreateGoal.mockResolvedValue({
+    data: { id: 1, goalType: 'WEEKLY_SESSIONS', currentValue: 1, targetValue: 3, status: 'IN_PROGRESS' },
+  });
+  await render(<HomeScreen />);
+
+  await waitFor(() => expect(screen.getByText('3회')).toBeTruthy());
+  fireEvent.press(screen.getByText('3회'));
+  await waitFor(() => expect(screen.getByText('최근 7일 1 / 3회 완료')).toBeTruthy());
+  expect(mockCreateGoal).toHaveBeenCalledWith(3);
+  expect(screen.getByText('목표 변경')).toBeTruthy();
+});
