@@ -1,5 +1,5 @@
 import { devWarn } from '@/utils/devLog';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -62,11 +62,25 @@ export default function GroupDetailScreen() {
   const [viewYear, setViewYear] = useState(now.getFullYear());
   const [viewMonth, setViewMonth] = useState(now.getMonth() + 1);
 
+  // 출석 캘린더 조회 실패 — 예전에는 로그만 남겨 빈 달력(«아무도 운동 안 함»)과 구분이 안 됐다(문서 38 F2).
+  const [attendanceError, setAttendanceError] = useState(false);
+  // 달을 빠르게 넘기면 늦게 온 앞 달 응답이 뒤 달 결과·오류를 덮어쓴다 — 마지막 요청의 응답만 반영한다.
+  const attendanceSeq = useRef(0);
   const loadAttendance = useCallback((year: number, month: number) => {
+    const seq = ++attendanceSeq.current;
+    setAttendanceError(false);
     groupService
       .getAttendance(groupId, year, month)
-      .then((res) => setAttendance(res.data))
-      .catch((e) => devWarn('[attendance] status=', e?.response?.status));
+      .then((res) => {
+        if (seq === attendanceSeq.current) setAttendance(res.data);
+      })
+      .catch((e) => {
+        devWarn('[attendance] status=', e?.response?.status);
+        if (seq !== attendanceSeq.current) return;
+        // 남아 있는 값(다른 달이거나 이전 조회)을 이 달의 출석으로 읽지 않게 비운다.
+        setAttendance(null);
+        setAttendanceError(true);
+      });
   }, [groupId]);
 
   const loadAll = useCallback(() => {
@@ -103,6 +117,8 @@ export default function GroupDetailScreen() {
   useFocusEffect(useCallback(() => { loadAll(); }, [loadAll]));
 
   useReloadOnReconnect(detailError && !detail, loadAll);
+  // 출석만 실패한 경우(상세는 받음) — 연결이 돌아오면 지금 보고 있는 달을 다시 받는다.
+  useReloadOnReconnect(attendanceError, () => loadAttendance(viewYear, viewMonth));
 
   const activeMembers = detail?.members.filter((m) => m.status === 'ACTIVE') ?? [];
   const myRole = activeMembers.find((m) => m.memberId === me?.memberId)?.role;
@@ -230,6 +246,12 @@ export default function GroupDetailScreen() {
 
         {/* 출석 캘린더 */}
         <Text style={styles.sectionTitle}>출석 캘린더</Text>
+        {attendanceError && (
+          <LoadError
+            message="출석 기록을 불러오지 못했어요. 네트워크를 확인해주세요."
+            onRetry={() => loadAttendance(viewYear, viewMonth)}
+          />
+        )}
         <AttendanceCalendar
           attendance={attendance}
           viewYear={viewYear}
