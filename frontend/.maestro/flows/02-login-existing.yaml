@@ -14,10 +14,17 @@ tags:
 - tapOn:
     id: "login-email"
 - inputText: ${E2E_EMAIL}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "login-password"
 - tapOn:
     id: "login-password"
 - inputText: ${E2E_PASSWORD}
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "login-submit"
 - tapOn:
     id: "login-submit"
 

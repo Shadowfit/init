@@ -16,15 +16,29 @@ tags:
     timeout: 300000
 - tapOn: "회원가입"
 
+# 칸을 채울 때마다 키보드를 닫고 다음 칸까지 스크롤한다 — 키보드가 화면 아래 절반을 덮어, 첫 CI 재실행에서
+# 아이디 다음 칸(signup-email)을 못 찾고 실패했다(2026-12-09).
 - tapOn:
     id: "signup-username"
 - inputText: ${E2E_USERNAME}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "signup-email"
 - tapOn:
     id: "signup-email"
 - inputText: ${E2E_EMAIL}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "signup-password"
 - tapOn:
     id: "signup-password"
 - inputText: ${E2E_PASSWORD}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "signup-password-confirm"
 - tapOn:
     id: "signup-password-confirm"
 - inputText: ${E2E_PASSWORD}
