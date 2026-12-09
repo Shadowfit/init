@@ -174,6 +174,7 @@
 |---|---|---|
 | 🔴 | 운영 MySQL 이 `mysql:8.0` 태그(버전 고정 없음)이고 **8.0 은 2026년 4월 공식 지원 종료**. compose 이미지(`mysql`·`nginx`·앞단 `caddy`)는 Dependabot 이 안 본다(Dockerfile 경로만 등록) | `docker-compose.prod.yml`, `.github/dependabot.yml`, [`../decisions/automation-and-data-pipeline-candidates.md`](../decisions/automation-and-data-pipeline-candidates.md) §4-5 |
 | 🔶 | 탈퇴 회원 데이터 파기를 확인하는 점검이 없다(A3 의 outbox 페이로드 PII 미확인과 함께) | 같은 문서 §4-8 |
+| ❓ | 관리자 조치 기록이 일반 로그로만 남고 14일 뒤 지워진다 — 개인정보 안전성 확보조치 기준의 접속기록 보관(1년, 민감정보 2년)·정기 점검 대상인지 **법률 검토(A1) 때 확인** 필요 | `ops.tf` `retention_in_days = 14`, [`../decisions/automation-and-data-pipeline-candidates.md`](../decisions/automation-and-data-pipeline-candidates.md) §1-22 |
 
 ---
 
