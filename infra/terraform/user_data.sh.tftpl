@@ -36,7 +36,7 @@ mkdir -p /mnt/shadowfit
 UUID="$(blkid -s UUID -o value "$DEV")"
 grep -q "$UUID" /etc/fstab || echo "UUID=$UUID /mnt/shadowfit xfs defaults,nofail 0 2" >> /etc/fstab
 mount -a
-mkdir -p /mnt/shadowfit/mysql /mnt/shadowfit/reference-videos
+mkdir -p /mnt/shadowfit/mysql /mnt/shadowfit/reference-videos /mnt/shadowfit/feed-photos
 
 # ── 호스트 설정 (deploy.sh 가 읽는다) ────────────────────────────────────────
 mkdir -p /opt/shadowfit
@@ -51,6 +51,7 @@ BACKEND_MEM_LIMIT=${backend_mib}m
 BACKEND_CPU_LIMIT=${cpus}
 INNODB_BUFFER_POOL_SIZE=${buffer_pool}
 REFERENCE_VIDEO_HOST_DIR=/mnt/shadowfit/reference-videos
+FEED_PHOTO_HOST_DIR=/mnt/shadowfit/feed-photos
 # 백업 (scripts/backup/mysql-backup.sh 가 읽는다)
 BACKUP_S3_URI=s3://${backup_bucket}/mysql
 BACKUP_DIR=/var/backups/shadowfit

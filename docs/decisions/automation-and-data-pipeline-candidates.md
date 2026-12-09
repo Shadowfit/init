@@ -112,6 +112,12 @@ Dependabot 설정(`.github/dependabot.yml`, 7개 생태계)은 꼼꼼한데 **�
 
 ### 2-1. 🔴 운영에서 피드 사진이 재배포 때 사라진다
 
+> **2026-12-09 고침 — 운영 배포 전.** 운영 compose 에 `FEED_PHOTO_DIR=/data/feed-photos` 와 호스트 폴더 볼륨(`FEED_PHOTO_HOST_DIR`, 필수)을 넣었다.
+> 호스트 폴더는 데이터 EBS 의 `/mnt/shadowfit/feed-photos` — 새 호스트는 `user_data`, **이미 떠 있는 호스트는 `deploy.sh`** 가 `.env` 에 채우고 폴더를 만든다.
+> 이 고침을 싣는 첫 배포가 옛 컨테이너를 지우기 전에, 호스트 폴더가 비어 있으면 옛 컨테이너 안의 사진(`/app/data/feed-photos`)을 `docker cp` 로 꺼내 둔다.
+> `check_prod_compose.py` 에 8번 «백엔드가 파일을 쓰는 경로는 모두 볼륨 안» 을 더했다 — 고치기 전 compose 로 돌리면 실패하는 것을 확인했다.
+> 남은 것: 이 폴더의 백업(§4-2)·EBS 스냅샷(§1-2)은 아직 없다. 운영 호스트에서 실제로 사진이 사라졌는지는 여전히 확인하지 않았다.
+
 `FeedPhotoStorage` 는 사진을 로컬 디렉터리에 쓴다(`feed-photo.dir: ${FEED_PHOTO_DIR:./data/feed-photos}`, `application.yml:205-207`). 개발 compose 는 `FEED_PHOTO_DIR: /data/feed-photos` 와 bind mount 를 준다(`docker-compose.yml:182·185`). **운영 compose 의 `shadowfit-backend` 에는 둘 다 없다** — 볼륨은 기준 영상(`/data/reference-videos`) 하나뿐이다(`docker-compose.prod.yml` 156~157행 근처). 그러면 사진은 컨테이너 안 `/app/data/feed-photos` 에 쌓이고, 새 이미지로 컨테이너를 다시 만들 때 함께 지워진다. 자동 배포가 켜진 뒤로는 main 에 머지할 때마다 일어난다. DB 의 피드 글은 남아 있으니 사진만 깨진 글이 된다.
 
 **할 일**: 운영 compose 에 `FEED_PHOTO_DIR` 과 호스트 폴더 마운트를 넣는다(기준 영상과 같은 방식). 호스트 폴더는 데이터 EBS 쪽에 둔다. `prod-compose-check.yml` 에 «백엔드가 파일을 쓰는 경로는 모두 볼륨이어야 한다» 검사를 더하면 같은 실수가 다시 나지 않는다. ⚠️ 운영 호스트에서 실제로 사진이 사라졌는지는 확인하지 않았다 — 코드와 설정으로 본 결론이다.

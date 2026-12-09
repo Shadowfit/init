@@ -14,6 +14,7 @@ name: Frontend type check
 # 시험이 CI 밖에 있어서, 깨져도 아무도 몰랐다. 러너를 새로 들이는 대신 있는 것을 건다.
 #   · lib/motion/run-tests.cjs        3D 운동 비교 라이브러리(DTW·분석·피드백) 34건
 #   · services/transientFailure.test.cjs  재발급 실패가 «서버 일시 장애» 인지 가르는 판별 10건 (#890)
+# 2026-12-09: 그 뒤 하나씩 늘던 node 시험 단계를 «*.test.cjs 전부» 한 단계로 합쳤다(아래 주석).
 # 잡 이름(frontend typecheck)은 그대로다 — 이름을 바꾸면 이 이름을 필수 체크로 건 설정이 있을 때 깨진다.
 
 on:
@@ -89,61 +90,33 @@ jobs:
         working-directory: frontend
         run: node lib/motion/run-tests.cjs
 
-      - name: node tests — 재발급 일시 장애 판별
+      # 나머지 node 시험(*.test.cjs)은 파일을 찾아 전부 돌린다(§5-5, 2026-12-09). 예전에는 파일마다 단계를 한 줄씩 적어서,
+      # 새 시험을 만들고 여기 등록을 잊으면 CI 에서 조용히 빠졌다 — ai-server 에서 unittest 가 pytest 형 시험을 놓친 #465 와 같은 모양.
+      # 하나가 실패해도 끝까지 돌려 실패한 파일을 모두 보여 준다. 파일마다 접힌 묶음으로 출력한다.
+      # MIN_NODE_TESTS: 찾은 파일 수가 이보다 적으면 실패 — 경로·이름 규칙이 바뀌어 find 가 조용히 0개를 찾는 것을 막는다.
+      #   시험 파일을 지울 때만 낮춘다. 늘어나는 건 그냥 잡히므로 올릴 필요는 없다.
+      - name: node tests — *.test.cjs 전부
         working-directory: frontend
-        run: node services/transientFailure.test.cjs
-
-      - name: node tests — 서버 응답 캐시(신선도·무효화·세션 전환 시 비움)
-        working-directory: frontend
-        run: node lib/queryClient.test.cjs
-
-      - name: node tests — 오프라인 판정
-        working-directory: frontend
-        run: node utils/offline.test.cjs
-
-      - name: node tests — 연결 복귀 시 재시도 훅
-        working-directory: frontend
-        run: node utils/network.test.cjs
-
-      - name: node tests — Sentry 로 나가기 전 개인정보 제거
-        working-directory: frontend
-        run: node utils/sentryScrub.test.cjs
-
-      - name: node tests — 릴리스 빌드 설정 점검
-        working-directory: frontend
-        run: node scripts/check-release-env.test.cjs
-
-      - name: node tests — 세션 자세 교정 이벤트 목록 표시
-        working-directory: frontend
-        run: node utils/feedbackEvents.test.cjs
-
-      - name: node tests — 피드 리액션 낙관적 갱신
-        working-directory: frontend
-        run: node utils/reactions.test.cjs
-
-      - name: node tests — 다음 세션 추천 카드 표시 문구
-        working-directory: frontend
-        run: node utils/nextSession.test.cjs
-
-      - name: node tests — 기록 변경 신호 × 캐시 무효화
-        working-directory: frontend
-        run: node utils/recordsVersion.test.cjs
-
-      - name: node tests — 측정 안 된 세션 안내 문구
-        working-directory: frontend
-        run: node utils/unmeasuredMessage.test.cjs
-
-      - name: node tests — 목업 화면(공지·Q&A) 릴리스 딥링크 차단
-        working-directory: frontend
-        run: node utils/devOnlyRoute.test.cjs
-
-      - name: node tests — 운동 중 효과음(비프) 이벤트·쿨다운·WAV 규격
-        working-directory: frontend
-        run: node utils/beep.test.cjs
-
-      - name: node tests — 운동 중 음성 안내(TTS) 문장 선택·반복 억제·속도
-        working-directory: frontend
-        run: node utils/speech.test.cjs
+        env:
+          MIN_NODE_TESTS: '16'
+        run: |
+          mapfile -t tests < <(find . -name '*.test.cjs' -not -path './node_modules/*' | sort)
+          echo "찾은 시험 파일 ${#tests[@]}개"
+          if [ "${#tests[@]}" -lt "$MIN_NODE_TESTS" ]; then
+            echo "::error::node 시험 파일이 ${#tests[@]}개뿐이다(최소 $MIN_NODE_TESTS) — 시험이 조용히 빠졌을 수 있다"
+            exit 1
+          fi
+          failed=()
+          for t in "${tests[@]}"; do
+            echo "::group::$t"
+            if ! node "$t"; then failed+=("$t"); fi
+            echo "::endgroup::"
+          done
+          if [ "${#failed[@]}" -gt 0 ]; then
+            for t in "${failed[@]}"; do echo "::error file=frontend/${t#./}::node 시험 실패"; done
+            exit 1
+          fi
+          echo "전부 통과"
 
       # 화면·컴포넌트 단위 테스트 (jest-expo + React Native Testing Library). 위 node 테스트는 순수 로직이라
       # «이 버튼을 누르면 확인창이 뜨는가» 같은 화면 동작은 지금까지 검증이 없었다. 시범으로 운동 화면의

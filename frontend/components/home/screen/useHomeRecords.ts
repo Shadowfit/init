@@ -128,5 +128,12 @@ export function useDailyActivity(selectedDate: string, today: string) {
   }, [selectedDate, today, dailyReload]);
 
   const reloadDaily = useCallback(() => setDailyReload((n) => n + 1), []);
-  return { daily, dailyLoading, dailyError, reloadDaily };
+
+  // 운동 일지(메모·기분)를 저장한 직후 — 지금 보고 있는 그 날짜의 화면 상태만 새 값으로 바꾼다(다시 받지 않는다).
+  // 캐시는 부르는 쪽(saveDailyLog)이 고친다.
+  const patchDaily = useCallback((date: string, patch: Pick<DailyActivityResponse, 'memo' | 'mood'>) => {
+    setDaily((d) => (d && d.date === date ? { ...d, ...patch } : d));
+  }, []);
+
+  return { daily, dailyLoading, dailyError, reloadDaily, patchDaily };
 }
