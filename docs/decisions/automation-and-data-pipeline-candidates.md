@@ -345,7 +345,7 @@ JaCoCo 도 pytest-cov 도 없어 **어디가 시험되지 않았는지 숫자로
 ### 6-7. 🔴🟢 테스트가 조용히 건너뛰어지는 것을 CI 가 잡기
 
 > **2026-12-09 적용.** `.github/scripts/test_count_guard.py` + 기준 `.github/test-count-baseline.json`. 백엔드(Gradle JUnit XML)·ai-server(`pytest --junitxml`)·프론트 jest(`--json`)에서
-> 실행 수와 건너뜀 수를 뽑아, 실행이 `min_executed` 보다 적거나 건너뜀이 `max_skipped` 보다 많으면 실패한다. 처음 기준은 main 의 최근 CI 값 — 백엔드 1,321/6, ai-server 404/1, jest 55/0.
+> 실행 수와 건너뜀 수를 뽑아, 실행이 `min_executed` 보다 적거나 건너뜀이 `max_skipped` 보다 많으면 실패한다. 처음 기준은 main 의 최근 CI 값 — 백엔드 1,321/6, ai-server 462/1(pytest junit 은 subtest 58건도 센다), jest 55/0.
 > 늘어나는 건 실패가 아니고, 바닥보다 20 이상 많으면 «올려 두라» 고 notice 를 남긴다. node 시험은 파일 수(`MIN_NODE_TESTS`, §5-5)로 이미 본다.
 > 확인: main 의 백엔드 리포트로 통과, 리포트 하나를 빼면 실패, pytest 실제 출력(통과 1·건너뜀 2)으로 두 조건 모두 실패.
 
