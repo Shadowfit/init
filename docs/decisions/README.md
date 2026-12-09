@@ -94,6 +94,7 @@
 - [session-liveness-vs-elapsed-time.md](./session-liveness-vs-elapsed-time.md) — 세션 생존 판정 — 경과시간인가 마지막활동인가 (확정 — 결정 유지, 남은 항목은 우선순위 근거일 뿐 전제가 아님)
 - [session-resume-and-ai-state.md](./session-resume-and-ai-state.md) — 세션 재개(resume)와 AI 분석 상태 내구성 (확정 — 구현+통합검증 완료, PR #62)
 - [tts-design.md](./tts-design.md) — TTS 음성 안내 설계 (미상)
+- [ux-mitigations-for-technical-limits.md](./ux-mitigations-for-technical-limits.md) — 기술로 풀기 어려운 한계(프레임 수·촬영 각도·지연·정확도·서버 용량·종목 수)를 UX 로 메우기 (보류 — 후보·추천 순서까지, 템포 유도는 실기기 비교 전 가설)
 - [withdrawal-with-active-session.md](./withdrawal-with-active-session.md) — 진행 중 세션이 있는 회원의 탈퇴 처리 (확정 — 완화책 구현·배포 완료, 판정 컬럼 교체 완료)
 - [worst-section-rep-resolution.md](./worst-section-rep-resolution.md) — worst 구간을 어느 해상도로 계산할 것인가(#78) (진행중 — 영향 규모는 실측했으나 실데이터 재현은 안 됨)
 - [youtube-coordinate-harvest.md](./youtube-coordinate-harvest.md) — 유튜브 영상→좌표 확보(스쿼트 폼 평가 튜닝용) (보류 — 미해결 확인 다수, 착수 여부 불명)
