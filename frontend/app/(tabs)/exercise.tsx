@@ -67,11 +67,9 @@ export default function ExerciseScreen() {
   const [aiError, setAiError] = useState(false);
   // 횟수가 올라간 순간 화면 중앙에 잠깐 띄우는 «✓ N회»
   const [repFlash, setRepFlash] = useState<number | null>(null);
-  // captureMessage 는 설정만 되고 읽히지 않는다 — 88603bb2(2026-10-20)에서 표시를 ReadinessBanner 로 옮긴 뒤 남은 것이다.
-  //    배너가 사람 안 보임·가시성 부족·AI 오류를 대신 보여 준다. 배너가 못 덮는 것은 «카메라 프레임을 못 가져옴» 하나다.
-  //    정리는 따로 한다 — 린트 도입(oxlint) PR 에서 발견, 동작은 바꾸지 않았다.
-  // oxlint-disable-next-line no-unused-vars
-  const [captureMessage, setCaptureMessage] = useState<string | null>(null);
+  // 가장 최근 프레임을 카메라에서 가져오지 못했는가 — ReadinessBanner 가 «카메라 영상을 가져오지 못했어요» 로 보여 준다.
+  // (예전 captureMessage 문구는 88603bb2(2026-10-20)에서 표시가 배너로 옮겨진 뒤 읽히지 않고 남아 있었다.)
+  const [cameraFailed, setCameraFailed] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [cameraRetryKey, setCameraRetryKey] = useState(0);
   // 분석용 촬영 해상도(안드로이드). 지정하지 않으면 폰이 12MP(4000x3000) 원본을 찍는다 —
@@ -267,7 +265,7 @@ export default function ExerciseScreen() {
     try {
       if (!isRecording) {
         setLunge(null);
-        setCaptureMessage(null);
+        setCameraFailed(false);
         // ── 시작: 백엔드에 세션 생성 + 멘트 프리로드 ─────────
         // 하프 스쿼트는 시연 범위에서 뺐다(2026-10-06) — depthMode 를 생략하면 백엔드가 FULL 로 취급.
         const res = await exercisesService.startSession({ exerciseId });
@@ -348,7 +346,7 @@ export default function ExerciseScreen() {
       setRepCount(0);
       setRejectedCount(0);
       setLunge(null);
-      setCaptureMessage(null);
+      setCameraFailed(false);
       setSquat(null);
       setLastSkip(null);
       setGotResponse(false);
@@ -391,7 +389,7 @@ export default function ExerciseScreen() {
     return () => clearTimeout(t);
   }, [offline, isRecording, router]);
 
-  const readiness = deriveReadiness({ isRecording, isLunge, gotResponse, aiError, offline, lastSkip, squat, lunge });
+  const readiness = deriveReadiness({ isRecording, isLunge, gotResponse, aiError, offline, cameraFailed, lastSkip, squat, lunge });
   const liveSyncColor = syncColorOf(syncRate, thresholds);
 
   // ── 소리 안내: 효과음(비프) + 음성(TTS) ───────────────────────
@@ -551,9 +549,10 @@ export default function ExerciseScreen() {
 
         if (cancelled) return;
         if (!image) {
-          setCaptureMessage('카메라 영상을 가져오지 못했습니다. 카메라 상태를 확인해주세요.');
+          setCameraFailed(true);
           return;
         }
+        setCameraFailed(false);
         try {
           // timestamp_sec 은 더 보내지 않는다 (이슈 #156). 여기서 보내던 Date.now()/1000 은
           // epoch 라 «세션 시작 기준 경과 초» 가 아니었고, 변환하는 곳이 한 군데도 없어 그대로
@@ -593,7 +592,6 @@ export default function ExerciseScreen() {
           if (r.squat) setSquat(r.squat);
           if (r.success === false) {
             if (r.skip_reason !== 'RATE_LIMITED') {
-              setCaptureMessage(r.lunge?.guidance ?? r.message ?? '전신이 보이도록 위치를 조정해주세요.');
               // RATE_LIMITED 는 건강한 세션에서도 나는 서버의 의도적 스킵이라 «안 보임» 으로 읽지 않는다.
               setLastSkip(r.skip_reason ?? null);
             }
@@ -612,7 +610,6 @@ export default function ExerciseScreen() {
             }
             return;
           }
-          setCaptureMessage(null);
           setLastSkip(null);
           if (r.sync_rate != null) setSyncRate(Math.round(r.sync_rate));
           if (r.message) {
@@ -635,7 +632,6 @@ export default function ExerciseScreen() {
           }
         } catch (e: any) {
           if (!cancelled) {
-            setCaptureMessage('AI 연결을 확인하고 있습니다. 잠시 원위치에서 기다려주세요.');
             setAiError(true);
           }
           if (__DEV__) {
@@ -757,7 +753,7 @@ export default function ExerciseScreen() {
               accessibilityRole="button"
               accessibilityState={{ selected: exerciseId === exercise.id, disabled: isRecording || busy }}
               disabled={isRecording || busy}
-              onPress={() => { setExerciseId(exercise.id); setLunge(null); setCaptureMessage(null); }}
+              onPress={() => { setExerciseId(exercise.id); setLunge(null); setCameraFailed(false); }}
               style={[styles.exerciseChoice, exerciseId === exercise.id && styles.exerciseSelected]}
             >
               <Text style={styles.exerciseChoiceText}>{exercise.name}</Text>

@@ -21,6 +21,8 @@ interface ReadinessInput {
   aiError: boolean;
   /** 기기 인터넷이 끊겼다(NetInfo). 이 동안 운동 화면은 프레임을 보내지 않는다 — 횟수 집계가 멈춘다 */
   offline?: boolean;
+  /** 가장 최근 프레임을 카메라에서 가져오지 못했다. 이 동안은 AI 에 보낼 것이 없어 횟수 집계가 멈춘다 */
+  cameraFailed?: boolean;
   /** 가장 최근 «판정에 못 들어간» 사유. 정상 판정이 오면 null */
   lastSkip: PoseSkipReason | null;
   squat: SquatProgress | null;
@@ -30,7 +32,8 @@ interface ReadinessInput {
 /**
  * 지금 사용자가 무엇을 해야 하는지를 AI 응답에서 계산한다 (2026-10-06).
  *
- * 우선순위: 기기 오프라인 > 연결 문제 > 사람/하체가 안 보임 > 스쿼트·런지 단계.
+ * 우선순위: 기기 오프라인 > 카메라 프레임 실패 > 연결 문제 > 사람/하체가 안 보임 > 스쿼트·런지 단계.
+ * 카메라 실패가 AI 연결 문제보다 먼저인 이유: 프레임이 없으면 AI 에 보내지도 않아서 aiError 는 직전 값 그대로다.
  * 오프라인이 AI 연결 문제보다 먼저인 이유: 끊긴 동안은 프레임을 아예 안 보내서(운동 화면) «AI 서버를
  * 확인하고 있어요» 가 사실이 아니다 — 사용자가 할 일은 서버가 아니라 자기 와이파이·데이터를 보는 것이다. 안 보이는 동안에는 단계 정보가
  * 낡았을 수 있어서(카운터가 마지막으로 본 값) «안 보임» 이 항상 먼저다.
@@ -41,6 +44,9 @@ export function deriveReadiness(i: ReadinessInput): Readiness {
   }
   if (i.offline) {
     return { tone: 'error', step: 1, title: '인터넷 연결이 끊겼어요', detail: '횟수 집계를 잠시 멈췄어요. 연결되면 자동으로 이어서 셉니다.' };
+  }
+  if (i.cameraFailed) {
+    return { tone: 'error', step: 1, title: '카메라 영상을 가져오지 못했어요', detail: '카메라 상태를 확인해주세요. 영상이 다시 들어오면 이어서 셉니다.' };
   }
   if (i.aiError) {
     return { tone: 'error', step: 1, title: 'AI 서버 연결을 확인하고 있어요', detail: '같은 네트워크에 연결돼 있는지 확인해주세요.' };
