@@ -350,6 +350,11 @@ JaCoCo 도 pytest-cov 도 없어 **어디가 시험되지 않았는지 숫자로
 
 ### 6-7. 🔴🟢 테스트가 조용히 건너뛰어지는 것을 CI 가 잡기
 
+> **2026-12-09 적용.** `.github/scripts/test_count_guard.py` + 기준 `.github/test-count-baseline.json`. 백엔드(Gradle JUnit XML)·ai-server(`pytest --junitxml`)·프론트 jest(`--json`)에서
+> 실행 수와 건너뜀 수를 뽑아, 실행이 `min_executed` 보다 적거나 건너뜀이 `max_skipped` 보다 많으면 실패한다. 처음 기준은 main 의 최근 CI 값 — 백엔드 1,321/6, ai-server 462/1(pytest junit 은 subtest 58건도 센다), jest 55/0.
+> 늘어나는 건 실패가 아니고, 바닥보다 20 이상 많으면 «올려 두라» 고 notice 를 남긴다. node 시험은 파일 수(`MIN_NODE_TESTS`, §5-5)로 이미 본다.
+> 확인: main 의 백엔드 리포트로 통과, 리포트 하나를 빼면 실패, pytest 실제 출력(통과 1·건너뜀 2)으로 두 조건 모두 실패.
+
 위 6-1~6-6 은 «무엇을 더 시험할까» 이고, 6-7~6-10 은 **이미 있는 테스트를 지키는** 쪽이다. 기반은 좋다 — 백엔드 `@Test` 1,333개, 실제 MySQL 이 필요한 17개 클래스도 이제 Testcontainers 로 CI 에서 돈다(`MySqlContainerSupport`).
 
 이 레포는 **같은 종류의 사고를 두 번** 겪었다.
@@ -359,6 +364,11 @@ JaCoCo 도 pytest-cov 도 없어 **어디가 시험되지 않았는지 숫자로
 둘 다 실패가 아니라 **침묵**이었다. CI 가 테스트 리포트(JUnit XML·pytest·Jest)에서 **실행 수와 스킵 수**를 뽑아, 레포에 둔 기준값보다 실행 수가 크게 줄거나 스킵이 늘면 실패하게 한다. 기준값은 의도적으로 바꿀 때만 같은 PR 에서 고친다.
 
 ### 6-8. 🟢 평소에 안 도는 테스트를 주 1회
+
+> **2026-12-09 적용 — 6개 중 2개.** `.github/workflows/backend-opt-in-weekly.yml`(월 03:00 KST, 수동 실행 가능). `PoseDataOrphanWindowTest`(Testcontainers)·`SessionTimeoutSweepLoadTest`(MySQL 3308 을 워크플로가 띄움)를 켜고,
+> 두 클래스가 **건너뜀 없이** 돌았는지 따로 확인한 뒤, 예약 실행이 실패하면 이슈를 연다. 측정 출력은 아티팩트로 90일.
+> 안 돌리는 4개: EXPLAIN 3개는 `loadtest/measure_admin_filter_explain.sh` 의 한 단계(시딩·general log 를 스크립트가 준비)라 혼자서는 의미가 없고, `BatchUpdateReturnValueProbe` 는 단언 없는 일회성 프로브다.
+> 만들다 찾은 것: `measure.orphan.window` 는 `build.gradle` 이 테스트 JVM 에 넘기지 않아 **켜도 안 도는** 상태였다(§6-7 과 같은 사고의 세 번째 사례) — 같이 고쳤다.
 
 시스템 프로퍼티로 열어야만 도는 테스트가 6개 있다(`race.mysql` 1, `explain.capture` 3, `sweep.load` 1, `measure.orphan.window` 1 — `@EnabledIfSystemProperty`). CI 의 예약 실행은 CodeQL 하나뿐이라, 이 테스트들은 사람이 손으로 열지 않으면 **영영 안 돌고, 그 사이 코드가 바뀌면 모르게 깨진다.** 주 1회 예약 워크플로로 켜서 돌리고 실패하면 이슈를 연다. 측정용(`explain.capture` 등)은 숫자를 아티팩트로 남겨 추세를 본다.
 

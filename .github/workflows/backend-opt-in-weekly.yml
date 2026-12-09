@@ -1,0 +1,122 @@
+name: Backend opt-in tests (weekly)
+
+# 평소 CI 에서 건너뛰는(@EnabledIfSystemProperty) 테스트를 주 1회 켜서 돌린다 — 자동화 문서 §6-8.
+# 사람이 손으로 열지 않으면 영영 안 돌고, 그 사이 코드가 바뀌면 모르게 깨진다. 실패하면 이슈를 연다(같은 제목이
+# 열려 있으면 댓글).
+#
+# 돌리는 것 (2개 — 혼자 돌 수 있고 단언이 있는 것)
+#   PoseDataOrphanWindowTest     -Dmeasure.orphan.window  Testcontainers(MySQL). 동시성 1/10/30 — 4분 남짓
+#   SessionTimeoutSweepLoadTest  -Dsweep.load              MySQL 3308(아래 단계가 띄움) + Flyway 전체 + 시딩
+#
+# 안 돌리는 것 (4개 — 이유)
+#   Admin{Member,Session,Stats}ExplainCaptureTest  -Dexplain.capture
+#       loadtest/measure_admin_filter_explain.sh 의 한 단계다. 회원 20만·세션 100만을 시딩한 스크래치 DB 와
+#       general log 를 그 스크립트가 준비하고, 결과(EXPLAIN 표)도 스크립트가 만든다 — 테스트 혼자서는 의미가 없다.
+#   BatchUpdateReturnValueProbe  -Drace.mysql
+#       단언 없이 결과를 출력만 하는 일회성 실측 프로브(#219)이고, 3310 에 테이블을 손으로 만들어 둬야 한다.
+#
+# 돌았는지까지 확인한다 — 프로퍼티가 테스트 JVM 에 안 넘어가면 «건너뜀» 으로 초록불이 뜬다(build.gradle 📌,
+# measure.orphan.window 가 실제로 그랬다). 그래서 마지막에 두 클래스의 skipped=0·tests>0 을 따로 본다.
+
+on:
+  schedule:
+    - cron: '0 18 * * 0'   # 매주 월요일 03:00 KST
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/backend-opt-in-weekly.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  opt-in:
+    name: opt-in tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # application-sweepload.yml 이 적어 둔 그대로 — 3308, root/sweeptest, utf8mb4_unicode_ci. 스키마는 Flyway 가 만든다.
+      - name: 스윕 측정용 MySQL(3308)
+        run: |
+          docker run -d --name shadowfit-sweep-mysql -e MYSQL_ROOT_PASSWORD=sweeptest \
+            -e MYSQL_DATABASE=shadowfit -p 3308:3306 mysql:8.0 \
+            --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+          for i in $(seq 1 60); do
+            if docker exec shadowfit-sweep-mysql mysqladmin ping -h127.0.0.1 -uroot -psweeptest --silent 2>/dev/null; then
+              echo "MySQL 준비됨 (${i}회째)"; exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::MySQL 이 2분 안에 뜨지 않았다"; docker logs shadowfit-sweep-mysql | tail -30; exit 1
+
+      - name: 옵트인 테스트
+        run: >
+          ./gradlew :backend:test
+          --tests '*PoseDataOrphanWindowTest'
+          --tests '*SessionTimeoutSweepLoadTest'
+          -Dmeasure.orphan.window=true
+          -Dsweep.load=true
+
+      - name: 정말 돌았는지 (건너뜀 0)
+        if: always()
+        run: |
+          python3 - <<'EOF'
+          import glob, sys, xml.etree.ElementTree as ET
+          bad = []
+          for cls in ['PoseDataOrphanWindowTest', 'SessionTimeoutSweepLoadTest']:
+              files = glob.glob(f'backend/build/test-results/test/TEST-*.{cls}.xml')
+              if not files:
+                  bad.append(f'{cls}: 결과 XML 이 없다(컴파일 실패이거나 --tests 가 못 찾았다)'); continue
+              s = ET.parse(files[0]).getroot()
+              t, sk = int(s.get('tests', 0)), int(s.get('skipped', 0))
+              print(f'{cls}: tests={t} skipped={sk} failures={s.get("failures")} errors={s.get("errors")}')
+              if t == 0 or sk > 0:
+                  bad.append(f'{cls}: tests={t} skipped={sk} — 프로퍼티가 테스트 JVM 에 안 넘어갔을 수 있다(build.gradle)')
+          for b in bad:
+              print(f'::error::{b}')
+          sys.exit(1 if bad else 0)
+          EOF
+
+      # 측정값(표준 출력)과 리포트를 남겨 추세를 본다.
+      - name: 결과 올리기
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-opt-in-report
+          path: |
+            backend/build/reports/tests/test
+            backend/build/test-results/test
+          retention-days: 90
+          if-no-files-found: ignore
+
+      - name: 실패하면 이슈
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="주간 옵트인 테스트 실패 (backend-opt-in-weekly)"
+          body="평소 CI 에서 건너뛰는 테스트(§6-8)가 주간 실행에서 실패했다: $RUN_URL"
+          num=$(gh issue list --state open --search "\"$title\" in:title" --json number -q '.[0].number')
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
