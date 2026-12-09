@@ -15,6 +15,7 @@ on:
     paths:
       - 'backend/**'
       - 'proto/**'
+      - 'api/**'
       - 'build.gradle'
       - 'settings.gradle'
       - 'gradle/**'
@@ -25,6 +26,7 @@ on:
     paths:
       - 'backend/**'
       - 'proto/**'
+      - 'api/**'
       - 'build.gradle'
       - 'settings.gradle'
       - 'gradle/**'
