@@ -7,6 +7,8 @@ name: Frontend type check
 # 그래서 프론트만 고친 PR 은 타입 오류가 있어도 체크 자체가 뜨지 않았다 (이슈 #327).
 #
 # 최소선으로 시작했다 — tsc --noEmit 만. ESLint 는 별건(package.json 에 lint 스크립트가 아직 없다).
+# 2026-12-09: 린트는 ESLint 가 아니라 oxlint 로 붙였다 — 프론트가 TypeScript 7 이고 typescript-eslint 는
+#   6.0 까지만 지원해 ESLint 가 시작조차 못 한다. 설정은 frontend/.oxlintrc.json. 오류만 실패, 경고(exhaustive-deps)는 표시만.
 #
 # 2026-11-21: node 로 직접 도는 시험 둘을 같은 잡에 붙였다. 테스트 러너(jest 등)는 없지만 이미 있던
 # 시험이 CI 밖에 있어서, 깨져도 아무도 몰랐다. 러너를 새로 들이는 대신 있는 것을 건다.
@@ -59,6 +61,10 @@ jobs:
       - name: tsc --noEmit
         working-directory: frontend
         run: npx tsc --noEmit -p .
+
+      - name: lint (oxlint)
+        working-directory: frontend
+        run: npm run lint
 
       # 아래 둘은 typescript 를 require 훅으로 걸어 .ts 를 직접 읽는다(lib/motion/register.cjs) — 위 npm ci 로 깔린 것을 쓴다.
       # 실패하면 프로세스가 0 이 아닌 코드로 끝나 이 단계가 빨갛게 된다(두 스크립트 모두 실패 수에 따라 exit 한다).

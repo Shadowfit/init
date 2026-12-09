@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path');
 const { prepareReference } = require('./reference');
 const { compareRecording } = require('./analysis');
 const { cleanRecording } = require('./preprocess');
-const { featuresFromLandmarks, standingBaseline, withDrop } = require('./features');
+const { featuresFromLandmarks } = require('./features');
 const FIX = path.join(__dirname, 'fixtures');
 const load = (n) => JSON.parse(fs.readFileSync(path.join(FIX, n), 'utf8'));
 const sq = prepareReference(load('reference_squat.json').cycles[0]);

@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet } from 'react-native';
-import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
+import { COLORS, FONT_SIZE, RADIUS } from '@/constants/Colors';
 import type { LungeProgress, PoseSkipReason, SquatProgress } from '@/types/pose';
 
 export type ReadinessTone = 'idle' | 'wait' | 'warn' | 'ready' | 'active' | 'error';

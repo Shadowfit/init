@@ -13,7 +13,6 @@ import Slider from '@react-native-community/slider';
 import { useRouter } from 'expo-router';
 import {
   ChevronLeft,
-  ChevronRight,
   Dumbbell,
   Ruler,
   Target,
