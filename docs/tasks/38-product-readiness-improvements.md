@@ -168,6 +168,13 @@
 | ❌ | **신고 검수 화면이 없다** — 검수 API(`/admin/reports`·숨김·복구·조치 기록, #976)는 있는데 admin-web 이 부르지 않고 메뉴에도 없다. 자동 숨김된 글을 관리자가 보거나 처리할 수 없다(G3) | `admin-web/src` 에서 `/reports`·`moderation` grep 0건 |
 | ❌ | 자동 숨김 알림(문서 40 R7) 미구현 — 알람 스크립트는 outbox 실패·호스트 지표뿐 | `infra/host/alarm/`, [`../decisions/automation-and-data-pipeline-candidates.md`](../decisions/automation-and-data-pipeline-candidates.md) §5-7 |
 
+**DB 쪽 (같은 날 확인)**
+
+| 상태 | 항목 | 근거 |
+|---|---|---|
+| 🔴 | 운영 MySQL 이 `mysql:8.0` 태그(버전 고정 없음)이고 **8.0 은 2026년 4월 공식 지원 종료**. compose 이미지(`mysql`·`nginx`·앞단 `caddy`)는 Dependabot 이 안 본다(Dockerfile 경로만 등록) | `docker-compose.prod.yml`, `.github/dependabot.yml`, [`../decisions/automation-and-data-pipeline-candidates.md`](../decisions/automation-and-data-pipeline-candidates.md) §4-5 |
+| 🔶 | 탈퇴 회원 데이터 파기를 확인하는 점검이 없다(A3 의 outbox 페이로드 PII 미확인과 함께) | 같은 문서 §4-8 |
+
 ---
 
 ## P0 — 출시 전에 반드시 (차단)
