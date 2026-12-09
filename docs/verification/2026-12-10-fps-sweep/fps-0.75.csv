@@ -1,0 +1,7 @@
+﻿subject_id,video,exercise,view,mirrored,expected_total,expected_left,expected_right,notes,evaluation_valid,sampled_frames,usable_frames,valid_frame_ratio,detected_total,detected_left,detected_right,absolute_error,left_absolute_error,right_absolute_error,error
+s01,stock_01.mp4,squat,back,false,2,,,바벨·뒤에서·4.3초에 편집 컷(재거치 장면)·시작 프레임은 이미 rep 중,True,8,8,1.0,0,,,2,,,
+s02,stock_02.mp4,squat,45deg,false,3,,,맨몸·시작 2초 서 있음(규약 충족)·최저 무릎 약 101~107도,True,22,22,1.0,0,,,3,,,
+s03,stock_03.mp4,squat,front,false,1,,,TRX 오버헤드·앉은 자세로 시작(규약상 셀 수 있는 것 1·전체 완료 2)·마지막 시도 미완,True,6,6,1.0,0,,,1,,,
+s04,stock_04.mp4,squat,side,false,2,,,맨몸·하강 중에 시작(규약상 2·전체 3),True,11,11,1.0,0,,,2,,,
+s05,stock_05.mp4,squat,front,false,4,,,바벨·가로 영상·뒤에 코치가 서 있음(두 사람),True,20,20,1.0,0,,,4,,,
+s06,stock_06.mp4,squat,45deg,false,4,,,바벨·하강 중에 시작(규약상 4·전체 5),True,12,12,1.0,0,,,4,,,
