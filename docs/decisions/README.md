@@ -128,7 +128,7 @@
 
 - [admin-page-scope.md](./admin-page-scope.md) — 관리자 페이지 범위·필터 항목 정의 (확정 — 별도 웹+페이지번호 등 다수 항목 확정)
 - [admin-role-provisioning.md](./admin-role-provisioning.md) — 관리자 권한을 어떻게 주나(가입 시 자기부여 대체) (확정 — 서버 심사·별도 신청 테이블로 확정)
-- [attack-surface-review-2026-12-09.md](./attack-surface-review-2026-12-09.md) — 공격 지점 점검 — 입구 셋(api·ai·admin)과 빈 곳 (보류 — 조치는 confirm 뒤, AI 프레임 요청 제한이 앞단 뒤에서 꺼진 것은 결함)
+- [attack-surface-review-2026-12-09.md](./attack-surface-review-2026-12-09.md) — 공격 지점 점검 — 입구 셋(api·ai·admin)과 빈 곳, 코드 밖 보안 자동화 (보류 — 조치는 confirm 뒤, AI 프레임 요청 제한이 앞단 뒤에서 꺼진 것은 결함)
 - [external-integration-candidates.md](./external-integration-candidates.md) — 외부 통합 후보 비교(OAuth2/S3/푸시/결제/검색) (보류 — 추천만, 확정 아님)
 - [hash-function-selection.md](./hash-function-selection.md) — 해시·체크섬 함수 — 목적별 분류와 고르는 법 (확정 — 참고용 선택 가이드)
 - [oauth-implementation-considerations.md](./oauth-implementation-considerations.md) — OAuth2 소셜 로그인 — 붙이려면 무엇을 먼저 정해야 하나 (보류 — D1 포함 11건 전부 열려있음, "아무것도 확정 안 함")
