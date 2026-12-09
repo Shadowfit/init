@@ -91,11 +91,11 @@
 
 Dependabot 설정(`.github/dependabot.yml`, 7개 생태계)은 꼼꼼한데 **결과를 아무도 처리하지 않는다.** 2026-12-09 기준 **열린 보안 경고 29개**(치명 4·높음 14·보통 10·낮음 1, 가장 오래된 것 2026-09-01)와 **열린 Dependabot PR 13개**(전부 12-07~08)가 있다.
 
-**먼저 볼 것 — 쓰는 기능에 패치 없는 치명 경고.** 백엔드 Spring Framework 6.2.x(Boot 3.5.16)에 치명 경고 2개가 있고, 둘 다 **6.2 라인에는 패치 버전이 없다**(경고의 first patched version 이 비어 있음).
-- CVE-2026-47890 «Server Sent Event stream corruption» — 우리 코드가 `SseEmitter` 를 쓴다(`CoachingStreamController`, 트레이너 코칭). **해당될 가능성이 크다.**
-- CVE-2026-47884 «Improper Path Limitation in XsltView» — `XsltView` 는 안 쓴다.
+**확인한 것 — Spring 치명 경고 2개는 우리 코드에 해당하지 않는다(2026-12-09).** 백엔드 Spring Framework 6.2.x(Boot 3.5.16)에 치명 경고 2개가 있고, 둘 다 6.2 라인에는 패치 버전이 없다(경고의 first patched version 이 비어 있음).
+- CVE-2026-47890(GHSA-j9f9-w8pj-32f8) — advisory 원문의 조건은 **«SSE 를 view fragment 와 함께 쓸 때»** 다. 우리는 `SseEmitter` 를 쓰지만(`CoachingStreamController`·`TrainerConnectionRegistry`) 보내는 것은 문자열과 DTO(JSON)뿐이고, `ModelAndView`·`FragmentsRendering`·템플릿 엔진(Thymeleaf 등)·WebFlux 가 코드와 `build.gradle` 어디에도 없다. **해당 없음.**
+- CVE-2026-47884 — `XsltView` 를 안 쓴다. 보통 등급 CVE-2026-59281(`EscapedErrors`, JSP 폼 태그 경로)도 안 쓴다. **해당 없음.**
 
-패치가 없으면 길은 Boot 4(Spring 7) 이전이고, 그것은 [`major-version-upgrade-policy.md`](./major-version-upgrade-policy.md) 에서 **사용자가 정한다.** 실제 영향은 advisory 원문으로 확인해야 한다(아직 안 함). 앱 쪽 치명 2개(`cross-spawn`·`shell-quote`, `frontend/package-lock.json`)는 빌드 도구 경로일 가능성이 커 운영 영향은 작아 보이지만 이것도 확인 전이다.
+그래도 6.2 라인은 앞으로 나올 취약점도 패치가 없을 가능성이 크다 — Boot 4(Spring 7) 이전 시기는 [`major-version-upgrade-policy.md`](./major-version-upgrade-policy.md) 에서 사용자가 정한다. 위 세 경고는 사유를 적어 닫을 수 있다(§1-25 의 «사유 적고 닫기» 첫 사례). 앱 쪽 치명 2개(`cross-spawn`·`shell-quote`, `frontend/package-lock.json`)는 빌드 도구 경로일 가능성이 커 보이지만 **확인 전**이다.
 
 | 상태 | 항목 | 지금 | 자동화 안 |
 |---|---|---|---|
@@ -421,7 +421,7 @@ decisions 중 첫 줄 상태가 «진행·검토·제안» 인 문서가 9개다
 ## 8. 추천 순서
 
 1. **§2-1 피드 사진 볼륨** — 결함이고, 자동 배포가 돌 때마다 사진이 사라진다. compose 몇 줄.
-2. **§1-E Spring SSE 치명 경고(CVE-2026-47890) 해당 여부 확인 → §1-25 보안 경고 분류** — 확인은 자동화가 아니지만 가장 먼저. 해당되면 Boot 4 이전 시기를 사용자가 정한다. §1-26 patch·minor 자동 머지는 그다음.
+2. **§1-25 보안 경고 분류** — 29개가 한 덩어리라 진짜 위험이 안 보인다. Spring 치명 2개는 확인 결과 해당 없음(§1-E)이라 사유를 적고 닫는 첫 사례가 된다. §1-26 patch·minor 자동 머지는 그다음.
 3. **§1 Terraform plan 매일 확인** — 지금 막힌 배포의 원인을 찾는 일과 같이 간다.
 4. **§1-13 배포 결과 알림 + §1-14 마이그레이션 전 백업** — 둘 다 몇 줄. 1-13 이 있었으면 이번 배포 실패를 바로 알았다. §1-15 스키마 호환성 검사는 그다음.
 5. **§1-1 OS 패치 + §1-2 EBS 스냅샷** — 둘 다 Terraform 몇 줄이고 지금 아무도 안 하는 일이다. §1-3 은 배포 실패(IAM 어긋남)를 해결한 다음.
