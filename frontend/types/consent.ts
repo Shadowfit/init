@@ -1,20 +1,14 @@
+// 백엔드 응답·요청 모양은 api.gen.ts(← api/openapi.json, 백엔드 OpenApiContractTest 가 지킨다)를 그대로 쓴다.
+// 손으로 따라 쓰면 DTO 가 바뀌어도 아무 검사도 실패하지 않는다. 여기 남은 interface 는 서버 계약이 아닌 것(화면 상태·JSON 문자열 안쪽 등)이다.
+import type { components } from './api.gen';
+
+type S = components['schemas'];
+
 // 백엔드 동의 API (com.shadowfit.dto.consent, ConsentType) — GET·POST /member/consents
 
-export type ConsentType = 'TERMS' | 'PRIVACY' | 'HEALTH_INFO';
+export type ConsentType = ConsentItem['type'];
 
 /** 동의 한 건 — «이 종류의 문서를 이 버전으로 동의한다». */
-export interface ConsentItem {
-  type: ConsentType;
-  version: string;
-}
+export type ConsentItem = S['ConsentItemDto'];
 
-export interface ConsentStatus {
-  /** 서버가 동의를 강제하는 중인가. 꺼져 있으면 기록만 한다. */
-  enforced: boolean;
-  /** 종류별 현재 문서 버전. */
-  current: Record<ConsentType, string>;
-  /** 이 회원의 동의 이력(개정 전 버전 포함). */
-  agreed: { type: ConsentType; version: string; agreedAt: string }[];
-  /** 가입 필수 문서 중 현재 버전에 아직 동의하지 않은 것. */
-  missing: ConsentType[];
-}
+export type ConsentStatus = S['ConsentStatusDto'];

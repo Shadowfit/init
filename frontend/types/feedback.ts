@@ -1,14 +1,12 @@
+// 백엔드 응답·요청 모양은 api.gen.ts(← api/openapi.json, 백엔드 OpenApiContractTest 가 지킨다)를 그대로 쓴다.
+// 손으로 따라 쓰면 DTO 가 바뀌어도 아무 검사도 실패하지 않는다. 여기 남은 interface 는 서버 계약이 아닌 것(화면 상태·JSON 문자열 안쪽 등)이다.
+import type { components } from './api.gen';
+
+type S = components['schemas'];
+
 // 백엔드 model/exercise/FeedbackType(8종) + dto/exercises/feedback/* 매칭
 
-export type FeedbackType =
-  | 'KNEE_OUT'
-  | 'KNEE_IN'
-  | 'HIP_LOW'
-  | 'HIP_HIGH'
-  | 'BACK_BENT'
-  | 'SHOULDER_TILT'
-  | 'ELBOW_BENT'
-  | 'HEAD_DOWN';
+export type FeedbackType = FeedbackTemplate['feedbackType'];
 
 // 자세 결함 한글 라벨 (운동 화면 토스트 / 보고서 집계 공용)
 export const FEEDBACK_TYPE_LABEL: Record<FeedbackType, string> = {
@@ -23,33 +21,12 @@ export const FEEDBACK_TYPE_LABEL: Record<FeedbackType, string> = {
 };
 
 // GET /exercises/{id}/feedback-templates (FeedbackTemplateDto)
-export interface FeedbackTemplate {
-  feedbackType: FeedbackType;
-  message: string;
-  priority: number;
-}
+export type FeedbackTemplate = S['FeedbackTemplateDto'];
 
 // GET /sessions/{id}/feedback-summary (SessionFeedbackSummaryDto)
-export interface FeedbackTypeBucket {
-  feedbackType: FeedbackType;
-  count: number;
-  avgSyncRate: number;
-  minSyncRate: number;
-  maxSyncRate: number;
-}
+export type FeedbackTypeBucket = S['TypeBucket'];
 
 // GET /sessions/{id}/feedbacks (SessionFeedbackEventDto) — 결함이 «언제» 났는지. 집계(위)와 달리 이벤트 하나하나다.
-export interface SessionFeedbackEvent {
-  id: number;
-  feedbackType: FeedbackType;
-  // 그 순간의 싱크로율. 점수를 못 낸 세션(측정 안 됨)이면 null 일 수 있다
-  syncRateAtTrigger: number | null;
-  // "2026-10-06T11:40:33" — 타임존 없는 로컬 시각
-  occurredAt: string;
-}
+export type SessionFeedbackEvent = S['SessionFeedbackEventDto'];
 
-export interface SessionFeedbackSummary {
-  sessionId: number;
-  totalCount: number;
-  byType: FeedbackTypeBucket[];
-}
+export type SessionFeedbackSummary = S['SessionFeedbackSummaryDto'];

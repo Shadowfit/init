@@ -43,7 +43,9 @@ export default function ActivityScreen() {
   const dailyLogs = data?.dailyLogs ?? [];
   const maxMin = Math.max(...dailyLogs.map((d) => d.workoutMinutes), 1);
   // 오늘 인덱스 (없으면 첫 번째 항목)
-  const todayIdx = dailyLogs.findIndex((d) => d.isToday);
+  // 서버 필드는 `today` 다 — DTO 의 `boolean isToday` 를 Lombok 이 isToday() 로 만들어 Jackson 이 «today» 로 쓴다.
+  // 예전 손 타입은 isToday 라 늘 undefined 였고, 오늘 막대 강조가 한 번도 안 켜졌다(생성 타입으로 옮기며 발견, 2026-12-09).
+  const todayIdx = dailyLogs.findIndex((d) => d.today);
   const detailLabel =
     todayIdx >= 0 && dailyLogs[todayIdx]
       ? `${dailyLogs[todayIdx].dayOfWeek}요일 운동 상세`
@@ -109,12 +111,12 @@ export default function ActivityScreen() {
                               height: d.workoutMinutes > 0
                                 ? Math.max((d.workoutMinutes / maxMin) * 80, 8)
                                 : 0,
-                              backgroundColor: d.isToday ? COLORS.warning : COLORS.primary,
+                              backgroundColor: d.today ? COLORS.warning : COLORS.primary,
                             },
                           ]}
                         />
                       </View>
-                      <Text style={[styles.chartLabel, d.isToday && styles.chartLabelToday]}>
+                      <Text style={[styles.chartLabel, d.today && styles.chartLabelToday]}>
                         {d.dayOfWeek}
                       </Text>
                     </View>

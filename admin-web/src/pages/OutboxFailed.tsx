@@ -57,7 +57,7 @@ export default function OutboxFailed() {
                       <td className="num">{e.retryCount}</td>
                       <td className="mono" title={e.lastError ?? ''}>{e.lastError ? truncate(e.lastError, 80) : '—'}</td>
                       <td className="date">{dt(e.createdAt)}</td>
-                      <td className="date">{e.requeueCount > 0 ? `${e.requeueCount}회 · ${dt(e.lastRequeuedAt)} · ${e.lastRequeuedBy ?? ''}` : '—'}</td>
+                      <td className="date">{(e.requeueCount ?? 0) > 0 ? `${e.requeueCount}회 · ${dt(e.lastRequeuedAt)} · ${e.lastRequeuedBy ?? ''}` : '—'}</td>
                       <td>
                         {e.requeueable
                           ? <button className="btn btn-outline" onClick={() => setTarget(e)}>다시 보내기</button>
