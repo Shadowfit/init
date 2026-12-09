@@ -267,6 +267,8 @@ CI(`frontend-test.yml`)는 타입 검사(`tsc --noEmit`), 노드 테스트 15개
 
 ### 5-1. 🟢 REST API 타입을 백엔드에서 생성한다
 
+> **2026-12-09 시작.** 기준 파일 `api/openapi.json`(§2-8)을 백엔드 시험 `OpenApiContractTest` 가 지키고, `tools/api-types`(openapi-typescript, 앱이 TS 7 이라 따로 둠)가 `frontend/types/api.gen.ts`·`admin-web/src/api.gen.ts` 를 만들며 프론트 CI 가 어긋남을 막는다. 손으로 쓴 타입은 **`frontend/types/auth.ts` 만** 생성 타입으로 옮겼다 — 옮기자마자 백엔드 `UserRole` 의 `TRAINER` 가 앱 타입에 빠져 있던 것이 드러났다. **남은 것**: `frontend/types/` 10개 파일과 `admin-web/src/types.ts` 를 같은 방식으로 옮기기, §2-9 깨지는 변경 경고.
+
 gRPC 계약은 `proto/` 한 벌에서 생성하고, CI 가 재생성 뒤 `git diff --exit-code` 로 어긋남을 막는다(#726). 그런데 REST 는 **`frontend/types/*.ts` 를 손으로 쓴다.** 백엔드 DTO 의 필드 이름·타입이 바뀌어도 프론트 타입 검사는 통과하고, 실행할 때 화면이 깨진다. springdoc 은 이미 백엔드 의존성에 있다(`build.gradle`, 운영에서는 UI·문서 경로가 꺼져 있음). CI 에서 테스트 프로파일로 `openapi.json` 을 뽑고 TS 타입을 생성한 뒤 `git diff --exit-code` 로 검사한다 — proto 와 같은 방식이다. 처음에는 손으로 쓴 타입과 생성된 타입을 비교해서 **지금 이미 어긋난 곳**부터 찾는다.
 
 ### 5-2. 🟢 EAS 빌드·OTA 배포 자동화
