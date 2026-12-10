@@ -1,6 +1,6 @@
 import { devWarn } from '@/utils/devLog';
 import { useIsOffline } from '@/utils/network';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Platform, Linking } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -25,14 +25,17 @@ import { useLiveAnalysis } from '@/components/exercise/screen/useLiveAnalysis';
 import { useWorkoutSession } from '@/components/exercise/screen/useWorkoutSession';
 import { useWorkoutCues } from '@/components/exercise/screen/useWorkoutCues';
 import { usePoseStream } from '@/components/exercise/screen/usePoseStream';
-import { usePoseFrameStream, useDevicePoseModel } from '@/components/exercise/screen/usePoseFrameStream';
-import { PoseCameraView, isPoseCameraAvailable } from '@/modules/pose-camera';
+import { usePoseFrameStream } from '@/components/exercise/screen/usePoseFrameStream';
+import { useDevicePoseChoice } from '@/components/exercise/screen/useDevicePoseChoice';
+import { PoseCameraView, isPoseCameraAvailable, type PoseErrorEvent, type PoseFrameEvent } from '@/modules/pose-camera';
 import type { PoseModelVariant } from '@/lib/devicePose/model';
 
 // 좌표 입력(온디바이스 설계 2단계) — 폰이 관절을 찾아 좌표만 보낸다. 실기기 검증 전이라 기본은 사진 경로이고,
 // EXPO_PUBLIC_POSE_INPUT=device 이면서 네이티브 모듈이 든 빌드에서만 켜진다. 모델은 full 이 기본(서버와 같다).
 const DEVICE_POSE_REQUESTED = process.env.EXPO_PUBLIC_POSE_INPUT === 'device' && isPoseCameraAvailable();
-const DEVICE_POSE_MODEL: PoseModelVariant = process.env.EXPO_PUBLIC_POSE_MODEL === 'lite' ? 'lite' : 'full';
+// 시험용으로 모델을 못박는다 — 비워 두면 기기마다 재서 고른다(useDevicePoseChoice).
+const FORCED_POSE_MODEL: PoseModelVariant | null =
+  process.env.EXPO_PUBLIC_POSE_MODEL === 'lite' || process.env.EXPO_PUBLIC_POSE_MODEL === 'full' ? process.env.EXPO_PUBLIC_POSE_MODEL : null;
 const DEVICE_TARGET_FPS = 15;
 
 /**
@@ -124,22 +127,36 @@ export default function ExerciseScreen() {
   });
 
   // 입력 방식은 세션 하나 안에서 바뀌면 안 된다 — 서버가 첫 프레임으로 세션의 입력 방식을 고정하고, 다른 쪽은 «세션 없음» 으로
-  // 거절한다. 그래서 세션이 열린 순간의 방식을 붙잡아 두고, 세션이 끝나야 다시 고른다(모델을 못 받으면 사진 경로로).
-  const deviceModel = useDevicePoseModel(DEVICE_POSE_REQUESTED, DEVICE_POSE_MODEL);
-  const deviceAvailable = DEVICE_POSE_REQUESTED && deviceModel.error == null;
-  const frozenInput = useRef<boolean | null>(null);
+  // 거절한다. 그래서 세션이 열린 순간의 방식·모델을 붙잡아 두고, 세션이 끝나야 다시 고른다. 고르는 건 기기 자동 선택(3단계):
+  // 미리보기로 속도를 재 full → lite → 사진 방식. 읽는 중(choice null)에는 폰 방식 카메라를 띄워 둔다.
+  const devicePose = useDevicePoseChoice({ requested: DEVICE_POSE_REQUESTED, forced: FORCED_POSE_MODEL, sessionActive: sessionId != null });
+  const deviceNow = { device: DEVICE_POSE_REQUESTED && devicePose.choice !== 'photo', variant: devicePose.variant ?? 'full' };
+  const frozenInput = useRef<typeof deviceNow | null>(null);
   if (sessionId == null) frozenInput.current = null;
-  else if (frozenInput.current == null) frozenInput.current = deviceAvailable;
-  const useDevice = frozenInput.current ?? deviceAvailable;
+  else if (frozenInput.current == null) frozenInput.current = deviceNow;
+  const useDevice = (frozenInput.current ?? deviceNow).device;
+  const deviceVariant = (frozenInput.current ?? deviceNow).variant;
   const isForegroundAndFocused = session.isForeground && session.isScreenFocused;
 
   const deviceStream = usePoseFrameStream({
-    enabled: useDevice, modelVariant: DEVICE_POSE_MODEL, exerciseId, busy, isRecording,
+    enabled: useDevice, modelVariant: deviceVariant, exerciseId, busy, isRecording,
     setIsRecording: session.setIsRecording,
     sessionId, sessionNonce: session.sessionNonce, aiWorkerIndex: session.aiWorkerIndex,
     isForeground: session.isForeground, isScreenFocused: session.isScreenFocused, offline,
     live: live.actions, beep, say,
   });
+
+  // 프레임 콜백은 네이티브가 부른다 — 둘 다 안정된 함수라 합친 것도 다시 만들어지지 않는다.
+  const { onPoseTick, onPoseError: onChoiceError } = devicePose;
+  const { onPose: onStreamPose, onPoseError: onStreamError } = deviceStream;
+  const onDevicePose = useCallback((e: { nativeEvent: PoseFrameEvent }) => {
+    onPoseTick(e.nativeEvent.tMs);
+    onStreamPose(e);
+  }, [onPoseTick, onStreamPose]);
+  const onDevicePoseError = useCallback((e: { nativeEvent: PoseErrorEvent }) => {
+    onChoiceError(e);
+    onStreamError(e);
+  }, [onChoiceError, onStreamError]);
 
   usePoseStream({
     disabled: useDevice,
@@ -380,10 +397,10 @@ export default function ExerciseScreen() {
             active={isForegroundAndFocused}
             // 시험용 — 에뮬레이터는 후면 가상 장면에 사진을 붙여 관절 찾기를 확인한다(EXPO_PUBLIC_POSE_FACING=back).
             facing={process.env.EXPO_PUBLIC_POSE_FACING === 'back' ? 'back' : 'front'}
-            modelPath={deviceModel.path}
+            modelPath={devicePose.variant === deviceVariant ? devicePose.modelPath : null}
             targetFps={DEVICE_TARGET_FPS}
-            onPose={deviceStream.onPose}
-            onPoseError={deviceStream.onPoseError}
+            onPose={onDevicePose}
+            onPoseError={onDevicePoseError}
           />
           {cameraOverlay}
         </View>

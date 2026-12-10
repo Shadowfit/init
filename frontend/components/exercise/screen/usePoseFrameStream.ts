@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Alert } from '@/utils/alert';
@@ -9,34 +9,12 @@ import { beepKindForResponse, type BeepKind } from '@/utils/beep';
 import type { speechForResponse } from '@/utils/speech';
 import { FrameBatcher } from '@/lib/devicePose/batcher';
 import { cueForEvent, toDeviceFrame } from '@/lib/devicePose/events';
-import { ensurePoseModel, POSE_MODELS, type PoseModelVariant } from '@/lib/devicePose/model';
+import { POSE_MODELS, type PoseModelVariant } from '@/lib/devicePose/model';
 import { selectTarget, type Torso } from '@/lib/devicePose/selectTarget';
 import type { PoseErrorEvent, PoseFrameEvent } from '@/modules/pose-camera';
 import type { PoseFramesResponse } from '@/types/pose';
 import { exerciseTypeOf } from './exerciseType';
 import type { LiveAnalysisActions } from './useLiveAnalysis';
-
-/**
- * 폰에서 쓸 관절 모델을 준비한다. 실패하면 error 가 차고, 화면은 사진 경로로 돌아간다(세션 시작 전이라 섞이지 않는다).
- */
-export function useDevicePoseModel(enabled: boolean, variant: PoseModelVariant) {
-  const [path, setPath] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
-    setError(null);
-    ensurePoseModel(variant)
-      .then((p) => { if (!cancelled) setPath(p); })
-      .catch((e: Error) => {
-        if (cancelled) return;
-        devWarn('[device pose] 모델 준비 실패:', e.message);
-        setError(e.message);
-      });
-    return () => { cancelled = true; };
-  }, [enabled, variant]);
-  return { path, error };
-}
 
 type Args = {
   enabled: boolean;

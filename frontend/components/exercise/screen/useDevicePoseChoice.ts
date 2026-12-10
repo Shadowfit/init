@@ -1,0 +1,145 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { devWarn } from '@/utils/devLog';
+import {
+  FpsMeter, INITIAL_CHOICE, judge, PROBE_WARMUP_FRAMES, PROBE_WINDOW_MS, SESSION_MIN_INTERVALS,
+  type ChoiceState,
+} from '@/lib/devicePose/autoSelect';
+import { loadChoice, saveChoice } from '@/lib/devicePose/choiceStore';
+import { ensurePoseModel, type PoseModelVariant } from '@/lib/devicePose/model';
+import type { PoseErrorEvent } from '@/modules/pose-camera';
+
+type Args = {
+  /** 폰 방식을 쓸 수 있는 빌드이고 켜져 있는가(EXPO_PUBLIC_POSE_INPUT=device + 네이티브 모듈). */
+  requested: boolean;
+  /** 시험용으로 모델을 못박았으면(EXPO_PUBLIC_POSE_MODEL) 재지 않고 그 모델만 쓴다. */
+  forced: PoseModelVariant | null;
+  /** 세션이 열려 있는가 — 열려 있는 동안은 방식을 바꾸지 않고 속도만 잰다. */
+  sessionActive: boolean;
+};
+
+function log(msg: string) {
+  if (__DEV__) {
+    // eslint-disable-next-line no-console
+    console.log(`[device pose choice] ${msg}`);
+  }
+}
+
+/**
+ * ── 기기별 입력 방식 자동 선택 (온디바이스 설계 3단계) ─────────
+ * 저장한 결과가 있으면 그대로 쓰고, 없으면 세션 전 미리보기에서 full 로 초당 장수를 재 → 모자라면 lite 로 다시 재 →
+ * 그래도 모자라면 사진 방식(lib/devicePose/autoSelect.ts 의 기준). 세션 동안에도 재서, 모자라면 **다음 세션부터** 내린다.
+ *
+ * choice 가 null 이면 저장한 결과를 읽는 중이다 — 화면은 폰 방식 카메라를 띄워 둔다(사진 방식 카메라가 번쩍 떴다 바뀌지 않게).
+ * onPoseTick 은 PoseCameraView 의 onPose 마다, onPoseError 는 onPoseError 마다 불러야 한다.
+ */
+export function useDevicePoseChoice({ requested, forced, sessionActive }: Args) {
+  const [state, setState] = useState<ChoiceState | null>(null);
+  const [model, setModel] = useState<{ variant: PoseModelVariant; path: string } | null>(null);
+
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const sessionRef = useRef(sessionActive);
+  sessionRef.current = sessionActive;
+  const probe = useRef(new FpsMeter(PROBE_WARMUP_FRAMES));
+  const session = useRef(new FpsMeter(PROBE_WARMUP_FRAMES));
+  /** 세션 중에 난 판단(모델을 못 여는 기기) — 세션이 끝나면 적용한다. */
+  const deferred = useRef<ChoiceState | null>(null);
+
+  const apply = useCallback((next: ChoiceState, why: string) => {
+    const prev = stateRef.current;
+    probe.current.reset();
+    if (prev && prev.choice === next.choice && prev.settled === next.settled) return;
+    log(`${prev?.choice ?? '-'} → ${next.choice}${next.settled ? ' (저장)' : ' (재는 중)'} — ${why}`);
+    stateRef.current = next;
+    setState(next);
+    if (next.settled && forced == null) saveChoice(next.choice, next.fps);
+  }, [forced]);
+
+  // 처음: 못박은 모델 → 저장한 결과 → 처음부터 재기.
+  useEffect(() => {
+    if (!requested) return;
+    if (forced) {
+      setState({ choice: forced, settled: true, fps: null });
+      return;
+    }
+    let cancelled = false;
+    loadChoice().then((stored) => {
+      if (cancelled) return;
+      if (stored) {
+        log(`저장한 선택 ${stored.choice} (${stored.fps ?? '?'}fps) 사용`);
+        setState({ choice: stored.choice, settled: true, fps: stored.fps });
+      } else {
+        log('저장한 선택 없음 — full 부터 잰다');
+        setState(INITIAL_CHOICE);
+      }
+    });
+    return () => { cancelled = true; };
+  }, [requested, forced]);
+
+  // 고른 모델 준비. 못 받으면(네트워크) 이번에는 사진 방식으로 — 기기 탓이 아니라 저장하지 않는다.
+  const variant: PoseModelVariant | null = state && state.choice !== 'photo' ? state.choice : null;
+  useEffect(() => {
+    if (!variant) return;
+    let cancelled = false;
+    ensurePoseModel(variant)
+      .then((path) => { if (!cancelled) setModel({ variant, path }); })
+      .catch((e: Error) => {
+        if (cancelled) return;
+        devWarn('[device pose] 모델 준비 실패:', e.message);
+        const next: ChoiceState = { choice: 'photo', settled: false, fps: null };
+        if (sessionRef.current) deferred.current = next;
+        else apply(next, `모델 준비 실패: ${e.message}`);
+      });
+    return () => { cancelled = true; };
+  }, [variant, apply]);
+
+  // 세션이 열리면 미리보기 측정을 접고 세션 측정을 시작한다. 닫히면 세션 동안 잰 속도로 판단한다.
+  useEffect(() => {
+    if (sessionActive) {
+      probe.current.reset();
+      session.current.reset();
+      return;
+    }
+    const s = session.current;
+    const pending = deferred.current;
+    deferred.current = null;
+    const cur = stateRef.current;
+    if (pending) apply(pending, '세션 중 생긴 문제');
+    else if (cur && s.intervals >= SESSION_MIN_INTERVALS && s.fps != null) {
+      log(`세션 동안 ${s.fps.toFixed(1)}fps (${cur.choice})`);
+      apply(judge(cur, s.fps), `세션 동안 ${s.fps.toFixed(1)}fps`);
+    }
+    s.reset();
+  }, [sessionActive, apply]);
+
+  const onPoseTick = useCallback((tMs: number) => {
+    const cur = stateRef.current;
+    if (!cur || cur.choice === 'photo') return;
+    if (sessionRef.current) {
+      session.current.push(tMs);
+      return;
+    }
+    if (cur.settled || forced) return;
+    const p = probe.current;
+    p.push(tMs);
+    if (p.spanMs >= PROBE_WINDOW_MS && p.fps != null) apply(judge(cur, p.fps), `미리보기 ${p.fps.toFixed(1)}fps`);
+  }, [apply, forced]);
+
+  // 모델을 열지 못하는 기기(그래프 생성 실패)는 사진 방식으로 굳힌다. 추론 한 번 실패는 네이티브가 CPU 로 다시 만든다.
+  const onPoseError = useCallback((e: { nativeEvent: PoseErrorEvent }) => {
+    if (e.nativeEvent.code !== 'MODEL_LOAD_FAILED' || forced) return;
+    const next: ChoiceState = { choice: 'photo', settled: true, fps: null };
+    if (sessionRef.current) deferred.current = next;
+    else apply(next, `모델 열기 실패: ${e.nativeEvent.message}`);
+  }, [apply, forced]);
+
+  return {
+    /** null = 저장한 결과를 읽는 중. */
+    choice: requested ? (state?.choice ?? null) : ('photo' as const),
+    variant,
+    modelPath: model && model.variant === variant ? model.path : null,
+    probing: state != null && !state.settled && state.choice !== 'photo',
+    onPoseTick,
+    onPoseError,
+  };
+}
