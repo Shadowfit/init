@@ -26,7 +26,8 @@
         "simulator": true
       },
       "env": {
-        "EAS_PROJECT_ID": "b5ff1dad-3fb4-40b2-907c-ba127718beb0"
+        "EAS_PROJECT_ID": "b5ff1dad-3fb4-40b2-907c-ba127718beb0",
+        "IOS_BUNDLE_IDENTIFIER": "com.shadowfit.simulator"
       }
     }
   }
