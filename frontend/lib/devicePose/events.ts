@@ -1,0 +1,38 @@
+import type { DeviceFrame, DeviceLandmarkTuple, FrameEvent, PoseDetectResponse } from '@/types/pose';
+
+/**
+ * `/pose/frames` 응답의 사건 하나를, 사진 경로(`/pose`) 응답과 같은 모양으로 바꾼다.
+ * 소리(beepKindForResponse)·음성(speechForResponse)·진동 규칙을 두 경로가 그대로 같이 쓰게 하려는 것이다.
+ */
+export function cueForEvent(ev: FrameEvent): PoseDetectResponse {
+  switch (ev.type) {
+    case 'REP_COMPLETED':
+      return {
+        success: true,
+        rep_completed: true,
+        rep_count: ev.rep_count ?? null,
+        sync_rate: ev.sync_rate ?? null,
+        // 문구가 없으면 횟수로 대신한다 — message 가 비면 소리·음성이 둘 다 안 난다.
+        message: ev.message?.trim() || (ev.rep_count != null ? `${ev.rep_count}회` : null),
+      };
+    case 'REJECTED':
+      // 사진 경로와 같다 — 미인정 자체는 진동만, 안내 문구는 같은 프레임의 COACHING 사건이 싣는다.
+      return { success: true, rep_count: ev.rep_count ?? null, rejected_reason: ev.reason ?? null };
+    case 'COACHING':
+      return { success: true, message: ev.message ?? null };
+    default:
+      return { success: true };
+  }
+}
+
+/** 서버가 받는 범위(DeviceFrame 검사)로 자르고 소수 4자리로 줄인다. 범위 밖 값 하나로 묶음 전체가 422 가 되지 않게. */
+export function toDeviceFrame(tMs: number, pose: DeviceLandmarkTuple[] | null): DeviceFrame {
+  const r4 = (v: number) => Math.round(v * 10000) / 10000;
+  const clamp = (v: number, lo: number, hi: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo);
+  return {
+    t_ms: Math.max(0, Math.round(tMs)),
+    lm: pose
+      ? pose.map(([x, y, z, v]) => [r4(clamp(x, -0.5, 1.5)), r4(clamp(y, -0.5, 1.5)), r4(clamp(z, -10, 10)), r4(clamp(v, 0, 1))])
+      : null,
+  };
+}
