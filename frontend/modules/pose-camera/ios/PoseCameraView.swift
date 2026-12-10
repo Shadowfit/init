@@ -83,6 +83,13 @@ final class PoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelega
         let poses = maxPoses
         analysisQueue.async { [weak self] in self?.buildLandmarker(path: path, poses: poses) }
       }
+    } else if builtModelKey != nil {
+      // 경로를 비우면 모델을 닫는다 — 미리보기만 남는다(안드로이드와 같다).
+      builtModelKey = nil
+      analysisQueue.async { [weak self] in
+        self?.landmarker = nil
+        self?.landmarkerPath = nil
+      }
     }
     let shouldRun = active && window != nil
     let position = facing
