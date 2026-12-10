@@ -45,3 +45,7 @@ screenshots/
 
 # CI 테스트 수 검사(§6-7)가 읽는 jest 결과
 jest-results.json
+
+# 로컬 Expo 모듈 빌드 산출물
+modules/*/android/build/
+modules/*/android/.cxx/

@@ -72,6 +72,11 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
 
   // 분석 스레드에서 읽는다
   @Volatile private var landmarker: PoseLandmarker? = null
+  // 분석 스레드 전용 — 실행 중 GPU 가 실패하면 같은 모델을 CPU 로 다시 만든다.
+  private var landmarkerPath: String? = null
+  private var landmarkerPoses = 2
+  private var landmarkerDelegate = "GPU"
+  private var gpuBroken = false
   @Volatile private var minGapNs = 1_000_000_000L / 15
   @Volatile private var released = false
   private var lastAcceptedNs = 0L
@@ -127,7 +132,7 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
     released = true
     unbindCamera()
     analysisExecutor.execute {
-      landmarker?.close()
+      closeQuietly(landmarker)
       landmarker = null
     }
     analysisExecutor.shutdown()
@@ -146,7 +151,9 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
     var created: PoseLandmarker? = null
     var delegateUsed = "GPU"
     // GPU 가 안 되는 기기(에뮬레이터·일부 저가폰)는 CPU 로 내려간다.
-    for (delegate in listOf(Delegate.GPU, Delegate.CPU)) {
+    // 실행 중 GPU 가 한 번 실패한 기기는 다시 GPU 를 시도하지 않는다.
+    val delegates = if (gpuBroken) listOf(Delegate.CPU) else listOf(Delegate.GPU, Delegate.CPU)
+    for (delegate in delegates) {
       try {
         val options = PoseLandmarker.PoseLandmarkerOptions.builder()
           .setBaseOptions(BaseOptions.builder().setModelAssetBuffer(buffer).setDelegate(delegate).build())
@@ -168,8 +175,11 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
       emitError("MODEL_LOAD_FAILED", "관절 모델을 불러오지 못했습니다")
       return
     }
-    landmarker?.close()
+    closeQuietly(landmarker)
     landmarker = created
+    landmarkerPath = path
+    landmarkerPoses = poses
+    landmarkerDelegate = delegateUsed
     lastTsMs = -1L
     post { if (!released) onReady(mapOf("delegate" to delegateUsed)) }
   }
@@ -262,7 +272,19 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
       lastErrorCode = null
       post { if (!released) onPose(payload) }
     } catch (e: Exception) {
-      emitError("INFERENCE_FAILED", e.message ?: "관절 찾기에 실패했습니다")
+      // GPU 위임은 만들 때는 되고 돌릴 때 실패하는 기기가 있다(2026-12-10 에뮬레이터: GL_INVALID_ENUM).
+      // 그러면 CPU 로 다시 만들어 이어 간다 — 다음 프레임부터 정상으로 돈다.
+      val path = landmarkerPath
+      if (landmarkerDelegate == "GPU" && path != null && !gpuBroken) {
+        Log.w(TAG, "GPU 추론 실패 — CPU 로 다시 만든다: ${e.message}")
+        gpuBroken = true
+        val broken = landmarker
+        landmarker = null
+        closeQuietly(broken)
+        buildLandmarker(path, landmarkerPoses)
+      } else {
+        emitError("INFERENCE_FAILED", e.message ?: "관절 찾기에 실패했습니다")
+      }
     } finally {
       image.close()
     }
@@ -275,6 +297,16 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
     if (rotation == 0) return raw
     val matrix = Matrix().apply { postRotate(rotation.toFloat()) }
     return Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, matrix, true)
+  }
+
+  /** 그래프가 실패한 모델은 close() 가 그 실패를 다시 던진다(2026-12-10 에뮬레이터에서 앱이 죽었다) — 닫기 실패는 삼킨다. */
+  private fun closeQuietly(lm: PoseLandmarker?) {
+    if (lm == null) return
+    try {
+      lm.close()
+    } catch (e: Exception) {
+      Log.w(TAG, "PoseLandmarker 닫기 실패(무시): ${e.message?.take(120)}")
+    }
   }
 
   /** 같은 오류가 프레임마다 쏟아지지 않게, 코드가 바뀔 때만 올린다. */

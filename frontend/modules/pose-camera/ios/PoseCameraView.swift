@@ -36,6 +36,11 @@ final class PoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelega
 
   // analysisQueue 전용
   private var landmarker: PoseLandmarker?
+  // 실행 중 GPU 가 실패하면 같은 모델을 CPU 로 다시 만든다(안드로이드와 같다).
+  private var landmarkerPath: String?
+  private var landmarkerPoses = 2
+  private var landmarkerOnGpu = false
+  private var gpuBroken = false
   private var minGapSec = 1.0 / 15
   private var lastAcceptedSec: Double = -1
   private var lastTsMs = -1
@@ -101,7 +106,7 @@ final class PoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelega
     var created: PoseLandmarker?
     var delegateUsed = "GPU"
     // GPU 가 안 되면 CPU 로 내려간다.
-    for delegate in [Delegate.GPU, Delegate.CPU] {
+    for delegate in (gpuBroken ? [Delegate.CPU] : [Delegate.GPU, Delegate.CPU]) {
       let options = PoseLandmarkerOptions()
       options.baseOptions.modelAssetPath = path
       options.baseOptions.delegate = delegate
@@ -122,6 +127,9 @@ final class PoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelega
       return
     }
     landmarker = lm
+    landmarkerPath = path
+    landmarkerPoses = poses
+    landmarkerOnGpu = delegateUsed == "GPU"
     lastTsMs = -1
     let used = delegateUsed
     DispatchQueue.main.async { [weak self] in self?.onReady(["delegate": used]) }
@@ -195,7 +203,13 @@ final class PoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelega
       let payload: [String: Any] = ["tMs": Double(tMs), "aspect": width / height, "poses": poses, "inferMs": inferMs]
       DispatchQueue.main.async { [weak self] in self?.onPose(payload) }
     } catch {
-      emitError("INFERENCE_FAILED", error.localizedDescription)
+      // GPU 위임은 만들 때는 되고 돌릴 때 실패하는 기기가 있다 — CPU 로 다시 만들어 이어 간다.
+      if landmarkerOnGpu, !gpuBroken, let path = landmarkerPath {
+        gpuBroken = true
+        buildLandmarker(path: path, poses: landmarkerPoses)
+      } else {
+        emitError("INFERENCE_FAILED", error.localizedDescription)
+      }
     }
   }
 

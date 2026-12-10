@@ -378,6 +378,8 @@ export default function ExerciseScreen() {
           <PoseCameraView
             style={StyleSheet.absoluteFill}
             active={isForegroundAndFocused}
+            // 시험용 — 에뮬레이터는 후면 가상 장면에 사진을 붙여 관절 찾기를 확인한다(EXPO_PUBLIC_POSE_FACING=back).
+            facing={process.env.EXPO_PUBLIC_POSE_FACING === 'back' ? 'back' : 'front'}
             modelPath={deviceModel.path}
             targetFps={DEVICE_TARGET_FPS}
             onPose={deviceStream.onPose}

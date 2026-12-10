@@ -174,10 +174,19 @@ export function usePoseFrameStream({
     return () => clearInterval(id);
   }, [running, pump]);
 
+  const devFrames = useRef(0);
   const onPose = useCallback((e: { nativeEvent: PoseFrameEvent }) => {
     const c = ctx.current;
+    const { tMs, poses, aspect, inferMs } = e.nativeEvent;
+    if (__DEV__ && ++devFrames.current % 30 === 1) {
+      // 실기기·에뮬레이터 확인용 — 세션 없이도 카메라·관절 찾기가 도는지 Metro 터미널에서 본다.
+      // eslint-disable-next-line no-console
+      console.log(
+        `[device pose ${devFrames.current}] t=${Math.round(tMs)} poses=${poses.length} infer=${inferMs.toFixed(1)}ms ` +
+          `aspect=${aspect.toFixed(3)} running=${c.running} backlog=${batcher.current.size} dropped=${batcher.current.droppedCount}`,
+      );
+    }
     if (!c.running || c.sessionId == null) return;
-    const { tMs, poses, aspect } = e.nativeEvent;
     const picked = selectTarget(poses, target.current);
     // 사람을 놓치면 이어 볼 기준도 지운다 — 다시 나타나면 가장 큰 사람부터 고른다.
     target.current = picked?.torso ?? null;
