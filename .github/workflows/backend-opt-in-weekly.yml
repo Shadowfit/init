@@ -56,7 +56,7 @@ jobs:
       - name: 스윕 측정용 MySQL(3308)
         run: |
           docker run -d --name shadowfit-sweep-mysql -e MYSQL_ROOT_PASSWORD=sweeptest \
-            -e MYSQL_DATABASE=shadowfit -p 3308:3306 mysql:8.0 \
+            -e MYSQL_DATABASE=shadowfit -p 3308:3306 mysql:8.0.46 \
             --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
           for i in $(seq 1 60); do
             if docker exec shadowfit-sweep-mysql mysqladmin ping -h127.0.0.1 -uroot -psweeptest --silent 2>/dev/null; then

@@ -348,6 +348,39 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "gradle"
         update-types: ["version-update:semver-major"]
+      # 🔴 Node 는 짝수(LTS)만 받는다(§1-26). 홀수 메이저는 6개월 뒤 지원이 끝나는 «Current» 다 — 22 → 25 PR(#997)이
+      #    실제로 들어왔다. 메이저는 위 그룹(minor·patch)에 안 묶이고 따로 PR 로 오므로 그룹 설정만으로는 안 막힌다.
+      #    다음 LTS(24·26)는 그대로 PR 로 온다 — 받을지는 사람이 본다.
+      - dependency-name: "node"
+        versions: ["23.x", "25.x", "27.x", "29.x"]
+
+  # ══════════════════════════════════════════════════════════════════════════
+  # compose 이미지 (mysql · nginx · caddy — §4-5)
+  # ══════════════════════════════════════════════════════════════════════════
+  #
+  # 위 «docker» 항목은 Dockerfile 의 FROM 만 본다. 운영에 뜨는 MySQL·ai-nginx·앞단 Caddy 는 compose 의 image: 라서
+  # 여기가 없으면 업데이트 알림이 전혀 오지 않는다. compose 는 정확한 버전 + 다이제스트로 고정돼 있고
+  # (scripts/ci/check_prod_compose.py 9번이 지킨다), 이 PR 이 둘을 같이 올린다.
+  #
+  # ⚠️ MySQL 을 올리는 PR 이 오면 backend/src/test/.../MySqlContainerSupport.java 의 MYSQL_IMAGE 도 같은 PR 에서
+  #    손으로 올려야 한다 — Dependabot 은 자바 문자열을 못 고친다. 안 올리면 prod-compose-check 10번이 실패해 알려 준다.
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      compose-images:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # 🔴 MySQL 8.0 → 8.4 는 semver 로는 «minor» 라 위 그룹에 섞여 들어오지만, 지원 라인(LTS)을 바꾸는 업그레이드다.
+      #    8.0 은 2026-04 에 지원이 끝났다 — 언제 8.4 로 갈지는 사람이 정한다(major-version-upgrade-policy.md).
+      #    그날 Testcontainers 시험을 8.4 로 먼저 돌려 보고, 이 항목을 지운다. 8.0 안의 패치(8.0.x)는 그대로 받는다.
+      - dependency-name: "mysql"
+        versions: [">= 8.1"]
 
   # ══════════════════════════════════════════════════════════════════════════
   # Terraform (infra/terraform)

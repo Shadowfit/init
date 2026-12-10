@@ -242,6 +242,8 @@ tasks/38 12-07 점검에 «가입 → 첫 운동 → 7일 재방문을 못 본�
 
 **할 일.** compose 이미지를 정확한 버전(가능하면 다이제스트)으로 고정하고 Dependabot docker 항목에 compose 경로를 더한다. 업그레이드 판단의 근거로 **Testcontainers 시험(`race` 프로파일, 지금 `mysql:8.0`)을 8.0·8.4 LTS 두 버전으로** 돌린다. 업그레이드 자체는 사용자 결정이다([`major-version-upgrade-policy.md`](./major-version-upgrade-policy.md)).
 
+> **2026-12-10 적용 (§1-26 의 Node 규칙과 함께).** 운영·dev compose 의 `mysql`·`nginx`·`caddy` 를 `이름:X.Y.Z@sha256:…` 로 고정했다(`mysql:8.0.46`, `nginx:1.27.5-alpine`, `caddy:2.10.2-alpine` — 고정 당일 기존 태그가 가리키던 다이제스트와 같아서 실제로 뜨는 이미지는 바뀌지 않는다). Testcontainers(`MySqlContainerSupport.MYSQL_IMAGE`)·주간 opt-in 워크플로도 `8.0.46`. `.github/dependabot.yml` 에 `docker-compose` 항목을 더했다 — MySQL 은 8.0.x 패치만 받고 8.4 는 막아 둔다(지원 라인 변경은 사람이 정한다). Node 는 홀수(LTS 아님) 메이저를 막는다(#997 같은 22→25 차단). `scripts/ci/check_prod_compose.py` 에 9번(외부 이미지 고정)·10번(MySQL 버전이 운영·dev·Testcontainers 에서 같음)을 더했다 — Dependabot 은 자바 문자열을 못 고치므로 MySQL PR 에서 10번이 실패해 같이 올리라고 알려 준다. **남은 것:** 8.0 은 지원이 끝났다 — 8.4 이전 판단은 그대로 열려 있다. 작은 업데이트 자동 머지는 레포 설정이라 사람이 켠다.
+
 ### 4-6. 🟢 느린 쿼리 주간 보고
 
 slow query log 설정이 없다(`docker-compose.prod.yml` `command`, `mysql/my.cnf`). 운영에서 무엇이 느린지 알 방법이 없다. performance_schema 는 기본으로 켜져 있으니 **매주 `events_statements_summary_by_digest` 상위 10개**(총 시간·평균·실행 횟수)와 **안 쓰는 인덱스**(`sys.schema_unused_indexes`)를 뽑아 이슈나 Discord 로 보낸다. 그동안의 인덱스 실험(관리자 목록, 커버링 인덱스 등)을 운영 데이터로 다시 확인하는 셈이다. 쿼리 원문에 개인정보가 섞이지 않게 digest(정규화된 문장)만 쓴다.
