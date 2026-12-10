@@ -157,7 +157,7 @@
 | 조건 | 내용 |
 |---|---|
 | A) baseline | Spring gRPC 콜백(`SavePoseDataBatch`)이 정상 응답 |
-| B) degraded | 콜백 핸들러([`PoseDataService`](../../backend/src/main/java/com/shadowfit/service/Exercise/PoseDataService.java))에 통제된 지연을 인위로 주입 |
+| B) degraded | 콜백 핸들러([`PoseDataService`](../../backend/src/main/java/com/shadowfit/service/exercise/PoseDataService.java))에 통제된 지연을 인위로 주입 |
 
 지연 폭은 `feedback-no-arbitrary-threshold-values` (AI 작업 메모리 — 레포에 없음) 대로 임의값 금지 — 이미 실측된
 값이 있다: [`slo-baseline.md`](./slo-baseline.md) §4-1 (표 7번)이 `SavePoseDataBatch` p99

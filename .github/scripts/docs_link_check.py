@@ -64,6 +64,31 @@ def resolve(md: Path, target: str) -> Path | None:
     return (md.parent / path)
 
 
+_LISTING: dict[str, set[str]] = {}
+
+
+def exists_exact(p: Path) -> bool:
+    """대소문자까지 같은 파일이 있는가. Windows·macOS 는 대소문자를 무시해서 `Exercise/` 도 «있다» 고 하지만,
+    GitHub(리눅스)에서는 깨진 링크다 — 로컬에서 통과하고 CI 에서만 실패하는 일을 막는다(2026-12-10 실제로 2건)."""
+    full = Path(os.path.normpath(p))
+    try:
+        rel = full.relative_to(ROOT)
+    except ValueError:
+        return full.exists()  # 레포 밖(../ 로 올라간 경우) — 대소문자까지는 보지 않는다
+    cur = ROOT
+    for part in rel.parts:
+        key = str(cur)
+        if key not in _LISTING:
+            try:
+                _LISTING[key] = set(os.listdir(cur))
+            except OSError:
+                return False
+        if part not in _LISTING[key]:
+            return False
+        cur = cur / part
+    return True
+
+
 def broken_links(files: list[Path]) -> list[str]:
     out = []
     for md in files:
@@ -72,7 +97,7 @@ def broken_links(files: list[Path]) -> list[str]:
             p = resolve(md, target)
             if p is None:
                 continue
-            if not os.path.exists(os.path.normpath(p)):
+            if not exists_exact(p):
                 out.append(f"{md.relative_to(ROOT).as_posix()}:{no}: {target}")
     return out
 

@@ -100,5 +100,5 @@
 
 - [`../tasks/22-backend-tasks-detail.md`](../tasks/22-backend-tasks-detail.md) — BE-06 원안
 - [`../tasks/24-semester2-plan.md`](../tasks/24-semester2-plan.md) — Week3-4 원 일정(참고용, 위 정정 반영 안 됨)
-- [`../../backend/src/main/java/com/shadowfit/service/Exercise/SessionService.java`](../../backend/src/main/java/com/shadowfit/service/Exercise/SessionService.java) — `applyComplete`(:280-309), `precomputeReport`(:372-392)가 갱신 위치의 근거
+- [`../../backend/src/main/java/com/shadowfit/service/Exercise/SessionService.java`](../../backend/src/main/java/com/shadowfit/service/exercise/SessionService.java) — `applyComplete`(:280-309), `precomputeReport`(:372-392)가 갱신 위치의 근거
 - [`./recommendation-algorithm.md`](./recommendation-algorithm.md) — 같은 형식·같은 "결정은 사용자가" 원칙으로 작성된 BE-08 분석 문서

@@ -406,7 +406,7 @@ Spring Boot·MediaPipe·MySQL(§4-5 의 8.4 검토) 같은 큰 업그레이드�
 
 > **2026-12-10 적용.** `.github/scripts/docs_link_check.py`(표준 라이브러리만) + `.github/workflows/docs-check.yml`(모든 PR·main push, 경로 필터 없음 — 코드 파일을 지우거나 옮겨도 문서 링크가 깨진다).
 > docs/ 아래 .md 의 상대 링크(`[..](..)`·`<img src>`)가 실제로 있는지, `docs/decisions/*.md` 가 색인에 있는지 본다. 코드 블록·인라인 코드 안과 외부 URL 은 보지 않는다.
-> 처음 정리: 깨진 링크 **26개**(아래 29개에서 그 사이 고쳐진 것 제외) — 옮겨진 파일은 새 위치로(proto 루트 이동 #726, handoff 문서, verification 폴더, 루트 `.dockerignore`),
+> 처음 정리: 깨진 링크 **28개**(아래 29개에서 그 사이 고쳐진 것 제외 — 대소문자만 다른 `service/Exercise/` 2개는 Windows 에서 안 보이고 CI(리눅스)에서 드러났다. 그래서 검사는 대소문자까지 본다) — 옮겨진 파일은 새 위치로(proto 루트 이동 #726, handoff 문서, verification 폴더, 루트 `.dockerignore`),
 > 지워진 파일은 링크를 풀고 지운 커밋을 적었고(`TestController` 2342710d, `JwtBlacklist` #184, `mysql/*.sql` Flyway #118), 레포에 올라온 적 없는 파일(08-28 측정 결과 폴더 2개, 스윕 스크립트, `performance-tactics-availability-tradeoff.md`)은 «레포에 없음» 으로 적었다.
 > 색인 누락 **29개**는 `decisions/README.md` 의 «색인에 늦게 오른 문서» 절에 제목과 상태 **미상**(색인의 기준대로, 본문 재판정 전)으로 넣었다. 색인에만 있고 파일이 없던 줄 1개는 뺐다.
 > 안 한 것: 외부 URL 주 1회 경고, 색인 자동 생성, `[[ ]]` 링크(§6-16).
