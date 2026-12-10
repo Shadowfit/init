@@ -22,7 +22,7 @@
 
 | 사실 | 출처 |
 |------|------|
-| 운동 3개 시드됨: 스쿼트(1)·런지(2)·플랭크(3) | [`mysql/data.sql`](../../mysql/data.sql) L112-119 |
+| 운동 3개 시드됨: 스쿼트(1)·런지(2)·플랭크(3) | `mysql/data.sql` (Flyway 도입 #118 때 삭제 — 지금은 [`V2__seed_master_data.sql`](../../backend/src/main/resources/db/migration/V2__seed_master_data.sql)) L112-119 |
 | **실제 분석 가능한 건 스쿼트뿐** (AI analyzer·기준좌표 스쿼트 전용) | `project-squat-first` 메모리 |
 
 → BE-08 의 "**3개 운동 루틴 추천**"은 지금 만들면 **할 수 없는 운동(런지·플랭크)을 추천** → 시연 시 빈 껍데기. 면접에서 "스쿼트밖에 안 되잖아요?" 에 막힘.

@@ -159,7 +159,7 @@
 | A) baseline | Spring gRPC 콜백(`SavePoseDataBatch`)이 정상 응답 |
 | B) degraded | 콜백 핸들러([`PoseDataService`](../../backend/src/main/java/com/shadowfit/service/Exercise/PoseDataService.java))에 통제된 지연을 인위로 주입 |
 
-지연 폭은 [`feedback-no-arbitrary-threshold-values`](memory) 대로 임의값 금지 — 이미 실측된
+지연 폭은 `feedback-no-arbitrary-threshold-values` (AI 작업 메모리 — 레포에 없음) 대로 임의값 금지 — 이미 실측된
 값이 있다: [`slo-baseline.md`](./slo-baseline.md) §4-1 (표 7번)이 `SavePoseDataBatch` p99
 **488ms**를 실측해놨다(허용선은 없지만 baseline 수치는 있음). 이 실측 p99 를 기준으로 배수
 스윕(예: ×1 근방·×2·×5)하는 것이지, 별도 숫자를 지어내지 않는다.
@@ -491,7 +491,7 @@ state.current_rep_frames.clear()                     # 전송 후 버퍼 비움 
                  (metadata: Authorization: Bearer <internal.api.token>)
 ```
 
-- **RPC**: `ExerciseService.SavePoseDataBatch(PoseDataBatchRequest)` ([`backend/src/main/proto/exercise.proto`](../../backend/src/main/proto/exercise.proto) L20).
+- **RPC**: `ExerciseService.SavePoseDataBatch(PoseDataBatchRequest)` ([`backend/src/main/proto/exercise.proto`](../../proto/exercise.proto) L20).
 - **인증**: [`InternalAuthInterceptor`](../../backend/src/main/java/com/shadowfit/global/config/InternalAuthInterceptor.java) 가 `Authorization: Bearer <internal.api.token>` 메타데이터 검사. 스크립트가 이 헤더만 붙이면 통과.
 - **전제조건**: [`PoseDataService.savePoseDataBatch`](../../backend/src/main/java/com/shadowfit/service/exercise/PoseDataService.java) 가 `sessionRepository.findById(sessionId)` 로 세션을 먼저 조회 → **세션 row 가 미리 있어야 함** (REST `POST /sessions` 또는 DB 직접 seed).
 - **관련 콜백**: `ReportFeedbackBatch`(BT-SET), `CompleteAnalysis`, `StopAnalysis` — 현실적 세션 lifecycle 재현 시 함께.
@@ -759,6 +759,6 @@ y 는 정규화 좌표라 **1.0 이 화면 아래 끝**이다. 하체 3부위가
 - [`./load-test-glossary.md`](./load-test-glossary.md) — 용어집(baseline/ramp/smoke, percentile, throughput, SLO, ghz/reflection, R)
 - [`./ai-backend-coupling.md`](./ai-backend-coupling.md) — 분기 D(session_state 외부화 = AI 수평 확장 전제), 분기 H2(프론트 직결)
 - [`../tasks/25-portfolio-strategy.md`](../tasks/25-portfolio-strategy.md) — 깊이 트랙(A 간판 + C 무기), 수치 개선 패키지
-- [`../../backend/src/main/proto/exercise.proto`](../../backend/src/main/proto/exercise.proto) — gRPC 계약(SavePoseDataBatch 등)
+- [`../../backend/src/main/proto/exercise.proto`](../../proto/exercise.proto) — gRPC 계약(SavePoseDataBatch 등)
 - [`../../backend/src/main/java/com/shadowfit/global/config/InternalAuthInterceptor.java`](../../backend/src/main/java/com/shadowfit/global/config/InternalAuthInterceptor.java) — 내부 서비스 인증(Bearer)
 - [`../../backend/src/main/java/com/shadowfit/service/exercise/PoseDataService.java`](../../backend/src/main/java/com/shadowfit/service/exercise/PoseDataService.java) — 적재 경로, 세션 전제조건, R 측정 지점

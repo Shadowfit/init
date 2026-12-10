@@ -28,7 +28,7 @@
 
 ### 2.1 JwtBlacklist (로그아웃 토큰 무효화)
 
-**현재 구현** ([`JwtBlacklist.java`](../../backend/src/main/java/com/shadowfit/global/security/jwt/JwtBlacklist.java)):
+**현재 구현** (`JwtBlacklist.java` (#184 에서 삭제)):
 ```java
 private final Map<String,Long> blacklist = new ConcurrentHashMap<>();
 @Scheduled(fixedDelay = 3600000) public void cleanup() { ... }

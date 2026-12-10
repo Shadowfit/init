@@ -79,7 +79,7 @@ rig(§4)은 RATE를 바꿔가며 "재고가 0으로 돌아오는 지점"을 찾�
 
 ## 4. rig — 이미 만들어져 있다, 아직 안 돌았다
 
-[`loadtest/measure_outbox_backlog_drain_sweep.sh`](../../loadtest/measure_outbox_backlog_drain_sweep.sh)
+`loadtest/measure_outbox_backlog_drain_sweep.sh` (레포에 없음)
 (워킹트리에 있음, 커밋·실행 전)이 2차의 방법론 결함을 고친 3차 rig다:
 
 - **레벨 사이 드레인 게이트**: 다음 RATE로 넘어가기 전 `outbox_events`의 `sent_at IS NULL`
