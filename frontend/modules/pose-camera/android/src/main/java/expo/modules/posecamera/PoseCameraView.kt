@@ -120,6 +120,13 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
       builtModelKey = key
       val poses = maxPoses
       analysisExecutor.execute { buildLandmarker(path, poses) }
+    } else if (key == null && builtModelKey != null) {
+      // 경로를 비우면 모델을 닫는다 — 미리보기만 남는다. 열어 둔 채면 다른 모델을 받는 동안 옛 모델 결과가 계속 나간다.
+      builtModelKey = null
+      analysisExecutor.execute {
+        closeQuietly(landmarker)
+        landmarker = null
+      }
     }
     if (active && boundFacing != facing) {
       bindCamera()

@@ -400,6 +400,7 @@ export default function ExerciseScreen() {
             modelPath={devicePose.variant === deviceVariant ? devicePose.modelPath : null}
             targetFps={DEVICE_TARGET_FPS}
             onPose={onDevicePose}
+            onReady={devicePose.onReady}
             onPoseError={onDevicePoseError}
           />
           {cameraOverlay}

@@ -30,7 +30,7 @@ function log(msg: string) {
  * 그래도 모자라면 사진 방식(lib/devicePose/autoSelect.ts 의 기준). 세션 동안에도 재서, 모자라면 **다음 세션부터** 내린다.
  *
  * choice 가 null 이면 저장한 결과를 읽는 중이다 — 화면은 폰 방식 카메라를 띄워 둔다(사진 방식 카메라가 번쩍 떴다 바뀌지 않게).
- * onPoseTick 은 PoseCameraView 의 onPose 마다, onPoseError 는 onPoseError 마다 불러야 한다.
+ * onPoseTick·onReady·onPoseError 는 PoseCameraView 의 같은 이름 이벤트마다 불러야 한다.
  */
 export function useDevicePoseChoice({ requested, forced, sessionActive }: Args) {
   const [state, setState] = useState<ChoiceState | null>(null);
@@ -42,6 +42,11 @@ export function useDevicePoseChoice({ requested, forced, sessionActive }: Args) 
   sessionRef.current = sessionActive;
   const probe = useRef(new FpsMeter(PROBE_WARMUP_FRAMES));
   const session = useRef(new FpsMeter(PROBE_WARMUP_FRAMES));
+  /**
+   * 지금 고른 모델이 네이티브에서 열렸는가(onReady). 그 전 프레임은 재지 않는다 — 다른 모델을 받는 동안·다시 만드는 동안의
+   * 프레임은 옛 모델이 낸 것이라, full 속도가 lite 속도로 잘못 잡힌다(2026-12-11 에뮬레이터에서 실제로 났다).
+   */
+  const ready = useRef(false);
   /** 세션 중에 난 판단(모델을 못 여는 기기) — 세션이 끝나면 적용한다. */
   const deferred = useRef<ChoiceState | null>(null);
 
@@ -112,9 +117,20 @@ export function useDevicePoseChoice({ requested, forced, sessionActive }: Args) 
     s.reset();
   }, [sessionActive, apply]);
 
+  const modelPath = model && model.variant === variant ? model.path : null;
+  useEffect(() => {
+    ready.current = false;
+    probe.current.reset();
+  }, [modelPath]);
+
+  const onReady = useCallback(() => {
+    ready.current = true;
+    probe.current.reset();
+  }, []);
+
   const onPoseTick = useCallback((tMs: number) => {
     const cur = stateRef.current;
-    if (!cur || cur.choice === 'photo') return;
+    if (!cur || cur.choice === 'photo' || !ready.current) return;
     if (sessionRef.current) {
       session.current.push(tMs);
       return;
@@ -137,9 +153,10 @@ export function useDevicePoseChoice({ requested, forced, sessionActive }: Args) 
     /** null = 저장한 결과를 읽는 중. */
     choice: requested ? (state?.choice ?? null) : ('photo' as const),
     variant,
-    modelPath: model && model.variant === variant ? model.path : null,
+    modelPath,
     probing: state != null && !state.settled && state.choice !== 'photo',
     onPoseTick,
+    onReady,
     onPoseError,
   };
 }
