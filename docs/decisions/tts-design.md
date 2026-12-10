@@ -400,7 +400,7 @@ Phase 4 (정식):
 
 ### 7.0 현재 코드 실태 (결정의 전제)
 
-[`ai-server/app/api/endpoints/pose.py`](../../ai-server/app/api/endpoints/pose.py:42) 확인 결과:
+[`ai-server/app/api/endpoints/pose.py`](../../ai-server/app/api/endpoints/pose.py) 확인 결과:
 
 - **Client ↔ AI HTTP 직결 채널이 이미 동작 중** — 매 프레임 `POST /pose` (base64 이미지), rep 완성 시 응답에 `rep_completed=true, sync_rate` 반환
 - AI → Spring 채널도 이미 있음 — rep 완성 시 `spring_client.report_pose_data_batch` 로 PoseData 묶음 gRPC 송신

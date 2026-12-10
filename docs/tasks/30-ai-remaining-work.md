@@ -46,7 +46,7 @@ AI 쪽 가장 큰 빈칸은 **"결함을 분류해서 백엔드로 보내는 경
 
 | 구간 | 상태 | 근거 |
 |---|:--:|---|
-| proto 계약 | ✅ 있음 | [`exercise.proto:34`](../../ai-server/app/proto/exercise.proto) — `rpc ReportFeedbackBatch (FeedbackBatchRequest) returns (FeedbackBatchResponse)` |
+| proto 계약 | ✅ 있음 | [`exercise.proto:34`](../../proto/exercise.proto) — `rpc ReportFeedbackBatch (FeedbackBatchRequest) returns (FeedbackBatchResponse)` |
 | Spring 수신·저장 | ✅ 있음 | `session_feedback_logs` 테이블 + 시연용 시드 |
 | **AI 분류 로직** | ❌ **없음** | `ai-server/app/` 어디에도 `feedback_type`·`KNEE_OUT` 문자열이 없다 |
 | **AI 송신 호출** | ❌ **없음** | [`spring_client.py`](../../ai-server/app/grpc/spring_client.py) 가 구현한 건 `report_pose_data_batch`·`report_complete_analysis` **둘뿐**이다 |

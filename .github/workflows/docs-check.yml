@@ -1,0 +1,37 @@
+name: docs-check
+
+# 문서 검사(§6-15, docs/decisions/automation-and-data-pipeline-candidates.md).
+# docs/ 에 문서가 250개인데 검사하는 CI 가 없어서, 2026-12-09 에 깨진 상대 링크 29개와
+# decisions 색인(README.md) 누락 28개가 쌓여 있었다. 처음 한 번 정리했고, 이 잡이 다시 늘지 않게 막는다.
+#
+# 경로 필터를 걸지 않는다 — 문서는 코드 파일을 가리킨다. 코드 파일을 지우거나 옮기는 PR 은 docs/ 를
+# 안 건드려도 문서 링크를 깨뜨린다(이번에 찾은 26개 중 다수가 그렇게 깨졌다: TestController 삭제,
+# proto 이동, Flyway 도입으로 mysql/*.sql 삭제). 검사는 파이썬 표준 라이브러리만 써서 몇 초면 끝난다.
+#
+# 외부 URL(http/https)은 보지 않는다 — 남의 사이트 상태로 PR 이 막히면 안 된다.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    name: 문서 링크·색인
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 깨진 상대 링크·decisions 색인 누락
+        # 실패하면 각 줄이 PR 파일 화면에 주석으로 뜬다(::error file=…,line=…).
+        # 고치는 법: 링크를 옮겨진 파일로 바꾸거나, 지워진 파일이면 링크를 풀고 «(… 에서 삭제)» 를 적는다.
+        # 새 decisions 문서는 docs/decisions/README.md 에 한 줄 추가한다.
+        run: python .github/scripts/docs_link_check.py

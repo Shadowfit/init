@@ -118,7 +118,6 @@
 - [measurement-status-contract.md](./measurement-status-contract.md) — 0회 세션의 «왜 0 인가»: 완료 통보에 측정 상태(NO_POSE·NOT_FULLY_VISIBLE·NO_REP)를 싣는 계약. 임계값 없이 AI 카운터로만 판정, 기본값 0=측정됨
 - [outbox-retention-cleanup.md](./outbox-retention-cleanup.md) — outbox_events 보존 정리(#793): 보존 모델·DELETE 모양·인덱스·다중 인스턴스·관측, 정리 DELETE ↔ markSent 락 가설 (분기점 — 결정 전)
 - [outbox-reliable-messaging.md](./outbox-reliable-messaging.md) — 신뢰성 있는 비동기 통보(Outbox, 세션종료 통보 유실 E1) (확정 — 설계·구현·측정·리뷰반영 전부 완료)
-- [performance-tactics-availability-tradeoff.md](./performance-tactics-availability-tradeoff.md) — 아키텍처 품질속성 — 성능 택틱과 가용성 트레이드오프 (진행중 — 택틱 A 착수 확정(2026-09-04), B·C는 보류)
 - [pose-batch-midflight-cancellation.md](./pose-batch-midflight-cancellation.md) — SavePoseDataBatch mid-flight 취소(#206 B-2) 가치 판단 (보류 — 재측정 완료했으나 채택 여부는 미결)
 - [production-signal-checklist.md](./production-signal-checklist.md) — 백엔드 프로덕션 시그널 체크리스트(8개 기법) (진행중 — 관찰 기록 위주, mid-flight 취소는 미결)
 - [r276-retry-followup.md](./r276-retry-followup.md) — #276 재시도 후속 — 재고표보다 남은 게 적음(문서 드리프트) (진행중 — 일부 이미 닫힌 것 확인, 남은 설계는 착수 미결정)
@@ -153,5 +152,40 @@
 - [product-direction-trainer-homework.md](./product-direction-trainer-homework.md) — 제품 방향: 강사 숙제형 + 단계 진행 + 영상 없는 기준 동작(3D 애니메이션·시범 캡처) (보류 — 방향 합의, 착수 미정)
 - [project-destination-and-exit-criteria.md](./project-destination-and-exit-criteria.md) — 프로젝트 목적지와 종료 조건 (확정 — 종료조건 E1~E4 확정, 일부 세부만 미결)
 
+## 색인에 늦게 오른 문서
+
+2026-12-10 문서 검사(`.github/scripts/docs_link_check.py`, §6-15)가 찾은, 이 색인에 없던 문서다. 상태는 본문을 다시 읽어
+판정하기 전까지 위 기준대로 **미상**으로 둔다. 제목은 각 문서의 첫 제목을 그대로 옮겼다. 카테고리를 정하면 위 절로 옮긴다.
+
+- [ai-frame-path-backpressure.md](./ai-frame-path-backpressure.md) — Decision: 프레임 경로 백프레셔 설계 — 재시도·순서보장·유실감지가 없는 자리를 어떻게 메울까 (미상)
+- [ai-glue-code-orjson.md](./ai-glue-code-orjson.md) — 글루 코드 경량화 — orjson 스왑이 프로세스 1개 처리량을 올리나 (2026-09-02) (미상)
+- [ai-worker-routing-load-imbalance.md](./ai-worker-routing-load-imbalance.md) — AI 워커 라우팅 부하 불균형 — 그룹 동시 운동 시나리오에서 실제로 문제인가 (미상)
+- [architecture-improvement-candidates.md](./architecture-improvement-candidates.md) — 아키텍처·설계 개선 후보 — 서버 한 대 구조와 코드 설계에서 무엇을, 언제 바꿀 것인가 (미상)
+- [complete-callback-late-retry.md](./complete-callback-late-retry.md) — CompleteAnalysis 콜백 유실 — «느린 재시도» (#799) (미상)
+- [failover-app-reconnect.md](./failover-app-reconnect.md) — DB 페일오버 때 앱이 새 DB 로 넘어가는 방법 — 측정 전 후보 정리 (미상)
+- [friend-status-streak-fanout-experiment-design.md](./friend-status-streak-fanout-experiment-design.md) — 친구 현황 streak 쿼리 팬아웃(N+1) 실측 설계 — `GET /friends` · `GET /groups/{id}/members/status` (미상)
+- [goal-domain-design.md](./goal-domain-design.md) — Decision: 운동 목표(Goal) 도메인 설계 (BE-06) (미상)
+- [group-full-user-journey-scenario.md](./group-full-user-journey-scenario.md) — 그룹 풀 유저저니 시나리오 부하 — 설계 (미상)
+- [group-websocket-capacity-deep-dive.md](./group-websocket-capacity-deep-dive.md) — 그룹 WebSocket 캐파시티 깊이 파기 — 지금 짠 코드가 실제로 어떻게 동작하나 (미상)
+- [group-websocket-heartbeat.md](./group-websocket-heartbeat.md) — Decision: 그룹 WebSocket에 heartbeat(ping/pong) 도입할지 (미상)
+- [lunge-and-set-backend.md](./lunge-and-set-backend.md) — 런지·세트·종목 선택 — 백엔드 3항목의 분기점 (미상)
+- [lunge-repetition-counting.md](./lunge-repetition-counting.md) — 전방 런지 반복 횟수 측정 (미상)
+- [multiuser-realtime-sync.md](./multiuser-realtime-sync.md) — Decision: 다중사용자 실시간 동기화(파트너·그룹운동·대전) — 채택 여부 (미상)
+- [on-device-landmarks-input-design.md](./on-device-landmarks-input-design.md) — 폰에서 찾은 관절 좌표를 ai-server 가 받는 경로 — 상세 설계 (ADR-0014 1·3단계) (미상)
+- [on-device-pose-detection.md](./on-device-pose-detection.md) — 자세 인식을 폰으로 옮길 것인가 — 서버비와 정확도로 본 A안·B안 (미상)
+- [per-process-ceiling-box-generalization.md](./per-process-ceiling-box-generalization.md) — GIL·N=3 결론의 박스 일반화 (#589) — 뭘 어떻게 다르게 띄울까 (미상)
+- [pool-sizing-10-20-topology-comparison.md](./pool-sizing-10-20-topology-comparison.md) — 풀 사이징 10~20 — 2대 vs 3대 구성 비교 분석 (2026-09-04) (미상)
+- [pool-sizing-topology-isolation-design.md](./pool-sizing-topology-isolation-design.md) — 풀 사이징 — acquire 대기 절대값 차이의 원인 분리 (✅ 원인 확정: App 배포 방식 + 메커니즘 절반 확인: 브리지 네트워킹) (미상)
+- [pose-json-backfill-query.md](./pose-json-backfill-query.md) — `pose_data.joint_coordinates` 로 판정을 재검증하는 쿼리 — 포폴 카드로 만들 것인가, 무엇을 잴 것인가 (미상)
+- [r276-lock-root-cause-fix.md](./r276-lock-root-cause-fix.md) — #276 근본 처방 — 재시도가 아니라 «중복 하나가 파티션 끝을 잠그는» 자리를 없앤다 (미상)
+- [redesign-from-scratch-2026-09-11.md](./redesign-from-scratch-2026-09-11.md) — 처음으로 돌아간다면 — 재설계 후보 (2026-09-11) (미상)
+- [social-cheer-and-group-feed.md](./social-cheer-and-group-feed.md) — Decision: 친구 현황·재촉하기·모임 피드·출석 캘린더 — 레퍼런스 화면을 어디까지, 어떤 구조로 (미상)
+- [squat-repetition-counting.md](./squat-repetition-counting.md) — 스쿼트 반복 판정 근거와 검증 범위 (미상)
+- [sse-capacity-deep-dive.md](./sse-capacity-deep-dive.md) — SSE 캐파시티 깊이 파기 — 트레이너 모니터링이 실제로 어떻게 동작하나 (미상)
+- [sse-vs-websocket-review-depth.md](./sse-vs-websocket-review-depth.md) — SSE vs WebSocket — 기술 리뷰(면접) 소재로 뭐가 나은가 (미상)
+- [trainer-live-monitoring.md](./trainer-live-monitoring.md) — Decision: 실시간 트레이너 모니터링(SSE) — 채택 여부 (미상)
+- [weekly-json-table-query-tuning.md](./weekly-json-table-query-tuning.md) — 주간 요약 B층 `JSON_TABLE` 쿼리 — 튜닝할 것인가, 무엇으로 할 것인가 (미상)
+- [weekly-monthly-stat-preaggregation.md](./weekly-monthly-stat-preaggregation.md) — Decision: 주간/월간 통계 사전집계 — 뭘 어떻게 미리 계산할지 (미상)
+
 ---
-총 105개 파일. 작성 시점: 2026-09-04.
+총 148개 파일. 작성 시점: 2026-09-04, 늦게 오른 문서 추가: 2026-12-10. 이제 PR 마다 CI(`docs-check`)가 색인 누락을 막는다.

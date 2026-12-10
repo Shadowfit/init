@@ -5,7 +5,7 @@
 계기: [#187](https://github.com/Shadowfit/init/issues/187)
 이어받음: [`./ai-auth-token-flow.md`](./ai-auth-token-flow.md) **§5-4** — 그 문서가 *"별도 설계가 필요하다"* 로
 남긴 (a)/(b)/(c) 를 이 문서가 받아 비교한다. 토큰 값 선택(I1/I2/I3)은 그 문서 소관이고 여기서 다루지 않는다.
-연관: [`../ai-h2-auth-middleware.md`](../ai-h2-auth-middleware.md), [#134](https://github.com/Shadowfit/init/issues/134), [#148](https://github.com/Shadowfit/init/issues/148)
+연관: [`../handoff/ai-h2-auth-middleware.md`](../handoff/ai-h2-auth-middleware.md), [#134](https://github.com/Shadowfit/init/issues/134), [#148](https://github.com/Shadowfit/init/issues/148)
 
 ---
 
