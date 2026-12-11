@@ -229,7 +229,7 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 |---|---|
 | `*-auto-recover` | EC2 **시스템** 점검(`StatusCheckFailed_System`) 2분 실패 → 인스턴스를 다른 하드웨어로 **자동 복구**. ID·EIP·EBS 그대로, 부팅 후 컨테이너는 restart 정책으로 다시 뜬다 |
 | `*-auto-reboot` | EC2 **인스턴스** 점검(`StatusCheckFailed_Instance`) 5분 실패 → **자동 재부팅**(OS 멈춤·메모리 고갈) |
-| `*-monthly` 예산 | 월 `monthly_budget_usd`(기본 $100) 의 실제 80% · 예측 100% 초과 → 같은 알림 채널. 알림 토픽 정책에 `budgets.amazonaws.com` 발행 허용을 넣었다 |
+| `*-monthly` 예산 | 월 `monthly_budget_usd`(기본 $220, 2026-12-11 에 $100 에서 올림 — c7i.xlarge 월 약 $160 기준, 실제 80% = $176) 의 실제 80% · 예측 100% 초과 → 같은 알림 채널. 알림 토픽 정책에 `budgets.amazonaws.com` 발행 허용을 넣었다 |
 | 컨테이너 로그 | 운영 컨테이너 6개 전부 awslogs(non-blocking) → `/shadowfit-prod/containers`, 스트림 = 컨테이너 이름, 14일 보관. `docker logs` 도 그대로 된다 |
 
 - 둘 다 알림(🔴/🟢)이 같이 온다. 자동 조치가 일어났다는 걸 사람이 알아야 한다.
