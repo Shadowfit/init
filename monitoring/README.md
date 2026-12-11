@@ -90,7 +90,7 @@ AI 서버 gRPC 8585 를 `expose` 만 하고 `ports` 에 안 쓰는 것과 같은
 | **세션 파이프라인** | 낙관락 충돌(스케줄러↔AI 콜백 경쟁)은 지금까지 **코드와 재현 실험으로만** 증명돼 있고 실제 빈도를 볼 수단이 없었다 |
 | **pose_data (#87)** | 고아 행 수 × 창의 폭(p99) 을 곱해야 빈도 상한이 나온다. 그 상한이 있어야 "핫패스에 상시 락을 얹을 만한가"를 판단할 수 있다 |
 | **HTTP · JVM** | 기본 축. 기본 접힘 |
-| **스레드 풀 · 캐시 · DB TPS** (2026-12-11) | Tomcat 스레드(#678), Caffeine 히트율(#675 — `cache_*` 는 이미 나오고 있었는데 아무도 안 봤다), MySQL 읽기/쓰기 TPS(#673, `mysql_global_status_commands_total`) |
+| **스레드 풀 · 캐시 · DB TPS** (2026-12-11) | Tomcat 스레드(#678), `@Async` 풀 실행·큐·caller-runs(#679), Caffeine 히트율(#675 — `cache_*` 는 이미 나오고 있었는데 아무도 안 봤다), MySQL 읽기/쓰기 TPS(#673, `mysql_global_status_commands_total`) |
 
 대시보드 두 개가 더 있다(2026-12-11).
 
