@@ -1,0 +1,32 @@
+# 앞단(Caddy) 뒤에서 ai-nginx 의 요청 제한이 실제로 걸리는지 로컬에서 재현한다 (attack-surface-review-2026-12-09 §1).
+#
+#   client(203.0.113.10) ──front── edge(운영 Caddyfile 그대로) ──back(사설)── ai-nginx(검사할 설정) ── 가짜 AI
+#
+# front 를 공인처럼 보이는 대역(203.0.113.0/24, 문서용 TEST-NET-3)으로 잡아야 Caddy 가 «사설 대역이 아닌» 접속
+# 주소를 본다. 둘 다 사설 대역이면 수정 전후 모두 면제라 차이가 안 보인다.
+# 실행: sh nginx-ai/realip-check/run.sh  (수정 전 설정과 비교: NGINX_CONF=<파일> sh …/run.sh)
+services:
+  shadowfit-ai:            # ai-nginx 의 map 이 이 이름으로 보낸다. 받은 X-Real-IP·XFF 를 그대로 돌려준다
+    image: nginx:1.27-alpine
+    volumes: ["./fake-ai.conf:/etc/nginx/conf.d/default.conf:ro"]
+    networks: [back]
+  ai-nginx:
+    image: nginx:1.27-alpine
+    volumes: ["${NGINX_CONF:-../default.conf}:/etc/nginx/conf.d/default.conf:ro"]
+    ports: ["127.0.0.1:18000:8000"]   # «호스트 안에서 직접»(deploy.sh 스모크·부하 rig) 경로
+    networks: [back]
+  edge:
+    image: caddy:2.10-alpine
+    environment: { SITE_DOMAIN: localhost }   # ai.localhost — Caddy 내부 CA 인증서
+    volumes: ["../../infra/edge/Caddyfile:/etc/caddy/Caddyfile:ro"]
+    networks:
+      back: {}
+      front: { ipv4_address: 203.0.113.2 }
+  client:
+    image: curlimages/curl:8.11.1
+    entrypoint: ["sleep", "infinity"]
+    networks:
+      front: { ipv4_address: 203.0.113.10 }
+networks:
+  back: { ipam: { config: [ { subnet: 172.30.0.0/16 } ] } }
+  front: { ipam: { config: [ { subnet: 203.0.113.0/24 } ] } }
