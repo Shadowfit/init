@@ -268,6 +268,205 @@
           ]
         }
       ]
+    },
+    {
+      "type": "row",
+      "title": "스레드 풀 · 캐시 · DB TPS (#678 · #675 · #673)",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 54
+      },
+      "id": 100
+    },
+    {
+      "type": "timeseries",
+      "title": "Tomcat 스레드 (바쁨 / 현재 / 상한)",
+      "description": "상한은 기본값(200) 그대로다 — 튜닝 근거가 아직 없다(production-signal-checklist.md). 바쁨이 상한에 붙으면 요청이 큐에 선다.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shadowfit-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 55
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tomcat_threads_busy_threads{application=\"shadowfit\"}",
+          "legendFormat": "바쁨"
+        },
+        {
+          "refId": "B",
+          "expr": "tomcat_threads_current_threads{application=\"shadowfit\"}",
+          "legendFormat": "현재"
+        },
+        {
+          "refId": "C",
+          "expr": "tomcat_threads_config_max_threads{application=\"shadowfit\"}",
+          "legendFormat": "상한"
+        }
+      ],
+      "id": 101
+    },
+    {
+      "type": "timeseries",
+      "title": "캐시 히트율 (캐시별, %)",
+      "description": "Caffeine(recordStats). 조회가 없으면 비어 보인다. Redis 는 없다 — 의도된 선택(reference-style-and-caching.md).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shadowfit-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 55
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "fillOpacity": 10
+          },
+          "max": 100
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum by (cache) (rate(cache_gets_total{application=\"shadowfit\", result=\"hit\"}[5m])) / sum by (cache) (rate(cache_gets_total{application=\"shadowfit\"}[5m]))",
+          "legendFormat": "{{cache}}"
+        }
+      ],
+      "id": 102
+    },
+    {
+      "type": "timeseries",
+      "title": "캐시 조회·적재율",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shadowfit-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 55
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (cache, result) (rate(cache_gets_total{application=\"shadowfit\"}[5m]))",
+          "legendFormat": "조회 {{cache}} {{result}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (cache) (rate(cache_puts_total{application=\"shadowfit\"}[5m]))",
+          "legendFormat": "적재 {{cache}}"
+        }
+      ],
+      "id": 103
+    },
+    {
+      "type": "timeseries",
+      "title": "MySQL 읽기 / 쓰기 TPS",
+      "description": "mysqld_exporter(obs 프로파일). 문장 수이지 트랜잭션 수가 아니다 — 커밋은 아래 패널.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shadowfit-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 63
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(mysql_global_status_commands_total{command=\"select\"}[1m]))",
+          "legendFormat": "읽기 (select)"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(mysql_global_status_commands_total{command=~\"insert|update|delete|replace\"}[1m]))",
+          "legendFormat": "쓰기 (insert·update·delete)"
+        }
+      ],
+      "id": 104
+    },
+    {
+      "type": "timeseries",
+      "title": "MySQL 커밋 · 롤백",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shadowfit-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 63
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(mysql_global_status_commands_total{command=\"commit\"}[1m]))",
+          "legendFormat": "commit"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(mysql_global_status_commands_total{command=\"rollback\"}[1m]))",
+          "legendFormat": "rollback"
+        }
+      ],
+      "id": 105
     }
   ]
 }
