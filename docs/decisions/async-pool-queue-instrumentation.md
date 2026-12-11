@@ -13,6 +13,9 @@
 이 문서(①JMX·②디버그 엔드포인트 비교)는 그 새 결함과는 무관해졌고, 참고 자료로만 남긴다.
 상태: **채널 문제 해결됨(#667로 부수 해소, 2026-09-04) · 재측정 완료(2026-09-07) · 아래 채널
 비교 내용은 낡음**
+갱신: 2026-12-11 — **«@Async 가 이 풀을 안 쓴다» 결함도 닫혔다.** `ExerciseAnalysisService` 의 `@Async("applicationTaskExecutor")`
+로 풀을 지정하고, 큐 상한(100)과 넘칠 때 CallerRuns + `shadowfit.async.caller_runs` 카운터를 넣었다(문서 38 D6, 2026-12-02).
+대시보드는 `shadowfit-backend` 의 «스레드 풀 · 캐시 · DB TPS» 줄에 «@Async 풀»·«@Async 큐 넘침» 패널로 붙였다(#679).
 대상: `applicationTaskExecutor`(Boot 자동 구성 `@Async` 풀)의 큐 길이·워커 수 계측
 연관: [`./async-pool-backpressure-experiment.md`](./async-pool-backpressure-experiment.md)(H1이
 이 계측 부재로 판정 불가로 끝난 원 실험) · 이슈 [#582](https://github.com/Shadowfit/init/issues/582) ·

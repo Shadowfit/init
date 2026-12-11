@@ -271,7 +271,7 @@
     },
     {
       "type": "row",
-      "title": "스레드 풀 · 캐시 · DB TPS (#678 · #675 · #673)",
+      "title": "스레드 풀 · 캐시 · DB TPS (#678 · #679 · #675 · #673)",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -326,8 +326,8 @@
     },
     {
       "type": "timeseries",
-      "title": "캐시 히트율 (캐시별, %)",
-      "description": "Caffeine(recordStats). 조회가 없으면 비어 보인다. Redis 는 없다 — 의도된 선택(reference-style-and-caching.md).",
+      "title": "@Async 풀 (실행 / 스레드 / 큐)",
+      "description": "운동 시작 → AI 에 분석 시작 알리기(sendAnalysisRequestToFastApi)가 도는 풀(#679). core 8 · max 16 · 큐 100(application.yml, 실측 아님). 큐가 차면 아래 caller-runs 가 오른다.",
       "datasource": {
         "type": "prometheus",
         "uid": "shadowfit-prom"
@@ -340,27 +340,41 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "percent",
+          "unit": "short",
           "custom": {
             "fillOpacity": 10
-          },
-          "max": 100
+          }
         },
         "overrides": []
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * sum by (cache) (rate(cache_gets_total{application=\"shadowfit\", result=\"hit\"}[5m])) / sum by (cache) (rate(cache_gets_total{application=\"shadowfit\"}[5m]))",
-          "legendFormat": "{{cache}}"
+          "expr": "executor_active_threads{application=\"shadowfit\", name=\"applicationTaskExecutor\"}",
+          "legendFormat": "실행 중"
+        },
+        {
+          "refId": "B",
+          "expr": "executor_pool_size_threads{application=\"shadowfit\", name=\"applicationTaskExecutor\"}",
+          "legendFormat": "스레드"
+        },
+        {
+          "refId": "C",
+          "expr": "executor_pool_max_threads{application=\"shadowfit\", name=\"applicationTaskExecutor\"}",
+          "legendFormat": "스레드 상한"
+        },
+        {
+          "refId": "D",
+          "expr": "executor_queued_tasks{application=\"shadowfit\", name=\"applicationTaskExecutor\"}",
+          "legendFormat": "큐 대기"
         }
       ],
       "id": 102
     },
     {
       "type": "timeseries",
-      "title": "캐시 조회·적재율",
-      "description": "",
+      "title": "@Async 큐 넘침 (caller-runs)",
+      "description": "큐가 차서 제출한 요청 스레드가 직접 실행한 횟수(문서 38 D6). 유실은 없지만 운동 시작 응답이 그만큼 느려진다 — 0 이 아니면 풀이나 AI 쪽이 모자란 것.",
       "datasource": {
         "type": "prometheus",
         "uid": "shadowfit-prom"
@@ -383,6 +397,71 @@
       "targets": [
         {
           "refId": "A",
+          "expr": "rate(shadowfit_async_caller_runs_total{application=\"shadowfit\", name=\"applicationTaskExecutor\"}[5m])",
+          "legendFormat": "caller-runs"
+        }
+      ],
+      "id": 103
+    },
+    {
+      "type": "timeseries",
+      "title": "캐시 히트율 (캐시별, %)",
+      "description": "Caffeine(recordStats). 조회가 없으면 비어 보인다. Redis 는 없다 — 의도된 선택(reference-style-and-caching.md).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shadowfit-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 63
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "fillOpacity": 10
+          },
+          "max": 100
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum by (cache) (rate(cache_gets_total{application=\"shadowfit\", result=\"hit\"}[5m])) / sum by (cache) (rate(cache_gets_total{application=\"shadowfit\"}[5m]))",
+          "legendFormat": "{{cache}}"
+        }
+      ],
+      "id": 104
+    },
+    {
+      "type": "timeseries",
+      "title": "캐시 조회·적재율",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shadowfit-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 63
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
           "expr": "sum by (cache, result) (rate(cache_gets_total{application=\"shadowfit\"}[5m]))",
           "legendFormat": "조회 {{cache}} {{result}}"
         },
@@ -392,7 +471,7 @@
           "legendFormat": "적재 {{cache}}"
         }
       ],
-      "id": 103
+      "id": 105
     },
     {
       "type": "timeseries",
@@ -406,7 +485,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 63
+        "y": 71
       },
       "fieldConfig": {
         "defaults": {
@@ -429,7 +508,7 @@
           "legendFormat": "쓰기 (insert·update·delete)"
         }
       ],
-      "id": 104
+      "id": 106
     },
     {
       "type": "timeseries",
@@ -443,7 +522,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 63
+        "y": 71
       },
       "fieldConfig": {
         "defaults": {
@@ -466,7 +545,7 @@
           "legendFormat": "rollback"
         }
       ],
-      "id": 105
+      "id": 107
     }
   ]
 }

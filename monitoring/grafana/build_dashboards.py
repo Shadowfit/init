@@ -186,7 +186,8 @@ def ai_workers() -> dict:
     )
 
 
-BACKEND_ROW_TITLE = "스레드 풀 · 캐시 · DB TPS (#678 · #675 · #673)"
+BACKEND_ROW_PREFIX = "스레드 풀 · 캐시 · DB TPS"
+BACKEND_ROW_TITLE = BACKEND_ROW_PREFIX + " (#678 · #679 · #675 · #673)"
 
 
 def backend_extra_panels() -> list[dict]:
@@ -197,6 +198,15 @@ def backend_extra_panels() -> list[dict]:
             (f"tomcat_threads_current_threads{{{APP}}}", "현재"),
             (f"tomcat_threads_config_max_threads{{{APP}}}", "상한"),
         ], desc="상한은 기본값(200) 그대로다 — 튜닝 근거가 아직 없다(production-signal-checklist.md). 바쁨이 상한에 붙으면 요청이 큐에 선다."),
+        ts("@Async 풀 (실행 / 스레드 / 큐)", [
+            (f'executor_active_threads{{{APP}, name="applicationTaskExecutor"}}', "실행 중"),
+            (f'executor_pool_size_threads{{{APP}, name="applicationTaskExecutor"}}', "스레드"),
+            (f'executor_pool_max_threads{{{APP}, name="applicationTaskExecutor"}}', "스레드 상한"),
+            (f'executor_queued_tasks{{{APP}, name="applicationTaskExecutor"}}', "큐 대기"),
+        ], desc="운동 시작 → AI 에 분석 시작 알리기(sendAnalysisRequestToFastApi)가 도는 풀(#679). core 8 · max 16 · 큐 100(application.yml, 실측 아님). 큐가 차면 아래 caller-runs 가 오른다."),
+        ts("@Async 큐 넘침 (caller-runs)", [
+            (f'rate(shadowfit_async_caller_runs_total{{{APP}, name="applicationTaskExecutor"}}[5m])', "caller-runs"),
+        ], unit="ops", desc="큐가 차서 제출한 요청 스레드가 직접 실행한 횟수(문서 38 D6). 유실은 없지만 운동 시작 응답이 그만큼 느려진다 — 0 이 아니면 풀이나 AI 쪽이 모자란 것."),
         ts("캐시 히트율 (캐시별, %)", [(
             f'100 * sum by (cache) (rate(cache_gets_total{{{APP}, result="hit"}}[5m])) / sum by (cache) (rate(cache_gets_total{{{APP}}}[5m]))',
             "{{cache}}",
@@ -223,7 +233,8 @@ def patch_backend() -> str:
     (다시 쓰면 diff 가 파일 전체가 된다). 다시 돌려도 같은 결과 — 예전에 붙인 줄이 있으면 떼고 붙인다."""
     path = DASH / "shadowfit-backend.json"
     raw = path.read_text(encoding="utf-8").replace("\r\n", "\n")
-    marker = ',\n    {\n      "type": "row",\n      "title": ' + json.dumps(BACKEND_ROW_TITLE, ensure_ascii=False)
+    # 제목 앞부분으로 찾는다 — 제목 끝의 이슈 번호가 바뀌어도(#679 추가처럼) 예전 줄을 알아보고 갈아 끼운다.
+    marker = ',\n    {\n      "type": "row",\n      "title": "' + BACKEND_ROW_PREFIX
     end = raw.rindex("\n  ]\n}")
     head = raw[: raw.index(marker)] if marker in raw else raw[:end]
     d = json.loads(head + raw[end:])
