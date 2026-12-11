@@ -249,6 +249,14 @@ foreach ($fps in 0.5, 0.75, 1, 2, 3, 5, 10, 15) {
 - 거울 판별(좌우 대칭·같은 움직임)은 아이디어다 — 거울 앞 영상으로 시험해야 한다.
 - 중심 이동 0.28 은 업로드 영상 기준 값이다. 15fps 는 프레임 간격이 짧아 **초당 이동량**으로 다시 정해야 하고, 그 값은 측정 뒤 정한다.
 
+## 12. 빌드에서 켜기 — `EXPO_PUBLIC_POSE_INPUT`
+
+폰 방식은 `EXPO_PUBLIC_POSE_INPUT=device` 로 빌드하고 네이티브 모듈(`frontend/modules/pose-camera`)이 든 빌드에서만 켜진다(`frontend/app/(tabs)/exercise.tsx` `DEVICE_POSE_REQUESTED`). 2026-12-11 까지는 이 값이 `eas.json`·CI 어디에도 없어 **모든 빌드가 사진 방식**이었다.
+
+2026-12-11 에 `frontend/eas.json` 의 `development`·`preview`·`production` 프로필 `env` 에 넣었다. 켜도 안전한 근거는 자동 선택(`frontend/lib/devicePose/autoSelect.ts`)이다 — 미리보기 속도가 full 10fps·lite 5fps 를 못 내거나 모델을 못 내려받으면 사진 방식으로 내려간다. 웹 빌드(`expo export --platform web`)는 EAS 프로필을 타지 않고 모듈도 없어(`PoseCameraView.web.tsx`) 그대로 사진 방식이다.
+
+남은 확인: 실기기 4단계(저가 안드로이드 포함 full·lite 속도와 횟수 정확도), 운영에서 세션별 입력 방식(`analysis_source`) 비율. 끄려면 해당 프로필의 `env` 에서 값을 지우고 다시 빌드한다.
+
 ## 결정 로그
 
 - 2026-12-10: 0단계 첫 측정(§10-7) — 스톡 영상 6개, 기준 ①만 판정 가능(충족).
@@ -258,3 +266,4 @@ foreach ($fps in 0.5, 0.75, 1, 2, 3, 5, 10, 15) {
 - 2026-12-10: 사용자 결정 — ①새 `POST /pose/frames` ②입력 방식은 세션당 하나로 고정 ③`pose_data` 는 15fps 그대로 5배 저장(다운샘플 창 5 유지, §6-1) ④0단계 15fps 좌표는 사용자가 원본 영상으로 뽑는다 — `export_landmarks.py` 에 `--fps` 를 더했다.
 
 - 2026-12-10: 초안. 코드 대조로 «판정 상수가 프레임 개수» 라는 전제가 지금 분석기에는 대부분 해당 없음을 확인(§1, §4).
+- 2026-12-11: `eas.json` 세 프로필에서 폰 방식을 켰다(§12). 실기기 4단계는 아직.
