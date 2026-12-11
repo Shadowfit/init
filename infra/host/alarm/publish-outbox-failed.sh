@@ -8,7 +8,8 @@
 #                    오래 0 이 되지 않아서, 이 값에 알람을 걸면 두 번째 실패부터는 알리지 못한다.
 #   OutboxFailedNew  직전 실행 이후 «새로» 늘어난 행 수(음수는 0). 알람은 이 값에 건다.
 # 같은 응답에서 하나 더 (§4-8):
-#   DataRuleViolations  shadowfit_data_rule_violations{rule=…} 의 합(탈퇴 삭제 지연·멈춘 세션·페이로드 속 이메일).
+#   DataRuleViolations  shadowfit_data_rule_violations{rule=…} 의 합(탈퇴 삭제 지연·멈춘 세션·페이로드 속 이메일·
+#                       pose_data 파티션 정리 멈춤 §4-1).
 #                       정상 0, 하루 1회 갱신(DataRuleMonitor). 0 초과면 알람. 게이지가 없는 옛 백엔드면 이 지표만 건너뛴다.
 #
 # 관리 포트(9090)는 호스트로 매핑하지 않으므로 컨테이너 안에서 읽는다(docker-compose.prod.yml).

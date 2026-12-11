@@ -224,6 +224,8 @@ Redis 는 미뤘다(ADR-0008). 캐시는 Caffeine 3개(`exercises`·`exerciseRef
 
 **할 일**: §2-3 스크립트에 두 값을 더한다 — `pfuture` 의 행 수(정상이면 0), 가장 오래된 월 파티션이 보존 기준보다 오래됐는지. 둘 중 하나라도 어긋나면 알람. SQL 은 `information_schema.PARTITIONS` 조회 한 번이다.
 
+> **2026-12-11 적용.** 셸 스크립트 대신 §4-8 의 `DataRuleMonitor`(매일 04:40 — 스케줄러 04:00 뒤)에 규칙 셋을 더했다: `pose_partition_future_rows`(`SELECT COUNT(*) FROM pose_data PARTITION (pfuture)` — `information_schema` 의 `table_rows` 는 추정치라 직접 센다), `pose_partition_expired`(이번 달 − `retention-buffer-months` 보다 오래된 `pYYYY_MM` 수 — 스케줄러와 같은 설정을 읽는다), `pose_partition_ahead_missing`(이번 달·다음 달 중 파티션이 없는 달 수 — 행이 pfuture 로 가기 **전에** 먼저 알린다). 정상이면 셋 다 0, 합계가 같은 `ShadowFit/DataRuleViolations` 알람으로 간다. 파티션 표가 아니면 0 이 아니라 실패로 남긴다(직전 값 유지·error 로그). 시험: `DataRuleMonitorPartitionRaceTest`(실 MySQL) — 스케줄러가 멈춘 모양을 만들면 2·2·2, 거기서 실제 `PoseDataPartitionScheduler` 를 한 번 돌리면 0·0·0(보존 기준이 둘에서 같다), pfuture 의 행은 제 달로 옮겨진다.
+
 ### 4-2. 🟢 DB 밖 파일은 백업이 없다
 
 `mysql-backup.sh` 는 mysqldump 만 한다. 피드 사진(§2-1 을 고친 뒤의 호스트 폴더)과 기준 영상 폴더는 **백업 대상이 아니다.** 12-05 복구 훈련은 인스턴스와 데이터 EBS 를 지우고 DB 만 되살렸으니, 그때 파일이 있었다면 사라졌을 것이다. 같은 타이머에서 두 폴더를 `aws s3 sync` 하면 된다(삭제 반영 여부는 탈퇴·삭제와 맞춰 `--delete` 로). 복구 훈련 문서에 «파일도 되살아나는지» 한 줄을 더한다.
