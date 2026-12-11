@@ -37,6 +37,24 @@ def format_message(alarm: dict) -> str:
     return "\n".join(lines)
 
 
+def text_of(raw: str) -> str:
+    """SNS Message 한 건을 보낼 글로.
+
+    - CloudWatch 알람 상태 변화(JSON, AlarmName 있음) → format_message
+    - 이미 글을 만들어 보낸 메시지(JSON, {"kind": …, "text": …}) → text 그대로. 배포 결과 알림(deploy.yml notify, §1-13)이 쓴다.
+    - 그 밖(콘솔의 SNS 시험 발행 등) → 버리지 않고 «ℹ️ 원문»
+    """
+    try:
+        msg = json.loads(raw)
+    except (ValueError, TypeError):
+        return f"ℹ️ {raw}"
+    if isinstance(msg, dict) and isinstance(msg.get("text"), str) and "kind" in msg:
+        return msg["text"]
+    if isinstance(msg, dict) and "AlarmName" in msg:
+        return format_message(msg)
+    return f"ℹ️ {raw}"
+
+
 def build_payload(url: str, text: str) -> dict:
     """Discord 는 content, Slack 은 text. 호스트로 가른다 — 둘 다 넣는 편법은 쓰지 않는다."""
     host = (urlparse(url).hostname or "").lower()
@@ -63,12 +81,7 @@ def post(url: str, payload: dict) -> None:
 def handler(event, context):
     url = _webhook_url()
     for record in event.get("Records", []):
-        raw = record["Sns"]["Message"]
-        try:
-            text = format_message(json.loads(raw))
-        except (ValueError, TypeError):
-            # CloudWatch 가 아닌 메시지(콘솔의 SNS 시험 발행 등)도 버리지 않고 그대로 보낸다.
-            text = f"ℹ️ {raw}"
+        text = text_of(record["Sns"]["Message"])
         try:
             post(url, build_payload(url, text))
         except urllib.error.HTTPError as e:
