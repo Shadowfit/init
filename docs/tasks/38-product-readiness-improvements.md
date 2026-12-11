@@ -130,7 +130,7 @@
 | 🔶 | caddy:2.10-alpine(admin-web) CRITICAL — Trivy CI 6건 | #995 |
 | 🔶 | 웹 버전 토큰이 localStorage(앱은 SecureStore). `/feed-photos/**` 인증 없이 공개(UUID 이름) | `secureStorage`, `SecurityConfig` whitelist |
 | — | 프론트 알림 약 25건은 대부분 Expo 빌드 도구 하위 의존성이라 앱 번들 밖. overrides 로 정리 | Dependabot |
-| 🔶 | **(12-09) AI 프레임 경로 `limit_req` 가 운영에서 꺼져 있었다** — 앞단 Caddy(#979) 뒤라 ai-nginx 가 보는 출발지가 도커 내부 주소(사설 대역)이고, 사설 대역은 제한 면제였다. **12-11 `real_ip` 추가, 로컬 재현으로 확인(수정 전 100건 전부 200 → 수정 후 52건 429, XFF 위조 무효).** 운영 429 확인만 남음(호스트 내려가 있음) | `nginx-ai/default.conf` `geo $ai_limit_exempt`, [`../decisions/attack-surface-review-2026-12-09.md`](../decisions/attack-surface-review-2026-12-09.md) §1 |
+| ✅ | **(12-09) AI 프레임 경로 `limit_req` 가 운영에서 꺼져 있었다** — 앞단 Caddy(#979) 뒤라 ai-nginx 가 보는 출발지가 도커 내부 주소(사설 대역)이고, 사설 대역은 제한 면제였다. **12-11 `real_ip` 추가(#1044). 로컬 재현(수정 전 100건 전부 200 → 수정 후 52건 429)과 운영 확인(100건 중 55건 429, XFF 위조 무효)** | `nginx-ai/default.conf` `geo $ai_limit_exempt`, [`../decisions/attack-surface-review-2026-12-09.md`](../decisions/attack-surface-review-2026-12-09.md) §1 |
 | 🔶 | **(12-09)** 관리자 웹이 인터넷 전체에 열려 있고 비밀번호 하나로만 막는다(IP 허용 목록·2단계 인증 없음). 관리자 API 는 `api.` 로도 닿는다 | 같은 문서 §2 |
 | ❓ | **(12-09) 저장소 이력의 `INTERNAL_API_TOKEN`·`JWT_SECRET` 평문이 운영 값과 같은지 확인 안 됨** — `.env`(2026-04-12)·부하 시험 로그, 공개 저장소. B7·B8 과 같은 갭. 같거나 모르면 교체 | `.gitleaks.toml` 머리말, [`../decisions/attack-surface-review-2026-12-09.md`](../decisions/attack-surface-review-2026-12-09.md) §8-1 |
 | 🔶 | **(12-09)** backend·ai-server·admin-web 컨테이너가 root 로 실행된다(Dockerfile 에 `USER` 없음) | 같은 문서 §8-3 |
