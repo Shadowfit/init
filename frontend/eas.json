@@ -6,18 +6,27 @@
     "development": {
       "channel": "development",
       "developmentClient": true,
-      "distribution": "internal"
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_POSE_INPUT": "device"
+      }
     },
     "preview": {
       "channel": "preview",
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_POSE_INPUT": "device"
       }
     },
     "production": {
       "channel": "production",
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_POSE_INPUT": "device"
+      }
     },
     "ios-simulator": {
       "extends": "development",
