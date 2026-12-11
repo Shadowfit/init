@@ -252,6 +252,8 @@ slow query log 설정이 없다(`docker-compose.prod.yml` `command`, `mysql/my.c
 
 마이그레이션이 42개이고 계속 는다. 큰 테이블에 `ALTER` 를 걸면 오래 잠길 수 있다는 것은 직접 쟀다([`online-ddl-vs-blocking-alter.md`](./online-ddl-vs-blocking-alter.md), 차단 ALTER 96분). CI 에서 새 `V*.sql` 을 읽어 **큰 테이블(`pose_data`·`exercise_sessions` 등)에 대한 `ALTER`, `DROP COLUMN`, `NOT NULL` 추가, `ALGORITHM` 없는 변경**이 있으면 PR 에 경고 댓글을 단다. 막지는 않는다. §1-C 1-15(롤백 호환성 검사)와 짝이다.
 
+> **2026-12-11 적용.** `.github/scripts/migration_risk_check.py`(표준 라이브러리만) + `.github/workflows/migration-risk-check.yml`(마이그레이션이 바뀐 PR). PR 에 **새로 들어온** `V*.sql` 만 본다. 경고(막지 않음, PR 파일 화면의 그 줄에 표시): 큰 테이블(`pose_data`·`exercise_sessions`·`exercise_session_sets`·`session_feedback_logs`·`outbox_events`)에 `ALGORITHM` 없는 ALTER, `ALGORITHM=COPY`, `PARTITION BY`, `MODIFY/CHANGE COLUMN`, 열·표 삭제·`TRUNCATE`, 이름 변경, `DEFAULT` 없는 `NOT NULL` 추가, `WHERE` 없는 `DELETE/UPDATE`. 의도한 것이면 문장 위나 같은 줄에 `-- migration-check: ok <이유>`. 문서 원안과 달리 **하나는 막는다** — 이미 있는 마이그레이션을 고치거나 지우면 운영 Flyway 가 checksum mismatch 로 멈추기 때문이다. PR 댓글 대신 줄 표시(annotation)로 낸다 — 쓰기 권한이 필요 없다. 기존 43개에 돌리면(`--all`) 경고 30개이고, 표본으로 본 것(V28 `pose_data` MODIFY, V7 전체 DELETE, V16 RENAME 등)은 모두 실제로 위험한 문장이었다(파일 주석이 그 위험을 스스로 적고 있다). 시험: `test_migration_risk_check.py` 33건(규칙마다 걸릴 문장·안 걸릴 문장, 주석·억제 범위, 임시 git 저장소에서 새 파일/기존 파일 수정). **한계:** SQL 을 파싱하지 않고 정규식으로 본다. 큰 테이블은 고정 목록이다. 실제 잠금 시간은 재지 않는다(§1-15 롤백 호환성 검사와 짝).
+
 ### 4-8. 🟢 데이터 규칙 야간 점검
 
 고아 `pose_data` 는 이미 센다(`PoseDataOrphanMonitor`). 그 밖에 **«있으면 안 되는 상태»** 를 매일 SQL 로 세서 0 이 아니면 알린다.
