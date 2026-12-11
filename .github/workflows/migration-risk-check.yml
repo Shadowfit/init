@@ -1,0 +1,41 @@
+name: Migration risk check
+
+# PR 에 들어온 Flyway 마이그레이션에서 위험한 문장을 찾는다(§4-7). 스크립트 머리말에 규칙과 이유가 있다.
+#   오류(실패) — 이미 있는 V*.sql 을 고치거나 지웠다: 운영 Flyway 가 checksum mismatch 로 멈춘다.
+#   경고(통과) — 큰 테이블 ALTER·열 삭제·이름 변경·DEFAULT 없는 NOT NULL 등. PR 파일 화면의 그 줄에 표시된다.
+#               의도한 것이면 문장 위에 `-- migration-check: ok <이유>`.
+
+on:
+  pull_request:
+    paths:
+      - 'backend/src/main/resources/db/migration/**'
+      - '.github/scripts/migration_risk_check.py'
+      - '.github/scripts/test_migration_risk_check.py'
+      - '.github/workflows/migration-risk-check.yml'
+
+concurrency:
+  group: migration-risk-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: 마이그레이션 위험
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # base...HEAD 비교에 공통 조상이 필요하다
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 검사 스크립트 시험
+        run: python .github/scripts/test_migration_risk_check.py
+
+      - name: 이 PR 의 마이그레이션 검사
+        run: python .github/scripts/migration_risk_check.py --base "origin/${{ github.base_ref }}"
