@@ -12,6 +12,8 @@ interface CheckboxProps {
   onView?: () => void;
   error?: boolean;
   accessibilityLabel?: string;
+  /** 화면 흐름 시험(Maestro)용 — 체크 토글 쪽(«보기» 말고)에 붙는다. */
+  testID?: string;
 }
 
 /**
@@ -26,6 +28,7 @@ export default function Checkbox({
   onView,
   error,
   accessibilityLabel,
+  testID,
 }: CheckboxProps) {
   return (
     <View style={styles.row}>
@@ -36,6 +39,7 @@ export default function Checkbox({
         accessibilityRole="checkbox"
         accessibilityState={{ checked }}
         accessibilityLabel={accessibilityLabel ?? label}
+        testID={testID}
       >
         <View style={[styles.box, checked && styles.boxChecked, error && !checked && styles.boxError]}>
           {checked && <Check size={14} color={COLORS.primaryText} strokeWidth={3} />}

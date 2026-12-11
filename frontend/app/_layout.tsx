@@ -2,6 +2,7 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { LogBox } from 'react-native';
 import 'react-native-reanimated';
 import { COLORS } from '@/constants/Colors';
 import { useAuthStore } from '@/stores/authStore';
@@ -11,6 +12,11 @@ import { initSentry, Sentry } from '@/lib/sentry';
 
 // 크래시·에러 리포팅(A8). DSN 이 없으면 아무것도 하지 않는다 — lib/sentry.ts.
 initSentry();
+
+// 화면 흐름 시험(.maestro/, CI 의 app-e2e.yml) 빌드에서는 개발용 경고 띠(LogBox)를 끈다 — 디버그 빌드에서 화면 아래를 덮어
+// 탭 버튼을 가리면 시험이 앱 결함이 아닌 이유로 깨진다. 값은 Metro 가 번들에 박으므로 일반 개발·릴리스 빌드에는 없다.
+const IS_E2E = process.env.EXPO_PUBLIC_E2E === '1';
+if (IS_E2E) LogBox.ignoreAllLogs();
 
 /**
  * 화면 렌더 중 오류 — expo-router 의 기본 화면(다시 시도)을 그대로 쓰되 Sentry 에도 보낸다.
@@ -78,8 +84,10 @@ function RootLayoutNav() {
     const inConsent = segments[0] === 'consent';
 
     // 1. 비로그인 + 인증 화면 외 다른 곳 → 로그인으로
+    //    개발 빌드는 로그인 없이 화면을 둘러볼 수 있게 건너뛴다. 단 E2E(Maestro)는 개발 빌드로 돌지만
+    //    출시 빌드와 같은 흐름을 봐야 한다 — 건너뛰면 «/» 가 온보딩 첫 화면으로 열려 로그인 화면이 안 나온다.
     if (!isAuthenticated) {
-      if (!inAuth && !__DEV__) {
+      if (!inAuth && (!__DEV__ || IS_E2E)) {
         router.replace('/(auth)/login');
       }
       return;
@@ -108,8 +116,11 @@ function RootLayoutNav() {
     }
 
     // 4. 온보딩 완료 + 로그인 화면 → 메인 탭으로
-    //    (onboarding) 화면은 마이페이지 수정 진입을 허용해야 하므로 막지 않음
-    if (inAuth) {
+    //    (onboarding) 화면은 마이페이지 수정 진입을 허용해야 하므로 막지 않음 — 단 **뒤로 갈 곳이 없는** 온보딩은 수정 진입이
+    //    아니다. «/» 는 (onboarding)/index 와 (tabs)/index 가 같이 잡는 주소라, 로그인된 채 앱을 다시 켜면 «/» 가 온보딩 첫
+    //    화면으로 열린다(위 1번 주석과 같은 사정). 예전엔 여기서 안 빠져나가서 온보딩을 마친 사용자가 앱을 켤 때마다 1단계를
+    //    다시 봤다 — 화면 흐름 시험 03(권한을 바꿔 앱을 다시 띄운 직후)이 잡았다. 마이페이지는 push 로 들어오므로 뒤로 갈 곳이 있다.
+    if (inAuth || (inOnboarding && !router.canGoBack())) {
       router.replace('/(tabs)');
     }
   }, [isAuthenticated, isLoading, onboardingCompleted, consentMissing, segments]);

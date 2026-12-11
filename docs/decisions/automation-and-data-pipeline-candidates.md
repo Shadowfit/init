@@ -352,6 +352,12 @@ PR 에서 도는 것은 이미지 빌드(`tsc -b && vite build`, `cd-admin-web.y
 
 ### 6-4. 🔶 앱 화면 흐름 자동 시험
 
+> **2026-12-09 시작 — CI 실행 전.** `frontend/.maestro/` 에 흐름 3개(가입→온보딩→홈→운동 화면 진입 · 기존 계정 로그인 · 카메라 권한 거부 안내)와
+> `.github/workflows/app-e2e.yml`(한 러너에서 docker compose 백엔드 + 디버그 APK + Metro + Android 34 에뮬레이터)을 붙였다. 요소는 글자 대신
+> `testID` 로 찾는다. 릴리스 빌드는 https 주소만 받아 러너 안의 http 백엔드에 못 붙으므로 **디버그 빌드 + Metro** 로 돈다.
+> 실제 bundle id 가 미정이라(문서 39 D-2) 시험 빌드만 `com.shadowfit.e2e` 를 쓴다. 매 PR 이 아니라 main 머지(frontend 변경)·시나리오 변경 PR·수동 실행.
+> 로컬 실행 기록과 CI 소요 시간은 아직 없다 — 첫 실행 뒤 적는다. 상세: [`../../frontend/.maestro/README.md`](../../frontend/.maestro/README.md).
+
 지금 화면 테스트는 운동 화면 위주의 jest 단위 테스트다(`frontend/__tests__/`). **가입 → 약관 → 온보딩 → 홈 → 운동 화면 진입** 같은 흐름은 사람이 폰으로 확인한다. Maestro 는 Expo 앱을 에뮬레이터에서 YAML 시나리오로 돌릴 수 있어, 이 핵심 흐름을 PR 마다(또는 main 머지 때) 확인할 수 있다. 카메라 분석은 에뮬레이터에서 제대로 안 되니 진입까지만 본다.
 
 ### 6-5. 🔶 커버리지 측정

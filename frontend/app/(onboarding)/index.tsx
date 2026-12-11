@@ -193,6 +193,7 @@ export default function OnboardingScreen() {
           onPress={handleNext}
           disabled={!canNext() || submitting}
           loading={submitting}
+          testID="onboarding-next"
         />
       </View>
     </SafeAreaView>
@@ -232,6 +233,7 @@ function StepLevel({
             data.workoutLevel === level.key && styles.optionCardActive,
           ]}
           onPress={() => setData({ ...data, workoutLevel: level.key })}
+          testID={`onboarding-level-${level.key}`}
           activeOpacity={0.7}
         >
           <Text style={[styles.optionLabel, data.workoutLevel === level.key && styles.optionLabelActive]}>
@@ -293,6 +295,7 @@ function StepHeight({
           checked={healthConsent}
           onToggle={() => onHealthConsentChange(!healthConsent)}
           label="키·몸무게 등 건강정보 수집·이용에 동의합니다"
+          testID="onboarding-health-consent"
           tag="필수"
           onView={() => openLegalDocument('privacy')}
         />
@@ -386,6 +389,7 @@ function StepPersona({
             key={p.key}
             style={[styles.optionCard, isActive && styles.optionCardActive]}
             onPress={() => setData({ ...data, persona: p.key })}
+            testID={`onboarding-persona-${p.key}`}
             activeOpacity={0.7}
           >
             <View style={styles.personaRow}>

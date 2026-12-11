@@ -5,6 +5,7 @@ import { memberService } from '@/services/memberService';
 import { consentService } from '@/services/consentService';
 import type { ConsentType } from '@/types/consent';
 import { bumpSessionVersion } from '@/services/sessionVersion';
+import { devWarn } from '@/utils/devLog';
 import type {
   AuthUser,
   LoginRequest,
@@ -57,6 +58,37 @@ function isOnboardingCompleted(data: OnboardingResponse): boolean {
   );
 }
 
+/**
+ * 온보딩 상태 조회 — 망이 잠깐 끊겼거나 서버가 5xx 면 두 번 더 시도한다.
+ *
+ * 로그인·세션 복원은 조회가 실패하면 «미완료» 로 보고 온보딩 화면으로 보낸다. 그런데 한 번의 실패로 그렇게 하면 이미 온보딩을
+ * 마친 사용자가 첫 단계부터 다시 하게 된다 — 앱 화면 흐름 시험(Maestro 03, 권한을 바꿔 앱을 다시 띄운 직후)에서 실제로 났다.
+ * 4xx 는 다시 해도 같아서 바로 던진다. 끝내 실패하면 이유를 개발 로그에 남기고 던진다(호출부가 대체값을 정한다).
+ */
+const ONBOARDING_FETCH_BACKOFF_MS = [500, 1500];
+
+export async function fetchOnboardingWithRetry(
+  email: string,
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+): Promise<OnboardingResponse> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await memberService.getOnboarding(email);
+      return res.data;
+    } catch (e) {
+      const status = (e as { response?: { status?: number } } | null)?.response?.status;
+      const retryable = status == null || status >= 500;
+      const backoff = ONBOARDING_FETCH_BACKOFF_MS[attempt];
+      if (!retryable || backoff == null) {
+        devWarn('[auth] 온보딩 상태 조회 실패', `status=${status ?? '응답 없음'}`, `attempts=${attempt + 1}`,
+          (e as { message?: string } | null)?.message);
+        throw e;
+      }
+      await sleep(backoff);
+    }
+  }
+}
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   accessToken: null,
@@ -95,10 +127,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     // 온보딩 상태 조회 (실패해도 로그인 자체는 유지)
     try {
-      const onboardingRes = await memberService.getOnboarding(data.email);
+      const onboarding = await fetchOnboardingWithRetry(data.email);
       set((s) => ({
-        onboardingCompleted: isOnboardingCompleted(onboardingRes.data),
-        user: s.user ? { ...s.user, memberId: onboardingRes.data.id, username: onboardingRes.data.username } : s.user,
+        onboardingCompleted: isOnboardingCompleted(onboarding),
+        user: s.user ? { ...s.user, memberId: onboarding.id, username: onboarding.username } : s.user,
       }));
     } catch {
       // 조회 실패 시 미완료로 간주 (안전한 fallback)
@@ -164,11 +196,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
         // 온보딩 상태 조회
         try {
-          const onboardingRes = await memberService.getOnboarding(email);
+          const onboarding = await fetchOnboardingWithRetry(email);
           set((s) => ({
-            onboardingCompleted: isOnboardingCompleted(onboardingRes.data),
+            onboardingCompleted: isOnboardingCompleted(onboarding),
             isLoading: false,
-            user: s.user ? { ...s.user, memberId: onboardingRes.data.id, username: onboardingRes.data.username } : s.user,
+            user: s.user ? { ...s.user, memberId: onboarding.id, username: onboarding.username } : s.user,
           }));
         } catch {
           set({ onboardingCompleted: false, isLoading: false });

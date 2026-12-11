@@ -43,6 +43,9 @@ yarn-error.*
 # 화면 캡처 결과 (npm run capture)
 screenshots/
 
+# Maestro 화면 흐름 시험 결과물 (시험 빌드의 네이티브 폴더는 위 /android 가 이미 막는다)
+.maestro/out/
+
 # CI 테스트 수 검사(§6-7)가 읽는 jest 결과
 jest-results.json
 

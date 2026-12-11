@@ -18,6 +18,8 @@ interface ButtonProps {
   style?: ViewStyle;
   textStyle?: TextStyle;
   icon?: React.ReactNode;
+  /** 화면 흐름 시험(Maestro, .maestro/)이 이 버튼을 찾는 이름. 안드로이드에서는 resource-id 가 된다. */
+  testID?: string;
 }
 
 export default function Button({
@@ -30,6 +32,7 @@ export default function Button({
   style,
   textStyle,
   icon,
+  testID,
 }: ButtonProps) {
   const isDisabled = disabled || loading;
 
@@ -45,6 +48,7 @@ export default function Button({
       onPress={onPress}
       disabled={isDisabled}
       activeOpacity={0.8}
+      testID={testID}
     >
       {loading ? (
         <ActivityIndicator
