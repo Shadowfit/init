@@ -476,7 +476,7 @@
     {
       "type": "timeseries",
       "title": "MySQL 읽기 / 쓰기 TPS",
-      "description": "mysqld_exporter(obs 프로파일). 문장 수이지 트랜잭션 수가 아니다 — 커밋은 아래 패널.",
+      "description": "mysqld_exporter(obs 프로파일) — 2026-12-11 v0.21.0 으로 이름·라벨을 직접 긁어 확인(#673). 문장 수이지 트랜잭션 수가 아니다 — 커밋은 오른쪽 패널.",
       "datasource": {
         "type": "prometheus",
         "uid": "shadowfit-prom"
@@ -513,7 +513,7 @@
     {
       "type": "timeseries",
       "title": "MySQL 커밋 · 롤백",
-      "description": "",
+      "description": "명시적 COMMIT·ROLLBACK 만 센다 — autocommit 으로 혼자 도는 문장은 안 오른다(확인: insert·update·delete 각 1건에 commit 0). Spring 트랜잭션은 JDBC commit() 으로 끝나 여기 잡힌다.",
       "datasource": {
         "type": "prometheus",
         "uid": "shadowfit-prom"

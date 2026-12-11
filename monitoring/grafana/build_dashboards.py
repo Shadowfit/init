@@ -220,11 +220,12 @@ def backend_extra_panels() -> list[dict]:
             ('sum(rate(mysql_global_status_commands_total{command="select"}[1m]))', "읽기 (select)"),
             ('sum(rate(mysql_global_status_commands_total{command=~"insert|update|delete|replace"}[1m]))', "쓰기 (insert·update·delete)"),
         ], unit="ops", w=12,
-            desc="mysqld_exporter(obs 프로파일). 문장 수이지 트랜잭션 수가 아니다 — 커밋은 아래 패널."),
+            desc="mysqld_exporter(obs 프로파일) — 2026-12-11 v0.21.0 으로 이름·라벨을 직접 긁어 확인(#673). 문장 수이지 트랜잭션 수가 아니다 — 커밋은 오른쪽 패널."),
         ts("MySQL 커밋 · 롤백", [
             ('sum(rate(mysql_global_status_commands_total{command="commit"}[1m]))', "commit"),
             ('sum(rate(mysql_global_status_commands_total{command="rollback"}[1m]))', "rollback"),
-        ], unit="ops", w=12),
+        ], unit="ops", w=12,
+            desc="명시적 COMMIT·ROLLBACK 만 센다 — autocommit 으로 혼자 도는 문장은 안 오른다(확인: insert·update·delete 각 1건에 commit 0). Spring 트랜잭션은 JDBC commit() 으로 끝나 여기 잡힌다."),
     ]
 
 
