@@ -263,7 +263,7 @@ services:
   # 구성). Spring 이 세션 시작 응답으로 알려준 워커 인덱스를 프론트가 X-AI-Worker 헤더로
   # 실어 보내면, 그대로 해당 워커 포트로 고정 전달한다(nginx-ai/default.conf).
   ai-nginx:
-    image: nginx:1.27.5-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+    image: nginx:1.31.0-alpine@sha256:2f07d83bf561b506400dc183b1b2003803e39efbd22451f848adaba14d28c7c7
     container_name: shadowfit-ai-nginx
     logging: *cloudwatch
     restart: unless-stopped
@@ -302,7 +302,7 @@ services:
   # 공개 TLS 앞단 (문서 38 C2). 인증서 발급·갱신을 Caddy 가 한다. 라우팅·이유는 infra/edge/Caddyfile.
   # SITE_DOMAIN 은 SSM 에서 온다 — 도메인을 사기 전에는 <IP 하이픈>.sslip.io.
   edge:
-    image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     container_name: shadowfit-edge
     logging: *cloudwatch
     restart: unless-stopped
