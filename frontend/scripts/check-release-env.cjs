@@ -60,6 +60,14 @@ function validateReleaseEnv(env, profile) {
     else if (!/^https?:\/\//.test(v)) errors.push(`${key} 가 http(s) 주소가 아니다(=${v})`);
   }
 
+  // 문의 메일(utils/support.ts) — 스토어 등록·처리방침의 문의 창구. 주소가 아직 정해지지 않아 비어 있으면 «주의» 만(production).
+  // 값이 있는데 메일 주소 모양이 아니면 «문의하기» 가 깨진 mailto 를 열므로 «오류».
+  const support = get('EXPO_PUBLIC_SUPPORT_EMAIL');
+  if (support && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(support)) errors.push(`EXPO_PUBLIC_SUPPORT_EMAIL 이 메일 주소가 아니다(=${support})`);
+  else if (!support && profile === 'production') {
+    warnings.push('EXPO_PUBLIC_SUPPORT_EMAIL 이 비어 있다 — 마이페이지 «문의하기» 가 «준비 중» 만 보여 준다. 문의 메일을 정해 넣을 것');
+  }
+
   // 크래시 리포팅(A8) — 계정이 생기기 전에도 빌드는 돼야 하므로 비어 있으면 «주의» 만. production 에서만 본다
   // (preview 는 내부 시험용이라 리포팅이 없어도 된다). 값이 있는데 https 가 아니면 SDK 가 못 보내므로 «오류».
   const dsn = get('EXPO_PUBLIC_SENTRY_DSN');
