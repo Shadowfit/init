@@ -74,6 +74,8 @@
 
 배포 직후 실제 사용 흐름 확인은 §6-1, 앱 배포(EAS) 자동화는 §5-2 에 있다.
 
+> **1-13 — 2026-12-11 적용(웹훅 새로 안 씀).** `deploy.yml` 에 `notify` job: 배포가 끝나면(성공·실패·취소) 또는 앞단 이미지 빌드가 실패해 배포가 안 됐으면, `.github/scripts/deploy_notify.py` 가 글을 만들고 **알람과 같은 SNS 토픽**으로 보낸다 → `alert_forwarder` Lambda → Discord. 배포 역할은 이미 OIDC 로 AWS 를 쓰므로 새 비밀값이 없고, `iam.tf` 에 그 토픽 하나에만 `sns:Publish` 를 더했다. 글: 결과(🟢 성공 · 🟠 롤백됨 · 🔴 롤백도 실패/실패 · 이미지 빌드 실패), 바뀐 이미지 태그, **직전 성공 배포 뒤 main 에 들어온 PR**(최대 10개), 실행 주소. 롤백 여부는 SSM 으로 받은 `deploy.sh` 출력의 «롤백 완료»·«롤백도 실패» 로 가른다. Lambda 는 `{"kind","text"}` 메시지를 그대로 보내도록 고쳤다(그 밖의 JSON 은 원문 그대로 — 전에는 «❔ [?] (이름 없음)» 으로 내용이 사라졌다). 시험: `test_deploy_notify.py` 11건 + Lambda 12건 — 둘 다 원래 CI 에서 안 돌았는데 `infra-validate.yml` 에 «알림 스크립트 시험» job 으로 넣었다. **한계:** AWS 역할 자체가 깨지면(OIDC·권한) SNS 로도 못 보낸다 — 그때는 notify job 실패가 마지막 신호다. **사람이 할 것:** `terraform apply`(권한 한 줄·출력 하나). 저장소 변수 `ALERT_TOPIC_ARN` 은 선택(없으면 `<DEPLOY_INSTANCE_NAME>-alerts` 이름 규칙).
+
 ### 1-D. 로그 — 형식·보관·개인정보·알람
 
 기본은 갖춰져 있다. 모든 컨테이너 로그가 CloudWatch(`/shadowfit-prod/containers`, 스트림 = 컨테이너 이름)로 가고(`docker-compose.prod.yml` `x-logging`), Spring 과 ai-server 가 **같은 상관 ID(`cid`)** 를 찍어 한 요청을 서비스 너머까지 따라갈 수 있다(`global/observability/`, `ai-server/app/main.py`). 빈 곳은 **형식, 보관, 개인정보, 알람**이다.

@@ -11,11 +11,15 @@ on:
     paths:
       - 'infra/terraform/**'
       - '.github/workflows/infra-validate.yml'
+      - '.github/scripts/deploy_notify.py'
+      - '.github/scripts/test_deploy_notify.py'
   push:
     branches: [main]
     paths:
       - 'infra/terraform/**'
       - '.github/workflows/infra-validate.yml'
+      - '.github/scripts/deploy_notify.py'
+      - '.github/scripts/test_deploy_notify.py'
 
 permissions:
   contents: read
@@ -43,3 +47,19 @@ jobs:
 
       - name: validate
         run: terraform validate
+
+  # 알림 경로의 파이썬 — 알람 전달 Lambda(SNS → Discord)와 배포 결과 글 만들기(§1-13). AWS 없이 돈다.
+  # 이 둘은 원래 CI 에서 안 돌았다(Lambda 시험은 손으로만).
+  alert-scripts:
+    name: 알림 스크립트 시험
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: alert_forwarder (Lambda)
+        run: python -m unittest infra/terraform/lambda/test_alert_forwarder.py -v
+      - name: deploy_notify
+        run: python .github/scripts/test_deploy_notify.py -v

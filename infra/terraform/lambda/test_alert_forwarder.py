@@ -83,6 +83,19 @@ class HandlerTest(unittest.TestCase):
             fw.handler(sns_event("그냥 문자열"), None)
         self.assertIn("그냥 문자열", post.call_args.args[1]["text"])
 
+    def test_prepared_text_is_sent_as_is(self):
+        """배포 결과 알림(§1-13)은 글을 다 만들어 보낸다 — 알람 형식으로 다시 감싸지 않는다."""
+        text = "🟢 배포 성공\n이미지: backend `sha-1234567`"
+        with mock.patch.object(fw, "post") as post:
+            fw.handler(sns_event(json.dumps({"kind": "deploy", "text": text})), None)
+        self.assertEqual(post.call_args.args[1]["text"], text)
+
+    def test_unknown_json_is_forwarded_raw_not_as_empty_alarm(self):
+        """알람도 배포 알림도 아닌 JSON 을 «❔ [?] (이름 없음)» 으로 바꾸면 내용이 사라진다."""
+        with mock.patch.object(fw, "post") as post:
+            fw.handler(sns_event(json.dumps({"hello": 1})), None)
+        self.assertIn('"hello"', post.call_args.args[1]["text"])
+
     def test_http_error_raises_without_leaking_url(self):
         err = urllib.error.HTTPError(self.URL, 404, "Not Found", Message(), None)
         with mock.patch.object(fw, "post", side_effect=err):

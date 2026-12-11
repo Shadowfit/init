@@ -40,3 +40,8 @@ output "derived_limits" {
     backend_mem_mib = var.backend_mem_mib
   }
 }
+
+output "alerts_topic_arn" {
+  description = "알람·배포 결과 알림 SNS 토픽 — 저장소 변수 ALERT_TOPIC_ARN 에 넣으면 deploy.yml notify 가 이름 규칙 대신 이 값을 쓴다(선택)"
+  value       = aws_sns_topic.alerts.arn
+}

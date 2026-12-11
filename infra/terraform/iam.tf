@@ -180,6 +180,14 @@ data "aws_iam_policy_document" "github_deploy" {
     actions   = ["ec2:DescribeInstances"]
     resources = ["*"]
   }
+
+  # 배포 결과(성공·실패·롤백)를 알람과 같은 토픽으로 보낸다 → Lambda → Discord (deploy.yml notify, §1-13).
+  # 이 토픽 하나에만 발행할 수 있다 — 구독을 바꾸거나 다른 토픽에 보내지는 못한다.
+  statement {
+    sid       = "NotifyDeployResult"
+    actions   = ["sns:Publish"]
+    resources = [aws_sns_topic.alerts.arn]
+  }
 }
 
 resource "aws_iam_role_policy" "github_deploy" {
