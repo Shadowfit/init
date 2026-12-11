@@ -188,6 +188,11 @@ updates:
       frontend-dependencies:
         patterns:
           - "*"
+        # 🔴 oxlint 는 그룹 밖 개별 PR 로 받는다(2026-12-11). 1.16 → 1.97 이 React 규칙(렌더 중 ref 접근, effect 안 setState,
+        #    렌더 중 Date.now 등)을 새로 켜서 기존 코드 18개 파일 31곳이 오류가 됐고, 그 하나 때문에 함께 묶인 패치 8개까지
+        #    못 받았다(#1020). 그 수정은 리팩터라 따로 한다 — 개별 PR 이 열려 있는 동안 CI 가 실패하는 것이 «남은 일» 표시다.
+        exclude-patterns:
+          - "oxlint"
         update-types:
           - "minor"
           - "patch"
@@ -270,6 +275,13 @@ updates:
         update-types: ["version-update:semver-minor"]
       - dependency-name: "@react-native-community/slider"
         update-types: ["version-update:semver-minor"]
+      # 🔴 @sentry/react-native 도 SDK 가 버전을 정하는 네이티브 모듈이다(SDK 57 의 bundledNativeModules.json 은 ~7.11.0).
+      #    이름이 위 규칙들에 안 걸려 7 → 8 PR(#1007)이 왔다 — 타입검사는 통과하지만 네이티브 쪽은 지원 조합이 아니고,
+      #    CI 는 네이티브 빌드를 하지 않아 깨져도 안 보인다. SDK 를 올리는 날 이 두 항목을 지울 것.
+      - dependency-name: "@sentry/react-native"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@sentry/react-native"
+        update-types: ["version-update:semver-minor"]
 
   # ══════════════════════════════════════════════════════════════════════════
   # admin-web (Vite / React 18)
@@ -282,6 +294,13 @@ updates:
     schedule:
       interval: "weekly"
     groups:
+      # 🔴 vite 와 @vitejs/* 는 메이저까지 한 PR 로 받는다(2026-12-11). 플러그인 메이저가 vite 메이저를 요구해서, 따로 오면
+      #    둘 다 `npm ci` 가 ERESOLVE 로 죽는다(#1004 plugin-react 6 ↔ vite 6, #1056 vite 8 ↔ plugin-react 4).
+      #    위에서부터 처음 맞는 그룹에 들어가므로 이 그룹이 아래 그룹보다 먼저 와야 한다.
+      admin-web-vite:
+        patterns:
+          - "vite"
+          - "@vitejs/*"
       admin-web-dependencies:
         patterns:
           - "*"
