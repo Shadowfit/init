@@ -27,7 +27,7 @@
 |---|---|---|
 | #135 | 재발급 API 가 없다 | ✅ `RefreshTokenRepository` 의 커스텀 메서드는 `deleteByMemberId` · `deleteByToken` **둘뿐**. **토큰으로 조회하는 메서드가 없다** → DB 대조 경로가 구조적으로 불가능 |
 | #136 | PK 가 `member_id` 라 회원당 1행 | ✅ [`RefreshToken.java:14-16`](../../backend/src/main/java/com/shadowfit/model/member/RefreshToken.java) — `@Id @Column(name="member_id")`, `@GeneratedValue` 없음. 로그인마다 새 빌더 → `save()` |
-| #137 | 블랙리스트가 프로세스 힙 | ✅ [`JwtBlacklist.java:11`](../../backend/src/main/java/com/shadowfit/global/security/jwt/JwtBlacklist.java) — `ConcurrentHashMap`, 외부 저장소 없음 |
+| #137 | 블랙리스트가 프로세스 힙 | ✅ `JwtBlacklist.java:11` (#184 에서 삭제) — `ConcurrentHashMap`, 외부 저장소 없음 |
 
 ⚠️ **여전히 런타임 재현은 안 했다.** 위는 «코드가 그렇게 생겼다» 까지이고, «두 기기 로그인 후 행이 1개다» 나 «재기동 후 토큰이 되살아난다» 를 실제로 돌려보지 않았다. #136 의 조용한 UPDATE 는 Spring Data JPA 의 `isNew` 판정에 근거한 추론이다.
 

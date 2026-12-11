@@ -11,6 +11,7 @@ import { DEFAULT_SYNC_THRESHOLDS, syncThresholdsFrom, type SyncThresholds } from
 import type { FeedbackTemplate } from '@/types/feedback';
 import { exerciseTypeOf } from './exerciseType';
 import type { LiveAnalysisActions } from './useLiveAnalysis';
+import { ensureHealthNoticeAcknowledged } from '@/lib/healthNotice';
 
 type Args = {
   exerciseId: number;
@@ -156,6 +157,9 @@ export function useWorkoutSession({ exerciseId, setExerciseId, live, offline, ro
       Alert.alert('AI 서버 설정 오류', aiConfigError);
       return;
     }
+
+    // 첫 운동 전 한 번 건강 관련 안내(면책)를 확인받는다. 취소하면 시작하지 않는다.
+    if (!isRecording && !(await ensureHealthNoticeAcknowledged())) return;
 
     setBusy(true);
     try {

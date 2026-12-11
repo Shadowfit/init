@@ -23,6 +23,8 @@ from app.core.angle_calculator import extract_angles
 from app.core.mediapipe_detector import get_detector, lease_detector
 from app.core.squat_analyzer import StreamingSquatAnalyzer, _torso_tilt_degrees
 from app.grpc import spring_client
+from app.grpc.correlation import wrap as correlation_wrap
+from app.grpc.session_sender import get_session_sender
 from app.grpc.session_state import (
     MIN_FRAME_INTERVAL_SEC,
     PerRepFrame,
@@ -75,8 +77,16 @@ def _rejected_count(state) -> int:
     return state.rejected_count if state.exercise_type == "squat" else 0
 
 
+def _send_later(session_id: int, fn, /, *args, **kwargs) -> None:
+    """Spring 전송 하나를 그 세션 전송 큐 끝에 세운다(#676). 상관 ID 를 이어 붙인다 — 큐 스레드는 이 요청의 ContextVar 를
+    물려받지 않아서, 안 감싸면 전송 로그가 그 rep 을 끝낸 요청과 안 이어진다."""
+    get_session_sender().submit(session_id, correlation_wrap(lambda: fn(*args, **kwargs)))
+
+
 def _report_rejected_attempt(session_id: int, attempt, terminal_frame: PerRepFrame) -> None:
     """미인정 시도 1건을 Spring 에 남긴다 (`SaveRejectedAttempt`, 2026-10-21). **세션 락 밖에서** 부른다.
+
+    보내기는 응답 뒤로 미룬다 — 세션별 전송 큐에 세운다(#676, app/grpc/session_sender.py). 이 응답이 «미인정» 소리를 부른다.
 
     무릎각·체간·시각·좌표는 그 시도에서 가장 깊이 앉은 프레임(squat_analyzer.RejectedAttemptEvent.deepest_frame)
     에서 꺼낸다. 시도 프레임이 버퍼에 하나도 없었으면(시도 도중 발목 튐 등으로 비워진 드문 경우) 그 시도를 끝낸
@@ -84,7 +94,9 @@ def _report_rejected_attempt(session_id: int, attempt, terminal_frame: PerRepFra
     pose_data 배치·피드백 배치·completed_reps 는 건드리지 않는다 — 미인정은 횟수와 CompleteAnalysis 합계 밖이다.
     """
     deepest = attempt.deepest_frame if attempt.deepest_frame is not None else terminal_frame
-    spring_client.send_rejected_attempt(
+    _send_later(
+        session_id,
+        spring_client.send_rejected_attempt,
         session_id=session_id,
         attempt_number=attempt.attempt_number,
         reason=attempt.reason,
@@ -252,6 +264,10 @@ def _authorize_frame(req: PoseRequest) -> PoseResponse | None:
             req.session_id,
         )
         return _session_not_found(req)
+    # 입력 방식 고정 (온디바이스 설계 §5) — 좌표로 시작한 세션에 사진이 오면 거절한다. 응답은 «세션 없음» 과 같다.
+    if state.input_source not in (None, "server"):
+        logger.warning("세션 %s 는 %s 입력으로 시작했다 — 사진 프레임을 거절한다 (§5)", req.session_id, state.input_source)
+        return _session_not_found(req)
     return None
 
 
@@ -329,6 +345,7 @@ def _detect_pose(req: PoseRequest):
                 if missing_state.squat_counter is not None:
                     missing_state.squat_counter.invalidate()
                     missing_state.current_rep_frames.clear()
+                missing_state.target_continuity.reset()
         return PoseResponse(
             success=False,
             skip_reason=PoseSkipReason.NO_POSE,
@@ -394,6 +411,11 @@ def _detect_pose(req: PoseRequest):
         # 스켈레톤 오버레이가 아니다. 즉 화면은 클라가 보내는 속도 그대로 부드럽고, 판정만
         # 상한을 탄다. MediaPipe 추론 자체를 아끼는 것은 별건이다(#92) — 그건 유입 «양» 의
         # 문제이고 여기는 «속도» 다.
+        if state.input_source is None:
+            state.input_source = "server"
+        elif state.input_source != "server":
+            # 추론 도중 좌표 경로가 먼저 세션을 잡은 드문 경우 — 위 _authorize_frame 과 같은 거절.
+            return _session_not_found(req)
         if not accept_frame(state, received_at):
             if state.dropped_frame_count == 1:
                 # 세션당 한 번만 남긴다. 드롭은 매 프레임 일어날 수 있어서 그대로 두면 로그가
@@ -401,7 +423,7 @@ def _detect_pose(req: PoseRequest):
                 logger.warning(
                     "[#143] 프레임 유입이 상한(%.0fms)을 넘어 초과분을 드롭한다 (session=%s). "
                     "클라 전송 간격이 규약(exercise.tsx intervalMs=330)보다 빨라졌다는 뜻이다 — "
-                    "판정 상수 4/15/60 은 3fps 에서만 검증돼 있다.",
+                    "판정이 빠른 입력에서 맞는지는 아직 안 쟀다(온디바이스 설계 §10).",
                     MIN_FRAME_INTERVAL_SEC * 1000,
                     req.session_id,
                 )
@@ -415,6 +437,29 @@ def _detect_pose(req: PoseRequest):
                 landmarks=landmarks,
                 image_aspect_ratio=image_aspect,
                 message="유입 속도 상한 초과 — 분석 스킵",
+                rep_count=state.rep_count,
+                rejected_count=_rejected_count(state),
+            )
+
+        # 대상 연속성 (2026-12-10, 온디바이스 설계 §11) — 직전 판정 프레임과 몸통이 순간이동했으면 다른
+        # 사람(또는 거울 속 모습)으로 보고 이 프레임을 버린다. 진행 중 시도는 NO_POSE 와 같이 무효화한다 —
+        # 두 사람의 동작이 이어 붙어 rep 하나로 세지는 것을 막는다. 완성된 횟수는 건드리지 않는다.
+        if not state.target_continuity.check(landmarks, image_aspect):
+            state.target_change_count += 1
+            if state.target_change_count == 1:
+                logger.warning("[§11] 대상이 바뀐 것으로 보이는 프레임 — 진행 중 시도 무효화 (session=%s)",
+                               req.session_id)
+            if state.lunge_state is not None:
+                state.lunge_state.invalidate("다른 사람이 감지됐어요. 화면에 한 명만 서서 다시 준비해주세요.")
+            if state.squat_counter is not None:
+                state.squat_counter.invalidate("다른 사람이 감지됐어요. 화면에 한 명만 서서 다시 준비해주세요.")
+            state.current_rep_frames.clear()
+            return PoseResponse(
+                success=False,
+                skip_reason=PoseSkipReason.TARGET_CHANGED,
+                landmarks=landmarks,
+                image_aspect_ratio=image_aspect,
+                message="대상이 바뀐 것으로 보여 분석 스킵",
                 rep_count=state.rep_count,
                 rejected_count=_rejected_count(state),
             )
@@ -514,6 +559,31 @@ def _detect_pose(req: PoseRequest):
     if rep_event is None:
         return no_rep_response
 
+    finish_rep(state, rep_event, rep_frames_snapshot)
+
+    return PoseResponse(
+        success=True,
+        landmarks=landmarks,
+        image_aspect_ratio=image_aspect,
+        angles=angles,
+        rep_count=state.rep_count,
+        rejected_count=_rejected_count(state),
+        rep_completed=True,
+        sync_rate=rep_event.sync_rate if state.exercise_type != "lunge" else None,
+        lunge=lunge_progress,
+        squat=squat_progress,
+        message=coaching_message,
+    )
+
+
+def finish_rep(state, rep_event, rep_frames_snapshot: list[PerRepFrame], *, buffer_cleared: bool = False) -> None:
+    """rep 완성 뒤처리 — Spring 전송·BACK_BENT·재전송·completed_reps. **세션 락 밖에서** 부른다.
+
+    사진 경로(`/pose`)와 좌표 경로(`/pose/frames`, 2026-12-10)가 같이 쓴다 — 두 경로가 Spring 에 보내는 내용이
+    갈리지 않게 한 곳에 둔다. 버퍼 정리 규칙: 런지는 호출부가 스냅샷 직후 이미 비웠고, 그 밖은 여기서 스냅샷한 만큼만
+    왼쪽에서 덜어낸다. 🔴 좌표 경로는 묶음 처리 중 스냅샷 직후 버퍼를 비우고 **다음 rep 프레임을 이미 넣었으므로**
+    `buffer_cleared=True` 로 불러 덜어내기를 건너뛴다 — 안 그러면 다음 rep 의 앞부분을 지운다.
+    """
     # 락 밖 — Spring 전송(gRPC)은 다른 세션은 물론 이 세션의 다음 프레임도 막지 않는다.
     pose_data_list = [
         exercise_pb2.PoseDataRequest(
@@ -548,7 +618,10 @@ def _detect_pose(req: PoseRequest):
         )
         for f in rep_frames_snapshot
     ]
-    spring_client.report_pose_data_batch(state.session_id, pose_data_list)
+    # 🔴 응답 뒤로 미룬다(#676). 이 함수가 끝나야 PoseResponse 가 나가고, 그 응답이 앱의 «한 번!» 소리·음성을 부른다.
+    #    예전에는 여기서 기다렸다 — 평소엔 수 ms 지만 재시도가 끝까지 가면 19초 동안 소리가 안 났다. 세션 안 순서와
+    #    «완료 보고 전에 다 보냄» 은 전송 큐가 지킨다(app/grpc/session_sender.py). 재시도·멱등은 전송 함수가 그대로 가진다.
+    _send_later(state.session_id, spring_client.report_pose_data_batch, state.session_id, pose_data_list)
 
     # BACK_BENT 감지 (#193·#228). 게이트는 이미 있는 3종 심각도를 그대로 쓴다 — "자세 양호"면
     # 애초에 유형을 안 만든다(새 임계값 0개). 🔄 2026-09-03 정정: 예전엔 여기서 joint_coordinates
@@ -573,8 +646,9 @@ def _detect_pose(req: PoseRequest):
             )
 
     # 이번 rep에서 새로 생겼든 이전 rep에서 못 보내고 남았든, rep 완성마다 한 번 비워본다
-    # (재전송, #193·docs/decisions/feedback-batch-retransmission.md §7).
-    flush_pending_feedback(state)
+    # (재전송, #193·docs/decisions/feedback-batch-retransmission.md §7). 같은 전송 큐에 세운다 — 위 묶음 다음에 돌고,
+    # 버퍼를 비우는 스레드가 늘 하나다(종료 때의 마지막 비우기도 큐가 빈 뒤에 돈다).
+    _send_later(state.session_id, flush_pending_feedback, state)
 
     # 누적 요약 보관 + 현재 rep 버퍼 비우기 — 다시 락을 잡는다. clear() 가 스냅샷 이후 새로
     # 들어온 프레임까지 지우면 안 되므로, 통째로 비우지 않고 스냅샷한 만큼만 왼쪽에서 덜어낸다.
@@ -589,7 +663,7 @@ def _detect_pose(req: PoseRequest):
                 feedback_message=rep_event.feedback_message,
             )
         )
-        if state.exercise_type != "lunge":
+        if state.exercise_type != "lunge" and not buffer_cleared:
             for _ in range(len(rep_frames_snapshot)):
                 if not state.current_rep_frames:
                     break
@@ -600,18 +674,4 @@ def _detect_pose(req: PoseRequest):
         state.session_id,
         rep_event.rep_number,
         rep_event.sync_rate,
-    )
-
-    return PoseResponse(
-        success=True,
-        landmarks=landmarks,
-        image_aspect_ratio=image_aspect,
-        angles=angles,
-        rep_count=state.rep_count,
-        rejected_count=_rejected_count(state),
-        rep_completed=True,
-        sync_rate=rep_event.sync_rate if state.exercise_type != "lunge" else None,
-        lunge=lunge_progress,
-        squat=squat_progress,
-        message=coaching_message,
     )

@@ -29,6 +29,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
   const easProjectId = process.env.EAS_PROJECT_ID?.trim();
   const e2eAndroidPackage = process.env.E2E_ANDROID_PACKAGE?.trim();
+  // iOS 앱 ID 는 아직 정하지 않았다(스토어 등록 전). 빌드 프로파일이 넘길 때만 쓴다 — 지금은 시뮬레이터 컴파일 확인용뿐(eas.json ios-simulator).
+  const iosBundleId = process.env.IOS_BUNDLE_IDENTIFIER?.trim();
 
   return {
     ...config,
@@ -36,6 +38,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     slug: config.slug ?? 'shadowfit',
     plugins,
     ...(e2eAndroidPackage ? { android: { ...config.android, package: e2eAndroidPackage } } : {}),
+    ...(iosBundleId ? { ios: { ...config.ios, bundleIdentifier: iosBundleId } } : {}),
     runtimeVersion: { policy: 'appVersion' },
     updates: easProjectId
       ? {

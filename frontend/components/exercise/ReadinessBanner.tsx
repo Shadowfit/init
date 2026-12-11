@@ -57,6 +57,9 @@ export function deriveReadiness(i: ReadinessInput): Readiness {
   if (i.lastSkip === 'NO_POSE') {
     return { tone: 'warn', step: 1, title: '사람이 보이지 않아요', detail: '카메라 앞에 서서 머리부터 발끝까지 화면에 들어오게 해주세요.' };
   }
+  if (i.lastSkip === 'TARGET_CHANGED') {
+    return { tone: 'warn', step: 1, title: '다른 사람이 보여요', detail: '화면에 한 명만 들어오게 하고, 거울을 등지고 서주세요.' };
+  }
   if (i.lastSkip === 'LOW_VISIBILITY') {
     return { tone: 'warn', step: 1, title: '무릎·발목이 잘 안 보여요', detail: '뒤로 물러나 발끝까지 화면에 들어오게 서주세요.' };
   }

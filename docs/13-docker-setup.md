@@ -140,7 +140,7 @@ docker compose --profile obs stop prometheus grafana     # 끄기 (관측만)
   테스트는 이미지 빌드에서 빼고 CI 가 따로 돌린다
 - `EXPOSE` 는 **8080 과 6565 둘 다** — 6565 는 AI → Spring gRPC 콜백 수신용이라 빠지면 안 된다
 
-무시 목록은 [`backend/.dockerignore`](../backend/.dockerignore). `.git`·`build`·`out` 외에
+무시 목록은 [`.dockerignore`(루트 — #726 에서 `backend/.dockerignore` 를 합쳤다)](../.dockerignore). `.git`·`build`·`out` 외에
 `Dockerfile`·`docker-compose.yml` 자신과 **`../.env`** 가 들어 있다.
 
 ---

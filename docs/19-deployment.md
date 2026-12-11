@@ -289,7 +289,7 @@ docker compose up -d
 - [x] JWT 서명 (`JWT_SECRET`), access 30분 · refresh 회전·해시 저장·재사용 탐지 (#135, #137)
 - [x] MySQL·Spring gRPC(6565) 호스트 노출 차단 — `docker-compose.prod.yml` 에 `ports:` 없음
 - [x] Rate limit — Spring 인증 경로 IP·계정 단위 (#394, `AuthRateLimitFilter`·`LoginAttemptLimiter`),
-      AI 프레임 경로 IP 단위 (`nginx-ai/default.conf`, 2026-12-02. 사설 대역은 면제 — 프록시를 세우면 real_ip 필요)
+      AI 프레임 경로 IP 단위 (`nginx-ai/default.conf`, 2026-12-02. 사설 대역은 면제. 앞단 Caddy 뒤 출발지는 2026-12-11 real_ip 로 복원 — `nginx-ai/realip-check/`)
 - [ ] HTTPS 종료 (운영 도메인·호스트 미정 — **TODO**, `decisions/reverse-proxy-and-tls.md`).
       프론트 AI 경로가 `http://…:8000` 고정이라 릴리스 빌드에서 막힌다(같은 문서 §1-2)
 - [x] CORS 운영 출처 제한 — `CORS_ALLOWED_ORIGINS` 필수(없거나 비었거나 `*` 면 기동 거부, `WebConfig`). AI 서버는 운영 compose 에서 `CORS_ORIGINS=[]`. WebSocket 은 토큰 인증이라 `*` 유지(`WebSocketConfig` 주석)

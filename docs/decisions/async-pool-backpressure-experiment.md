@@ -9,7 +9,7 @@ non-lazy로 고쳐 계측 채널(#582)이 살아났고, 그 채널로 재측정�
 8개 재사용 패턴 없이 계속 올라감). 큐 상한 문제보다 **무제한 스레드 생성**이 실제 리스크로
 새로 열렸다 — 원인 규명·수정은 별도 착수 필요. 상세: [`../../loadtest/results/async-pool-2026-09-07/README.md`](../../loadtest/results/async-pool-2026-09-07/README.md)
 상태: **본 실험 완료 (2026-08-28, 로컬) — 그런데 계획한 방법으로는 답을 못 냈다.** 완화책 채택 여부는 미결정 — 실행은 사용자 confirm 후 진행([[feedback_user_decides_not_claude]]), 결과 해석·다음 행동은 그대로 사용자 몫.
-      0-a 가 H1(Boot 기본값)을 바이트코드로 확정했고, 0-b 는 §2 의 «Micrometer 자동 계측» 한 줄을 **반증**했다(`@Lazy` 라 첫 `@Async` 호출 전에는 빈도 지표도 없다). **2026-08-28 본실험이 한 단계 더 나쁜 사실을 확인했다 — 빈이 태어난 뒤에도 Micrometer 가 영영 안 잡는다**(이슈 [#582](https://github.com/Shadowfit/init/issues/582)). 큐 길이(H1)는 그래서 **여전히 미답**이고, 대신 관측 가능했던 서킷브레이커·세션 FAILED 전이(H2·H3)만 실측했다. 결과: [`../../loadtest/results/async-pool-2026-08-28/README.md`](../../loadtest/results/async-pool-2026-08-28/README.md). 경위는 결정 로그
+      0-a 가 H1(Boot 기본값)을 바이트코드로 확정했고, 0-b 는 §2 의 «Micrometer 자동 계측» 한 줄을 **반증**했다(`@Lazy` 라 첫 `@Async` 호출 전에는 빈도 지표도 없다). **2026-08-28 본실험이 한 단계 더 나쁜 사실을 확인했다 — 빈이 태어난 뒤에도 Micrometer 가 영영 안 잡는다**(이슈 [#582](https://github.com/Shadowfit/init/issues/582)). 큐 길이(H1)는 그래서 **여전히 미답**이고, 대신 관측 가능했던 서킷브레이커·세션 FAILED 전이(H2·H3)만 실측했다. 결과: `../../loadtest/results/async-pool-2026-08-28/README.md` (레포에 없음). 경위는 결정 로그
 대상: Spring 축의 미측정 1순위. **FastAPI 실험이 아니다** — AI 정지는 자극이고 관측 대상은 Spring 의 큐다
 연관: [`./four-axes-depth-experiments.md`](./four-axes-depth-experiments.md) §3-4·§4,
 [`./architecture-review-2026-08-11.md`](./architecture-review-2026-08-11.md) 결함 ⑥,
@@ -305,7 +305,7 @@ ThreadPoolTaskExecutor applicationTaskExecutor(ThreadPoolTaskExecutorBuilder)
 - 🆕 **설계에 없던 관측**: AI 가 실제로 회복된 뒤에도 서킷이 다시 `CLOSED` 로 돌아오기까지 **~10~12초 창**이 있다(`waitDurationInOpenState=10s` + half-open 시도). 이 창 동안은 정상 요청도 거절될 수 있다.
 - 🆕 `docker pause`(정지)는 SIGKILL 과 달리 **컨테이너를 재기동시키지 않는다**(`RestartCount` 전 구간 0) — `ai-channel-pool-hardening.md §2-4`의 재기동 시나리오와는 다른 장애 모양.
 
-상세: [`../../loadtest/results/async-pool-2026-08-28/README.md`](../../loadtest/results/async-pool-2026-08-28/README.md)
+상세: `../../loadtest/results/async-pool-2026-08-28/README.md` (레포에 없음)
 
 ---
 
@@ -366,7 +366,7 @@ ThreadPoolTaskExecutor applicationTaskExecutor(ThreadPoolTaskExecutorBuilder)
   🔴 **rig 자체의 로깅 경합 버그**로 판당 정확한 동시 요청 수는 못 셌다(DB 전수 확인으로
   실제 요청은 다 들어간 것은 확인, 서버 결함 아님). **H1(큐가 실제로 자라는가)은 여전히
   미답** — 이번 라운드는 «이 방법으로는 못 잰다»는 것 자체가 산출물이다.
-  상세: [`../../loadtest/results/async-pool-2026-08-28/README.md`](../../loadtest/results/async-pool-2026-08-28/README.md).
+  상세: `../../loadtest/results/async-pool-2026-08-28/README.md` (레포에 없음).
   완화책 채택 여부는 미결정으로 남긴다.
 - 2026-09-07(**H1 재측정 완료**): #667(2026-09-04, `ca1ae4f2`)이 `applicationTaskExecutor`를
   non-lazy로 고쳐 계측 채널(#582)이 부수적으로 해소된 것을 확인하고 재측정에 착수했다. 원본

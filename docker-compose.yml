@@ -3,7 +3,8 @@ version: '3.8'
 services:
 
   mysql:
-    image: mysql:8.0
+    # 운영(docker-compose.prod.yml)과 같은 버전 — 거기 주석 참고(§4-5)
+    image: mysql:8.0.46@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
     container_name: shadowfit-mysql
     restart: unless-stopped
     environment:
@@ -301,7 +302,7 @@ services:
   # 구조를 유지하려고 앞에 둔다. Spring이 세션 시작 응답으로 알려준 워커 인덱스를
   # X-AI-Worker 헤더로 실어 보내면, 그대로 해당 포트로 고정 전달한다(nginx-ai/default.conf).
   ai-nginx:
-    image: nginx:1.27-alpine
+    image: nginx:1.31.0-alpine@sha256:2f07d83bf561b506400dc183b1b2003803e39efbd22451f848adaba14d28c7c7
     container_name: shadowfit-ai-nginx
     restart: unless-stopped
     depends_on:
@@ -322,7 +323,7 @@ services:
   # 그래프를 보려고 켠 것이 그래프를 못 믿게 만드는 상황을 만들지 않는다.
 
   prometheus:
-    image: prom/prometheus:v3.1.0
+    image: prom/prometheus:v3.16.0
     container_name: shadowfit-prometheus
     profiles: ["obs"]
     restart: unless-stopped
@@ -346,7 +347,7 @@ services:
       - shadowfit-net
 
   grafana:
-    image: grafana/grafana:11.5.1
+    image: grafana/grafana:13.4.0
     container_name: shadowfit-grafana
     profiles: ["obs"]
     restart: unless-stopped
@@ -386,7 +387,7 @@ services:
   # ② 는 obs 를 분리한 순간 무의미해졌다 — 이 컨테이너는 피시험 대상(DB·앱)이 아니라
   # 관측 쪽에 뜬다. 로컬에서도 obs 프로파일 뒤에 있어 기본으로는 안 뜬다.
   mysqld-exporter:
-    image: prom/mysqld-exporter:v0.16.0
+    image: prom/mysqld-exporter:v0.21.0
     container_name: shadowfit-mysqld-exporter
     profiles: ["obs"]
     restart: unless-stopped
@@ -434,7 +435,7 @@ services:
   # 로 확인) — v0.49+ 가 v2 를 안정적으로 지원한다. `/sys`·`/var/lib/docker` 를 읽기 전용으로
   # 마운트해서 컨테이너별 cgroup 지표를 직접 읽는다(docker.sock 은 필요 없다).
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    image: gcr.io/cadvisor/cadvisor:v0.55.1
     container_name: shadowfit-cadvisor
     profiles: ["obs"]
     restart: unless-stopped
@@ -458,7 +459,7 @@ services:
   # 익스포터가 살아있는 동안 Prometheus 가 긁어가면, 저널이 나중에 죽어도 그 전까지의 시계열은
   # 남는다.
   node-exporter:
-    image: prom/node-exporter:v1.8.2
+    image: prom/node-exporter:v1.13.1
     container_name: shadowfit-node-exporter
     profiles: ["obs"]
     restart: unless-stopped

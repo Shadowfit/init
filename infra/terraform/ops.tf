@@ -44,9 +44,9 @@ resource "aws_cloudwatch_metric_alarm" "auto_reboot" {
 
 # ── 2) 예산 알람 ───────────────────────────────────────────────────────────────
 variable "monthly_budget_usd" {
-  description = "월 예산(USD). 기본 100 = t3.large 상시(약 $75) + EBS·고정 IP·알람(약 $10) 에 여유. 인스턴스를 키우면 같이 올린다"
+  description = "월 예산(USD). 기본 220 = c7i.xlarge 상시(약 $147) + EBS·고정 IP·알람·S3(약 $13) ≈ $160. 실제 80% 알림이 $176 이라 평소엔 안 울리고 약 10% 넘게 오르면 울린다. 인스턴스를 바꾸면 같이 바꾼다"
   type        = number
-  default     = 100
+  default     = 220
 }
 
 # AWS Budgets 가 알림 토픽에 쓸 수 있게 허용한다(토픽 기본 정책에는 없다).

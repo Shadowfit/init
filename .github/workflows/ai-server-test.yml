@@ -20,12 +20,18 @@ on:
       - 'ai-server/**'
       - 'proto/**'
       - '.github/workflows/ai-server-test.yml'
+      # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
+      - '.github/scripts/test_count_guard.py'
+      - '.github/test-count-baseline.json'
   push:
     branches: [main]
     paths:
       - 'ai-server/**'
       - 'proto/**'
       - '.github/workflows/ai-server-test.yml'
+      # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
+      - '.github/scripts/test_count_guard.py'
+      - '.github/test-count-baseline.json'
 
 # 같은 브랜치에 연속 푸시하면 이전 실행은 취소 — 러너 시간 낭비 방지
 # github.workflow 를 섞는 이유: 이 파일은 CD 가 reusable 로도 호출한다. 호출될 때 github.workflow 는
@@ -45,12 +51,12 @@ jobs:
     timeout-minutes: 20
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Dockerfile 의 베이스(python:3.12-slim)와 같은 마이너 버전으로 맞춘다 — 운영과 다른
       # 버전에서만 통과하는 테스트를 만들지 않기 위함.
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           cache: pip
@@ -59,7 +65,21 @@ jobs:
       # 설치가 이 워크플로 시간의 대부분이다 — mediapipe·opencv 가 크다. 캐시가 얼마나
       # 줄여주는지는 실행 기록으로 확인한다(이슈 #96 미검증 항목).
       - name: Install dependencies
-        run: pip install -r ai-server/requirements-dev.txt
+        run: pip install --require-hashes -r ai-server/requirements-dev.txt
+
+      # 잠금 파일(§1-27)이 원본(.in)과 맞는가 — .in 만 고치고 다시 풀지 않으면 운영 이미지에 그 변경이 안 들어간다.
+      # --upgrade 없이 풀면 이미 고정된 버전은 그대로라, 맞으면 diff 가 없다. 러너(ubuntu x86_64·3.12)는 운영 이미지와 같은 플랫폼이다.
+      - name: 잠금 파일이 requirements*.in 과 맞는가
+        working-directory: ai-server
+        run: |
+          pip install -q pip-tools==7.7.0
+          args='--generate-hashes --allow-unsafe --strip-extras --no-emit-index-url --resolver=backtracking -q'
+          pip-compile $args -o requirements.txt requirements.in
+          pip-compile $args -o requirements-dev.txt requirements-dev.in
+          if ! git diff --exit-code -- requirements.txt requirements-dev.txt; then
+            echo "::error::ai-server/requirements*.txt 가 .in 과 다르다 — bash ai-server/scripts/lock_requirements.sh 로 다시 만들어 커밋할 것"
+            exit 1
+          fi
 
       # ai-server 를 작업 디렉토리로 해야 app 패키지가 import 된다.
       #
@@ -96,7 +116,13 @@ jobs:
         run: |
           set -o pipefail
           # 요약 단계가 tail 로 읽으므로 stderr 도 합친다.
-          python -m pytest tests -q 2>&1 | tee test-output.txt
+          python -m pytest tests -q --junitxml=test-results.xml 2>&1 | tee test-output.txt
+
+      # 테스트가 «조용히» 빠지는 것을 잡는다(§6-7) — 실행 수가 기준보다 적거나 건너뜀이 기준보다 많으면 실패.
+      # 기준: .github/test-count-baseline.json. 테스트를 지우거나 조건부 테스트를 더할 때만 같은 PR 에서 고친다.
+      #   #465(unittest 가 138판 중 88판만 돌림)가 이 검사가 잡으려는 바로 그 모양이다.
+      - name: 테스트 수 검사 (조용히 빠진 테스트)
+        run: python .github/scripts/test_count_guard.py ai-server --junit ai-server/test-results.xml
 
       # 실패 원인을 로그 전체를 뒤지지 않고 PR 화면에서 바로 보기 위한 요약.
       # 설치 단계에서 죽으면 출력 파일 자체가 없으므로 그 경우도 명시적으로 알린다.

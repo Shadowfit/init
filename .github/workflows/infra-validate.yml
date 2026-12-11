@@ -11,11 +11,21 @@ on:
     paths:
       - 'infra/terraform/**'
       - '.github/workflows/infra-validate.yml'
+      - '.github/scripts/deploy_notify.py'
+      - '.github/scripts/test_deploy_notify.py'
+      - '.github/scripts/drift_summary.py'
+      - '.github/scripts/test_drift_summary.py'
+      - '.github/workflows/terraform-drift.yml'
   push:
     branches: [main]
     paths:
       - 'infra/terraform/**'
       - '.github/workflows/infra-validate.yml'
+      - '.github/scripts/deploy_notify.py'
+      - '.github/scripts/test_deploy_notify.py'
+      - '.github/scripts/drift_summary.py'
+      - '.github/scripts/test_drift_summary.py'
+      - '.github/workflows/terraform-drift.yml'
 
 permissions:
   contents: read
@@ -27,9 +37,9 @@ jobs:
       run:
         working-directory: infra/terraform
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           # 로컬 점검에 쓴 버전과 맞춘다. 올릴 때는 여기와 versions.tf 의 required_version 을 같이 본다.
           terraform_version: 1.17.2
@@ -43,3 +53,21 @@ jobs:
 
       - name: validate
         run: terraform validate
+
+  # 알림 경로의 파이썬 — 알람 전달 Lambda(SNS → Discord), 배포 결과 글(§1-13), Terraform 어긋남 글. AWS 없이 돈다.
+  # 이 둘은 원래 CI 에서 안 돌았다(Lambda 시험은 손으로만).
+  alert-scripts:
+    name: 알림 스크립트 시험
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: alert_forwarder (Lambda)
+        run: python -m unittest infra/terraform/lambda/test_alert_forwarder.py -v
+      - name: deploy_notify
+        run: python .github/scripts/test_deploy_notify.py -v
+      - name: drift_summary (Terraform 어긋남 알림 — 값이 새지 않는지 포함)
+        run: python .github/scripts/test_drift_summary.py -v

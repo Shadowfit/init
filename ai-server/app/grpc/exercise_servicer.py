@@ -511,13 +511,21 @@ class ExerciseServicer(exercise_pb2_grpc.ExerciseServiceServicer):
         #    **앞에서** 반환하므로 세 카운터가 전부 0 이고, 그러면 위 #143 로그도 이 로그도
         #    안 찍혀 **StopAnalysis 가 프레임 유입에 대해 아무 말도 안 한다.** 리포트만 전 필드
         #    0 으로 나오고 왜인지는 어디에도 안 남는다 — #196 이 겪은 것이 정확히 그 상태다.
+        if state.input_source == "device":
+            # 좌표 입력 세션(온디바이스 설계 §6) — 어느 모델로 찍었는지와 시계 어긋남(§3·§7)을 남긴다. 기준값은 실기기 측정 뒤.
+            logger.info(
+                "세션 %s 좌표 입력 요약 — pose_model=%s · 촬영 시각이 도착보다 앞선 최대 %.1f초 · 빈 구간(>1초) %d번 합 %.1f초",
+                session_id, state.pose_model, state.device_clock_lead_max_sec,
+                state.device_gap_count, state.device_gap_total_ms / 1000,
+            )
         if state.needs_intake_warning:
             logger.warning(
-                "[#267] 판정에 들어간 프레임 %d개 (session=%s) — 수락 %d · 가시성 스킵 %d · 상한 드롭 %d%s",
+                "[#267] 판정에 들어간 프레임 %d개 (session=%s) — 수락 %d · 가시성 스킵 %d · 대상 변경 %d · 상한 드롭 %d%s",
                 state.judged_frame_count,
                 session_id,
                 state.accepted_frame_count,
                 state.visibility_skip_count,
+                state.target_change_count,
                 state.dropped_frame_count,
                 (
                     " 🔴 한 프레임도 판정되지 않았다"
@@ -672,6 +680,15 @@ def _send_complete_analysis(state) -> None:
     # 더 없다 — 마지막으로 한 번 더 비워본다 (#193 재전송,
     # feedback-batch-retransmission.md §7). 이 시도도 실패하면 허용되는 손실로 둔다.
     from app.api.endpoints.pose import flush_pending_feedback
+    from app.grpc.session_sender import get_session_sender
+
+    # rep 마다의 전송은 응답 뒤 전송 큐로 나간다(#676) — 그 세션 줄이 다 돌기 전에 완료 보고를 보내면 리포트가 마지막 rep 을
+    # 빠뜨린 채 만들어질 수 있다. 그래서 먼저 기다린다. 상한을 넘기면 기다리지 않고 보낸다(완료 보고를 잃는 쪽이 더 나쁘다).
+    if not get_session_sender().wait_idle(state.session_id, settings.STOP_SEND_DRAIN_TIMEOUT_SEC):
+        logger.warning(
+            "세션 %s 종료 — rep 전송 %d건이 %.0f초 안에 안 끝나 기다리지 않고 완료 보고를 보낸다",
+            state.session_id, get_session_sender().pending(state.session_id), settings.STOP_SEND_DRAIN_TIMEOUT_SEC,
+        )
 
     flush_pending_feedback(state)
 
@@ -687,6 +704,8 @@ def _send_complete_analysis(state) -> None:
         # 재부착이 없었던 세션에서는 rep_count == len(completed_reps) 라 값이 달라지지 않는다.
         total_reps = state.rep_count
         measurement_status = state.measurement_status
+        analysis_source = state.input_source
+        pose_model = state.pose_model
 
     if not reps:
         avg = max_v = min_v = 0.0
@@ -709,4 +728,7 @@ def _send_complete_analysis(state) -> None:
         calories_burned=0.0,  # 칼로리 계산은 추후
         # total_reps 가 0 인 «이유» — 사람이 안 잡혔는지, 하체가 화면 밖이었는지, 동작이 반복으로 인정되지 않았는지.
         measurement_status=measurement_status,
+        # 프레임 입력 방식과 관절 모델 (온디바이스 설계 §6) — Spring 이 세션 행에 남긴다.
+        analysis_source=analysis_source,
+        pose_model=pose_model,
     )

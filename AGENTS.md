@@ -63,7 +63,7 @@ frontend --(HTTP, 카메라 프레임)--> ai-server   # 분기 H2: 프론트→A
 
 - **gRPC 계약은 저장소 루트 `proto/exercise.proto` 한 벌**이다 — backend 는 Gradle 이 `../proto` 에서 Java 스텁을 생성하고, ai-server 는 이미지 빌드에서 같은 파일로 생성한다. 그래서 두 Dockerfile 의 빌드 컨텍스트가 **저장소 루트**다(`context: .`). 로컬 실행·pytest 는 커밋된 `ai-server/exercise_pb2*.py` 를 import 하므로 **proto 를 고쳤으면 `cd ai-server && ./scripts/gen_proto.sh` 로 재생성해서 같이 커밋**할 것 — CI(`ai-server-test.yml`)가 원본에서 재생성한 것과 다르면 막는다. (2026-09-11 이전엔 두 서비스에 사본이 있어 손으로 맞춰야 했다.)
 - **AI 서버는 멀티프로세스**(`AI_WORKER_COUNT`, 기본 3) — `entrypoint.sh`가 워커별로 다른 포트(8000/8001/8002)에 띄우고, `ai-nginx`가 Spring이 세션 시작 응답으로 알려준 워커 인덱스(`X-AI-Worker` 헤더)로 고정 라우팅한다. 이 구조는 GIL이 프로세스당 처리량을 직렬화한다는 실측(`docs/decisions/per-process-ceiling-cause.md`)에서 나왔다 — 스레드가 아니라 프로세스를 늘리는 이유가 여기 있다.
-- **AI→Spring 완료 콜백은 아웃박스 패턴**(`OutboxEvent`/`OutboxPublisher`)으로 전달을 보장한다 — 예전엔 dual-write라 3회 실패 시 유실됐다.
+- **아웃박스(`OutboxEvent`/`OutboxPublisher`)는 Spring→AI 방향만** 보장한다 — `STOP_ANALYSIS`·`REATTACH_ANALYSIS` 등을 상태 변경과 같은 트랜잭션에 적재해 dual-write 유실을 없앴다. 반대 방향 **AI→Spring `CompleteAnalysis` 콜백은 아웃박스가 아니다** — AI 쪽 3회 재시도(최대 약 19초, `ai-server/app/grpc/spring_client.py`)뿐이고, 소진되면 세션은 타임아웃이 `FAILED` 로 정리한다.
 - **검출기 풀 크기는 컨테이너 메모리 한도에서 유도**한다(`mediapipe_detector.py`) — 검출기 1개 ≈ 98.7MB(실측)이므로 `POSE_DETECTOR_POOL_SIZE`를 안 주면 `(mem_limit − 기본 RSS) / 98.7MB`로 자동 계산된다. 근거 없는 숫자를 코드에 안 박는다는 원칙(둘 다 없으면 기동 거부).
 - **`docs/architecture/`**는 Spring↔AI 결합을 4가지 각도(현황 스냅샷·시간순 changelog·커밋 단위·월별 로그)로 다룬다 — 결합면을 고칠 때(RPC 추가/삭제, 전달 보장, proto 밖 계약, 실패 처리, 판정 기준 변경) 반드시 같이 갱신한다.
 - **`docs/decisions/`는 결정된 문서가 아니라 분기점 문서**다 — 후보와 트레이드오프까지만 적혀 있고 실제 채택은 사용자 confirm 후 별도로 박제된다. "이 문서에 뭐라고 적혀 있다"를 "이미 결정됐다"로 읽지 말 것.
@@ -74,6 +74,15 @@ frontend --(HTTP, 카메라 프레임)--> ai-server   # 분기 H2: 프론트→A
 - `loadtest/AWS-RIDE-ALONG.md` — 인스턴스를 띄울 때 "겸사겸사 잴 것" 목록. 새 EC2 라운드를 계획할 때 먼저 확인.
 - 무인 라운드 규칙: bootstrap.sh는 **커밋 SHA로 고정**해서 받는다(브랜치 URL은 CDN 캐시로 옛 파일을 줄 수 있음), 인스턴스는 `--instance-initiated-shutdown-behavior terminate`로 띄우고 측정 끝나면 스스로 내려가게 만든다, 태그는 `Project=shadowfit-measure`.
 - 이 프로젝트의 로컬 부하테스트 박스(i3-6100, 물리 2코어)는 **절대 처리량을 못 잰다** — 메커니즘·상대 비교·델타만 신뢰한다. 절대 천장이 필요하면 EC2로 올린다.
+
+## 동시 세션 (#445)
+
+이 저장소에는 에이전트 세션이 둘 이상 붙는다. 같은 체크아웃·같은 주제를 동시에 만지다 난 사고가 2026-08-23 하루에 여섯 번, 2026-09-15 에 한 번 더(#762) 있었다.
+
+- **세션마다 워크트리에서 일한다**(`git worktree add`). 같은 체크아웃을 쓰면 남의 브랜치 위에 커밋하거나(그 PR 이 커밋 0개로 자동 CLOSED), 작업 트리를 빼앗긴다.
+- **새 결정 문서·측정 판을 만들기 전에** `docs/decisions/` 의 같은 주제 문서와 열린 PR(`gh pr list`)을 본다. 같은 주제면 새 파일을 만들지 말고 그 문서에 붙인다(1주제 1파일). 파일이 다르면 git 이 충돌을 못 내서 **둘 다 조용히 머지된다** — 그게 이 규칙의 이유다.
+- **머지 직전에 PR 이 main 최신을 담고 있는지 본다.** main 에 보호 규칙이 없어서 다른 PR 이 먼저 머지되면 이 PR 의 CI 초록은 낡은 결과다. 특히 Flyway 마이그레이션 번호 — #755·#758 이 각자 `V21` 을 만들어 둘 다 초록으로 머지됐고 main 의 Flyway 가 깨졌다.
+- **EC2 를 손으로 끌 때** `.claude/hooks/guard-ec2-terminate.sh` 가 묻는다 — `shadowfit-measure` 태그는 소유를 못 가른다. 그 박스가 지금 무엇을 돌리는지(`pgrep -f run_arms.py` 등) 보고 허용한다. 다른 세션의 측정 박스를 같이 끄면 결과가 루트 볼륨과 함께 사라진다.
 
 ## 문서 컨벤션
 

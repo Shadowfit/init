@@ -8,7 +8,7 @@
 대상: `loadtest/k6/read_p99_ec2.js`(읽기 경로 4개 엔드포인트 — `/reports/session/{id}`·
 `/reports/weekly-summary`·`/reports/calendar`·`/reports/daily`)
 연관: [#587](https://github.com/Shadowfit/init/issues/587) ·
-[`../../loadtest/results/http-read-p99-ec2-2026-08-28/README.md`](../../loadtest/results/http-read-p99-ec2-2026-08-28/README.md)(從 R14 결과) ·
+`../../loadtest/results/http-read-p99-ec2-2026-08-28/README.md` (레포에 없음)(從 R14 결과) ·
 [`../../loadtest/AWS-RIDE-ALONG.md`](../../loadtest/AWS-RIDE-ALONG.md) 從 R14 항목 ·
 [[feedback_no_arbitrary_threshold_values]]
 

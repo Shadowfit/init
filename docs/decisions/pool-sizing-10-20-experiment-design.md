@@ -21,7 +21,7 @@
 
 - **Q1** — RPS가 10~20 전 구간에서 정말 평평한가, 아니면 10·20 두 점만 우연히 100%이고 사이에 비단조 구간(예: 12에서 살짝 처짐)이 있는가?
 - **Q2** — RPS는 같아도 **큐잉 지표**(`pending`, `acquire_seconds`)는 pool 크기에 따라 달라지는가 — 지금 "15"라는 안전마진이 실제로 뭘 사는지
-- **Q3** — 10(최소 충분값)과 15(현재값) 사이에 **실질적 차이**가 있는가, 아니면 15는 근거 없는 관성값이라 10으로 낮춰도 되는가(→ 낮추면 DB 연결 자원을 덜 쓰므로 다른 서비스와의 자원 경합 여유가 늘어난다는 것이 [`performance-tactics-availability-tradeoff.md`](./performance-tactics-availability-tradeoff.md) 택틱 B의 "상한을 실측 범위 안에서만" 원칙과 맞물림)
+- **Q3** — 10(최소 충분값)과 15(현재값) 사이에 **실질적 차이**가 있는가, 아니면 15는 근거 없는 관성값이라 10으로 낮춰도 되는가(→ 낮추면 DB 연결 자원을 덜 쓰므로 다른 서비스와의 자원 경합 여유가 늘어난다는 것이 `performance-tactics-availability-tradeoff.md` (레포에 없음) 택틱 B의 "상한을 실측 범위 안에서만" 원칙과 맞물림)
 
 **이 실험이 답하지 않는 것**: durability 완화(별도 축, 이미 기각됨), AI 워커 수(N=3, [[project_ai_ceiling_gil_n3_closed]]로 이미 닫힘), c>150(`pool-cliff-vs-concurrency.md`가 "DAU 1,000 가정에서 현실성 낮음"으로 이미 범위 밖 처리).
 

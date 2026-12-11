@@ -14,7 +14,7 @@ COPY frontend/components/exercise/mannequin/ /repo/frontend/components/exercise/
 # typecheck(tsc -b) + vite build
 RUN npm run build
 
-FROM caddy:2.10-alpine
+FROM caddy:2.11-alpine
 COPY admin-web/Caddyfile /etc/caddy/Caddyfile
 # 설정 문법을 이미지 빌드에서 검사한다 — 틀리면 운영에서 뜰 때가 아니라 CI 에서 깨진다.
 RUN caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile

@@ -13,7 +13,7 @@
 
 **Redis 를 "캐시"로 넣으면 실익이 거의 없고 얕게 읽힌다. 이 코드베이스에서 Redis 가 정당한 자리는 캐시가 아니라 «상태» 다.**
 
-이유는 하나다 — `JwtBlacklist` 가 `ConcurrentHashMap` 이라([`JwtBlacklist.java:11`](../../backend/src/main/java/com/shadowfit/global/security/jwt/JwtBlacklist.java)), **서버를 재시작하면 로그아웃된 토큰이 되살아난다.** 액세스 토큰 TTL 이 86,400초(24시간)이므로(`application.yml:169`) 부활 창은 **최대 24시간**이다. 이건 성능 개선 후보가 아니라 **결함**이고, 캐시 논의와는 급이 다르다.
+이유는 하나다 — `JwtBlacklist` 가 `ConcurrentHashMap` 이라(`JwtBlacklist.java:11` (#184 에서 삭제)), **서버를 재시작하면 로그아웃된 토큰이 되살아난다.** 액세스 토큰 TTL 이 86,400초(24시간)이므로(`application.yml:169`) 부활 창은 **최대 24시간**이다. 이건 성능 개선 후보가 아니라 **결함**이고, 캐시 논의와는 급이 다르다.
 
 반대로 **읽기 캐시 자리는 이미 Caffeine 이 먹고 있다**(3종). 그걸 Redis 로 바꾸는 건 지금 손해다.
 

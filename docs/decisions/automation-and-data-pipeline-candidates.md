@@ -30,6 +30,8 @@
 | 🔶 | 문서와 실제 상태 | [`../19-deployment.md`](../19-deployment.md) 는 아직 «이미지 빌드·푸시까지만 자동, 배포는 수동» 이라고 적혀 있다(9행·135행). 실제로는 `deploy.yml` 이 자동 배포한다 | 문서 고침. 상태표 갱신 자동화는 §7-4 | `docs/19-deployment.md:9` |
 | ⚪ | staging | 없음(C5) | 서버비가 두 배라 자동화가 아니라 비용 결정이다. 이 문서에서는 다루지 않는다 | |
 
+> **Terraform 어긋남 — 2026-12-11 적용(보기만, apply 는 사람).** `.github/workflows/terraform-drift.yml` 이 매일 09:00 KST 에 `terraform plan -lock=false -detailed-exitcode` 를 돌리고, 다르면 알람과 같은 SNS 토픽 → Discord 로 알린다(고칠 때까지 매일). «Terraform 밖에서 바뀐 것»(`resource_drift`)과 «apply 하면 바뀔 것»(`resource_changes`)을 나눠 보이고, 뒤만 있으면 «머지된 코드가 apply 안 됐을 가능성» 이라고 적는다 — 이번 배포 중단의 모양이다. **저장소가 공개라** plan 원문은 어디에도 남기지 않고 `.github/scripts/drift_summary.py` 가 리소스 주소와 동작만 뽑는다(시험이 값이 새지 않는지 본다, 7건). 역할은 `infra/terraform/drift.tf` 의 `<name>-github-drift`: main 브랜치만, AWS 관리형 `ReadOnlyAccess` 에서 **내용을 읽는 API 는 Deny** — 상태 파일 외 S3 객체(DB 백업 덤프·배포 번들), 로그 내용, 계정 SSM 파라미터(웹훅 주소), SSM 명령 출력 등. 쓰기 권한은 알람 토픽 `sns:Publish` 하나. `terraform validate`·actionlint 통과(로컬 Docker). **사람이 할 것:** `terraform apply` → 저장소 변수 `AWS_DRIFT_ROLE_ARN` = `terraform output github_drift_role_arn`(없으면 워크플로가 건너뛴다). 로컬 `terraform.tfvars` 가 기본값과 다르면 그 내용을 시크릿 `TERRAFORM_TFVARS` 에 — 안 넣으면 그 차이가 매일 «apply 하면 바뀔 것» 으로 나온다.
+
 ### 1-A. 인프라(Terraform·호스트) — 위 표에 없는 것
 
 위 표는 «사람이 하던 일» 이고, 아래는 **설정 자체가 없어서 아무도 안 하고 있는 일**이다. `infra/terraform/*.tf`·`infra/host/`·`docker-compose.prod.yml` 을 읽어 확인했다.
@@ -74,6 +76,8 @@
 
 배포 직후 실제 사용 흐름 확인은 §6-1, 앱 배포(EAS) 자동화는 §5-2 에 있다.
 
+> **1-13 — 2026-12-11 적용(웹훅 새로 안 씀).** `deploy.yml` 에 `notify` job: 배포가 끝나면(성공·실패·취소) 또는 앞단 이미지 빌드가 실패해 배포가 안 됐으면, `.github/scripts/deploy_notify.py` 가 글을 만들고 **알람과 같은 SNS 토픽**으로 보낸다 → `alert_forwarder` Lambda → Discord. 배포 역할은 이미 OIDC 로 AWS 를 쓰므로 새 비밀값이 없고, `iam.tf` 에 그 토픽 하나에만 `sns:Publish` 를 더했다. 글: 결과(🟢 성공 · 🟠 롤백됨 · 🔴 롤백도 실패/실패 · 이미지 빌드 실패), 바뀐 이미지 태그, **직전 성공 배포 뒤 main 에 들어온 PR**(최대 10개), 실행 주소. 롤백 여부는 SSM 으로 받은 `deploy.sh` 출력의 «롤백 완료»·«롤백도 실패» 로 가른다. Lambda 는 `{"kind","text"}` 메시지를 그대로 보내도록 고쳤다(그 밖의 JSON 은 원문 그대로 — 전에는 «❔ [?] (이름 없음)» 으로 내용이 사라졌다). 시험: `test_deploy_notify.py` 11건 + Lambda 12건 — 둘 다 원래 CI 에서 안 돌았는데 `infra-validate.yml` 에 «알림 스크립트 시험» job 으로 넣었다. **한계:** AWS 역할 자체가 깨지면(OIDC·권한) SNS 로도 못 보낸다 — 그때는 notify job 실패가 마지막 신호다. **사람이 할 것:** `terraform apply`(권한 한 줄·출력 하나). 저장소 변수 `ALERT_TOPIC_ARN` 은 선택(없으면 `<DEPLOY_INSTANCE_NAME>-alerts` 이름 규칙).
+
 ### 1-D. 로그 — 형식·보관·개인정보·알람
 
 기본은 갖춰져 있다. 모든 컨테이너 로그가 CloudWatch(`/shadowfit-prod/containers`, 스트림 = 컨테이너 이름)로 가고(`docker-compose.prod.yml` `x-logging`), Spring 과 ai-server 가 **같은 상관 ID(`cid`)** 를 찍어 한 요청을 서비스 너머까지 따라갈 수 있다(`global/observability/`, `ai-server/app/main.py`). 빈 곳은 **형식, 보관, 개인정보, 알람**이다.
@@ -105,6 +109,8 @@ Dependabot 설정(`.github/dependabot.yml`, 7개 생태계)은 꼼꼼한데 **�
 | 🔶 | 1-28. 지원 종료(EOL) 추적 | 오늘 본 것만 MySQL 8.0(2026-04 종료, §4-5), Spring 6.2 라인(패치 없음)이 이미 지났다. 끝난 뒤에야 안다 | 매달 endoflife.date 등으로 우리가 쓰는 런타임·프레임워크(Java·Spring Boot·Python·Node·MySQL·Expo SDK·nginx·Caddy)의 종료일을 확인해 **6개월 안에 끝나는 것이 있으면 이슈** |
 
 ---
+
+> **1-27 — 2026-12-11 적용.** `ai-server/requirements.in`(사람이 고치는 원본, 기존 내용 그대로) → `requirements.txt`(pip-compile 7.7.0, **정확한 버전 + sha256 해시**, 59개). 테스트용도 `requirements-dev.in` → `.txt`(운영 고정본을 `-c` 제약으로). 푸는 곳은 `ai-server/scripts/lock_requirements.sh` — 운영 이미지와 같은 `python:3.12-slim`(linux/amd64) 컨테이너 안이다(Windows 에서 풀면 `uvloop` 같은 리눅스 전용 의존성이 빠진다). Dockerfile·CI 는 `--require-hashes` 로 설치한다. `ai-server-test.yml` 에 «잠금 파일이 .in 과 맞는가» 단계 — `--upgrade` 없이 다시 풀어 diff 가 있으면 실패(.in 만 고치고 안 푼 PR 을 잡는다, 로컬에서 .in 을 바꾸면 diff 가 생기는 것 확인). Dependabot `pip` 는 pip-compile 머리말을 알아보고 .in 범위 안에서 .txt 를 다시 푼다. 확인: 같은 컨테이너에서 해시 강제 설치 후 pytest 450 통과·1 건너뜀. 처음 고정한 버전은 «오늘 새로 구우면 들어갈 버전» 이다(예: grpcio 1.86.0) — mediapipe 0.10.21·numpy 1.26.4·protobuf 4.25.9 묶음은 그대로.
 
 ## 2. Spring
 
@@ -224,6 +230,8 @@ Redis 는 미뤘다(ADR-0008). 캐시는 Caffeine 3개(`exercises`·`exerciseRef
 
 **할 일**: §2-3 스크립트에 두 값을 더한다 — `pfuture` 의 행 수(정상이면 0), 가장 오래된 월 파티션이 보존 기준보다 오래됐는지. 둘 중 하나라도 어긋나면 알람. SQL 은 `information_schema.PARTITIONS` 조회 한 번이다.
 
+> **2026-12-11 적용.** 셸 스크립트 대신 §4-8 의 `DataRuleMonitor`(매일 04:40 — 스케줄러 04:00 뒤)에 규칙 셋을 더했다: `pose_partition_future_rows`(`SELECT COUNT(*) FROM pose_data PARTITION (pfuture)` — `information_schema` 의 `table_rows` 는 추정치라 직접 센다), `pose_partition_expired`(이번 달 − `retention-buffer-months` 보다 오래된 `pYYYY_MM` 수 — 스케줄러와 같은 설정을 읽는다), `pose_partition_ahead_missing`(이번 달·다음 달 중 파티션이 없는 달 수 — 행이 pfuture 로 가기 **전에** 먼저 알린다). 정상이면 셋 다 0, 합계가 같은 `ShadowFit/DataRuleViolations` 알람으로 간다. 파티션 표가 아니면 0 이 아니라 실패로 남긴다(직전 값 유지·error 로그). 시험: `DataRuleMonitorPartitionRaceTest`(실 MySQL) — 스케줄러가 멈춘 모양을 만들면 2·2·2, 거기서 실제 `PoseDataPartitionScheduler` 를 한 번 돌리면 0·0·0(보존 기준이 둘에서 같다), pfuture 의 행은 제 달로 옮겨진다.
+
 ### 4-2. 🟢 DB 밖 파일은 백업이 없다
 
 `mysql-backup.sh` 는 mysqldump 만 한다. 피드 사진(§2-1 을 고친 뒤의 호스트 폴더)과 기준 영상 폴더는 **백업 대상이 아니다.** 12-05 복구 훈련은 인스턴스와 데이터 EBS 를 지우고 DB 만 되살렸으니, 그때 파일이 있었다면 사라졌을 것이다. 같은 타이머에서 두 폴더를 `aws s3 sync` 하면 된다(삭제 반영 여부는 탈퇴·삭제와 맞춰 `--delete` 로). 복구 훈련 문서에 «파일도 되살아나는지» 한 줄을 더한다.
@@ -242,6 +250,8 @@ tasks/38 12-07 점검에 «가입 → 첫 운동 → 7일 재방문을 못 본�
 
 **할 일.** compose 이미지를 정확한 버전(가능하면 다이제스트)으로 고정하고 Dependabot docker 항목에 compose 경로를 더한다. 업그레이드 판단의 근거로 **Testcontainers 시험(`race` 프로파일, 지금 `mysql:8.0`)을 8.0·8.4 LTS 두 버전으로** 돌린다. 업그레이드 자체는 사용자 결정이다([`major-version-upgrade-policy.md`](./major-version-upgrade-policy.md)).
 
+> **2026-12-10 적용 (§1-26 의 Node 규칙과 함께).** 운영·dev compose 의 `mysql`·`nginx`·`caddy` 를 `이름:X.Y.Z@sha256:…` 로 고정했다(`mysql:8.0.46`, `nginx:1.27.5-alpine`, `caddy:2.10.2-alpine` — 고정 당일 기존 태그가 가리키던 다이제스트와 같아서 실제로 뜨는 이미지는 바뀌지 않는다). Testcontainers(`MySqlContainerSupport.MYSQL_IMAGE`)·주간 opt-in 워크플로도 `8.0.46`. `.github/dependabot.yml` 에 `docker-compose` 항목을 더했다 — MySQL 은 8.0.x 패치만 받고 8.4 는 막아 둔다(지원 라인 변경은 사람이 정한다). Node 는 홀수(LTS 아님) 메이저를 막는다(#997 같은 22→25 차단). `scripts/ci/check_prod_compose.py` 에 9번(외부 이미지 고정)·10번(MySQL 버전이 운영·dev·Testcontainers 에서 같음)을 더했다 — Dependabot 은 자바 문자열을 못 고치므로 MySQL PR 에서 10번이 실패해 같이 올리라고 알려 준다. **남은 것:** 8.0 은 지원이 끝났다 — 8.4 이전 판단은 그대로 열려 있다. 작은 업데이트 자동 머지는 레포 설정이라 사람이 켠다.
+
 ### 4-6. 🟢 느린 쿼리 주간 보고
 
 slow query log 설정이 없다(`docker-compose.prod.yml` `command`, `mysql/my.cnf`). 운영에서 무엇이 느린지 알 방법이 없다. performance_schema 는 기본으로 켜져 있으니 **매주 `events_statements_summary_by_digest` 상위 10개**(총 시간·평균·실행 횟수)와 **안 쓰는 인덱스**(`sys.schema_unused_indexes`)를 뽑아 이슈나 Discord 로 보낸다. 그동안의 인덱스 실험(관리자 목록, 커버링 인덱스 등)을 운영 데이터로 다시 확인하는 셈이다. 쿼리 원문에 개인정보가 섞이지 않게 digest(정규화된 문장)만 쓴다.
@@ -249,6 +259,8 @@ slow query log 설정이 없다(`docker-compose.prod.yml` `command`, `mysql/my.c
 ### 4-7. 🟢 위험한 마이그레이션 자동 검사
 
 마이그레이션이 42개이고 계속 는다. 큰 테이블에 `ALTER` 를 걸면 오래 잠길 수 있다는 것은 직접 쟀다([`online-ddl-vs-blocking-alter.md`](./online-ddl-vs-blocking-alter.md), 차단 ALTER 96분). CI 에서 새 `V*.sql` 을 읽어 **큰 테이블(`pose_data`·`exercise_sessions` 등)에 대한 `ALTER`, `DROP COLUMN`, `NOT NULL` 추가, `ALGORITHM` 없는 변경**이 있으면 PR 에 경고 댓글을 단다. 막지는 않는다. §1-C 1-15(롤백 호환성 검사)와 짝이다.
+
+> **2026-12-11 적용.** `.github/scripts/migration_risk_check.py`(표준 라이브러리만) + `.github/workflows/migration-risk-check.yml`(마이그레이션이 바뀐 PR). PR 에 **새로 들어온** `V*.sql` 만 본다. 경고(막지 않음, PR 파일 화면의 그 줄에 표시): 큰 테이블(`pose_data`·`exercise_sessions`·`exercise_session_sets`·`session_feedback_logs`·`outbox_events`)에 `ALGORITHM` 없는 ALTER, `ALGORITHM=COPY`, `PARTITION BY`, `MODIFY/CHANGE COLUMN`, 열·표 삭제·`TRUNCATE`, 이름 변경, `DEFAULT` 없는 `NOT NULL` 추가, `WHERE` 없는 `DELETE/UPDATE`. 의도한 것이면 문장 위나 같은 줄에 `-- migration-check: ok <이유>`. 문서 원안과 달리 **하나는 막는다** — 이미 있는 마이그레이션을 고치거나 지우면 운영 Flyway 가 checksum mismatch 로 멈추기 때문이다. PR 댓글 대신 줄 표시(annotation)로 낸다 — 쓰기 권한이 필요 없다. 기존 43개에 돌리면(`--all`) 경고 30개이고, 표본으로 본 것(V28 `pose_data` MODIFY, V7 전체 DELETE, V16 RENAME 등)은 모두 실제로 위험한 문장이었다(파일 주석이 그 위험을 스스로 적고 있다). 시험: `test_migration_risk_check.py` 33건(규칙마다 걸릴 문장·안 걸릴 문장, 주석·억제 범위, 임시 git 저장소에서 새 파일/기존 파일 수정). **한계:** SQL 을 파싱하지 않고 정규식으로 본다. 큰 테이블은 고정 목록이다. 실제 잠금 시간은 재지 않는다(§1-15 롤백 호환성 검사와 짝).
 
 ### 4-8. 🟢 데이터 규칙 야간 점검
 
@@ -258,6 +270,8 @@ slow query log 설정이 없다(`docker-compose.prod.yml` `command`, `mysql/my.c
 - outbox 페이로드에 이메일 같은 개인정보가 있는지 — tasks/38 A3 에 «미확인» 으로 남은 항목
 
 §2-3·§4-1 과 같은 호스트 스크립트·같은 알람 경로다.
+
+> **2026-12-10 적용 — 셋 다.** 백엔드 `DataRuleMonitor`(`global/observability`)가 매일 04:40 에 세 규칙을 세서 게이지 `shadowfit.data.rule.violations{rule=…}` 로 낸다 — `member_purge_overdue`(`PURGE_MEMBER_DATA` 가 1시간이 지나도 SENT 아님. 발행기는 늦어도 약 30분 안에 끝난다), `stale_in_progress_session`(6시간 넘은 IN_PROGRESS), `outbox_payload_email`(페이로드에 이메일 모양). 세기만 하고 고치지 않는다. 탈퇴는 회원 행을 실제로 지운다. 마이그레이션에서 회원 id 를 담는 열을 훑어보니 모두 FK `ON DELETE CASCADE`·`SET NULL` 이고(모임 `created_by` 는 `GroupWithdrawalService` 가 먼저 넘긴다), FK 가 없는 것은 `pose_data` 와 사진 파일뿐이다. 둘은 삭제 이벤트가 지운다 — 그래서 «탈퇴 회원 데이터» 는 삭제 이벤트가 끝났는지로 본다. 알람 경로: 기존 `infra/host/alarm/publish-outbox-failed.sh` 가 같은 응답에서 합계를 `ShadowFit/DataRuleViolations` 로 올리고(게이지가 없는 옛 백엔드면 그 지표만 건너뜀), `alarm.tf` 의 `data_rule_violations` 가 0 초과면 알린다. 시험: `DataRuleMonitorTest`(H2 에서 실제 쿼리, 규칙마다 걸릴 행·안 걸릴 행), `test-publish-outbox-failed.sh` 4번. **남은 것:** 알람은 `terraform apply` 를 사람이 해야 생긴다. 운영 배포가 막혀 있어 운영 DB 에서 처음 센 값은 아직 없다. 피드 사진 **파일**이 남았는지(디스크)는 세지 않는다 — §2-1·§2-2 와 같이.
 
 ### 4-9. 🔶 테이블 크기 추세
 
@@ -356,6 +370,11 @@ JaCoCo 도 pytest-cov 도 없어 **어디가 시험되지 않았는지 숫자로
 
 ### 6-7. 🔴🟢 테스트가 조용히 건너뛰어지는 것을 CI 가 잡기
 
+> **2026-12-09 적용.** `.github/scripts/test_count_guard.py` + 기준 `.github/test-count-baseline.json`. 백엔드(Gradle JUnit XML)·ai-server(`pytest --junitxml`)·프론트 jest(`--json`)에서
+> 실행 수와 건너뜀 수를 뽑아, 실행이 `min_executed` 보다 적거나 건너뜀이 `max_skipped` 보다 많으면 실패한다. 처음 기준은 main 의 최근 CI 값 — 백엔드 1,321/6, ai-server 462/1(pytest junit 은 subtest 58건도 센다), jest 55/0.
+> 늘어나는 건 실패가 아니고, 바닥보다 20 이상 많으면 «올려 두라» 고 notice 를 남긴다. node 시험은 파일 수(`MIN_NODE_TESTS`, §5-5)로 이미 본다.
+> 확인: main 의 백엔드 리포트로 통과, 리포트 하나를 빼면 실패, pytest 실제 출력(통과 1·건너뜀 2)으로 두 조건 모두 실패.
+
 위 6-1~6-6 은 «무엇을 더 시험할까» 이고, 6-7~6-10 은 **이미 있는 테스트를 지키는** 쪽이다. 기반은 좋다 — 백엔드 `@Test` 1,333개, 실제 MySQL 이 필요한 17개 클래스도 이제 Testcontainers 로 CI 에서 돈다(`MySqlContainerSupport`).
 
 이 레포는 **같은 종류의 사고를 두 번** 겪었다.
@@ -365,6 +384,11 @@ JaCoCo 도 pytest-cov 도 없어 **어디가 시험되지 않았는지 숫자로
 둘 다 실패가 아니라 **침묵**이었다. CI 가 테스트 리포트(JUnit XML·pytest·Jest)에서 **실행 수와 스킵 수**를 뽑아, 레포에 둔 기준값보다 실행 수가 크게 줄거나 스킵이 늘면 실패하게 한다. 기준값은 의도적으로 바꿀 때만 같은 PR 에서 고친다.
 
 ### 6-8. 🟢 평소에 안 도는 테스트를 주 1회
+
+> **2026-12-09 적용 — 6개 중 2개.** `.github/workflows/backend-opt-in-weekly.yml`(월 03:00 KST, 수동 실행 가능). `PoseDataOrphanWindowTest`(Testcontainers)·`SessionTimeoutSweepLoadTest`(MySQL 3308 을 워크플로가 띄움)를 켜고,
+> 두 클래스가 **건너뜀 없이** 돌았는지 따로 확인한 뒤, 예약 실행이 실패하면 이슈를 연다. 측정 출력은 아티팩트로 90일.
+> 안 돌리는 4개: EXPLAIN 3개는 `loadtest/measure_admin_filter_explain.sh` 의 한 단계(시딩·general log 를 스크립트가 준비)라 혼자서는 의미가 없고, `BatchUpdateReturnValueProbe` 는 단언 없는 일회성 프로브다.
+> 만들다 찾은 것: `measure.orphan.window` 는 `build.gradle` 이 테스트 JVM 에 넘기지 않아 **켜도 안 도는** 상태였다(§6-7 과 같은 사고의 세 번째 사례) — 같이 고쳤다.
 
 시스템 프로퍼티로 열어야만 도는 테스트가 6개 있다(`race.mysql` 1, `explain.capture` 3, `sweep.load` 1, `measure.orphan.window` 1 — `@EnabledIfSystemProperty`). CI 의 예약 실행은 CodeQL 하나뿐이라, 이 테스트들은 사람이 손으로 열지 않으면 **영영 안 돌고, 그 사이 코드가 바뀌면 모르게 깨진다.** 주 1회 예약 워크플로로 켜서 돌리고 실패하면 이슈를 연다. 측정용(`explain.capture` 등)은 숫자를 아티팩트로 남겨 추세를 본다.
 
@@ -399,6 +423,13 @@ Spring Boot·MediaPipe·MySQL(§4-5 의 8.4 검토) 같은 큰 업그레이드�
 앱 쪽은 성능 측정이 없다. 가장 싼 지표가 번들 크기다. CI 에서 `expo export` 결과 크기를 기록하고 PR 에서 크게 늘면 댓글로 알린다. 앱 시작 시간·데이터 사용량과 바로 이어진다.
 
 ### 6-15. 🔴🟢 문서 — 깨진 링크와 색인 누락을 CI 로
+
+> **2026-12-10 적용.** `.github/scripts/docs_link_check.py`(표준 라이브러리만) + `.github/workflows/docs-check.yml`(모든 PR·main push, 경로 필터 없음 — 코드 파일을 지우거나 옮겨도 문서 링크가 깨진다).
+> docs/ 아래 .md 의 상대 링크(`[..](..)`·`<img src>`)가 실제로 있는지, `docs/decisions/*.md` 가 색인에 있는지 본다. 코드 블록·인라인 코드 안과 외부 URL 은 보지 않는다.
+> 처음 정리: 깨진 링크 **28개**(아래 29개에서 그 사이 고쳐진 것 제외 — 대소문자만 다른 `service/Exercise/` 2개는 Windows 에서 안 보이고 CI(리눅스)에서 드러났다. 그래서 검사는 대소문자까지 본다) — 옮겨진 파일은 새 위치로(proto 루트 이동 #726, handoff 문서, verification 폴더, 루트 `.dockerignore`),
+> 지워진 파일은 링크를 풀고 지운 커밋을 적었고(`TestController` 2342710d, `JwtBlacklist` #184, `mysql/*.sql` Flyway #118), 레포에 올라온 적 없는 파일(08-28 측정 결과 폴더 2개, 스윕 스크립트, `performance-tactics-availability-tradeoff.md`)은 «레포에 없음» 으로 적었다.
+> 색인 누락 **29개**는 `decisions/README.md` 의 «색인에 늦게 오른 문서» 절에 제목과 상태 **미상**(색인의 기준대로, 본문 재판정 전)으로 넣었다. 색인에만 있고 파일이 없던 줄 1개는 뺐다.
+> 안 한 것: 외부 URL 주 1회 경고, 색인 자동 생성, `[[ ]]` 링크(§6-16).
 
 `docs/` 에 문서가 245개(decisions 145·ADR 16·tasks 21·루트 27)인데 **문서를 검사하는 CI 가 없다.** 2026-12-09 `main` 에서 실제로 돌려 본 결과가 아래 숫자다(일회성 스크립트, 레포에 없음).
 

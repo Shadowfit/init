@@ -105,7 +105,7 @@ ai-server(Python)는 범위 밖 ([[feedback_minimize_python_changes]]).
 
 ### 4-① `TestController` — 프로덕션에 남은 디버그 엔드포인트 — ✅ 삭제됨(`2342710`)
 
-[`TestController.java`](../../backend/src/main/java/com/shadowfit/controller/TestController.java) 전체 — `GET /api/check-my-hash?password=...`가 원문 비밀번호를 쿼리 파라미터로 받아 bcrypt 해시를 반환. 문제 3개:
+`TestController.java` (2342710d 에서 삭제) 전체 — `GET /api/check-my-hash?password=...`가 원문 비밀번호를 쿼리 파라미터로 받아 bcrypt 해시를 반환. 문제 3개:
 1. 비밀번호가 GET 쿼리 스트링으로 전달 → 액세스 로그·프록시 로그·브라우저 히스토리에 평문 잔존 위험.
 2. `@Tag`/`@Operation` 없음 — Swagger 문서에서 의도적으로 숨겨진 정황(실수로 남은 디버그 코드로 보임).
 3. 클래스 주석("파일명과 클래스명 일치", "효재님이 편한 걸로 쓰셔도 됩니다")이 학습/스캐폴딩 흔적 — 실제 기능이 아님.

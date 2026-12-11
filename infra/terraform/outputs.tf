@@ -40,3 +40,13 @@ output "derived_limits" {
     backend_mem_mib = var.backend_mem_mib
   }
 }
+
+output "alerts_topic_arn" {
+  description = "알람·배포 결과 알림 SNS 토픽 — 저장소 변수 ALERT_TOPIC_ARN 에 넣으면 deploy.yml notify 가 이름 규칙 대신 이 값을 쓴다(선택)"
+  value       = aws_sns_topic.alerts.arn
+}
+
+output "github_drift_role_arn" {
+  description = "매일 plan 으로 어긋남을 보는 읽기 전용 역할 — 저장소 변수 AWS_DRIFT_ROLE_ARN 에 넣는다(terraform-drift.yml). 없으면 그 워크플로는 건너뛴다"
+  value       = aws_iam_role.github_drift.arn
+}

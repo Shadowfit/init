@@ -14,6 +14,7 @@ const GOOD = {
   EXPO_PUBLIC_TERMS_URL: 'https://example.com/terms',
   EXPO_PUBLIC_PRIVACY_URL: 'https://example.com/privacy',
   EXPO_PUBLIC_SENTRY_DSN: 'https://key@o1.ingest.sentry.io/1',
+  EXPO_PUBLIC_SUPPORT_EMAIL: 'help@example.com',
 };
 
 console.log('validateReleaseEnv');
@@ -38,6 +39,19 @@ test('Sentry DSN 이 https 가 아니면 오류', () => {
   const r = validateReleaseEnv({ ...GOOD, EXPO_PUBLIC_SENTRY_DSN: 'http://key@sentry.local/1' }, 'production');
   assert.equal(r.errors.length, 1);
   assert.match(r.errors[0], /SENTRY_DSN/);
+});
+test('문의 메일이 없으면 production 은 주의 1개(오류 아님), preview 는 조용하다', () => {
+  const { EXPO_PUBLIC_SUPPORT_EMAIL, ...noMail } = GOOD;
+  const prod = validateReleaseEnv(noMail, 'production');
+  assert.equal(prod.errors.length, 0);
+  assert.equal(prod.warnings.length, 1);
+  assert.match(prod.warnings[0], /SUPPORT_EMAIL/);
+  assert.equal(validateReleaseEnv(noMail, 'preview').warnings.length, 0);
+});
+test('문의 메일이 메일 주소 모양이 아니면 오류', () => {
+  const r = validateReleaseEnv({ ...GOOD, EXPO_PUBLIC_SUPPORT_EMAIL: 'help at example' }, 'production');
+  assert.equal(r.errors.length, 1);
+  assert.match(r.errors[0], /SUPPORT_EMAIL/);
 });
 test('http 주소는 거절 — 평문 HTTP', () => {
   const r = validateReleaseEnv({ ...GOOD, EXPO_PUBLIC_API_BASE_URL: 'http://api.example.com' }, 'production');

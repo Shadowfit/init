@@ -136,6 +136,8 @@ terraform apply        # 다시 올릴 때
 ```
 
 ⚠️ 인자 없는 `terraform destroy` 는 데이터 볼륨까지 지운다.
+⚠️ 지금 데이터 볼륨은 20GB 인데 `data_volume_gb` 기본값은 50 이다. 그대로 `apply` 하면 볼륨을 50GB 로 **늘린다**(EBS 는 줄일 수 없다). 늘릴 뜻이 없으면 `-var data_volume_gb=20` 을 준다(2026-12-11 재기동 때 그렇게 했다 — plan 11 추가·3 변경·0 삭제).
+⚠️ 다시 올리면 고정 IP 가 바뀐다 → SSM `SITE_DOMAIN`·`CORS_ALLOWED_ORIGINS` 를 `terraform output sslip_domain` 으로 갱신한 뒤 배포한다(위 «공개 주소·TLS»). GitHub 변수 `DEPLOY_INSTANCE_ID` 는 예비값이라 옛 ID 로 남아도 배포는 태그로 찾는다.
 다시 올리면 호스트가 새로 만들어져 로컬 `state.env` 가 없지만, `deploy.sh` 가 배포 버킷의 사본(`state/state.env`)을 읽으므로
 태그를 비워 두고 Run workflow 해도 된다. 인증서도 사본(`caddy/`)에서 가져와 다시 받지 않는다. 둘 다 배포가 성공할 때마다 올린다.
 
@@ -227,7 +229,7 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 |---|---|
 | `*-auto-recover` | EC2 **시스템** 점검(`StatusCheckFailed_System`) 2분 실패 → 인스턴스를 다른 하드웨어로 **자동 복구**. ID·EIP·EBS 그대로, 부팅 후 컨테이너는 restart 정책으로 다시 뜬다 |
 | `*-auto-reboot` | EC2 **인스턴스** 점검(`StatusCheckFailed_Instance`) 5분 실패 → **자동 재부팅**(OS 멈춤·메모리 고갈) |
-| `*-monthly` 예산 | 월 `monthly_budget_usd`(기본 $100) 의 실제 80% · 예측 100% 초과 → 같은 알림 채널. 알림 토픽 정책에 `budgets.amazonaws.com` 발행 허용을 넣었다 |
+| `*-monthly` 예산 | 월 `monthly_budget_usd`(기본 $220, 2026-12-11 에 $100 에서 올림 — c7i.xlarge 월 약 $160 기준, 실제 80% = $176) 의 실제 80% · 예측 100% 초과 → 같은 알림 채널. 알림 토픽 정책에 `budgets.amazonaws.com` 발행 허용을 넣었다 |
 | 컨테이너 로그 | 운영 컨테이너 6개 전부 awslogs(non-blocking) → `/shadowfit-prod/containers`, 스트림 = 컨테이너 이름, 14일 보관. `docker logs` 도 그대로 된다 |
 
 - 둘 다 알림(🔴/🟢)이 같이 온다. 자동 조치가 일어났다는 걸 사람이 알아야 한다.

@@ -8,6 +8,10 @@ name: Deploy — prod 호스트
 # 흐름:  이미지 푸시 성공 → 번들(compose·nginx 설정·host 스크립트) S3 업로드
 #        → SSM Run Command 로 호스트의 deploy.sh 실행 → 헬스체크·스모크 → 실패 시 직전 태그로 롤백
 #
+# 결과 알림(§1-13): notify job 이 성공·실패·롤백·이미지 빌드 실패를 알람과 같은 SNS 토픽으로 보낸다 → Discord.
+#   2026-12-07~12-11 배포가 4일 동안 실패했는데 결과가 이 실행 요약에만 남아 아무도 몰랐다.
+#   AWS 역할 자체가 깨지면(OIDC·권한) SNS 로도 못 보낸다 — 그때는 notify job 이 실패로 남는 것이 마지막 신호다.
+#
 # 인증: GitHub OIDC 로 AWS 역할을 맡는다. 저장소에 AWS 키가 없다.
 #   역할의 신뢰 정책이 "main 브랜치의 이 저장소 워크플로"만 허용한다 (infra/terraform/iam.tf).
 #   ⚠️ 이 job 에 `environment:` 를 붙이면 OIDC sub 가 바뀌어 신뢰 정책과 어긋난다.
@@ -55,6 +59,11 @@ jobs:
       vars.DEPLOY_ENABLED == 'true' &&
       (github.event_name == 'workflow_dispatch' ||
        github.event.workflow_run.conclusion == 'success')
+    outputs:
+      backend: ${{ steps.plan.outputs.backend }}
+      ai: ${{ steps.plan.outputs.ai }}
+      admin: ${{ steps.plan.outputs.admin }}
+      detail: ${{ steps.ssm.outputs.detail }}
 
     steps:
       - name: 무엇을 배포하는지 정한다
@@ -98,7 +107,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "배포 대상 — backend='${backend:-유지}' ai='${ai:-유지}' admin-web='${admin:-유지}' 번들 ref=$ref"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ steps.plan.outputs.ref }}
           # 아래 «번들이 이미지 커밋을 포함하는가» 확인에 이력이 필요하다.
@@ -117,7 +126,7 @@ jobs:
           echo "이미지 ${RUN_SHA::8} · 번들 $(git rev-parse --short HEAD)"
 
       - name: AWS 자격 (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
@@ -171,6 +180,7 @@ jobs:
           echo "배포 대상: $id"
 
       - name: 호스트에서 deploy.sh 실행 (SSM)
+        id: ssm
         env:
           BUCKET: ${{ vars.DEPLOY_BUCKET }}
           INSTANCE: ${{ steps.host.outputs.id }}
@@ -208,9 +218,18 @@ jobs:
           done
 
           echo "::group::호스트 출력"
-          aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE" \
-            --query '[StandardOutputContent, StandardErrorContent]' --output text
+          out=$(aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE" \
+            --query '[StandardOutputContent, StandardErrorContent]' --output text || true)
+          printf '%s\n' "$out"
           echo "::endgroup::"
+
+          # 알림(notify job)이 «롤백됐다» 와 «롤백도 실패» 를 가를 수 있게 deploy.sh 의 로그 문구를 읽는다.
+          detail=""
+          case "$out" in
+            *"롤백도 실패"*) detail="rollback_failed" ;;
+            *"롤백 완료"*)   detail="rolled_back" ;;
+          esac
+          echo "detail=$detail" >> "$GITHUB_OUTPUT"
 
           echo "최종 상태: $status"
           [ "$status" = "Success" ]
@@ -225,3 +244,75 @@ jobs:
             echo "- admin-web: \`${{ steps.plan.outputs.admin || '유지' }}\`"
             echo "- 번들: \`${{ steps.bundle.outputs.key }}\`"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # ── 결과 알림 (§1-13) ────────────────────────────────────────────────────────
+  # 배포가 돌았거나(성공·실패·취소) 앞단 이미지 빌드가 실패해 배포가 안 됐을 때 한 줄씩 보낸다.
+  notify:
+    name: 결과 알림
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: >-
+      always() && vars.DEPLOY_ENABLED == 'true' &&
+      (needs.deploy.result != 'skipped' ||
+       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure'))
+    permissions:
+      id-token: write
+      contents: read
+      actions: read   # 직전 성공 배포를 찾아 «포함된 PR» 을 만든다
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: 직전 성공 배포 뒤 들어온 PR
+        id: prs
+        if: needs.deploy.result != 'skipped'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          THIS_RUN: ${{ github.run_id }}
+        run: |
+          prev=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?status=success&per_page=5" \
+            --jq "[.workflow_runs[] | select(.id != $THIS_RUN)][0].head_sha // empty" || true)
+          list=""
+          if [ -n "$prev" ] && git cat-file -e "$prev^{commit}" 2>/dev/null; then
+            # 머지 커밋 제목은 «Merge pull request #N from …», PR 제목은 본문 첫 줄이다.
+            while read -r sha; do
+              n=$(git log -1 --format=%s "$sha" | grep -oE '#[0-9]+' | head -1)
+              t=$(git log -1 --format=%b "$sha" | head -1)
+              [ -n "$n" ] && list+="$n ${t:0:80}"$'\n'
+            done < <(git rev-list --first-parent --merges "$prev..HEAD")
+          fi
+          { echo "list<<EOF_PRS"; printf '%s' "$list"; echo "EOF_PRS"; } >> "$GITHUB_OUTPUT"
+
+      - name: AWS 자격 (OIDC)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: SNS 로 보내기
+        env:
+          JOB_RESULT: ${{ needs.deploy.result }}
+          HOST_DETAIL: ${{ needs.deploy.outputs.detail }}
+          BUILD_FAILED: ${{ needs.deploy.result == 'skipped' }}
+          BUILD_NAME: ${{ github.event.workflow_run.name }}
+          BACKEND: ${{ needs.deploy.outputs.backend }}
+          AI: ${{ needs.deploy.outputs.ai }}
+          ADMIN: ${{ needs.deploy.outputs.admin }}
+          COMMITS: ${{ steps.prs.outputs.list }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TOPIC: ${{ vars.ALERT_TOPIC_ARN }}
+          NAME: ${{ vars.DEPLOY_INSTANCE_NAME || 'shadowfit-prod' }}
+        run: |
+          [ "$BUILD_FAILED" = "true" ] && export OUTCOME=build_failed
+          msg=$(python3 .github/scripts/deploy_notify.py)
+          if [ -z "$TOPIC" ]; then
+            # 토픽 이름은 Terraform 의 "${var.name}-alerts"(alarm.tf). 저장소 변수가 없으면 그 규칙으로 만든다.
+            account=$(aws sts get-caller-identity --query Account --output text)
+            TOPIC="arn:aws:sns:$AWS_REGION:$account:$NAME-alerts"
+          fi
+          echo "$msg" | python3 -c 'import json,sys; print(json.load(sys.stdin)["text"])'
+          aws sns publish --topic-arn "$TOPIC" --message "$msg" --query MessageId --output text \
+            || { echo "::error::배포 결과를 SNS 로 보내지 못했다(토픽 $TOPIC) — 알림이 가지 않았다"; exit 1; }

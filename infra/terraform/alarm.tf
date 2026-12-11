@@ -106,6 +106,26 @@ resource "aws_cloudwatch_metric_alarm" "outbox_failed_new" {
   alarm_actions       = [aws_sns_topic.alerts.arn]
 }
 
+# 1-b) 있으면 안 되는 데이터 상태(§4-8) — 탈퇴 회원 삭제 지연·멈춘 IN_PROGRESS 세션·outbox 페이로드 속 이메일,
+#    그리고 pose_data 파티션 정리가 멈춘 흔적(§4-1: pfuture 행·만료 달·이번/다음 달 파티션 없음).
+#    백엔드 DataRuleMonitor 가 매일 04:40 에 세고, 같은 호스트 스크립트가 합계를 1분마다 올린다. 값은 다음 날 다시 셀
+#    때까지 그대로라 ALARM 이 하루 이어지고, 고쳐서 0 이 되면 OK 로 돌아온다(그때도 알린다 — 해결 확인).
+#    지표가 안 올라오는 경우는 아래 2번(같은 스크립트)이 잡는다.
+resource "aws_cloudwatch_metric_alarm" "data_rule_violations" {
+  alarm_name          = "${var.name}-data-rule-violations"
+  alarm_description   = "있으면 안 되는 데이터가 있다 — 어떤 규칙인지: 백엔드 로그 «데이터 규칙 위반» 또는 /actuator/prometheus 의 shadowfit_data_rule_violations (DataRuleMonitor, §4-8)"
+  namespace           = "ShadowFit"
+  metric_name         = "DataRuleViolations"
+  statistic           = "Maximum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn]
+}
+
 # 2) 지표가 안 올라온다 — 위 알람의 눈이 멀었다는 뜻이다.
 #    호스트 타이머가 죽거나 백엔드 지표를 못 읽으면 지표가 끊기고, 1번 알람은 «문제 없음»으로 남는다.
 #    배포 중 백엔드 재기동(수 분)에는 울리지 않게 15분(5분×3) 연속 무데이터일 때만 올린다.

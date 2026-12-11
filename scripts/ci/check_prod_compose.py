@@ -15,6 +15,8 @@
   7. 관리자 웹(admin 프로파일)을 켜도 게시 포트가 루프백(127.0.0.1)에만 열린다 — TLS 없는 관리자 화면이 인터넷에 안 나가게.
   8. 백엔드가 파일을 쓰는 경로(BACKEND_WRITE_DIRS)가 모두 볼륨 안에 있다. 컨테이너 안에 쓰면 재배포 때 지워진다 —
      피드 사진이 실제로 그랬다(decisions/automation-and-data-pipeline-candidates.md §2-1).
+  9. 남이 만든 이미지(mysql·nginx·caddy)는 정확한 버전 + 다이제스트로 고정돼 있다(§4-5) — 태그만 두면 배포의 pull 마다 최신이 뜬다.
+  10. MySQL 버전이 운영 compose · dev compose · Testcontainers(MySqlContainerSupport) 에서 같다.
 
 허용 포트를 일부러 바꿀 때는 아래 ALLOWED_PUBLISHED 를 같이 고친다 — 그것이 이 점검의 목적이다(조용히 바뀌지 않게).
 
@@ -253,8 +255,62 @@ def main():
                 fail(f"{name}={path}({what}) 가 어떤 볼륨에도 들어 있지 않다 — 재배포 때 지워진다. 볼륨 대상: {targets}")
             else:
                 ok(f"{name}={path} 는 볼륨 안")
+        check_pinned_images()
+        check_mysql_version_matches()
     finally:
         os.unlink(empty_env)
+
+
+# 우리가 만든 이미지(CI 가 굽는 것)는 IMAGE_TAG 로 커밋에 묶이므로 9번 대상이 아니다.
+OWN_IMAGE = re.compile(r"\$\{|ghcr\.io/shadowfit/")
+# 이름:X.Y.Z[-접미사]@sha256:64자리 — 정확한 버전과 다이제스트를 둘 다 적는다(Dependabot 이 둘을 같이 올린다).
+PINNED = re.compile(r"^[\w./-]+:\d+\.\d+\.\d+(?:-[\w.]+)?@sha256:[0-9a-f]{64}$")
+MYSQL_IMAGE_LINE = re.compile(r"^\s*image:\s*mysql:(\d+\.\d+\.\d+)@", re.M)
+MYSQL_TESTCONTAINERS = "backend/src/test/java/com/shadowfit/support/MySqlContainerSupport.java"
+
+
+def image_lines(path):
+    with open(path, encoding="utf-8") as f:
+        for no, line in enumerate(f, 1):
+            m = re.match(r"^\s*image:\s*(\S+)", line)
+            if m:
+                yield no, m.group(1)
+
+
+def check_pinned_images():
+    """9. 남이 만든 이미지(mysql·nginx·caddy)는 정확한 버전 + 다이제스트로 고정돼 있다(§4-5).
+    태그(8.0)만 두면 deploy.sh 의 `pull` 마다 그 시점의 최신이 떠서, 언제 무엇이 바뀌었는지 기록이 남지 않는다."""
+    print("\n9. 외부 이미지는 정확한 버전 + 다이제스트로 고정")
+    for no, image in image_lines(COMPOSE):
+        if OWN_IMAGE.search(image):
+            continue
+        if PINNED.match(image):
+            ok(f"{COMPOSE}:{no} {image.split('@')[0]}")
+        else:
+            fail(f"{COMPOSE}:{no} {image} — `이름:X.Y.Z@sha256:…` 로 고정할 것. 올리는 것은 Dependabot(docker-compose) PR 로")
+
+
+def check_mysql_version_matches():
+    """10. MySQL 버전이 운영 compose · dev compose · Testcontainers 에서 같다. 다르면 «테스트는 통과했는데 운영에서만 다르게 도는»
+    일이 생긴다. Dependabot 은 compose 만 올리고 자바 문자열은 못 올리므로, 버전 PR 에서 어긋남이 바로 드러나게 한다."""
+    print("\n10. MySQL 버전이 운영 · dev · Testcontainers 에서 같다")
+    found = {}
+    for path in (COMPOSE, "docker-compose.yml"):
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                m = MYSQL_IMAGE_LINE.search(f.read())
+            found[path] = m.group(1) if m else None
+    if os.path.exists(MYSQL_TESTCONTAINERS):
+        with open(MYSQL_TESTCONTAINERS, encoding="utf-8") as f:
+            m = re.search(r'MYSQL_IMAGE\s*=\s*"mysql:(\d+\.\d+\.\d+)"', f.read())
+        found[MYSQL_TESTCONTAINERS] = m.group(1) if m else None
+    missing = [p for p, v in found.items() if v is None]
+    if missing:
+        fail(f"MySQL 정확한 버전을 못 찾았다: {missing}")
+    elif len(set(found.values())) != 1:
+        fail(f"MySQL 버전이 다르다: {found} — 셋을 같은 PR 에서 같이 올릴 것")
+    else:
+        ok(f"mysql {next(iter(found.values()))} ({len(found)}곳)")
 
 
 if __name__ == "__main__":
