@@ -116,8 +116,11 @@ function RootLayoutNav() {
     }
 
     // 4. 온보딩 완료 + 로그인 화면 → 메인 탭으로
-    //    (onboarding) 화면은 마이페이지 수정 진입을 허용해야 하므로 막지 않음
-    if (inAuth) {
+    //    (onboarding) 화면은 마이페이지 수정 진입을 허용해야 하므로 막지 않음 — 단 **뒤로 갈 곳이 없는** 온보딩은 수정 진입이
+    //    아니다. «/» 는 (onboarding)/index 와 (tabs)/index 가 같이 잡는 주소라, 로그인된 채 앱을 다시 켜면 «/» 가 온보딩 첫
+    //    화면으로 열린다(위 1번 주석과 같은 사정). 예전엔 여기서 안 빠져나가서 온보딩을 마친 사용자가 앱을 켤 때마다 1단계를
+    //    다시 봤다 — 화면 흐름 시험 03(권한을 바꿔 앱을 다시 띄운 직후)이 잡았다. 마이페이지는 push 로 들어오므로 뒤로 갈 곳이 있다.
+    if (inAuth || (inOnboarding && !router.canGoBack())) {
       router.replace('/(tabs)');
     }
   }, [isAuthenticated, isLoading, onboardingCompleted, consentMissing, segments]);
