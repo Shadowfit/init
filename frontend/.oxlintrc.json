@@ -6,7 +6,16 @@
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "warn",
     "no-unused-vars": ["error", { "ignoreRestSiblings": true, "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
-    "unicorn/no-new-array": "off"
+    "unicorn/no-new-array": "off",
+    // oxlint 1.97(2026-12-11)이 React Compiler 준비 규칙을 correctness 로 켰다. 이 앱은 React Compiler 를 쓰지 않고,
+    // 아래 셋이 잡는 곳(18개 파일 29곳)은 의도한 모양이다 — 최신 값을 ref 에 두는 것(네이티브·PanResponder 콜백이 읽는다),
+    // 모달이 열릴 때 입력을 비우는 것·불러오기 전에 로딩 표시를 켜는 것, 렌더 중 오늘 날짜를 읽는 것.
+    // 화면 시험 없이 18개 파일을 고쳐 쓰는 위험이 이득보다 커서 경고로 남긴다(보이게는 둔다).
+    // React Compiler 를 켜는 날 이 셋을 다시 error 로 올리고 그때 고친다. 같은 묶음의 immutability·preserve-manual-memoization 은
+    // 실제 문제(자기 자신을 부르는 콜백, 메모 의존성 불일치)를 잡아 고쳤고 error 로 둔다.
+    "react/refs": "warn",
+    "react/set-state-in-effect": "warn",
+    "react/purity": "warn"
   },
   "ignorePatterns": ["node_modules/**", "dist/**", ".expo/**", "android/**", "ios/**"]
 }

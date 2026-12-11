@@ -44,16 +44,17 @@ export default function CompareScreen() {
   const [segment, setSegment] = useState<SegmentId | null>(null);
   const seeking = useRef(false);
 
+  const exercise = recording?.exercise;
   const handleReference = useCallback((cycles: ReferenceCycle[]) => {
     try {
       const prepared = cycles.map((c) => prepareReference(c));
-      if (recording?.exercise === 'squat') setRefs({ squat: prepared[0] });
+      if (exercise === 'squat') setRefs({ squat: prepared[0] });
       else setRefs({ lunge: Object.fromEntries(prepared.map((p) => [p.lead, p])) as ReferenceSet['lunge'] });
       setRefError(null);
     } catch (e) {
       setRefError((e as Error).message);
     }
-  }, [recording?.exercise]);
+  }, [exercise]);
 
   const handlePosition = useCallback((e: PositionEvent) => {
     if (!seeking.current) setFrac(e.frac);

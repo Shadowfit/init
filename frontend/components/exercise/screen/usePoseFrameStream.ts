@@ -34,6 +34,9 @@ type Args = {
   say: (r: Parameters<typeof speechForResponse>[0]) => void;
 };
 
+/** 묶음 하나를 보낼 세션 — 보내기 직전에 확인한 값이다(보내는 동안 세션이 바뀌면 generation 이 다르다). */
+type SendTarget = { sessionId: number; sessionNonce: string; aiWorkerIndex: number | null; generation: number };
+
 const FATAL = new Set(['NO_LEASE', 'SESSION_NOT_FOUND', 'UNSUPPORTED_EXERCISE']);
 
 /**
@@ -103,13 +106,7 @@ export function usePoseFrameStream({
     if (r.rejected_count != null) live.setRejectedCount(r.rejected_count);
   }, [live, beep, say, setIsRecording]);
 
-  const pump = useCallback(async () => {
-    if (inFlight.current) return;
-    const c = ctx.current;
-    if (!c.running || c.sessionId == null || c.sessionNonce == null) return;
-    const batch = batcher.current.take(Date.now());
-    if (!batch) return;
-    inFlight.current = true;
+  const sendBatch = useCallback(async (c: SendTarget, batch: NonNullable<ReturnType<FrameBatcher['take']>>) => {
     const generation = c.generation;
     try {
       const res = await aiService.detectPoseFrames(
@@ -129,12 +126,26 @@ export function usePoseFrameStream({
       // 실패한 묶음은 다시 보내지 않는다 — 그 사이 다음 묶음이 쌓였고, 되돌아 보내면 서버가 OUT_OF_ORDER 로 버린다.
       if (generation === ctx.current.generation) live.setAiError(true);
       devWarn('[ai pose/frames] status=', e?.response?.status, e?.message);
+    }
+  }, [apply, live, modelVariant]);
+
+  // 한 번에 한 묶음씩 보내고, 그 사이 쌓인 게 있으면 이어서 보낸다(자기 자신을 다시 부르지 않고 돈다 — useCallback 안에서
+  // 만드는 중인 자기 자신을 부르면 그 렌더의 함수에 묶인다).
+  const pump = useCallback(async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    try {
+      while (true) {
+        const c = ctx.current;
+        if (!c.running || c.sessionId == null || c.sessionNonce == null) return;
+        const batch = batcher.current.take(Date.now());
+        if (!batch) return;
+        await sendBatch({ sessionId: c.sessionId, sessionNonce: c.sessionNonce, aiWorkerIndex: c.aiWorkerIndex, generation: c.generation }, batch);
+      }
     } finally {
       inFlight.current = false;
     }
-    // 쌓인 게 있으면 이어서 보낸다.
-    if (ctx.current.running && batcher.current.size > 0) void pump();
-  }, [apply, live, modelVariant]);
+  }, [sendBatch]);
 
   // 세션이 멈추거나 바뀌면 쌓인 프레임·고른 사람을 버린다(다음 세션으로 넘어가지 않게).
   useEffect(() => {
