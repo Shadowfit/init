@@ -261,6 +261,8 @@ slow query log 설정이 없다(`docker-compose.prod.yml` `command`, `mysql/my.c
 
 §2-3·§4-1 과 같은 호스트 스크립트·같은 알람 경로다.
 
+> **2026-12-10 적용 — 셋 다.** 백엔드 `DataRuleMonitor`(`global/observability`)가 매일 04:40 에 세 규칙을 세서 게이지 `shadowfit.data.rule.violations{rule=…}` 로 낸다 — `member_purge_overdue`(`PURGE_MEMBER_DATA` 가 1시간이 지나도 SENT 아님. 발행기는 늦어도 약 30분 안에 끝난다), `stale_in_progress_session`(6시간 넘은 IN_PROGRESS), `outbox_payload_email`(페이로드에 이메일 모양). 세기만 하고 고치지 않는다. 탈퇴는 회원 행을 실제로 지운다. 마이그레이션에서 회원 id 를 담는 열을 훑어보니 모두 FK `ON DELETE CASCADE`·`SET NULL` 이고(모임 `created_by` 는 `GroupWithdrawalService` 가 먼저 넘긴다), FK 가 없는 것은 `pose_data` 와 사진 파일뿐이다. 둘은 삭제 이벤트가 지운다 — 그래서 «탈퇴 회원 데이터» 는 삭제 이벤트가 끝났는지로 본다. 알람 경로: 기존 `infra/host/alarm/publish-outbox-failed.sh` 가 같은 응답에서 합계를 `ShadowFit/DataRuleViolations` 로 올리고(게이지가 없는 옛 백엔드면 그 지표만 건너뜀), `alarm.tf` 의 `data_rule_violations` 가 0 초과면 알린다. 시험: `DataRuleMonitorTest`(H2 에서 실제 쿼리, 규칙마다 걸릴 행·안 걸릴 행), `test-publish-outbox-failed.sh` 4번. **남은 것:** 알람은 `terraform apply` 를 사람이 해야 생긴다. 운영 배포가 막혀 있어 운영 DB 에서 처음 센 값은 아직 없다. 피드 사진 **파일**이 남았는지(디스크)는 세지 않는다 — §2-1·§2-2 와 같이.
+
 ### 4-9. 🔶 테이블 크기 추세
 
 디스크 알람은 있지만 **언제 찰지**는 모른다. 매일 `information_schema.TABLES` 로 테이블별 크기를 CloudWatch 에 올리면 증가 속도가 보인다. `pose_data` 는 파티션 드롭으로 일정해야 정상이라, 계속 늘면 파티션 스케줄러 이상 신호다(§4-1).
