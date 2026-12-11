@@ -20,6 +20,9 @@ import {
   Apple,
   HeartPulse,
   Volume2,
+  Mail,
+  ShieldAlert,
+  FileText,
   type LucideIcon,
 } from 'lucide-react-native';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
@@ -31,6 +34,9 @@ import { memberService } from '@/services/memberService';
 import { preferenceService } from '@/services/preferenceService';
 import type { OnboardingResponse } from '@/types/user';
 import type { TtsPreference } from '@/types/preference';
+import { openSupportEmail } from '@/utils/support';
+import { openLegalDocument } from '@/utils/legalLinks';
+import { showHealthNotice } from '@/lib/healthNotice';
 
 // 백엔드 WorkoutLevel: STARTER < BEGINNER < INTERMEDIATE < ADVANCED < EXPERT
 const LEVEL_MAP: Record<string, { label: string; desc: string }> = {
@@ -281,6 +287,33 @@ export default function MyPageScreen() {
             </View>
           )}
         </View>
+
+        {/* 고객 지원 — 문의·건강 안내·약관. 스토어 심사와 처리방침이 앱 안에서 찾을 수 있기를 요구한다. */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>고객 지원</Text>
+          <View />
+        </View>
+        {([
+          { Icon: Mail, label: '문의하기', onPress: () => { void openSupportEmail(); } },
+          { Icon: ShieldAlert, label: '건강 관련 안내', onPress: showHealthNotice },
+          { Icon: FileText, label: '이용약관', onPress: () => { void openLegalDocument('terms'); } },
+          { Icon: FileText, label: '개인정보 처리방침', onPress: () => { void openLegalDocument('privacy'); } },
+        ] as const).map(({ Icon, label, onPress }) => (
+          <TouchableOpacity
+            key={label}
+            style={styles.menuItem}
+            activeOpacity={0.7}
+            onPress={onPress}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+          >
+            <View style={styles.menuLeft}>
+              <Icon size={18} color={COLORS.primary} strokeWidth={2} />
+              <Text style={styles.menuText}>{label}</Text>
+            </View>
+            <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
+          </TouchableOpacity>
+        ))}
 
         {/* 게시판 — 서버 API 가 없어 화면이 로컬 상태만 쓰는 목업이다(누구나 «공지» 를 써 올릴 수 있고 데이터가 저장되지 않는다).
             그대로 사용자에게 보이면 가짜 공지·가짜 점검 안내가 노출되므로 개발 빌드에서만 연다. 실서비스로 열려면 공지·Q&A API 가 먼저 필요하다. */}
