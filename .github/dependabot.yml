@@ -51,6 +51,8 @@ updates:
   #
   # 운영 표면이 분명하다 — ai-server/Dockerfile:10-11 이 requirements.txt 를 prod
   # 이미지에 **그대로 설치**한다. 백엔드와 같은 무게로 봐야 하는 이유다.
+  # requirements.in(원본) → requirements.txt(정확한 버전 + 해시, pip-compile)다(§1-27). Dependabot 은 pip-compile 머리말을
+  # 알아보고 .in 의 범위 안에서 .txt 를 다시 풀어 PR 로 낸다 — 아래 ignore 규칙은 그대로 적용된다.
   - package-ecosystem: "pip"
     directory: "/ai-server"
     schedule:

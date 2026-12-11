@@ -108,6 +108,8 @@ Dependabot 설정(`.github/dependabot.yml`, 7개 생태계)은 꼼꼼한데 **�
 
 ---
 
+> **1-27 — 2026-12-11 적용.** `ai-server/requirements.in`(사람이 고치는 원본, 기존 내용 그대로) → `requirements.txt`(pip-compile 7.7.0, **정확한 버전 + sha256 해시**, 59개). 테스트용도 `requirements-dev.in` → `.txt`(운영 고정본을 `-c` 제약으로). 푸는 곳은 `ai-server/scripts/lock_requirements.sh` — 운영 이미지와 같은 `python:3.12-slim`(linux/amd64) 컨테이너 안이다(Windows 에서 풀면 `uvloop` 같은 리눅스 전용 의존성이 빠진다). Dockerfile·CI 는 `--require-hashes` 로 설치한다. `ai-server-test.yml` 에 «잠금 파일이 .in 과 맞는가» 단계 — `--upgrade` 없이 다시 풀어 diff 가 있으면 실패(.in 만 고치고 안 푼 PR 을 잡는다, 로컬에서 .in 을 바꾸면 diff 가 생기는 것 확인). Dependabot `pip` 는 pip-compile 머리말을 알아보고 .in 범위 안에서 .txt 를 다시 푼다. 확인: 같은 컨테이너에서 해시 강제 설치 후 pytest 450 통과·1 건너뜀. 처음 고정한 버전은 «오늘 새로 구우면 들어갈 버전» 이다(예: grpcio 1.86.0) — mediapipe 0.10.21·numpy 1.26.4·protobuf 4.25.9 묶음은 그대로.
+
 ## 2. Spring
 
 스케줄 작업은 이미 많다 — outbox 발행(1초)·주간 리포트 발행(5초)·세션 타임아웃(1분)·outbox 보존 정리(1시간)·pose_data 파티션(매일 04:00)·고아 행 관측(매일 04:30)·트레이너 스트림 하트비트. 상태를 바꾸는 것에는 ShedLock 도 붙어 있다(#967). 그래서 «스케줄러가 없다» 는 문제는 아니고, 아래는 **빠진 것과 결과를 아무도 안 보는 것**이다.

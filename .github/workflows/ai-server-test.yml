@@ -65,7 +65,21 @@ jobs:
       # 설치가 이 워크플로 시간의 대부분이다 — mediapipe·opencv 가 크다. 캐시가 얼마나
       # 줄여주는지는 실행 기록으로 확인한다(이슈 #96 미검증 항목).
       - name: Install dependencies
-        run: pip install -r ai-server/requirements-dev.txt
+        run: pip install --require-hashes -r ai-server/requirements-dev.txt
+
+      # 잠금 파일(§1-27)이 원본(.in)과 맞는가 — .in 만 고치고 다시 풀지 않으면 운영 이미지에 그 변경이 안 들어간다.
+      # --upgrade 없이 풀면 이미 고정된 버전은 그대로라, 맞으면 diff 가 없다. 러너(ubuntu x86_64·3.12)는 운영 이미지와 같은 플랫폼이다.
+      - name: 잠금 파일이 requirements*.in 과 맞는가
+        working-directory: ai-server
+        run: |
+          pip install -q pip-tools==7.7.0
+          args='--generate-hashes --allow-unsafe --strip-extras --no-emit-index-url --resolver=backtracking -q'
+          pip-compile $args -o requirements.txt requirements.in
+          pip-compile $args -o requirements-dev.txt requirements-dev.in
+          if ! git diff --exit-code -- requirements.txt requirements-dev.txt; then
+            echo "::error::ai-server/requirements*.txt 가 .in 과 다르다 — bash ai-server/scripts/lock_requirements.sh 로 다시 만들어 커밋할 것"
+            exit 1
+          fi
 
       # ai-server 를 작업 디렉토리로 해야 app 패키지가 import 된다.
       #
