@@ -7,6 +7,9 @@
 #                    FAILED 행은 90일 보관(outbox.retention.failed-days)이라 값이 한 번 오르면
 #                    오래 0 이 되지 않아서, 이 값에 알람을 걸면 두 번째 실패부터는 알리지 못한다.
 #   OutboxFailedNew  직전 실행 이후 «새로» 늘어난 행 수(음수는 0). 알람은 이 값에 건다.
+# 같은 응답에서 하나 더 (§4-8):
+#   DataRuleViolations  shadowfit_data_rule_violations{rule=…} 의 합(탈퇴 삭제 지연·멈춘 세션·페이로드 속 이메일).
+#                       정상 0, 하루 1회 갱신(DataRuleMonitor). 0 초과면 알람. 게이지가 없는 옛 백엔드면 이 지표만 건너뛴다.
 #
 # 관리 포트(9090)는 호스트로 매핑하지 않으므로 컨테이너 안에서 읽는다(docker-compose.prod.yml).
 # 못 읽으면 지표를 올리지 않고 실패로 끝낸다 — «0 으로 보고»하면 백엔드가 죽어도 평온해 보인다.
@@ -47,6 +50,9 @@ if ! [[ "$raw" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
 fi
 current="${raw%%.*}"
 
+# 규칙별 줄을 모두 더한다 — 위와 같은 이유로 입력을 끝까지 읽는다(exit 금지). 한 줄도 없으면 빈 값.
+rules="$(printf '%s\n' "$body" | awk '$1 ~ /^shadowfit_data_rule_violations(\{|$)/ { s += $NF; n++ } END { if (n) printf "%d", s }')"
+
 previous=0
 if [[ -r "$STATE_FILE" ]]; then
   previous="$(cat "$STATE_FILE")"
@@ -58,11 +64,16 @@ new=$(( current > previous ? current - previous : 0 ))
 region_args=()
 [[ -n "${AWS_REGION:-}" ]] && region_args=(--region "$AWS_REGION")
 
-aws cloudwatch put-metric-data "${region_args[@]}" --namespace "$NAMESPACE" --metric-data \
-  "MetricName=OutboxFailed,Value=${current},Unit=Count" \
-  "MetricName=OutboxFailedNew,Value=${new},Unit=Count"
+metrics=("MetricName=OutboxFailed,Value=${current},Unit=Count" "MetricName=OutboxFailedNew,Value=${new},Unit=Count")
+if [[ -n "$rules" ]]; then
+  metrics+=("MetricName=DataRuleViolations,Value=${rules},Unit=Count")
+else
+  log "shadowfit_data_rule_violations 게이지가 없다 — DataRuleViolations 는 건너뛴다(옛 백엔드?)" >&2
+fi
+
+aws cloudwatch put-metric-data "${region_args[@]}" --namespace "$NAMESPACE" --metric-data "${metrics[@]}"
 
 # 올리는 데 성공한 뒤에만 기준값을 옮긴다 — 실패하면 다음 실행이 같은 증가분을 다시 올린다.
 mkdir -p "$(dirname "$STATE_FILE")"
 printf '%s' "$current" > "$STATE_FILE"
-log "OutboxFailed=${current} OutboxFailedNew=${new}"
+log "OutboxFailed=${current} OutboxFailedNew=${new} DataRuleViolations=${rules:-없음}"
