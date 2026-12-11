@@ -30,6 +30,8 @@
 | 🔶 | 문서와 실제 상태 | [`../19-deployment.md`](../19-deployment.md) 는 아직 «이미지 빌드·푸시까지만 자동, 배포는 수동» 이라고 적혀 있다(9행·135행). 실제로는 `deploy.yml` 이 자동 배포한다 | 문서 고침. 상태표 갱신 자동화는 §7-4 | `docs/19-deployment.md:9` |
 | ⚪ | staging | 없음(C5) | 서버비가 두 배라 자동화가 아니라 비용 결정이다. 이 문서에서는 다루지 않는다 | |
 
+> **Terraform 어긋남 — 2026-12-11 적용(보기만, apply 는 사람).** `.github/workflows/terraform-drift.yml` 이 매일 09:00 KST 에 `terraform plan -lock=false -detailed-exitcode` 를 돌리고, 다르면 알람과 같은 SNS 토픽 → Discord 로 알린다(고칠 때까지 매일). «Terraform 밖에서 바뀐 것»(`resource_drift`)과 «apply 하면 바뀔 것»(`resource_changes`)을 나눠 보이고, 뒤만 있으면 «머지된 코드가 apply 안 됐을 가능성» 이라고 적는다 — 이번 배포 중단의 모양이다. **저장소가 공개라** plan 원문은 어디에도 남기지 않고 `.github/scripts/drift_summary.py` 가 리소스 주소와 동작만 뽑는다(시험이 값이 새지 않는지 본다, 7건). 역할은 `infra/terraform/drift.tf` 의 `<name>-github-drift`: main 브랜치만, AWS 관리형 `ReadOnlyAccess` 에서 **내용을 읽는 API 는 Deny** — 상태 파일 외 S3 객체(DB 백업 덤프·배포 번들), 로그 내용, 계정 SSM 파라미터(웹훅 주소), SSM 명령 출력 등. 쓰기 권한은 알람 토픽 `sns:Publish` 하나. `terraform validate`·actionlint 통과(로컬 Docker). **사람이 할 것:** `terraform apply` → 저장소 변수 `AWS_DRIFT_ROLE_ARN` = `terraform output github_drift_role_arn`(없으면 워크플로가 건너뛴다). 로컬 `terraform.tfvars` 가 기본값과 다르면 그 내용을 시크릿 `TERRAFORM_TFVARS` 에 — 안 넣으면 그 차이가 매일 «apply 하면 바뀔 것» 으로 나온다.
+
 ### 1-A. 인프라(Terraform·호스트) — 위 표에 없는 것
 
 위 표는 «사람이 하던 일» 이고, 아래는 **설정 자체가 없어서 아무도 안 하고 있는 일**이다. `infra/terraform/*.tf`·`infra/host/`·`docker-compose.prod.yml` 을 읽어 확인했다.
