@@ -27,6 +27,7 @@ import { useWorkoutCues } from '@/components/exercise/screen/useWorkoutCues';
 import { usePoseStream } from '@/components/exercise/screen/usePoseStream';
 import { usePoseFrameStream } from '@/components/exercise/screen/usePoseFrameStream';
 import { useDevicePoseChoice } from '@/components/exercise/screen/useDevicePoseChoice';
+import { useKeepScreenOn } from '@/components/exercise/screen/useKeepScreenOn';
 import { PoseCameraView, isPoseCameraAvailable, type PoseErrorEvent, type PoseFrameEvent } from '@/modules/pose-camera';
 import type { PoseModelVariant } from '@/lib/devicePose/model';
 
@@ -78,6 +79,8 @@ export default function ExerciseScreen() {
   } = live;
   const session = useWorkoutSession({ exerciseId, setExerciseId, live: live.actions, offline, router });
   const { isRecording, busy, thresholds, sessionId, handleToggleRecord, handleBack } = session;
+  // 운동 중 자동 잠금으로 카메라가 멈추지 않게 — 다른 탭으로 가면 푼다.
+  useKeepScreenOn(isRecording && session.isScreenFocused);
 
   const lastRouteExercise = useRef(params.exerciseId);
   useEffect(() => {
