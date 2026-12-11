@@ -41,16 +41,16 @@ jobs:
     timeout-minutes: 90
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       # application-sweepload.yml 이 적어 둔 그대로 — 3308, root/sweeptest, utf8mb4_unicode_ci. 스키마는 Flyway 가 만든다.
       - name: 스윕 측정용 MySQL(3308)
@@ -97,7 +97,7 @@ jobs:
       # 측정값(표준 출력)과 리포트를 남겨 추세를 본다.
       - name: 결과 올리기
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: backend-opt-in-report
           path: |
