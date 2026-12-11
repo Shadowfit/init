@@ -39,15 +39,15 @@ jobs:
       run:
         working-directory: infra/terraform
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: 1.17.2   # infra-validate.yml 과 같게
           terraform_wrapper: false    # wrapper 는 명령 출력을 로그에 그대로 찍는다 — 값이 새지 않게 끈다
 
       - name: AWS 자격 (OIDC, 읽기 전용 역할)
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.AWS_DRIFT_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION || 'ap-northeast-2' }}
