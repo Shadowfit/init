@@ -116,7 +116,7 @@
 
 | 상태 | 항목 | 근거 |
 |---|---|---|
-| 🔴 | 푸시가 실제로 안 간다 — 백엔드 발송(`ExpoPushClient`)·토큰 API(`PushTokenController`)는 있는데 앱이 토큰을 등록하지 않는다(`expo-notifications` 없음) | `frontend/package.json` |
+| 🔶 | 푸시가 실제로 안 간다 — 백엔드 발송(`ExpoPushClient`)·토큰 API(`PushTokenController`)는 있는데 앱이 토큰을 등록하지 않는다(`expo-notifications` 없음) → 12-12 앱이 로그인·동의·온보딩 뒤 토큰 등록, 알림 누르면 알림함. **남은 것(사람): EAS 프로젝트 ID·안드로이드 FCM 자격 증명, 실기기 수신 확인** | `frontend/lib/push.ts` |
 | 🔶 | 문의 창구 없음(A7 의 «대체 안내» 와 같은 갭). 소셜 로그인을 넣으면 iOS 는 Apple 로그인도 필요 | |
 | 🔶 | 건강 면책 문구가 약관에만 있다 — «재활» 페르소나가 의료 서비스로 보일 수 있어 앱 안에도 필요 | `docs/legal/terms-of-service.md` |
 | 🔶 | 분석 가능한 종목이 스쿼트·런지 둘. 플랭크는 DB 에 있지만 분석기가 없다(`analyzer_registry.py` `{1: squat, 2: lunge}`) | 아키텍처 후보 §6 «종목을 규칙 데이터로» |
