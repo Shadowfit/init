@@ -30,6 +30,7 @@ from app.grpc.correlation import wrap as correlation_wrap
 from app.core.mediapipe_detector import get_pool
 from app.grpc.session_state import get_registry
 from app.models.pose import Landmark
+from app.observability import metrics
 
 logger = logging.getLogger(__name__)
 
@@ -488,6 +489,9 @@ class ExerciseServicer(exercise_pb2_grpc.ExerciseServiceServicer):
                 session_id=session_id,
             )
 
+        # 세션 지속시간 (#674) — 이 SessionState 가 만들어진 뒤로(재부착이면 재부착부터).
+        metrics.record_session_duration("stopped", time.monotonic() - state.created_mono)
+
         # 유입 속도 상한의 관측 지점 (#143 ㄱ-2). AI 쪽에는 메트릭 익스포터가 없어서(#151)
         # 지금은 세션 종료 로그가 유일한 창구다. 드롭이 0 이 아니면 «클라가 규약보다 빨리
         # 보내고 있다» 는 뜻이고, 그건 판정 상수 4/15/60 을 재검증할 근거가 된다.
@@ -514,8 +518,9 @@ class ExerciseServicer(exercise_pb2_grpc.ExerciseServiceServicer):
         if state.input_source == "device":
             # 좌표 입력 세션(온디바이스 설계 §6) — 어느 모델로 찍었는지와 시계 어긋남(§3·§7)을 남긴다. 기준값은 실기기 측정 뒤.
             logger.info(
-                "세션 %s 좌표 입력 요약 — pose_model=%s · 촬영 시각이 도착보다 앞선 최대 %.1f초",
+                "세션 %s 좌표 입력 요약 — pose_model=%s · 촬영 시각이 도착보다 앞선 최대 %.1f초 · 빈 구간(>1초) %d번 합 %.1f초",
                 session_id, state.pose_model, state.device_clock_lead_max_sec,
+                state.device_gap_count, state.device_gap_total_ms / 1000,
             )
         if state.needs_intake_warning:
             logger.warning(
@@ -679,6 +684,15 @@ def _send_complete_analysis(state) -> None:
     # 더 없다 — 마지막으로 한 번 더 비워본다 (#193 재전송,
     # feedback-batch-retransmission.md §7). 이 시도도 실패하면 허용되는 손실로 둔다.
     from app.api.endpoints.pose import flush_pending_feedback
+    from app.grpc.session_sender import get_session_sender
+
+    # rep 마다의 전송은 응답 뒤 전송 큐로 나간다(#676) — 그 세션 줄이 다 돌기 전에 완료 보고를 보내면 리포트가 마지막 rep 을
+    # 빠뜨린 채 만들어질 수 있다. 그래서 먼저 기다린다. 상한을 넘기면 기다리지 않고 보낸다(완료 보고를 잃는 쪽이 더 나쁘다).
+    if not get_session_sender().wait_idle(state.session_id, settings.STOP_SEND_DRAIN_TIMEOUT_SEC):
+        logger.warning(
+            "세션 %s 종료 — rep 전송 %d건이 %.0f초 안에 안 끝나 기다리지 않고 완료 보고를 보낸다",
+            state.session_id, get_session_sender().pending(state.session_id), settings.STOP_SEND_DRAIN_TIMEOUT_SEC,
+        )
 
     flush_pending_feedback(state)
 

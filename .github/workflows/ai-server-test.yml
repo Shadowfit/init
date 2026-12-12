@@ -51,12 +51,12 @@ jobs:
     timeout-minutes: 20
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Dockerfile 의 베이스(python:3.12-slim)와 같은 마이너 버전으로 맞춘다 — 운영과 다른
       # 버전에서만 통과하는 테스트를 만들지 않기 위함.
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           cache: pip

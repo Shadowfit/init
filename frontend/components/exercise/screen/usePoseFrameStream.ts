@@ -8,6 +8,7 @@ import { motionRecorder } from '@/lib/motion/recorder';
 import { beepKindForResponse, type BeepKind } from '@/utils/beep';
 import type { speechForResponse } from '@/utils/speech';
 import { FrameBatcher } from '@/lib/devicePose/batcher';
+import { sendWithResend } from '@/lib/devicePose/resend';
 import { cueForEvent, toDeviceFrame } from '@/lib/devicePose/events';
 import { POSE_MODELS, type PoseModelVariant } from '@/lib/devicePose/model';
 import { selectTarget, type Torso } from '@/lib/devicePose/selectTarget';
@@ -34,6 +35,9 @@ type Args = {
   say: (r: Parameters<typeof speechForResponse>[0]) => void;
 };
 
+/** 묶음 하나를 보낼 세션 — 보내기 직전에 확인한 값이다(보내는 동안 세션이 바뀌면 generation 이 다르다). */
+type SendTarget = { sessionId: number; sessionNonce: string; aiWorkerIndex: number | null; generation: number };
+
 const FATAL = new Set(['NO_LEASE', 'SESSION_NOT_FOUND', 'UNSUPPORTED_EXERCISE']);
 
 /**
@@ -56,6 +60,8 @@ export function usePoseFrameStream({
   const batcher = useRef(new FrameBatcher());
   const target = useRef<Torso | null>(null);
   const inFlight = useRef(false);
+  // 다시 보내도 끝내 못 보낸 프레임 수(진단용, #643). 서버는 1초 넘는 빈 구간만 센다 — 그보다 작은 유실은 여기서만 보인다.
+  const lostFrames = useRef(0);
   const lastRepCount = useRef<number | null>(null);
   // 프레임 콜백은 네이티브가 부른다 — 최신 값을 ref 로 읽는다(콜백을 다시 만들면 뷰에 새 prop 이 내려간다).
   const ctx = useRef({ running, sessionId, sessionNonce, aiWorkerIndex, generation: 0 });
@@ -103,16 +109,13 @@ export function usePoseFrameStream({
     if (r.rejected_count != null) live.setRejectedCount(r.rejected_count);
   }, [live, beep, say, setIsRecording]);
 
-  const pump = useCallback(async () => {
-    if (inFlight.current) return;
-    const c = ctx.current;
-    if (!c.running || c.sessionId == null || c.sessionNonce == null) return;
-    const batch = batcher.current.take(Date.now());
-    if (!batch) return;
-    inFlight.current = true;
+  const sendBatch = useCallback(async (c: SendTarget, batch: NonNullable<ReturnType<FrameBatcher['take']>>) => {
     const generation = c.generation;
-    try {
-      const res = await aiService.detectPoseFrames(
+    const stillWanted = () => generation === ctx.current.generation && ctx.current.running;
+    // 실패하면 이 묶음부터 다시 보낸다(#643, lib/devicePose/resend.ts) — 한 번에 한 묶음씩 보내므로 다음 묶음은 아직 안 나갔고,
+    // 이미 처리된 묶음이면 서버가 촬영 시각으로 전부 건너뛴다(두 번 세지 않는다).
+    const result = await sendWithResend(
+      () => aiService.detectPoseFrames(
         {
           session_id: c.sessionId,
           session_nonce: c.sessionNonce,
@@ -122,25 +125,47 @@ export function usePoseFrameStream({
           frames: batch.frames,
         },
         c.aiWorkerIndex,
-      );
+      ),
+      { now: Date.now, sleep: (ms) => new Promise((r) => setTimeout(r, ms)), stillWanted },
+    );
+    if (result.ok) {
       // 그새 세션이 끝났거나 바뀌었으면 옛 응답은 버린다.
-      if (generation === ctx.current.generation && ctx.current.running) apply(res.data);
-    } catch (e: any) {
-      // 실패한 묶음은 다시 보내지 않는다 — 그 사이 다음 묶음이 쌓였고, 되돌아 보내면 서버가 OUT_OF_ORDER 로 버린다.
-      if (generation === ctx.current.generation) live.setAiError(true);
-      devWarn('[ai pose/frames] status=', e?.response?.status, e?.message);
+      if (stillWanted()) apply(result.value.data);
+      return;
+    }
+    const e = result.error as { response?: { status?: number }; message?: string };
+    if (generation === ctx.current.generation) {
+      live.setAiError(true);
+      lostFrames.current += batch.frames.length;
+    }
+    devWarn('[ai pose/frames] status=', e?.response?.status, e?.message,
+      `attempts=${result.attempts} lost=${lostFrames.current}`);
+  }, [apply, live, modelVariant]);
+
+  // 한 번에 한 묶음씩 보내고, 그 사이 쌓인 게 있으면 이어서 보낸다(자기 자신을 다시 부르지 않고 돈다 — useCallback 안에서
+  // 만드는 중인 자기 자신을 부르면 그 렌더의 함수에 묶인다).
+  const pump = useCallback(async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    try {
+      while (true) {
+        const c = ctx.current;
+        if (!c.running || c.sessionId == null || c.sessionNonce == null) return;
+        const batch = batcher.current.take(Date.now());
+        if (!batch) return;
+        await sendBatch({ sessionId: c.sessionId, sessionNonce: c.sessionNonce, aiWorkerIndex: c.aiWorkerIndex, generation: c.generation }, batch);
+      }
     } finally {
       inFlight.current = false;
     }
-    // 쌓인 게 있으면 이어서 보낸다.
-    if (ctx.current.running && batcher.current.size > 0) void pump();
-  }, [apply, live, modelVariant]);
+  }, [sendBatch]);
 
   // 세션이 멈추거나 바뀌면 쌓인 프레임·고른 사람을 버린다(다음 세션으로 넘어가지 않게).
   useEffect(() => {
     if (running) return;
     ctx.current.generation += 1;
     batcher.current.clear();
+    lostFrames.current = 0;
     target.current = null;
     lastRepCount.current = null;
   }, [running, sessionId]);
@@ -161,7 +186,7 @@ export function usePoseFrameStream({
       // eslint-disable-next-line no-console
       console.log(
         `[device pose ${devFrames.current}] t=${Math.round(tMs)} poses=${poses.length} infer=${inferMs.toFixed(1)}ms ` +
-          `aspect=${aspect.toFixed(3)} running=${c.running} backlog=${batcher.current.size} dropped=${batcher.current.droppedCount}`,
+          `aspect=${aspect.toFixed(3)} running=${c.running} backlog=${batcher.current.size} dropped=${batcher.current.droppedCount} lost=${lostFrames.current}`,
       );
     }
     if (!c.running || c.sessionId == null) return;

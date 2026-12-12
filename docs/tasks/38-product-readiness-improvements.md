@@ -39,7 +39,7 @@
 | A4 | 🔶 | `eas.json`(development·preview·production, `autoIncrement`)·`name`/`slug`/`scheme` ✅. **`bundleIdentifier`·`package` 미정**(문서 39 D-2) |
 | A5 | ✅ | 카메라 권한 문구 + 영구 거부 시 `Linking.openSettings`(`exercise.tsx:545`) |
 | A6 | 🔶 | 빌드 때 `EXPO_PUBLIC_API_BASE_URL` 주입·릴리스 http 차단(#877), 가짜 `api.shadowfit.com` 제거. **운영 도메인 미정** |
-| A7 | ✅ | 가짜 재설정 화면·진입 링크 제거(`reset-password.tsx` 없음). 대체 안내(문의 메일)는 아직 없음 |
+| A7 | ✅ | 가짜 재설정 화면·진입 링크 제거(`reset-password.tsx` 없음). 12-11: 마이페이지 «문의하기»(`utils/support.ts`, 메일 주소는 `EXPO_PUBLIC_SUPPORT_EMAIL` — **주소 미정**) |
 | A8 | 🔶 | **#960(12-02)**: `@sentry/react-native`·`expo-updates` 도입(`frontend/lib/sentry.ts`). 익명 에러만(`sendDefaultPii: false`, 세션 추적·화면 캡처 끔, `utils/sentryScrub` 가 본문·토큰·이메일·사진 제거). **`EXPO_PUBLIC_SENTRY_DSN` 이 없으면 꺼진 채 빌드된다 — 계정·DSN 이 아직 없어 실제로는 켜져 있지 않다.** 처리방침 위탁·국외이전 항목에 Sentry 추가 필요(39 D-7) (12-04) |
 | B1 | ✅ | `JwtUtil` `typ` claim, `JwtAuthFilter` 가 refresh 를 거부 |
 | B2 | ✅ | 계정 없음·비밀번호 불일치를 같은 코드로, 더미 해시로 응답 시간도 맞춤(`MemberService`) |
@@ -117,8 +117,8 @@
 | 상태 | 항목 | 근거 |
 |---|---|---|
 | 🔶 | 푸시가 실제로 안 간다 — 백엔드 발송(`ExpoPushClient`)·토큰 API(`PushTokenController`)는 있는데 앱이 토큰을 등록하지 않는다(`expo-notifications` 없음) → 12-12 앱이 로그인·동의·온보딩 뒤 토큰 등록, 알림 누르면 알림함. **남은 것(사람): EAS 프로젝트 ID·안드로이드 FCM 자격 증명, 실기기 수신 확인** | `frontend/lib/push.ts` |
-| 🔶 | 문의 창구 없음(A7 의 «대체 안내» 와 같은 갭). 소셜 로그인을 넣으면 iOS 는 Apple 로그인도 필요 | |
-| 🔶 | 건강 면책 문구가 약관에만 있다 — «재활» 페르소나가 의료 서비스로 보일 수 있어 앱 안에도 필요 | `docs/legal/terms-of-service.md` |
+| 🔶 | 문의 창구 없음(A7 의 «대체 안내» 와 같은 갭) → 12-11 마이페이지 «고객 지원» 에 «문의하기»(메일). **받을 메일 주소는 사람이 정해 빌드 env 에 넣을 것**. 소셜 로그인을 넣으면 iOS 는 Apple 로그인도 필요 | `frontend/utils/support.ts` |
+| ✅ | 건강 면책 문구가 약관에만 있다 — «재활» 페르소나가 의료 서비스로 보일 수 있어 앱 안에도 필요 → 12-11 첫 운동 전 한 번 확인 + 마이페이지 «건강 관련 안내» | `frontend/lib/healthNotice.ts` |
 | 🔶 | 분석 가능한 종목이 스쿼트·런지 둘. 플랭크는 DB 에 있지만 분석기가 없다(`analyzer_registry.py` `{1: squat, 2: lunge}`) | 아키텍처 후보 §6 «종목을 규칙 데이터로» |
 | 🔶 | 사용자 행동 분석 없음(Sentry 는 오류만) — 가입 → 첫 운동 → 7일 재방문을 못 본다 | |
 
