@@ -8,9 +8,11 @@ import { useAuthStore } from '@/stores/authStore';
 import OfflineBanner from '@/components/ui/OfflineBanner';
 import { ErrorBoundary as RouterErrorBoundary, type ErrorBoundaryProps } from 'expo-router';
 import { initSentry, Sentry } from '@/lib/sentry';
+import { configureForegroundNotifications, listenNotificationTaps, registerPushToken } from '@/lib/push';
 
 // 크래시·에러 리포팅(A8). DSN 이 없으면 아무것도 하지 않는다 — lib/sentry.ts.
 initSentry();
+configureForegroundNotifications();
 
 /**
  * 화면 렌더 중 오류 — expo-router 의 기본 화면(다시 시도)을 그대로 쓰되 Sentry 에도 보낸다.
@@ -69,6 +71,15 @@ function RootLayoutNav() {
   useEffect(() => {
     restoreSession();
   }, []);
+
+  // 푸시(lib/push.ts) — 로그인·동의·온보딩이 다 끝난 뒤에만 권한을 묻고 토큰을 등록한다.
+  // 가입 도중에 권한 창부터 띄우지 않기 위해서다. 알림을 누르면 알림함으로 간다(로그인 상태에서만 열 수 있다).
+  const readyForApp = isAuthenticated && consentMissing?.length === 0 && onboardingCompleted === true;
+  useEffect(() => {
+    if (!readyForApp) return;
+    void registerPushToken();
+    return listenNotificationTaps(() => router.push('/notifications' as any));
+  }, [readyForApp, router]);
 
   useEffect(() => {
     if (isLoading) return;
