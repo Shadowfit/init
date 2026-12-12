@@ -20,4 +20,10 @@ COPY admin-web/Caddyfile /etc/caddy/Caddyfile
 RUN caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 COPY --from=build /repo/admin-web/dist /srv
 EXPOSE 8090
+# root 로 돌지 않는다(2026-12-11, 보안 점검) — 앱이 뚫려도 컨테이너 안 root 권한·호스트 볼륨 전체 쓰기를 얻지 못하게.
+# UID/GID 10001 은 세 이미지(backend·ai-server·admin-web) 공통이다. 쓰기가 필요한 호스트 폴더(피드 사진·기준 영상)는
+# infra/host/deploy.sh 가 이 번호로 소유자를 맞춘다 — 번호를 바꾸면 거기도 같이 바꾼다.
+# caddy 는 /data·/config 에 상태를 쓴다(자동 인증서는 끄지만 기동 때 폴더를 만든다). 8090 은 1024 위라 root 가 필요 없다.
+RUN addgroup -S -g 10001 app && adduser -S -D -H -u 10001 -G app app && chown -R 10001:10001 /data /config
+USER 10001:10001
 HEALTHCHECK --interval=15s --timeout=3s --retries=3 CMD wget -qO- http://127.0.0.1:8090/ >/dev/null || exit 1

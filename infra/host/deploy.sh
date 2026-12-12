@@ -115,6 +115,13 @@ if [ -z "$(ls -A "$FEED_PHOTO_HOST_DIR" 2>/dev/null)" ] && docker inspect shadow
     log "피드 사진을 옛 컨테이너에서 호스트 폴더로 옮겼다: $(ls -1 "$FEED_PHOTO_HOST_DIR" | wc -l)개 → $FEED_PHOTO_HOST_DIR"
   fi
 fi
+# 백엔드는 root 가 아니라 UID 10001 로 돈다(backend/Dockerfile). 예전 root 컨테이너가 만든 파일까지 이 번호로 맞춰야
+# 사진 저장·관리자 영상 업로드가 «권한 거부» 로 깨지지 않는다. 기준 영상 폴더는 ai-server(같은 10001)가 읽기만 한다.
+REFERENCE_VIDEO_HOST_DIR="$(sed -n 's/^REFERENCE_VIDEO_HOST_DIR=//p' "$ENV_FILE" | tail -1)"
+for d in "$FEED_PHOTO_HOST_DIR" "$REFERENCE_VIDEO_HOST_DIR"; do
+  [ -n "$d" ] || continue
+  mkdir -p "$d" && chown -R 10001:10001 "$d"
+done
 
 GHCR_USER="$(echo "$PARAMS" | jq -r '.[] | select(.[0]|endswith("/GHCR_USER")) | .[1]')"
 GHCR_TOKEN="$(echo "$PARAMS" | jq -r '.[] | select(.[0]|endswith("/GHCR_TOKEN")) | .[1]')"
