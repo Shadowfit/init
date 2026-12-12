@@ -135,7 +135,7 @@
 | ✅ | **(12-09) AI 프레임 경로 `limit_req` 가 운영에서 꺼져 있었다** — 앞단 Caddy(#979) 뒤라 ai-nginx 가 보는 출발지가 도커 내부 주소(사설 대역)이고, 사설 대역은 제한 면제였다. **12-11 `real_ip` 추가(#1044). 로컬 재현(수정 전 100건 전부 200 → 수정 후 52건 429)과 운영 확인(100건 중 55건 429, XFF 위조 무효)** | `nginx-ai/default.conf` `geo $ai_limit_exempt`, [`../decisions/attack-surface-review-2026-12-09.md`](../decisions/attack-surface-review-2026-12-09.md) §1 |
 | 🔶 | **(12-09)** 관리자 웹이 인터넷 전체에 열려 있고 비밀번호 하나로만 막는다(IP 허용 목록·2단계 인증 없음). 관리자 API 는 `api.` 로도 닿는다 | 같은 문서 §2 |
 | ✅ | **(12-09) 저장소 이력의 `INTERNAL_API_TOKEN`·`JWT_SECRET` 평문이 운영 값과 같은지** — 12-11 CloudShell 안에서 이력 값(12개·10개)과 운영 SSM 값을 비교, **일치 없음**(교체 불필요). 커밋 안 된 로컬 `.env`(B7)는 범위 밖 | `.gitleaks.toml` 머리말, [`../decisions/attack-surface-review-2026-12-09.md`](../decisions/attack-surface-review-2026-12-09.md) §8-1 |
-| 🔶 | **(12-09)** backend·ai-server·admin-web 컨테이너가 root 로 실행된다(Dockerfile 에 `USER` 없음) | 같은 문서 §8-3 |
+| ✅ | **(12-09)** backend·ai-server·admin-web 컨테이너가 root 로 실행된다(Dockerfile 에 `USER` 없음) → 12-12 세 이미지 모두 UID 10001, 쓰기 폴더(피드 사진·기준 영상)는 `deploy.sh` 가 소유자를 맞춘다. 운영 배포 뒤 사진 업로드 확인 필요 | 같은 문서 §8-3 |
 
 ### 2026-12-09 Spring(backend)에 남은 일
 
