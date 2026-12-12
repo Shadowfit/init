@@ -1,0 +1,22 @@
+== 1) 8.0.46 기동
+root	caching_sha2_password
+mysql.infoschema	caching_sha2_password
+mysql.session	caching_sha2_password
+mysql.sys	caching_sha2_password
+root	caching_sha2_password
+app	caching_sha2_password
+root	caching_sha2_password
+root	caching_sha2_password
+== 2) 정상 종료 후 8.4.13 으로 같은 볼륨
+8.4 기동 OK
+8.4.13
+1	ROW	utf8mb4	utf8mb4_unicode_ci
+-- 앱 계정으로 접속·데이터
+1	한글😀
+-- 로그(경고·오류·업그레이드)
+2026-12-12T08:14:47.603841Z 1 [System] [MY-011090] [Server] Data dictionary upgrading from version '80023' to '80300'.
+2026-12-12T08:14:49.655928Z 1 [System] [MY-013413] [Server] Data dictionary upgrade from version '80023' to '80300' completed.
+2026-12-12T08:15:04.201643Z 4 [System] [MY-013381] [Server] Server upgrade from '80046' to '80413' started.
+2026-12-12T08:16:12.892898Z 4 [System] [MY-013381] [Server] Server upgrade from '80046' to '80413' completed.
+2026-12-12T08:16:14.070740Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.
+2026-12-12T08:16:14.118112Z 0 [Warning] [MY-011810] [Server] Insecure configuration for --pid-file: Location '/var/run/mysqld' in the path is accessible to all OS users. Consider choosing a different directory.

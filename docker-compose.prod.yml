@@ -61,7 +61,11 @@ services:
     # 정확한 버전 + 다이제스트로 고정한다(§4-5) — 태그(8.0 등)만 두면 deploy.sh 의 `pull` 마다 그 시점의 최신이 떠서
     # 언제 버전이 바뀌었는지 알 수 없다. 올리는 것은 Dependabot(docker-compose) PR 로만. MySQL 은 dev compose·
     # Testcontainers(MySqlContainerSupport)와 같은 버전이어야 한다 — scripts/ci/check_prod_compose.py 9·10번이 본다.
-    image: mysql:8.0.46@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+    # 2026-12-12 8.0.46 → 8.4.13(LTS). 8.0 은 2026-04 지원 종료. 8.4 는 --skip-character-set-client-handshake 를 모른다며
+    # **기동을 거부한다**(그런데 데이터 사전 업그레이드는 이미 끝난 뒤라 8.0 으로도 못 돌아간다) — 그래서 그 플래그를 뺐다.
+    # 문자셋은 JDBC URL 의 characterEncoding=UTF-8 과 my.cnf(client 기본값·init-connect)가 맞춘다.
+    # 업그레이드는 되돌릴 수 없다: 올리기 전 백업 필수(docs/decisions/mysql-8.4-upgrade.md).
+    image: mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
     container_name: shadowfit-mysql
     logging: *cloudwatch
     restart: unless-stopped
@@ -80,7 +84,6 @@ services:
     command: >
       --character-set-server=utf8mb4
       --collation-server=utf8mb4_unicode_ci
-      --skip-character-set-client-handshake
       --innodb-buffer-pool-size=${INNODB_BUFFER_POOL_SIZE:-1G}
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]

@@ -171,6 +171,7 @@
 - [lunge-and-set-backend.md](./lunge-and-set-backend.md) — 런지·세트·종목 선택 — 백엔드 3항목의 분기점 (미상)
 - [lunge-repetition-counting.md](./lunge-repetition-counting.md) — 전방 런지 반복 횟수 측정 (미상)
 - [multiuser-realtime-sync.md](./multiuser-realtime-sync.md) — Decision: 다중사용자 실시간 동기화(파트너·그룹운동·대전) — 채택 여부 (미상)
+- [mysql-8.4-upgrade.md](./mysql-8.4-upgrade.md) — MySQL 8.0.46 → 8.4.13 올리기 — 로컬 업그레이드 시험과 머지 전 백업 (제안)
 - [on-device-landmarks-input-design.md](./on-device-landmarks-input-design.md) — 폰에서 찾은 관절 좌표를 ai-server 가 받는 경로 — 상세 설계 (ADR-0014 1·3단계) (미상)
 - [on-device-pose-detection.md](./on-device-pose-detection.md) — 자세 인식을 폰으로 옮길 것인가 — 서버비와 정확도로 본 A안·B안 (미상)
 - [per-process-ceiling-box-generalization.md](./per-process-ceiling-box-generalization.md) — GIL·N=3 결론의 박스 일반화 (#589) — 뭘 어떻게 다르게 띄울까 (미상)
