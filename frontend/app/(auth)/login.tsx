@@ -232,6 +232,11 @@ function SignupForm() {
       });
     } catch (e: any) {
       devError('[signup] status=', e.response?.status, 'data=', e.response?.data);
+      // 금칙어(M001)는 아이디 칸 아래에 보여 준다 — 팝업보다 어느 칸을 고칠지 바로 보인다(문서 40 R5).
+      if (e.response?.data?.code === 'M001') {
+        setErrors((prev) => ({ ...prev, username: e.response.data.message }));
+        return;
+      }
       const msg =
         e.response?.data?.message ||
         e.response?.data ||
