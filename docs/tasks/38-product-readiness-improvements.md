@@ -145,7 +145,7 @@
 
 | 상태 | 항목 | 근거 |
 |---|---|---|
-| ❌ | 금칙어 필터(문서 40 R5) — 캡션·응원·닉네임·모임 이름·설명 저장 때 거절. Apple 1.2 의 «부적절 콘텐츠를 거르는 수단» | 관련 코드 grep 0건 |
+| ✅ | 금칙어 필터(문서 40 R5) — 캡션·응원·닉네임·모임 이름·설명 저장 때 거절. Apple 1.2 의 «부적절 콘텐츠를 거르는 수단» | `ProfanityFilter` + `resources/moderation/banned-words.txt`·`allowed-words.txt`. 가입 닉네임·모임 생성·공유 캡션·피드 응원·친구 응원 5곳에서 400 `M001`. 가입 화면은 아이디 칸 아래, 나머지는 기존 실패 팝업에 서버 문구가 뜬다 |
 | ❌ | 회원 기간 정지·해제(문서 40 R4) — 신고·누적 자동 숨김·관리자 검수는 있다(G3) | `ModerationActionType` 주석 «SUSPEND·UNSUSPEND 는 ③ 에서» |
 | ❌ | 커뮤니티 약관 동의(문서 40 R6) — 모임 기능 첫 진입 때 받기로 정했다 | `ConsentType` 에 `TERMS`·`PRIVACY`·`HEALTH_INFO` 만 있음 |
 | ❌ | 문의 창구·공지·QnA 서버 API(A7·F7 과 같은 갭) | `controller/` 에 해당 컨트롤러 없음 |
