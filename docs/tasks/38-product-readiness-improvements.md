@@ -173,7 +173,7 @@
 
 | 상태 | 항목 | 근거 |
 |---|---|---|
-| ❌ | **신고 검수 화면이 없다** — 검수 API(`/admin/reports`·숨김·복구·조치 기록, #976)는 있는데 admin-web 이 부르지 않고 메뉴에도 없다. 자동 숨김된 글을 관리자가 보거나 처리할 수 없다(G3) | `admin-web/src` 에서 `/reports`·`moderation` grep 0건 |
+| ✅ | ~~신고 검수 화면이 없다~~ → **2026-12-12 관리자 웹 «신고 검수»(`admin-web/src/pages/Reports.tsx`, 메뉴 «커뮤니티»).** 신고를 대상 단위로(검토 대기·조치함·기각, 피드 글·응원·회원) 내용·사진·작성자·모임·사유별 건수·지금 상태(자동 숨김·삭제됨·공개 중·이미 지워짐)와 함께 보여 준다. 첫 신고 뒤 **24시간 넘은 건은 빨간 표시**(Apple 1.2 «제때 대응»). 삭제·복구(기각)·회원 신고 기각에 사유(선택, 300자)를 남기고, 지운 글은 «조치함» 에서 다시 복구한다. 대상별 조치 기록 창과 «최근 조치 기록». 가짜 API 로 화면·버튼 흐름 확인(요청 경로·본문 포함), 실제 백엔드로는 아직 안 눌러 봤다. 회원 정지는 서버에 없어 화면에도 없다(아래 R4) | `admin-web/src/pages/Reports.tsx` |
 | ❌ | 자동 숨김 알림(문서 40 R7) 미구현 — 알람 스크립트는 outbox 실패·호스트 지표뿐 | `infra/host/alarm/`, [`../decisions/automation-and-data-pipeline-candidates.md`](../decisions/automation-and-data-pipeline-candidates.md) §5-7 |
 
 **DB 쪽 (같은 날 확인)**
