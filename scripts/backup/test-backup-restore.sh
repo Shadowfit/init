@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # mysql-backup.sh · mysql-restore.sh 왕복 시험 — 일회용 MySQL 컨테이너를 띄워 실제로 덤프하고 되살려 본다.
 #   bash scripts/backup/test-backup-restore.sh
-# 필요한 것: docker (mysql:8.0 이미지를 내려받을 수 있어야 한다). 끝나면 컨테이너와 임시 디렉터리를 지운다.
+# 필요한 것: docker (mysql:8.4.13 이미지를 내려받을 수 있어야 한다). 끝나면 컨테이너와 임시 디렉터리를 지운다.
 #
 # 스크립트를 «읽어서» 맞아 보이는 것과 «돌려서» 맞는 것은 다르다 — 이 시험이 보는 것:
 #  한글·BLOB·파티션 테이블·트리거·루틴이 왕복 후 그대로인가 / 보관 개수 정리 / 잘못된 입력에서 실패하는가 / 덮어쓰기 보호 / 잠금.
@@ -34,7 +34,7 @@ expect_fail() { # expect_fail "설명" 기대코드 명령...
 q() { docker exec -i "$C" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot --default-character-set=utf8mb4 "$@"' sh -N -B "$@"; }
 
 echo "일회용 MySQL 기동..."
-docker run -d --name "$C" -e MYSQL_ROOT_PASSWORD=testpw -e MYSQL_DATABASE=shadowfit mysql:8.0 \
+docker run -d --name "$C" -e MYSQL_ROOT_PASSWORD=testpw -e MYSQL_DATABASE=shadowfit mysql:8.4.13 \
   --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci >/dev/null
 # 공식 이미지는 초기화용 임시 서버를 띄웠다 내린 뒤 본 서버를 올린다 — 본 서버(port 3306)가 준비됐다는 줄을 기다린다.
 for _ in $(seq 1 90); do

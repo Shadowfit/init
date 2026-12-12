@@ -33,5 +33,5 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Round-trip test (docker + mysql:8.0)
+      - name: Round-trip test (docker + mysql:8.4.13)
         run: bash scripts/backup/test-backup-restore.sh
