@@ -1,0 +1,5 @@
+      1 2026-12-17 01:27:57,453 [INFO] [ffc8b69b520e] app.core.mediapipe_detector: 검출기 풀 크기 = 2 (컨테이너 메모리 한도에서 유도, 세션당 106.74MiB)
+      1 2026-12-17 01:27:57,598 [INFO] [e8f907c7a059] app.core.mediapipe_detector: 검출기 풀 크기 = 2 (컨테이너 메모리 한도에서 유도, 세션당 106.74MiB)
+      1 2026-12-17 01:27:58,452 [INFO] [f3216f02af84] app.core.mediapipe_detector: 검출기 풀 크기 = 2 (컨테이너 메모리 한도에서 유도, 세션당 106.74MiB)
+11
+oom_kill 0
