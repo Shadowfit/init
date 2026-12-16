@@ -20,7 +20,7 @@
 | A-0 ①프레임 보존 | 🔶 | AI 서버 코드에 디스크 쓰기 grep 0건(**전수 아님**). 프록시 임시 파일은 처리방침 초안이 `[확인 필요]`. `E:\init-wt-rep-frame` 결정 문서는 확인 못 함 |
 | A-0 ②Gemini 입력 | ✅ | 위 D-7 |
 | A-1 동의 | 🔶 | `V36`·`ConsentService`·`consent.tsx`·`HEALTH_INFO` 동의·`docs/legal/` 초안. 처리방침은 «법률 검토 전, 게시 금지». **공개 URL 없음.** 만 14세 문구·재동의 흐름 세부는 재확인 못 함 |
-| A-2 탈퇴 UI | ✅ | 마이페이지 탈퇴 + 그룹장 안내 문구. 구글 플레이용 **웹 삭제 요청 URL 은 ❌** |
+| A-2 탈퇴 UI | ✅ | 마이페이지 탈퇴 + 그룹장 안내 문구. 구글 플레이용 웹 삭제 페이지 ✅(12-16) — `https://<SITE_DOMAIN>/account/delete`, 이메일·비밀번호로 바로 탈퇴(`infra/edge/site`). **문의 메일(`SUPPORT_EMAIL`) 미정** — 비밀번호를 잊은 사용자의 메일 요청 절이 빠져 있고, 받으면 처리할 관리자 삭제 기능도 없다 |
 | A-3 삭제 완전성 | ✅ | ①그룹(생성자 재지정·양도 가드) ②사진 ③outbox `PURGE_MEMBER_DATA`(청크·재시도) ④글 본문 — #860. ⑤outbox PII: 삭제 이벤트는 `sessionIds`·`photos`(UUID 파일명)뿐(코드 확인), **다른 이벤트 페이로드는 미확인** |
 | A-4 빌드 | 🔶 | `app.json`·`eas.json`·권한 문구·재설정 화면 제거 ✅. **Sentry·`expo-updates` 코드 ✅(#960) — `EXPO_PUBLIC_SENTRY_DSN` 이 없으면 꺼진 채 빌드, 계정·DSN 미발급.** Android `RECORD_AUDIO` 권한 차단(#940 — `app.json` 의 카메라·이미지 피커 플러그인에 `microphonePermission: false`). **bundle id ❌**(D-2) (12-04) |
 | B-1 | ✅ | `typ` claim + 필터가 refresh 거부 + 전환 규칙(`typ`·`ver` 없는 구 토큰은 access) |

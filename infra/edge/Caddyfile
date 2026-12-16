@@ -22,6 +22,46 @@
 	admin off
 }
 
+# 공개 안내 페이지(infra/edge/site) — 지금은 «계정 및 데이터 삭제»(/account/delete) 하나다.
+# 구글 플레이 Data safety 가 «앱 밖 웹에서 계정 삭제를 요청할 URL» 을 요구한다(문서 39 A-2).
+# 페이지는 같은 출처의 /api/ 로 로그인·탈퇴 두 요청만 보낸다 — 그래서 CORS(CORS_ALLOWED_ORIGINS)를 넓히지 않는다.
+# 그 둘 말고는 /api/ 아래 무엇도 백엔드로 넘기지 않는다(관리자·내부 경로가 이 주소로 새지 않게).
+# templates: delete.html 이 문의 메일 주소를 env SUPPORT_EMAIL(SSM, 선택)에서 읽는다 — 비어 있으면 «메일로 요청» 절이 빠진다.
+{$SITE_DOMAIN} {
+	handle /api/* {
+		@login {
+			method POST
+			path /api/member/login
+		}
+		@delete {
+			method DELETE
+			path_regexp ^/api/member/[^/]+$
+		}
+		handle @login {
+			uri strip_prefix /api
+			reverse_proxy shadowfit-backend:8080
+		}
+		handle @delete {
+			uri strip_prefix /api
+			reverse_proxy shadowfit-backend:8080
+		}
+		respond 404
+	}
+	handle {
+		root * /srv/site
+		header {
+			Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"
+			X-Content-Type-Options nosniff
+			Referrer-Policy no-referrer
+		}
+		templates {
+			mime text/html
+		}
+		try_files {path} {path}.html {path}/index.html
+		file_server
+	}
+}
+
 api.{$SITE_DOMAIN} {
 	# encode 를 걸지 않는다: 코칭 스트림이 SSE(text/event-stream)라 압축 버퍼가 이벤트를 붙잡으면 안 된다.
 	reverse_proxy shadowfit-backend:8080
