@@ -16,6 +16,7 @@ import type { PoseErrorEvent, PoseFrameEvent } from '@/modules/pose-camera';
 import type { PoseFramesResponse } from '@/types/pose';
 import { exerciseTypeOf } from './exerciseType';
 import type { LiveAnalysisActions } from './useLiveAnalysis';
+import { SessionLinkGrace } from '@/lib/sessionLinkGrace';
 
 type Args = {
   enabled: boolean;
@@ -38,7 +39,6 @@ type Args = {
 /** 묶음 하나를 보낼 세션 — 보내기 직전에 확인한 값이다(보내는 동안 세션이 바뀌면 generation 이 다르다). */
 type SendTarget = { sessionId: number; sessionNonce: string; aiWorkerIndex: number | null; generation: number };
 
-const FATAL = new Set(['NO_LEASE', 'SESSION_NOT_FOUND', 'UNSUPPORTED_EXERCISE']);
 
 /**
  * ── 좌표 묶음 전송 (온디바이스 설계 2단계) ─────────────────────
@@ -63,6 +63,8 @@ export function usePoseFrameStream({
   // 다시 보내도 끝내 못 보낸 프레임 수(진단용, #643). 서버는 1초 넘는 빈 구간만 센다 — 그보다 작은 유실은 여기서만 보인다.
   const lostFrames = useRef(0);
   const lastRepCount = useRef<number | null>(null);
+  // 시작 직후 «세션 없음» 은 AI 배정이 아직 안 끝난 것일 수 있다 — 몇 초 기다린다(lib/sessionLinkGrace.ts).
+  const linkGrace = useRef(new SessionLinkGrace());
   // 프레임 콜백은 네이티브가 부른다 — 최신 값을 ref 로 읽는다(콜백을 다시 만들면 뷰에 새 prop 이 내려간다).
   const ctx = useRef({ running, sessionId, sessionNonce, aiWorkerIndex, generation: 0 });
   ctx.current.running = running;
@@ -72,13 +74,14 @@ export function usePoseFrameStream({
 
   const apply = useCallback((r: PoseFramesResponse) => {
     if (!r.success) {
-      if (r.skip_reason && FATAL.has(r.skip_reason)) {
+      if (linkGrace.current.onSkip(r.skip_reason, Date.now())) {
         ctx.current.running = false;
         setIsRecording(false);
         Alert.alert('운동 세션 연결 끊김', r.message ?? '세션이 종료됐거나 서버가 재시작됐습니다. 다시 시작해주세요.');
       }
       return;
     }
+    linkGrace.current.onOk();
     live.setGotResponse(true);
     live.setAiError(false);
     if (r.lunge) live.setLunge(r.lunge);
@@ -168,6 +171,7 @@ export function usePoseFrameStream({
     lostFrames.current = 0;
     target.current = null;
     lastRepCount.current = null;
+    linkGrace.current.reset();
   }, [running, sessionId]);
 
   // 묵은 묶음 내보내기 — 프레임이 끊겨도(사람 사라짐 아님, 카메라 멈춤) 남은 꼬리가 330ms 안에 나간다.
