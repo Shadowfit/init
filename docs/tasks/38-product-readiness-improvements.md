@@ -116,7 +116,7 @@
 
 | 상태 | 항목 | 근거 |
 |---|---|---|
-| 🔴 | 푸시가 실제로 안 간다 — 백엔드 발송(`ExpoPushClient`)·토큰 API(`PushTokenController`)는 있는데 앱이 토큰을 등록하지 않는다(`expo-notifications` 없음) | `frontend/package.json` |
+| 🔶 | 푸시가 실제로 안 간다 — 백엔드 발송(`ExpoPushClient`)·토큰 API(`PushTokenController`)는 있는데 앱이 토큰을 등록하지 않는다(`expo-notifications` 없음) → 12-12 앱이 로그인·동의·온보딩 뒤 토큰 등록, 알림 누르면 알림함. **남은 것(사람): EAS 프로젝트 ID·안드로이드 FCM 자격 증명, 실기기 수신 확인** | `frontend/lib/push.ts` |
 | 🔶 | 문의 창구 없음(A7 의 «대체 안내» 와 같은 갭) → 12-11 마이페이지 «고객 지원» 에 «문의하기»(메일). **받을 메일 주소는 사람이 정해 빌드 env 에 넣을 것**. 소셜 로그인을 넣으면 iOS 는 Apple 로그인도 필요 | `frontend/utils/support.ts` |
 | ✅ | 건강 면책 문구가 약관에만 있다 — «재활» 페르소나가 의료 서비스로 보일 수 있어 앱 안에도 필요 → 12-11 첫 운동 전 한 번 확인 + 마이페이지 «건강 관련 안내» | `frontend/lib/healthNotice.ts` |
 | 🔶 | 분석 가능한 종목이 스쿼트·런지 둘. 플랭크는 DB 에 있지만 분석기가 없다(`analyzer_registry.py` `{1: squat, 2: lunge}`) | 아키텍처 후보 §6 «종목을 규칙 데이터로» |
@@ -135,7 +135,7 @@
 | ✅ | **(12-09) AI 프레임 경로 `limit_req` 가 운영에서 꺼져 있었다** — 앞단 Caddy(#979) 뒤라 ai-nginx 가 보는 출발지가 도커 내부 주소(사설 대역)이고, 사설 대역은 제한 면제였다. **12-11 `real_ip` 추가(#1044). 로컬 재현(수정 전 100건 전부 200 → 수정 후 52건 429)과 운영 확인(100건 중 55건 429, XFF 위조 무효)** | `nginx-ai/default.conf` `geo $ai_limit_exempt`, [`../decisions/attack-surface-review-2026-12-09.md`](../decisions/attack-surface-review-2026-12-09.md) §1 |
 | 🔶 | **(12-09)** 관리자 웹이 인터넷 전체에 열려 있고 비밀번호 하나로만 막는다(IP 허용 목록·2단계 인증 없음). 관리자 API 는 `api.` 로도 닿는다 | 같은 문서 §2 |
 | ✅ | **(12-09) 저장소 이력의 `INTERNAL_API_TOKEN`·`JWT_SECRET` 평문이 운영 값과 같은지** — 12-11 CloudShell 안에서 이력 값(12개·10개)과 운영 SSM 값을 비교, **일치 없음**(교체 불필요). 커밋 안 된 로컬 `.env`(B7)는 범위 밖 | `.gitleaks.toml` 머리말, [`../decisions/attack-surface-review-2026-12-09.md`](../decisions/attack-surface-review-2026-12-09.md) §8-1 |
-| 🔶 | **(12-09)** backend·ai-server·admin-web 컨테이너가 root 로 실행된다(Dockerfile 에 `USER` 없음) | 같은 문서 §8-3 |
+| ✅ | **(12-09)** backend·ai-server·admin-web 컨테이너가 root 로 실행된다(Dockerfile 에 `USER` 없음) → 12-12 세 이미지 모두 UID 10001, 쓰기 폴더(피드 사진·기준 영상)는 `deploy.sh` 가 소유자를 맞춘다. 운영 배포 뒤 사진 업로드 확인 필요 | 같은 문서 §8-3 |
 
 ### 2026-12-09 Spring(backend)에 남은 일
 
@@ -145,7 +145,7 @@
 
 | 상태 | 항목 | 근거 |
 |---|---|---|
-| ❌ | 금칙어 필터(문서 40 R5) — 캡션·응원·닉네임·모임 이름·설명 저장 때 거절. Apple 1.2 의 «부적절 콘텐츠를 거르는 수단» | 관련 코드 grep 0건 |
+| ✅ | 금칙어 필터(문서 40 R5) — 캡션·응원·닉네임·모임 이름·설명 저장 때 거절. Apple 1.2 의 «부적절 콘텐츠를 거르는 수단» | `ProfanityFilter` + `resources/moderation/banned-words.txt`·`allowed-words.txt`. 가입 닉네임·모임 생성·공유 캡션·피드 응원·친구 응원 5곳에서 400 `M001`. 가입 화면은 아이디 칸 아래, 나머지는 기존 실패 팝업에 서버 문구가 뜬다 |
 | ❌ | 회원 기간 정지·해제(문서 40 R4) — 신고·누적 자동 숨김·관리자 검수는 있다(G3) | `ModerationActionType` 주석 «SUSPEND·UNSUSPEND 는 ③ 에서» |
 | ❌ | 커뮤니티 약관 동의(문서 40 R6) — 모임 기능 첫 진입 때 받기로 정했다 | `ConsentType` 에 `TERMS`·`PRIVACY`·`HEALTH_INFO` 만 있음 |
 | ❌ | 문의 창구·공지·QnA 서버 API(A7·F7 과 같은 갭) | `controller/` 에 해당 컨트롤러 없음 |
@@ -173,7 +173,7 @@
 
 | 상태 | 항목 | 근거 |
 |---|---|---|
-| ❌ | **신고 검수 화면이 없다** — 검수 API(`/admin/reports`·숨김·복구·조치 기록, #976)는 있는데 admin-web 이 부르지 않고 메뉴에도 없다. 자동 숨김된 글을 관리자가 보거나 처리할 수 없다(G3) | `admin-web/src` 에서 `/reports`·`moderation` grep 0건 |
+| ✅ | ~~신고 검수 화면이 없다~~ → **2026-12-12 관리자 웹 «신고 검수»(`admin-web/src/pages/Reports.tsx`, 메뉴 «커뮤니티»).** 신고를 대상 단위로(검토 대기·조치함·기각, 피드 글·응원·회원) 내용·사진·작성자·모임·사유별 건수·지금 상태(자동 숨김·삭제됨·공개 중·이미 지워짐)와 함께 보여 준다. 첫 신고 뒤 **24시간 넘은 건은 빨간 표시**(Apple 1.2 «제때 대응»). 삭제·복구(기각)·회원 신고 기각에 사유(선택, 300자)를 남기고, 지운 글은 «조치함» 에서 다시 복구한다. 대상별 조치 기록 창과 «최근 조치 기록». 가짜 API 로 화면·버튼 흐름 확인(요청 경로·본문 포함), 실제 백엔드로는 아직 안 눌러 봤다. 회원 정지는 서버에 없어 화면에도 없다(아래 R4) | `admin-web/src/pages/Reports.tsx` |
 | ❌ | 자동 숨김 알림(문서 40 R7) 미구현 — 알람 스크립트는 outbox 실패·호스트 지표뿐 | `infra/host/alarm/`, [`../decisions/automation-and-data-pipeline-candidates.md`](../decisions/automation-and-data-pipeline-candidates.md) §5-7 |
 
 **DB 쪽 (같은 날 확인)**

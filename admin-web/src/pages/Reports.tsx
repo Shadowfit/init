@@ -1,0 +1,286 @@
+import { useState } from 'react';
+import { api, photoSrc } from '../api';
+import { dt, toDate } from '../format';
+import type { ModerationAction, Page, ReportTarget } from '../types';
+import { Badge, ErrorBox, Modal, PageHead, Pager, Spinner, useLoad, useToast } from '../ui';
+
+/**
+ * 신고 검수 — 문서 40 R2·R4, 문서 38 «신고 검수 화면이 없다».
+ *
+ * 신고가 쌓이면 서버가 글·응원을 자동으로 숨긴다. 그 뒤 관리자가 여기서 보고 «삭제» 하거나 «복구(기각)» 한다.
+ * 신고는 대상 단위로 묶여 오고, 처리하면 그 대상의 검토 전 신고가 한꺼번에 닫힌다. 모든 조치는 기록에 남는다.
+ * 앱스토어 심사(Apple 1.2)는 신고에 «제때» 대응하는 수단을 본다 — 첫 신고 뒤 24시간이 넘은 건을 눈에 띄게 한다.
+ */
+
+type Status = 'OPEN' | 'ACTIONED' | 'DISMISSED';
+type TargetType = ReportTarget['targetType'];
+
+const STATUS: Record<Status, string> = { OPEN: '검토 대기', ACTIONED: '조치함(삭제)', DISMISSED: '기각' };
+const TARGET: Record<TargetType, string> = { FEED_POST: '피드 글', CHEER: '응원', MEMBER: '회원' };
+const REASON: Record<string, string> = {
+  SPAM: '스팸·홍보', ABUSE: '욕설·괴롭힘', SEXUAL: '성적인 내용', HATE: '혐오', PRIVACY: '개인정보 노출', OTHER: '기타',
+};
+const ACTION: Record<ModerationAction['action'], string> = {
+  REMOVE_CONTENT: '삭제', RESTORE_CONTENT: '복구', DISMISS_REPORT: '기각',
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** 지금 공개 상태 — 자동 숨김(HIDDEN)·삭제(REMOVED)·공개(null). */
+function visibility(t: ReportTarget) {
+  if (!t.targetExists) return <Badge tone="b-neutral">이미 지워짐</Badge>;
+  if (t.targetType === 'MEMBER') return null;
+  if (t.moderationStatus === 'REMOVED') return <Badge tone="b-danger">삭제됨</Badge>;
+  if (t.moderationStatus === 'HIDDEN') return <Badge tone="b-warn">자동 숨김</Badge>;
+  return <Badge tone="b-ok">공개 중</Badge>;
+}
+
+function waiting(t: ReportTarget, status: Status) {
+  const first = toDate(t.firstReportedAt);
+  if (status !== 'OPEN' || !first) return null;
+  const hours = Math.floor((Date.now() - first.getTime()) / (60 * 60 * 1000));
+  const label = hours < 1 ? '1시간 안' : hours < 48 ? `${hours}시간째` : `${Math.floor(hours / 24)}일째`;
+  return Date.now() - first.getTime() >= DAY_MS
+    ? <Badge tone="b-danger">{label} 대기 · 24시간 넘음</Badge>
+    : <span className="cell-sub">{label} 대기</span>;
+}
+
+type Pending = { target: ReportTarget; kind: 'remove' | 'restore' };
+
+export default function Reports() {
+  const toast = useToast();
+  const [q, setQ] = useState<{ status: Status; type: '' | TargetType; page: number }>({ status: 'OPEN', type: '', page: 0 });
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [history, setHistory] = useState<ReportTarget | null>(null);
+  // 조치하면 아래 «최근 조치 기록» 도 다시 읽는다
+  const [actionsVersion, setActionsVersion] = useState(0);
+  const { data, error, loading, reload } = useLoad(
+    () => api<Page<ReportTarget>>('/admin/reports', { query: { status: q.status, targetType: q.type || undefined, page: q.page, size: 20 } }),
+    [q.status, q.type, q.page],
+  );
+
+  return (
+    <>
+      <PageHead title="신고 검수"
+        sub="신고가 쌓이면 글·응원은 자동으로 숨겨져요. 보고 삭제하거나, 문제가 없으면 복구(기각)하세요. 오래 기다린 것부터 보여요. 모든 조치는 기록에 남아요." />
+      <div className="card">
+        <div className="filters">
+          <label className="field"><span>상태</span>
+            <select id="report-status" className="select" value={q.status} onChange={(e) => setQ({ status: e.target.value as Status, type: q.type, page: 0 })}>
+              {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </label>
+          <label className="field"><span>대상</span>
+            <select id="report-type" className="select" value={q.type} onChange={(e) => setQ({ status: q.status, type: e.target.value as '' | TargetType, page: 0 })}>
+              <option value="">전체</option>
+              {Object.entries(TARGET).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </label>
+        </div>
+        {error ? <ErrorBox message={error} /> : loading && !data ? <Spinner /> : data && (
+          <>
+            <div className="table-wrap">
+              <table className="data">
+                <thead><tr>
+                  <th>대상</th><th>내용 · 작성자</th><th>신고</th><th>신고 시각</th><th>지금</th><th></th>
+                </tr></thead>
+                <tbody>
+                  {data.content.length === 0 && (
+                    <tr><td colSpan={6} className="empty">{q.status === 'OPEN' ? '검토할 신고가 없어요.' : '해당하는 신고가 없어요.'}</td></tr>
+                  )}
+                  {data.content.map((t) => (
+                    <tr key={`${t.targetType}-${t.targetId}`}>
+                      <td style={{ whiteSpace: 'nowrap' }}><div className="cell-main">{TARGET[t.targetType]}</div><div className="cell-sub mono">#{t.targetId}</div></td>
+                      <td>
+                        <Preview t={t} />
+                        <div className="cell-sub" style={{ marginTop: 6 }}>
+                          {t.ownerUsername ?? '탈퇴한 회원'}{t.groupName ? ` · ${t.groupName}` : ''}
+                        </div>
+                      </td>
+                      <td>
+                        <div className="cell-main">{t.reportCount}건</div>
+                        {reasonList(t.reasons)}
+                      </td>
+                      <td className="date">
+                        <div>{dt(t.firstReportedAt)}</div>
+                        {t.lastReportedAt !== t.firstReportedAt && <div className="cell-sub">마지막 {dt(t.lastReportedAt)}</div>}
+                        {waiting(t, q.status)}
+                      </td>
+                      <td>{visibility(t)}</td>
+                      <td>
+                        <div className="page-actions">
+                          {q.status === 'OPEN' && t.targetExists && t.targetType !== 'MEMBER' && (
+                            <button className="btn btn-danger btn-sm" onClick={() => setPending({ target: t, kind: 'remove' })}>삭제</button>
+                          )}
+                          {q.status === 'OPEN' && t.targetExists && (
+                            <button className="btn btn-outline btn-sm" onClick={() => setPending({ target: t, kind: 'restore' })}>
+                              {t.targetType === 'MEMBER' ? '기각' : '복구·기각'}
+                            </button>
+                          )}
+                          {q.status !== 'OPEN' && t.targetExists && t.moderationStatus === 'REMOVED' && (
+                            <button className="btn btn-outline btn-sm" onClick={() => setPending({ target: t, kind: 'restore' })}>복구</button>
+                          )}
+                          <button className="btn btn-link btn-sm" onClick={() => setHistory(t)}>기록</button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Pager page={data.page} totalPages={data.totalPages} total={data.totalElements} onPage={(p) => setQ((s) => ({ ...s, page: p }))} />
+          </>
+        )}
+      </div>
+
+      <RecentActions version={actionsVersion} />
+
+      {pending && (
+        <ActionModal pending={pending} onClose={() => setPending(null)}
+          onDone={(msg) => { toast(msg); reload(); setActionsVersion((v) => v + 1); }}
+          onError={(msg) => { toast(msg, true); reload(); }} />
+      )}
+      {history && <HistoryModal target={history} onClose={() => setHistory(null)} />}
+    </>
+  );
+}
+
+function Preview({ t }: { t: ReportTarget }) {
+  if (!t.targetExists) return <span className="cell-sub">대상이 이미 지워졌어요.</span>;
+  const src = t.imageUrl?.startsWith('/') ? photoSrc(t.imageUrl) : t.imageUrl;
+  return (
+    <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', minWidth: 240, maxWidth: 420 }}>
+      {src && (
+        <a href={src} target="_blank" rel="noreferrer" title="원본 크게 보기">
+          <img src={src} alt={`${TARGET[t.targetType]} 사진`} loading="lazy"
+            style={{ width: 72, height: 54, objectFit: 'cover', borderRadius: 6, display: 'block' }} />
+        </a>
+      )}
+      <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', flex: 1, minWidth: 140 }}>
+        {t.text ? truncate(t.text, 160) : <span className="cell-sub">{t.targetType === 'FEED_POST' ? '(한마디 없음)' : '(내용 없음)'}</span>}
+      </div>
+    </div>
+  );
+}
+
+function reasonList(reasons: Record<string, number> | undefined) {
+  const entries = Object.entries(reasons ?? {}).sort((a, b) => b[1] - a[1]);
+  if (entries.length === 0) return <span className="cell-sub">—</span>;
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 4, minWidth: 110 }}>
+      {entries.map(([k, n]) => <Badge key={k} tone="b-neutral" plain>{REASON[k] ?? k} {n}</Badge>)}
+    </div>
+  );
+}
+
+function ActionModal({ pending, onClose, onDone, onError }: {
+  pending: Pending; onClose: () => void; onDone: (msg: string) => void; onError: (msg: string) => void;
+}) {
+  const { target: t, kind } = pending;
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const remove = kind === 'remove';
+  const member = t.targetType === 'MEMBER';
+  // 이미 지운 글을 «조치함» 목록에서 되살리는 경우 — 닫힌 신고는 그대로 두고 다시 보이게만 한다
+  const undo = !remove && t.moderationStatus === 'REMOVED';
+  const title = remove ? '삭제' : member ? '신고 기각' : undo ? '복구' : '복구·기각';
+
+  async function submit() {
+    setBusy(true);
+    try {
+      await api(`/admin/reports/targets/${t.targetType}/${t.targetId}/${kind}`, {
+        method: 'POST', body: reason.trim() ? { reason: reason.trim() } : undefined,
+      });
+      onDone(remove ? '삭제했어요. 신고는 «조치함» 으로 닫혔어요.' : undo ? '복구했어요. 다시 보여요.' : '기각했어요. 신고는 «기각» 으로 닫혔어요.');
+      onClose();
+    } catch (err: any) {
+      onError(err.message);
+      onClose();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal title={title} onClose={onClose} footer={
+      <>
+        <button className="btn btn-outline" onClick={onClose}>취소</button>
+        <button className={`btn ${remove ? 'btn-danger' : 'btn-primary'}`} disabled={busy} onClick={submit}>{title}</button>
+      </>
+    }>
+      <p><b>{TARGET[t.targetType]} #{t.targetId}</b> · {t.ownerUsername ?? '탈퇴한 회원'} · 신고 {t.reportCount}건</p>
+      {remove
+        ? <p>모든 회원에게서 이 {TARGET[t.targetType]}을 지워요. 나중에 «조치함» 목록에서 복구할 수 있어요. 검토 대기 신고는 «조치함» 으로 닫혀요.</p>
+        : undo
+          ? <p>지웠던 {TARGET[t.targetType]}을 다시 모두에게 보이게 해요. 이 조치도 기록에 남아요.</p>
+          : member
+          ? <p>이 회원에 대한 검토 대기 신고를 «기각» 으로 닫아요. 회원 정지는 아직 없어요.</p>
+          : <p>숨김을 풀어 다시 보이게 하고, 검토 대기 신고를 «기각» 으로 닫아요. 기각된 신고는 다음 자동 숨김 판단에 세지 않아요.</p>}
+      <label className="field" style={{ marginTop: 12 }}>
+        <span>사유 (선택, 기록에 남아요)</span>
+        <textarea id="moderation-reason" className="textarea" maxLength={300} value={reason}
+          onChange={(e) => setReason(e.target.value)} placeholder="예: 욕설 포함 / 신고 사유와 무관한 내용" />
+      </label>
+      <div className="cell-sub" style={{ textAlign: 'right' }}>{reason.length}/300</div>
+    </Modal>
+  );
+}
+
+function HistoryModal({ target, onClose }: { target: ReportTarget; onClose: () => void }) {
+  const { data, error, loading } = useLoad(
+    () => api<Page<ModerationAction>>('/admin/moderation-actions', { query: { targetType: target.targetType, targetId: target.targetId, size: 50 } }),
+    [target.targetType, target.targetId],
+  );
+  return (
+    <Modal title={`조치 기록 — ${TARGET[target.targetType]} #${target.targetId}`} onClose={onClose}>
+      {error ? <ErrorBox message={error} /> : loading && !data ? <Spinner /> : data && <ActionTable rows={data.content} showTarget={false} />}
+    </Modal>
+  );
+}
+
+function RecentActions({ version }: { version: number }) {
+  const [page, setPage] = useState(0);
+  const { data, error, loading } = useLoad(
+    () => api<Page<ModerationAction>>('/admin/moderation-actions', { query: { page, size: 10 } }),
+    [page, version],
+  );
+  return (
+    <div className="card" style={{ marginTop: 16 }}>
+      <div className="card-head"><b>최근 조치 기록</b><span className="cell-sub">누가 · 언제 · 무엇을</span></div>
+      {error ? <ErrorBox message={error} /> : loading && !data ? <Spinner /> : data && (
+        <>
+          <ActionTable rows={data.content} showTarget />
+          <Pager page={data.page} totalPages={data.totalPages} total={data.totalElements} onPage={setPage} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function ActionTable({ rows, showTarget }: { rows: ModerationAction[]; showTarget: boolean }) {
+  return (
+    <div className="table-wrap">
+      <table className="data">
+        <thead><tr>
+          <th>시각</th><th>조치</th>{showTarget && <th>대상</th>}<th>관리자</th><th>사유</th>
+        </tr></thead>
+        <tbody>
+          {rows.length === 0 && <tr><td colSpan={showTarget ? 5 : 4} className="empty">기록이 없어요.</td></tr>}
+          {rows.map((a) => (
+            <tr key={a.id}>
+              <td className="date">{dt(a.createdAt)}</td>
+              <td><Badge tone={a.action === 'REMOVE_CONTENT' ? 'b-danger' : 'b-neutral'}>{ACTION[a.action] ?? a.action}</Badge></td>
+              {showTarget && <td className="mono">{TARGET[a.targetType]} #{a.targetId}</td>}
+              <td>{a.adminEmail}</td>
+              <td>{a.reason ?? <span className="cell-sub">—</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function truncate(s: string, n: number) {
+  return s.length > n ? `${s.slice(0, n - 1)}…` : s;
+}

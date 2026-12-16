@@ -21,6 +21,7 @@ import { friendService } from '@/services/friendService';
 import { notificationService } from '@/services/notificationService';
 import type { MemberAttendanceStatus } from '@/types/social';
 import { styles } from './styles';
+import { COMMUNITY_ENABLED } from '@/constants/features';
 
 /** 앱 이름 + 알림 종(안 읽은 수 배지) + 마이페이지 */
 export function HomeHeader() {
@@ -30,6 +31,7 @@ export function HomeHeader() {
   const [unread, setUnread] = useState(0);
   useFocusEffect(
     useCallback(() => {
+      if (!COMMUNITY_ENABLED) return undefined; // 종을 안 그리면 셀 일도 없다
       const refresh = () =>
         notificationService
           .unreadCount()
@@ -48,6 +50,8 @@ export function HomeHeader() {
         <Text style={styles.appSubtitle}>AI 자세 교정 트레이너</Text>
       </View>
       <View style={styles.headerIcons}>
+        {/* 알림은 응원·재촉(커뮤니티)뿐이라 커뮤니티를 끄면 종도 뺀다 */}
+        {COMMUNITY_ENABLED && (
         <TouchableOpacity onPress={() => router.push('/notifications' as any)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Bell size={24} color={unread > 0 ? COLORS.text : COLORS.textSecondary} strokeWidth={1.75} />
           {unread > 0 && (
@@ -56,6 +60,7 @@ export function HomeHeader() {
             </View>
           )}
         </TouchableOpacity>
+        )}
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="마이페이지" onPress={() => router.push('/(tabs)/mypage')}>
           <CircleUser size={28} color={COLORS.textSecondary} strokeWidth={1.75} />
         </TouchableOpacity>

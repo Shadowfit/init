@@ -150,6 +150,8 @@ Redis 는 미뤘다(ADR-0008). 캐시는 Caffeine 3개(`exercises`·`exerciseRef
 
 핵심은 하나다. 종목 정보를 바꾸는 관리자 메서드는 `@CacheEvict` 를 **사람이 기억해서 붙여야 한다** — `AdminExerciseService` 에만 6곳이고, 주석에 «여기서는 선택이 아니다», `application.yml` 주석에 «`@CacheEvict` 깜빡해도 자동 복구되는 안전판(1시간)» 이라고 적혀 있다. 빠뜨리면 **최대 1시간 동안 옛 값(분석 지원 여부·임계값)으로 세션이 시작된다.** 관리자 쓰기 API 마다 «쓰고 나서 캐시 경로(`findByIdCached`)로 읽으면 새 값이 보이는가» 를 확인하는 통합 테스트를 하나 두면, 새 쓰기 메서드를 더할 때 누락이 바로 잡힌다.
 
+> **2-6 — 2026-12-11 적용.** `backend/src/test/java/com/shadowfit/global/cache/CacheEvictCoverageTest.java`. **구조(리플렉션, 컨텍스트 없음):** `com.shadowfit` 의 모든 `@Cacheable`·`@CacheEvict`(·`@Caching`)가 등록된 캐시 이름을 쓰는지, 키의 `#이름` 이 실제 파라미터인지(틀리면 키가 null 이라 쓰기 자체가 500 으로 깨진다), 캐시된 엔티티를 쓰는 서비스(`AdminExerciseService`·`PoseDataService`·`ReferenceExtractionStatusService`)의 public 쓰기 메서드마다 `exercises` 를 비우거나 `NO_EVICT_NEEDED` 에 이유가 적혀 있는지. **동작(@SpringBootTest, 테스트 트랜잭션 없음):** 8개 쓰기 메서드마다 두 캐시를 채운 뒤 부르고 그 항목이 비는지. 일부러 깨 봤다 — `updateAnalysisSupport` 의 `@CacheEvict` 를 지우면 구조·동작 둘 다, 키를 `#id` 로 바꾸면 둘 다 실패. **덤으로 찾은 것:** 캐시 프록시가 트랜잭션 프록시 바깥이라 비우기가 커밋 뒤에 일어나는데(안쪽이면 커밋 전 비우기 → 다른 요청이 옛 값을 다시 캐시), 이건 둘 다 기본 순서 값이라 **등록 순서로 우연히** 그랬다. `@EnableCaching(order = LOWEST_PRECEDENCE - 1)` 로 명시하고 테스트가 순서를 지킨다(뒤집으면 실패 확인). 남는 한계: 바깥 트랜잭션 안에서 이 메서드들을 부르면 그 커밋 전에 비워진다 — 지금 그런 호출부는 없다.
+
 ### 2-7. 🔶 피드 사진 캐시 기간과 삭제·신고
 
 `FeedPhotoController` 가 사진에 `Cache-Control: max-age=30일` 을 붙인다(`private` 없음). 관리자가 신고된 사진을 지우거나 회원이 탈퇴해도 **이미 본 사람의 앱에는 최대 30일 남을 수 있고**, 나중에 CDN 을 붙이면 공용 캐시에도 남는다. `private` 과 더 짧은 만료로 바꾸고, 공격 지점 문서(PR #1013) §8-5 «외부 노출 회귀 검사» 에 이 헤더 확인을 넣는다. §5-7 신고 검수 화면을 만들 때 같이 고친다.

@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.time.Clock;
 
 @Slf4j
 @Service
@@ -43,6 +44,8 @@ public class MemberService{
     private final PushTokenRepository pushTokenRepository;
     private final com.shadowfit.service.group.GroupWithdrawalService groupWithdrawalService;
     private final ConsentService consentService;
+    private final com.shadowfit.service.moderation.ProfanityFilter profanityFilter;
+    private final Clock clock; // «지금» 의 기준 — ClockConfig 빈(#640)
 
     /** 계정이 없을 때 BCrypt 를 한 번 돌리기 위한 해시. 첫 사용 때 한 번만 만든다(실제 비밀번호가 아니다). */
     private volatile String dummyPasswordHash;
@@ -217,7 +220,7 @@ public class MemberService{
                 .email(member.getEmail())
                 .role(member.getRole())
                 .build();
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(clock);
 
         // 저장값은 이제 해시라(#185) 원문 대조 대신 해시 대조를 한다. presented 는 클라가 보낸
         // 원문 JWT 이므로 같은 함수로 해싱해 맞춘다.
@@ -303,6 +306,8 @@ public class MemberService{
         // 동의부터 본다 — 필수 약관에 동의하지 않은 요청이 «이미 가입된 이메일» 같은 정보를 알아내는 데 쓰이지 않게.
         // 강제가 꺼져 있으면(기본) 아무것도 하지 않는다 — 동의 화면이 없는 현재 앱의 가입을 막지 않는다.
         consentService.requireAtSignup(dto.getConsents());
+        // 닉네임은 모임 피드·멤버 목록에서 남에게 보인다(문서 40 R5). 중복 검사보다 먼저 — 금칙어 닉네임의 선점 여부를 알려 주지 않게.
+        profanityFilter.check(dto.getUsername());
         if(memberRepository.existsByEmail((dto.getEmail()))) {
             throw new BusinessException(ErrorCode.USERID_DUPLICATION);
         }
@@ -430,7 +435,7 @@ public class MemberService{
             return;
         }
 
-        LocalDateTime since = LocalDateTime.now().minusSeconds(activeWorkoutIdleSeconds);
+        LocalDateTime since = LocalDateTime.now(clock).minusSeconds(activeWorkoutIdleSeconds);
         if (sessionRepository.countActiveSince(inProgressIds, since) > 0) {
             throw new BusinessException(ErrorCode.WITHDRAWAL_BLOCKED_BY_ACTIVE_SESSION);
         }

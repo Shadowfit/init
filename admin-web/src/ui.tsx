@@ -10,6 +10,7 @@ export const Icon = {
   dumbbell: () => (<svg viewBox="0 0 24 24" {...P}><path d="M6.5 6.5 17.5 17.5" /><path d="m21 21-1-1" /><path d="m3 3 1 1" /><path d="m18 22 4-4" /><path d="m2 6 4-4" /><path d="m3 10 7-7" /><path d="m14 21 7-7" /></svg>),
   tag: () => (<svg viewBox="0 0 24 24" {...P}><path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z" /><circle cx="7.5" cy="7.5" r="1" /></svg>),
   group: () => (<svg viewBox="0 0 24 24" {...P}><circle cx="12" cy="8" r="3.2" /><path d="M5.5 20a6.5 6.5 0 0 1 13 0" /><circle cx="4.5" cy="10" r="2" /><circle cx="19.5" cy="10" r="2" /></svg>),
+  flag: () => (<svg viewBox="0 0 24 24" {...P}><path d="M4 22V4" /><path d="M4 4h12l-2 4 2 4H4" /></svg>),
   image: () => (<svg viewBox="0 0 24 24" {...P}><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" /></svg>),
   mark: () => (<svg viewBox="0 0 32 32" width="18" height="18"><path d="M7 22l5.5-11 4.5 7.5 3.5-4.5 4.5 8" stroke="#CAFF00" strokeWidth="2.8" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>),
 };

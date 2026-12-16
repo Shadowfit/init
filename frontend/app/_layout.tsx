@@ -9,9 +9,12 @@ import { useAuthStore } from '@/stores/authStore';
 import OfflineBanner from '@/components/ui/OfflineBanner';
 import { ErrorBoundary as RouterErrorBoundary, type ErrorBoundaryProps } from 'expo-router';
 import { initSentry, Sentry } from '@/lib/sentry';
+import { COMMUNITY_ENABLED } from '@/constants/features';
+import { configureForegroundNotifications, listenNotificationTaps, registerPushToken } from '@/lib/push';
 
 // 크래시·에러 리포팅(A8). DSN 이 없으면 아무것도 하지 않는다 — lib/sentry.ts.
 initSentry();
+configureForegroundNotifications();
 
 // 화면 흐름 시험(.maestro/, CI 의 app-e2e.yml) 빌드에서는 개발용 경고 띠(LogBox)를 끈다 — 디버그 빌드에서 화면 아래를 덮어
 // 탭 버튼을 가리면 시험이 앱 결함이 아닌 이유로 깨진다. 값은 Metro 가 번들에 박으므로 일반 개발·릴리스 빌드에는 없다.
@@ -75,6 +78,17 @@ function RootLayoutNav() {
   useEffect(() => {
     restoreSession();
   }, []);
+
+  // 푸시(lib/push.ts) — 로그인·동의·온보딩이 다 끝난 뒤에만 권한을 묻고 토큰을 등록한다.
+  // 가입 도중에 권한 창부터 띄우지 않기 위해서다. 알림을 누르면 알림함으로 간다(로그인 상태에서만 열 수 있다).
+  const readyForApp = isAuthenticated && consentMissing?.length === 0 && onboardingCompleted === true;
+  useEffect(() => {
+    // 지금 오는 푸시는 응원·재촉(커뮤니티)뿐이다 — 커뮤니티를 끄면 알림 권한을 묻지도, 토큰을 등록하지도 않는다.
+    // 쓰지 않는 권한을 묻는 건 심사 거절 사유이기도 하다. 운동 알림 같은 다른 푸시가 생기면 이 조건을 다시 본다.
+    if (!readyForApp || !COMMUNITY_ENABLED) return;
+    void registerPushToken();
+    return listenNotificationTaps(() => router.push('/notifications' as any));
+  }, [readyForApp, router]);
 
   useEffect(() => {
     if (isLoading) return;

@@ -10,6 +10,7 @@ import Exercises from './pages/Exercises';
 import Categories from './pages/Categories';
 import Groups from './pages/Groups';
 import FeedPosts from './pages/FeedPosts';
+import Reports from './pages/Reports';
 
 export default function App() {
   const { user, ready } = useAuth();
@@ -37,6 +38,7 @@ const NAV = [
     { to: '/categories', label: '카테고리', icon: Icon.tag },
   ] },
   { section: '커뮤니티', items: [
+    { to: '/reports', label: '신고 검수', icon: Icon.flag },
     { to: '/groups', label: '모임', icon: Icon.group },
     { to: '/feed-posts', label: '피드 사진 검수', icon: Icon.image },
   ] },
@@ -85,6 +87,7 @@ function Shell() {
           <Route path="/categories" element={<Categories />} />
           <Route path="/groups" element={<Groups />} />
           <Route path="/feed-posts" element={<FeedPosts />} />
+          <Route path="/reports" element={<Reports />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

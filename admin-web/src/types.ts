@@ -9,6 +9,11 @@ type S = components['schemas'];
 /** 실패한 아웃박스 이벤트 — GET /admin/outbox/failed (문서 38 D2). */
 export type OutboxFailedItem = S['AdminOutboxFailedDto'];
 
+/** 신고된 대상(신고를 대상 단위로 묶음) — GET /admin/reports (문서 40 R2). */
+export type ReportTarget = S['AdminReportTargetDto'];
+/** 검수 조치 기록 — GET /admin/moderation-actions (문서 40 R4). */
+export type ModerationAction = S['ModerationActionDto'];
+
 export interface Page<T> {
   content: T[];
   page: number;

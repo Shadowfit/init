@@ -22,6 +22,7 @@ import Input from '@/components/ui/Input';
 import { groupService } from '@/services/groupService';
 import { queryClient, queryKeys } from '@/lib/queryClient';
 import type { Group, Invitation } from '@/types/social';
+import CommunityRoute from '@/components/ui/CommunityRoute';
 
 type Sheet = 'create' | 'join' | null;
 
@@ -30,7 +31,16 @@ function errorText(e: any, fallback: string): string {
   return e?.response?.data?.message ?? fallback;
 }
 
-export default function GroupsScreen() {
+// 커뮤니티 스위치가 꺼져 있으면 홈으로 — 딥링크·옛 푸시로도 못 연다(components/ui/CommunityRoute.tsx).
+export default function GroupsScreenRoute() {
+  return (
+    <CommunityRoute>
+      <GroupsScreen />
+    </CommunityRoute>
+  );
+}
+
+function GroupsScreen() {
   const router = useRouter();
   const [groups, setGroups] = useState<Group[]>([]);
   const [invitations, setInvitations] = useState<Invitation[]>([]);

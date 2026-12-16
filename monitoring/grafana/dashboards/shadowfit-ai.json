@@ -1,0 +1,445 @@
+{
+  "uid": "shadowfit-ai",
+  "title": "Shadowfit AI 워커",
+  "description": "AI 워커(프로세스)별 CPU·메모리·검출기 풀·세션·Spring 전송. 워커는 prometheus.yml 의 worker 라벨(0/1/2)로 갈린다.",
+  "tags": [
+    "shadowfit"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "graphTooltip": 1,
+  "templating": {
+    "list": []
+  },
+  "panels": [
+    {
+      "type": "row",
+      "title": "프로세스 — 워커별 CPU·메모리 (#677)",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1
+    },
+    {
+      "type": "timeseries",
+      "title": "CPU (코어)",
+      "description": "GIL 때문에 워커 하나는 1 코어 근처가 천장이다(per-process-ceiling-cause.md).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shadowfit-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(process_cpu_seconds_total{job=\"shadowfit-ai\"}[1m])",
+          "legendFormat": "워커 {{worker}}"
+        }
+      ],
+      "id": 2
+    },
+    {
+      "type": "timeseries",
+      "title": "상주 메모리 (RSS)",
+      "description": "검출기 하나가 첫 추론 뒤 약 98.7MB 를 붙인다 — 세션 수와 같이 본다.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shadowfit-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "process_resident_memory_bytes{job=\"shadowfit-ai\"}",
+          "legendFormat": "워커 {{worker}}"
+        }
+      ],
+      "id": 3
+    },
+    {
+      "type": "timeseries",
+      "title": "살아 있는 세션",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shadowfit-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "shadowfit_ai_active_sessions{job=\"shadowfit-ai\"}",
+          "legendFormat": "워커 {{worker}}"
+        }
+      ],
+      "id": 4
+    },
+    {
+      "type": "row",
+      "title": "검출기 풀 (#678) — 크기가 곧 동시 세션 상한",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 9
+      },
+      "id": 5
+    },
+    {
+      "type": "timeseries",
+      "title": "사용 / 상한",
+      "description": "풀은 첫 세션 때 만들어진다 — 그 전에는 값이 비어 있다(NaN).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shadowfit-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 10
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "shadowfit_ai_detector_pool_in_use{job=\"shadowfit-ai\"}",
+          "legendFormat": "사용 워커 {{worker}}"
+        },
+        {
+          "refId": "B",
+          "expr": "shadowfit_ai_detector_pool_capacity{job=\"shadowfit-ai\"}",
+          "legendFormat": "상한 워커 {{worker}}"
+        }
+      ],
+      "id": 6
+    },
+    {
+      "type": "timeseries",
+      "title": "자리 없어 거절",
+      "description": "응답은 SESSION_NOT_FOUND 로 통일돼 있어(#605 열거 방지) 이 지표로만 원인이 보인다.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shadowfit-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 10
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(shadowfit_ai_detector_pool_rejected_total{job=\"shadowfit-ai\"}[1m])",
+          "legendFormat": "워커 {{worker}}"
+        }
+      ],
+      "id": 7
+    },
+    {
+      "type": "timeseries",
+      "title": "같은 세션 생성 대기 p95",
+      "description": "재시도·중복 StartAnalysis 가 같은 세션의 검출기 생성을 기다린 시간(#599).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shadowfit-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 10
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, worker) (rate(shadowfit_ai_detector_pool_build_wait_seconds_bucket{job=\"shadowfit-ai\"}[5m])))",
+          "legendFormat": "워커 {{worker}}"
+        }
+      ],
+      "id": 8
+    },
+    {
+      "type": "row",
+      "title": "세션 (#674)",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 18
+      },
+      "id": 9
+    },
+    {
+      "type": "timeseries",
+      "title": "세션 지속시간 p50 · p95 (결과별)",
+      "description": "AI 가 세션 상태를 붙들고 있던 시간이다 — 재부착하면 거기서 다시 센다. 사용자 운동 시간의 정본은 Spring 세션 행.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shadowfit-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 19
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.5, sum by (le, outcome) (rate(shadowfit_ai_session_duration_seconds_bucket{job=\"shadowfit-ai\"}[30m])))",
+          "legendFormat": "p50 {{outcome}}"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le, outcome) (rate(shadowfit_ai_session_duration_seconds_bucket{job=\"shadowfit-ai\"}[30m])))",
+          "legendFormat": "p95 {{outcome}}"
+        }
+      ],
+      "id": 10
+    },
+    {
+      "type": "timeseries",
+      "title": "끝난 세션 수 (결과별)",
+      "description": "reaped 는 StopAnalysis 가 안 와서 AI 가 직접 정리한 것 — 0 이어야 정상.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shadowfit-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 19
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (outcome) (increase(shadowfit_ai_session_duration_seconds_count{job=\"shadowfit-ai\"}[5m]))",
+          "legendFormat": "{{outcome}}"
+        }
+      ],
+      "id": 11
+    },
+    {
+      "type": "row",
+      "title": "AI → Spring 전송",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 27
+      },
+      "id": 12
+    },
+    {
+      "type": "timeseries",
+      "title": "rep 전송 큐 깊이 (#676)",
+      "description": "응답 뒤로 미룬 SavePoseDataBatch·피드백 재전송·미인정 기록. 계속 오르면 Spring 이 느리다 — 종료 때 최대 30초 기다린다.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shadowfit-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 28
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "shadowfit_ai_rep_send_pending{job=\"shadowfit-ai\"}",
+          "legendFormat": "워커 {{worker}}"
+        }
+      ],
+      "id": 13
+    },
+    {
+      "type": "timeseries",
+      "title": "완료 콜백 (실행 / 대기 / 느린 재시도)",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shadowfit-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 28
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "shadowfit_ai_complete_callback_in_flight{job=\"shadowfit-ai\"}",
+          "legendFormat": "실행 워커 {{worker}}"
+        },
+        {
+          "refId": "B",
+          "expr": "shadowfit_ai_complete_callback_pending{job=\"shadowfit-ai\"}",
+          "legendFormat": "대기 워커 {{worker}}"
+        },
+        {
+          "refId": "C",
+          "expr": "shadowfit_ai_complete_callback_late_pending{job=\"shadowfit-ai\"}",
+          "legendFormat": "느린 재시도 워커 {{worker}}"
+        }
+      ],
+      "id": 14
+    },
+    {
+      "type": "timeseries",
+      "title": "콜백 결과 (rpc × 결과)",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shadowfit-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 28
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (rpc, outcome) (rate(shadowfit_ai_spring_callback_total{job=\"shadowfit-ai\"}[1m]))",
+          "legendFormat": "{{rpc}} {{outcome}}"
+        }
+      ],
+      "id": 15
+    }
+  ]
+}
