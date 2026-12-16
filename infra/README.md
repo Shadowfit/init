@@ -46,8 +46,9 @@ aws ssm start-session --target <인스턴스 ID> --document-name AWS-StartPortFo
 - **서비스별 이미지 태그.** backend·ai 이미지는 경로 필터로 따로 빌드돼 같은 커밋에 둘 다 있다는 보장이 없다.
   그래서 `IMAGE_TAG` 하나를 쓰지 않고 `deploy.sh` 가 서비스별로 덮어쓰며, 안 바뀐 쪽은 `state.env` 의 현재 태그를 유지한다.
 - **데이터 볼륨 분리.** 인스턴스를 교체해도 MySQL 데이터가 남는다. 이미 포맷된 볼륨은 다시 포맷하지 않는다.
-- **메모리 한도는 값을 박지 않고 유도한다.** AI = 708MiB + 106.74MiB × `concurrent_sessions`
-  (`docs/decisions/detector-pool-ceiling-formula.md`). 백엔드 2048MiB·버퍼풀 1G 는 기존 기본값을 옮긴 것이고 **이 호스트에서 잰 값이 아니다.**
+- **메모리 한도는 값을 박지 않고 유도한다.** AI = `ai_worker_count` × (708MiB + 106.74MiB × ceil(`concurrent_sessions` ÷ `ai_worker_count`))
+  (`docs/decisions/detector-pool-ceiling-formula.md`). 워커마다 고정 몫 708 이 든다 — 2026-12-17 전 식은 이걸 한 번만 더해
+  «20세션» 이라 적고 6자리를 줬다. `concurrent_sessions` 는 사진 방식 세션만 센다(좌표 방식은 자리를 안 쓴다). 백엔드 2048MiB·버퍼풀 1G 는 기존 기본값을 옮긴 것이고 **이 호스트에서 잰 값이 아니다.**
 
 ## 처음 켜는 순서
 

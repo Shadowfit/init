@@ -58,13 +58,28 @@ variable "create_github_oidc_provider" {
 
 variable "concurrent_sessions" {
   description = <<-EOT
-    AI 컨테이너 메모리 한도를 유도할 동시 세션 수(가정값).
-    docs/decisions/detector-pool-ceiling-formula.md : 한도 = 708MiB + 106.74MiB × 세션 수.
-    그 공식은 x86 c7i.4xlarge 에서 맞춘 실측 적합이며 안전계수가 아니다 — 여유를 더 얹을지는
-    실측 후 정한다(docs/19-deployment.md §2.1).
+    AI 컨테이너 메모리 한도를 유도할 «사진 방식» 동시 세션 수(가정값). 좌표 방식(폰이 관절을 찾음)으로 시작을 밝힌
+    세션은 검출기 자리를 안 쓰므로 여기 세지 않는다 — 그쪽 상한은 CPU 다(c7i.xlarge 약 120,
+    loadtest/results/pose-frames-capacity-xlarge-ceiling-2026-12-17).
+    한도 = 워커 수 × (708MiB + 106.74MiB × ceil(세션 수 ÷ 워커 수)) — 708 은 워커마다 든다
+    (docs/decisions/detector-pool-ceiling-formula.md, 워커 몫 계산은 ai-server/app/core/mediapipe_detector.py).
+    그 공식은 x86 c7i.4xlarge 에서 맞춘 실측 적합이며 안전계수가 아니다(docs/19-deployment.md §2.1).
+
+    기본값 6 = 예전 기본값 20 이 실제로 주던 자리 수다(워커 3 × 2). 예전 식은 워커 수를 안 세어 «20» 이라고 적고
+    6 을 줬다. 20 을 정말 받으려면 AI 한도가 약 4.4GiB 로, c7i.xlarge(8GiB)에서 백엔드 2GiB·MySQL 과 함께는 빠듯하다.
   EOT
   type        = number
-  default     = 20
+  default     = 6
+}
+
+variable "ai_worker_count" {
+  description = <<-EOT
+    AI 컨테이너의 워커(uvicorn 프로세스) 수 — AI_WORKER_COUNT. 파이썬 워커 하나는 1코어를 못 넘어서 좌표 경로의
+    CPU 천장을 정한다(c7i.xlarge·워커 3 에서 약 200세션에 포화). 메모리 한도 식에도 들어간다(concurrent_sessions 참조).
+    docker-compose.prod.yml 기본값(3)과 같다.
+  EOT
+  type        = number
+  default     = 3
 }
 
 variable "backend_mem_mib" {
