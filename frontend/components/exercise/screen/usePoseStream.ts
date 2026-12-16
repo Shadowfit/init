@@ -9,6 +9,7 @@ import { motionRecorder } from '@/lib/motion/recorder';
 import { beepKindForResponse, type BeepKind } from '@/utils/beep';
 import type { speechForResponse } from '@/utils/speech';
 import { exerciseTypeOf } from './exerciseType';
+import { lowVisibilityCause } from '@/lib/visibilityCause';
 import type { LiveAnalysisActions } from './useLiveAnalysis';
 import { SessionLinkGrace } from '@/lib/sessionLinkGrace';
 
@@ -142,6 +143,8 @@ export function usePoseStream({
             if (r.skip_reason !== 'RATE_LIMITED') {
               // RATE_LIMITED 는 건강한 세션에서도 나는 서버의 의도적 스킵이라 «안 보임» 으로 읽지 않는다.
               live.setLastSkip(r.skip_reason ?? null);
+              // 서버는 LOW_VISIBILITY 에도 관절 좌표를 실어 보낸다 — 화면 밖인지 흐릿한지 가른다(#596)
+              live.setVisibilityCause(r.skip_reason === 'LOW_VISIBILITY' ? lowVisibilityCause(r.landmarks) : null);
             }
             // success 는 «판정에 들어갔는가» 다(#267) — RATE_LIMITED·NO_POSE·LOW_VISIBILITY 는
             // 정상 동작 중에도 나는 스킵이라 폴링을 유지한다. 세션·순서 문제만 치명적이다.

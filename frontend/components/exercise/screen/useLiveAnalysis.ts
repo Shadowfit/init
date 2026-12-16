@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AiFeedbackType, LungeProgress, PoseSkipReason, SquatProgress } from '@/types/pose';
+import type { VisibilityCause } from '@/lib/visibilityCause';
 
 export type CoachingNotice = { message: string; success: boolean };
 
@@ -15,6 +16,8 @@ export function useLiveAnalysis() {
   // 운동 시작 전/중 «지금 뭘 해야 하는지» 배너용 상태 (ReadinessBanner)
   const [squat, setSquat] = useState<SquatProgress | null>(null);
   const [lastSkip, setLastSkip] = useState<PoseSkipReason | null>(null);
+  // LOW_VISIBILITY 일 때 «화면 밖» 인지 «흐릿함(어두움·가림)» 인지(#596, lib/visibilityCause.ts). 다른 스킵이면 의미 없다
+  const [visibilityCause, setVisibilityCause] = useState<VisibilityCause | null>(null);
   const [gotResponse, setGotResponse] = useState(false);
   const [aiError, setAiError] = useState(false);
   // 가장 최근 프레임을 카메라에서 가져오지 못했는가 — ReadinessBanner 가 «카메라 영상을 가져오지 못했어요» 로 보여 준다.
@@ -33,7 +36,7 @@ export function useLiveAnalysis() {
 
   // useState 의 setter 는 렌더마다 같은 함수라 이 묶음도 한 번만 만든다.
   const actions = useMemo(() => ({
-    setLunge, setSquat, setLastSkip, setGotResponse, setAiError, setCameraFailed,
+    setLunge, setSquat, setLastSkip, setVisibilityCause, setGotResponse, setAiError, setCameraFailed,
     setSyncRate, setLastFeedback, setCoachingNotice, setRepCount, setRejectedCount,
     /** 운동이 끝났을 때 — 참고 유사도, 알림, 횟수, 배너 입력을 모두 처음으로 */
     resetAll: () => {
@@ -46,6 +49,7 @@ export function useLiveAnalysis() {
       setCameraFailed(false);
       setSquat(null);
       setLastSkip(null);
+      setVisibilityCause(null);
       setGotResponse(false);
       setAiError(false);
       setRepFlash(null);
@@ -78,7 +82,7 @@ export function useLiveAnalysis() {
   }, [coachingNotice]);
 
   return {
-    lunge, squat, lastSkip, gotResponse, aiError, cameraFailed, syncRate,
+    lunge, squat, lastSkip, visibilityCause, gotResponse, aiError, cameraFailed, syncRate,
     lastFeedback, coachingNotice, repCount, rejectedCount, repFlash,
     actions,
   };

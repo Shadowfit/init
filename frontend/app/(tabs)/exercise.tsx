@@ -74,7 +74,7 @@ export default function ExerciseScreen() {
   const offline = useIsOffline();
   const live = useLiveAnalysis();
   const {
-    lunge, squat, lastSkip, gotResponse, aiError, cameraFailed, syncRate,
+    lunge, squat, lastSkip, visibilityCause, gotResponse, aiError, cameraFailed, syncRate,
     lastFeedback, coachingNotice, repCount, rejectedCount, repFlash,
   } = live;
   const session = useWorkoutSession({ exerciseId, setExerciseId, live: live.actions, offline, router });
@@ -120,7 +120,7 @@ export default function ExerciseScreen() {
     }
   };
 
-  const readiness = deriveReadiness({ isRecording, isLunge, gotResponse, aiError, offline, cameraFailed, lastSkip, squat, lunge });
+  const readiness = deriveReadiness({ isRecording, isLunge, gotResponse, aiError, offline, cameraFailed, lastSkip, visibilityCause, squat, lunge });
   const liveSyncColor = syncColorOf(syncRate, thresholds);
 
   const { beep, say } = useWorkoutCues({
