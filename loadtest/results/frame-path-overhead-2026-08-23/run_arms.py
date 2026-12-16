@@ -531,8 +531,12 @@ def _boot_remote(env_extra, bind):
     """
     py = REMOTE_PYTHON or f"{REMOTE_ROOT}/ai-server/.venv/bin/python"
     env_str = " ".join(f"{k}={shlex.quote(str(v))}" for k, v in env_extra.items())
+    # 🔴 `cd X && nohup … & echo $!` 는 쓰지 않는다(#647) — `&` 가 `&&` 목록 **전체**에 걸려 목록이 백그라운드 서브셸로 돌고,
+    #    `$!` 는 그 서브셸의 PID 가 된다. 서브셸은 nohup 이 아니라 ssh 세션이 끊기면(위 `_ssh_run` 의 붙잡힘 → 타임아웃) HUP 로 죽고,
+    #    nohup 된 uvicorn 만 산다 → 서버는 정상인데 `/proc/<그 PID>/stat` 은 없다 → cpu_remote 가 전 판 None.
+    #    `;` 로 끊으면 `&` 는 nohup 한 명령에만 걸리고, nohup → env → python 이 exec 로 이어져 `$!` 가 서버 PID 다.
     cmd = (
-        f"cd {shlex.quote(REMOTE_ROOT)}/ai-server && "
+        f"cd {shlex.quote(REMOTE_ROOT)}/ai-server || exit 1; "
         f"nohup env {env_str} {shlex.quote(py)} -m uvicorn app.main:app "
         f"--host {shlex.quote(bind)} --port {HTTP_PORT} --log-level warning "
         f"> /root/server_{TAG}.log 2>&1 < /dev/null & echo $!"
@@ -566,6 +570,7 @@ def _proc_ticks_remote(pid):
     """`/proc/<pid>/stat` 의 utime+stime — 실패(이미 죽음 등)는 None."""
     out = _ssh_run(f"cat /proc/{pid}/stat 2>/dev/null || true")
     if not out.strip():
+        print(f"  ⚠️ 원격 /proc/{pid}/stat 이 없다 — 그 PID 가 서버가 아니다(#647). cpu_remote 를 비운다", file=sys.stderr)
         return None
     try:
         rest = out[out.rindex(")") + 2:].split()
