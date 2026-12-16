@@ -4032,6 +4032,12 @@ export interface components {
              */
             exerciseId: number;
             /**
+             * @description 입력 방식 (DEVICE = 폰이 관절 좌표를 보냄, SERVER = 사진을 보냄). 생략하면 SERVER
+             * @example DEVICE
+             * @enum {string}
+             */
+            inputSource?: "DEVICE" | "SERVER";
+            /**
              * Format: int32
              * @description 세트당 목표 횟수. 생략하면 추천 공식(페르소나·레벨)
              * @example 12
