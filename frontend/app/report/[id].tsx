@@ -18,6 +18,7 @@ import { COLORS, SPACING } from '@/constants/Colors';
 import { Alert } from '@/utils/alert';
 import Button from '@/components/ui/Button';
 import ShareSessionSheet from '@/components/social/ShareSessionSheet';
+import { COMMUNITY_ENABLED } from '@/constants/features';
 import CoachingSummary from '@/components/report/CoachingSummary';
 import LoadError from '@/components/ui/LoadError';
 import { exercisesService } from '@/services/exercisesService';
@@ -225,12 +226,15 @@ export default function ReportScreen() {
               onPress={() => router.push(`/compare/${report.sessionId}` as any)}
             />
           )}
-          <Button
-            title="모임 피드에 공유하기"
-            variant="outline"
-            icon={<Share2 size={18} color={COLORS.primary} strokeWidth={2.25} />}
-            onPress={() => setShareOpen(true)}
-          />
+          {/* 모임 피드 공유 — 커뮤니티를 끄면 뺀다(constants/features.ts) */}
+          {COMMUNITY_ENABLED && (
+            <Button
+              title="모임 피드에 공유하기"
+              variant="outline"
+              icon={<Share2 size={18} color={COLORS.primary} strokeWidth={2.25} />}
+              onPress={() => setShareOpen(true)}
+            />
+          )}
         </View>
 
         {/* 오늘의 코칭 — 싱크로율·깊이·보폭 중 가장 먼저 고칠 한 가지 (축 점수가 없으면 아무것도 안 그린다) */}
@@ -275,7 +279,7 @@ export default function ReportScreen() {
       </ScrollView>
 
       <ShareSessionSheet
-        visible={shareOpen}
+        visible={COMMUNITY_ENABLED && shareOpen}
         sessionId={report.sessionId}
         defaultCaption={defaultCaption}
         onClose={() => setShareOpen(false)}

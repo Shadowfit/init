@@ -9,6 +9,7 @@ import { notificationService } from '@/services/notificationService';
 import LoadError from '@/components/ui/LoadError';
 import { useReloadOnReconnect } from '@/utils/network';
 import type { Notification } from '@/types/social';
+import CommunityRoute from '@/components/ui/CommunityRoute';
 
 const PAGE_SIZE = 20;
 
@@ -33,7 +34,16 @@ function bodyText(n: Notification): string {
   return '오늘 운동을 재촉했어요 👊';
 }
 
-export default function NotificationsScreen() {
+// 커뮤니티 스위치가 꺼져 있으면 홈으로 — 딥링크·옛 푸시로도 못 연다(components/ui/CommunityRoute.tsx).
+export default function NotificationsScreenRoute() {
+  return (
+    <CommunityRoute>
+      <NotificationsScreen />
+    </CommunityRoute>
+  );
+}
+
+function NotificationsScreen() {
   const router = useRouter();
   const [items, setItems] = useState<Notification[]>([]);
   const [page, setPage] = useState(0);

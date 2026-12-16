@@ -21,6 +21,13 @@ jest.mock('expo-router', () => {
     useFocusEffect: (cb: () => void | (() => void)) => React.useEffect(cb, [cb]),
   };
 });
+// 커뮤니티 스위치(constants/features.ts) — 출시 빌드는 꺼짐이다. 시험마다 켜고 끈다.
+const mockCommunity = { on: true };
+jest.mock('@/constants/features', () => ({
+  get COMMUNITY_ENABLED() {
+    return mockCommunity.on;
+  },
+}));
 jest.mock('react-native-calendars', () => ({ Calendar: () => null }));
 jest.mock('@/utils/alert', () => ({ Alert: { alert: jest.fn() } }));
 jest.mock('@/utils/network', () => ({ useReloadOnReconnect: jest.fn() }));
@@ -65,6 +72,7 @@ const DAILY = {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockCommunity.on = true;
   queryClient.clear();
   mockGetGoals.mockResolvedValue({ data: [] });
   mockGetDaily.mockResolvedValue({ data: DAILY });
@@ -85,6 +93,22 @@ it('섹션을 모두 그린다', async () => {
   expect(screen.getByText('스쿼트')).toBeTruthy();
   expect(screen.getByText('81%')).toBeTruthy();
   expect(screen.getByText('운동 촬영 가이드')).toBeTruthy();
+});
+
+it('커뮤니티를 끄면 친구 현황·알림 종을 그리지 않고 서버에도 묻지 않는다', async () => {
+  mockCommunity.on = false;
+  const { friendService } = require('@/services/friendService');
+  const { notificationService } = require('@/services/notificationService');
+
+  await render(<HomeScreen />);
+
+  await waitFor(() => expect(screen.getByText('77%')).toBeTruthy());
+  await waitFor(() => expect(screen.getByText('총 1개의 운동')).toBeTruthy());
+  expect(screen.queryByText('최신 모임 운동 현황')).toBeNull();
+  expect(screen.queryByText('친구A')).toBeNull();
+  expect(screen.queryByText('9+')).toBeNull();
+  expect(friendService.getStatuses).not.toHaveBeenCalled();
+  expect(notificationService.unreadCount).not.toHaveBeenCalled();
 });
 
 it('일별 목록이 실패하면 다시 시도를 보이고, 누르면 다시 받는다', async () => {

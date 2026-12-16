@@ -20,6 +20,7 @@ import { reportService } from '@/services/reportService';
 import { queryClient, queryKeys } from '@/lib/queryClient';
 import { buildDailyLogRequest, canWriteLog, type DailyLogDraft } from '@/utils/dailyLog';
 import type { DailyActivityResponse } from '@/types/report';
+import { COMMUNITY_ENABLED } from '@/constants/features';
 
 // 목록·달력은 여러 종목이 섞여 종목별 기준을 알 수 없어 기본 판정 기준(80 / 60)으로 색을 낸다 — constants/sync.ts
 const getSyncColor = (rate: number) => syncColor(rate);
@@ -119,8 +120,8 @@ export default function HomeScreen() {
         {/* 다음 스쿼트 추천 — GET /recommendations/next-session (로그인 상태에서만) */}
         <NextSessionCard enabled={isAuthenticated} />
 
-        {/* 내 모임 친구 운동 현황 */}
-        <FriendsSection />
+        {/* 내 모임 친구 운동 현황 — 커뮤니티를 끄면 안 그린다(constants/features.ts) */}
+        {COMMUNITY_ENABLED && <FriendsSection />}
 
         {/* 캘린더 */}
         <View style={styles.calendarContainer}>

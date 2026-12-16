@@ -3,6 +3,7 @@ import { Platform, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Home, BarChart3, CirclePlay, Users, User, type LucideIcon } from 'lucide-react-native';
 import { COLORS } from '@/constants/Colors';
+import { COMMUNITY_ENABLED } from '@/constants/features';
 
 function TabIcon({ Icon, color }: { Icon: LucideIcon; color: ColorValue }) {
   return <Icon size={22} color={color} strokeWidth={2} />;
@@ -56,6 +57,8 @@ export default function TabLayout() {
       <Tabs.Screen
         name="groups"
         options={{
+          // 커뮤니티를 끄면 탭바에서 뺀다(constants/features.ts). 라우트는 groups.tsx 가 막는다.
+          href: COMMUNITY_ENABLED ? undefined : null,
           title: '모임',
           tabBarIcon: ({ color }) => <TabIcon Icon={Users} color={color} />,
         }}
