@@ -31,17 +31,20 @@
 
 > **현재 ShadowFit**: 아직 vision-camera 도입 결정 전. 도입 시 이 가이드대로 진행.
 
-### 현재 빌드 설정과 비어 있는 것 (2026-11-19)
+### 현재 빌드 설정과 비어 있는 것 (2026-11-19, 12-16 갱신)
 
 `frontend/app.json` · `frontend/eas.json` 에 **지금 정할 수 있는 것만** 넣었다. 아래 «비어 있는 것» 은 값이 정해져야 채울 수 있다.
 
 | 구분 | 상태 |
 |---|---|
 | 앱 이름·slug·scheme | ✅ `ShadowFit` · `shadowfit` · `shadowfit` (이전엔 템플릿 기본값 `frontend`). EAS 프로젝트를 만들기 **전**이라 slug 를 바꿔도 연결이 끊기지 않는다 — 프로젝트를 만든 뒤에는 바꾸지 말 것 |
-| 카메라 권한 문구 | ✅ `expo-camera` 플러그인에 한국어 목적 문구. 처리방침 초안의 «카메라 영상» 항목과 같은 내용(전송·미보관)이다 |
-| 마이크 권한 | ✅ **선언하지 않는다**(`microphonePermission: false`, `recordAudioAndroid: false`). 앱 코드는 오디오를 안 쓰는데, 플러그인 기본값은 `RECORD_AUDIO` 와 마이크 사용 문구를 선언해 스토어 심사·개인정보 라벨에 불리하다 |
+| 카메라 권한 문구 | ✅ `expo-camera` 플러그인에 한국어 목적 문구. **12-16 갱신** — 온디바이스가 기본이 돼 «대부분 폰 안에서 분석해 관절 위치만 보내고, 느린 기기는 화면을 보내 분석, 영상은 보관 안 함» 으로 고쳤다(처리방침 초안의 «카메라 영상» 과 맞출 것) |
+| Android 권한 | ✅ **12-16 실측 정리** — `npx expo config --type introspect` 로 본 최종 목록은 `CAMERA`·`INTERNET`·`MODIFY_AUDIO_SETTINGS`·`VIBRATE` 넷이다. 그 전엔 `RECORD_AUDIO`(플러그인 옵션만으로는 안 빠졌다)·`READ_MEDIA_IMAGES/VIDEO/AUDIO`·저장소 읽기/쓰기·`SYSTEM_ALERT_WINDOW`·백그라운드 재생 서비스까지 들어 있었다. 사진·영상 권한은 구글 플레이가 «핵심 기능 근거» 신고를 요구해 거절 사유가 된다. 처리: 쓰지 않는 `expo-media-library` 제거, `expo-audio` 의 `enableBackgroundPlayback: false`, 나머지는 `app.json` 의 `android.blockedPermissions`. ⚠️ **커뮤니티(사진 공유)를 다시 켤 때** 이미지 피커는 Android 13+ 시스템 사진 선택기라 권한 없이 동작해야 한다 — 그때 실기기로 확인할 것 |
 | 빌드 프로파일 | ✅ `development`(dev client·내부 배포) · `preview`(내부 배포, Android 는 APK) · `production`(빌드 번호 자동 증가, `appVersionSource: remote`) |
-| iOS `bundleIdentifier` · Android `package` | ⬜ **미정**(결정 D-2 — 개인 계정 확정, 문자열 미정). 한 번 정하면 바꾸기 어렵다. 이 값이 없으면 `development` 외 빌드는 EAS 가 입력을 묻는다 |
+| iOS `bundleIdentifier` · Android `package` | 🟨 **값은 미정**(결정 D-2). 자리는 만들었다(12-16) — `app.config.ts` 가 env `ANDROID_PACKAGE`·`IOS_BUNDLE_IDENTIFIER` 를 읽는다(시험 빌드는 `E2E_ANDROID_PACKAGE` 가 앞선다). 정하면 `eas.json` 의 `production`(과 `preview`) env 에 넣는다. 비어 있거나 역도메인 모양이 아니거나 시험용 값이면 릴리스 설정 점검이 빌드를 멈춘다. **한 번 스토어에 올리면 못 바꾼다** |
+| EAS 프로젝트 id · 업데이트 | ✅ `preview`·`production` env 에 `EAS_PROJECT_ID`(12-16). 없으면 업데이트(`expo-updates`)가 꺼진 채 빌드되므로 점검이 막는다. `production` 은 `EXPO_PUBLIC_APP_ENV=production` |
+| 출시 범위 | ✅ `production` 에 `EXPO_PUBLIC_FEATURE_COMMUNITY=1` 이 있으면 점검이 막는다(커뮤니티는 첫 출시에서 뺐다). 시험 모드 값(`EXPO_PUBLIC_E2E`·`E2E_ANDROID_PACKAGE`)도 막는다 |
+| 스토어 제출 | 🟨 `eas.json` `submit.production.android` — 내부 테스트 트랙에 초안으로 올린다(`eas submit -p android --profile production`). Play Console 서비스 계정 키가 필요하다. iOS 는 App Store Connect 앱을 만든 뒤 `ascAppId` 를 넣는다 |
 | 환경변수 주입 | 🟨 **백엔드 주소는 `EXPO_PUBLIC_API_BASE_URL`(릴리스에서 https 필수, 없으면 모든 요청이 설정 오류로 실패)로 바꿨다** — 코드의 `api.shadowfit.com` 은 제거됐다. 프로파일별 `env` 값은 실제 도메인이 정해질 때까지 일부러 비워 둔다(지어낸 주소가 빌드에 들어가지 않게). AI 쪽은 `EXPO_PUBLIC_AI_BASE_URL` |
 | 약관·처리방침 주소 | ⬜ `EXPO_PUBLIC_TERMS_URL` · `EXPO_PUBLIC_PRIVACY_URL` — 문서를 게시한 뒤 |
 | 릴리스 설정 점검 | ✅ `frontend/scripts/check-release-env.cjs` — `preview`·`production` 빌드에서 `EXPO_PUBLIC_API_BASE_URL`·`EXPO_PUBLIC_AI_BASE_URL`(https)·약관/처리방침 주소가 비어 있거나 예시 문구 그대로거나, 개발용 값(`EXPO_PUBLIC_API_VIA_METRO` 등)이 켜져 있으면 **빌드를 중단**한다. 옛 `EXPO_PUBLIC_AI_PUBLIC_TOKEN` 이 남아 있으면 경고만 낸다(B-4 로 안 쓴다 — EAS 환경에서 지울 것). `package.json` 의 `eas-build-post-install` 훅으로 EAS 가 부른다. **EAS 가 이 훅을 실제로 부르는지는 아직 확인하지 못했다**(첫 빌드 로그에서 «릴리스 설정 점검» 줄을 볼 것). 손으로: `EAS_BUILD_PROFILE=production node scripts/check-release-env.cjs` |

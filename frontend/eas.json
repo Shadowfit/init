@@ -18,14 +18,17 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_POSE_INPUT": "device"
+        "EXPO_PUBLIC_POSE_INPUT": "device",
+        "EAS_PROJECT_ID": "b5ff1dad-3fb4-40b2-907c-ba127718beb0"
       }
     },
     "production": {
       "channel": "production",
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_POSE_INPUT": "device"
+        "EXPO_PUBLIC_POSE_INPUT": "device",
+        "EAS_PROJECT_ID": "b5ff1dad-3fb4-40b2-907c-ba127718beb0",
+        "EXPO_PUBLIC_APP_ENV": "production"
       }
     },
     "ios-simulator": {
@@ -37,6 +40,14 @@
       "env": {
         "EAS_PROJECT_ID": "b5ff1dad-3fb4-40b2-907c-ba127718beb0",
         "IOS_BUNDLE_IDENTIFIER": "com.shadowfit.simulator"
+      }
+    }
+  },
+  "submit": {
+    "production": {
+      "android": {
+        "track": "internal",
+        "releaseStatus": "draft"
       }
     }
   }

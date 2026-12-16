@@ -19,7 +19,14 @@ const FORBIDDEN = {
   EXPO_PUBLIC_FAST_CAPTURE: '프레임 캡처 시험 모드',
   EXPO_PUBLIC_BACKEND_PORT: '개발용 포트 지정(격리 스택용)',
   EXPO_PUBLIC_AI_PORT: '개발용 포트 지정(격리 스택용)',
+  EXPO_PUBLIC_E2E: '화면 흐름 시험(Maestro) 모드 — 경고 상자를 숨긴다',
+  E2E_ANDROID_PACKAGE: '화면 흐름 시험용 패키지 이름(com.shadowfit.e2e) — 이 값이 ANDROID_PACKAGE 보다 앞선다',
 };
+
+// 스토어 식별자 모양 — 역도메인(점으로 나뉜 두 칸 이상, 각 칸은 글자로 시작). Android 는 밑줄을 받고 iOS 는 하이픈을 받는다 —
+// 둘 다 받는 넓은 규칙으로 «분명히 틀린 값» 만 거른다. 시험용 값은 따로 막는다.
+const STORE_ID = /^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z][A-Za-z0-9_-]*)+$/;
+const TEST_IDS = new Set(['com.shadowfit.e2e', 'com.shadowfit.simulator']);
 
 /** @returns {{errors: string[], warnings: string[]}} 프로파일이 검사 대상이 아니면 둘 다 빈 배열. */
 function validateReleaseEnv(env, profile) {
@@ -74,6 +81,26 @@ function validateReleaseEnv(env, profile) {
   if (dsn && !/^https:\/\/[^/\s?#]+/.test(dsn)) errors.push(`EXPO_PUBLIC_SENTRY_DSN 이 https 주소가 아니다(=${dsn})`);
   else if (!dsn && profile === 'production') {
     warnings.push('EXPO_PUBLIC_SENTRY_DSN 이 비어 있다 — 크래시가 나도 알 수 없다(lib/sentry.ts). Sentry 프로젝트를 만들고 넣을 것');
+  }
+
+  // 스토어 식별자(결정 D-2) — app.config.ts 가 ANDROID_PACKAGE·IOS_BUNDLE_IDENTIFIER 로 읽는다. 없으면 EAS 가 빌드 중에 묻거나
+  // 엉뚱한 값으로 서명된다. 한 번 스토어에 올리면 못 바꾼다. EAS_BUILD_PLATFORM 이 있으면 그 플랫폼 것만 본다.
+  const platform = (env.EAS_BUILD_PLATFORM ?? '').trim();
+  const ids = [['android', 'ANDROID_PACKAGE'], ['ios', 'IOS_BUNDLE_IDENTIFIER']];
+  for (const [p, key] of ids) {
+    if (platform && platform !== p) continue;
+    const v = get(key);
+    if (!v) errors.push(`${key} 가 비어 있다 — 스토어 식별자(${p}). 한 번 올리면 못 바꾸니 정해서 넣을 것(docs/20-eas-build-guide.md)`);
+    else if (!STORE_ID.test(v)) errors.push(`${key} 가 역도메인 모양이 아니다(=${v}) — 예: com.example.app`);
+    else if (TEST_IDS.has(v)) errors.push(`${key} 가 시험용 값이다(=${v})`);
+  }
+
+  // 업데이트(expo-updates) — 프로젝트 id 가 없으면 app.config.ts 가 업데이트를 끈 채 빌드한다. 출시 뒤 JS 수정을 못 내보낸다.
+  if (!get('EAS_PROJECT_ID')) errors.push('EAS_PROJECT_ID 가 비어 있다 — 업데이트가 꺼진 채 빌드된다(app.config.ts). eas.json 프로파일 env 에 넣을 것');
+
+  // 커뮤니티 — 첫 출시 범위에서 뺐다(constants/features.ts, 2026-12-16). 신고·차단·운영 정책 없이 켜진 채 나가면 스토어 UGC 요건에 걸린다.
+  if (profile === 'production' && get('EXPO_PUBLIC_FEATURE_COMMUNITY') === '1') {
+    errors.push('EXPO_PUBLIC_FEATURE_COMMUNITY=1 — 커뮤니티는 첫 출시에서 뺐다(신고·차단 없이 내보내면 스토어 UGC 요건에 걸린다)');
   }
 
   for (const [key, why] of Object.entries(FORBIDDEN)) {
