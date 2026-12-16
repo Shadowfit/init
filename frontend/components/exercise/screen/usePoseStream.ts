@@ -10,6 +10,7 @@ import { beepKindForResponse, type BeepKind } from '@/utils/beep';
 import type { speechForResponse } from '@/utils/speech';
 import { exerciseTypeOf } from './exerciseType';
 import type { LiveAnalysisActions } from './useLiveAnalysis';
+import { SessionLinkGrace } from '@/lib/sessionLinkGrace';
 
 type Args = {
   /** 좌표 입력(usePoseFrameStream)이 세션을 맡았으면 true — 사진을 보내지 않는다. */
@@ -65,6 +66,8 @@ export function usePoseStream({
     // MediaPipe 검출은 유지됨을 실험으로 확인했다. 기기 검증 전이라 기본은 기존대로 두고 환경변수로 켠다.
     const fastCapture = process.env.EXPO_PUBLIC_FAST_CAPTURE === '1';
     let frameNo = 0;
+    // 시작 직후 «세션 없음» 은 AI 배정이 아직 안 끝난 것일 수 있다 — 몇 초 기다린다(lib/sessionLinkGrace.ts).
+    const linkGrace = new SessionLinkGrace();
 
     const tick = async () => {
       if (cancelled || inFlight) return;
@@ -142,11 +145,7 @@ export function usePoseStream({
             }
             // success 는 «판정에 들어갔는가» 다(#267) — RATE_LIMITED·NO_POSE·LOW_VISIBILITY 는
             // 정상 동작 중에도 나는 스킵이라 폴링을 유지한다. 세션·순서 문제만 치명적이다.
-            const fatal =
-              r.skip_reason === 'NO_LEASE' ||
-              r.skip_reason === 'SESSION_NOT_FOUND' ||
-              r.skip_reason === 'UNSUPPORTED_EXERCISE';
-            if (fatal) {
+            if (linkGrace.onSkip(r.skip_reason, Date.now())) {
               setIsRecording(false);
               Alert.alert(
                 '운동 세션 연결 끊김',
@@ -155,6 +154,7 @@ export function usePoseStream({
             }
             return;
           }
+          linkGrace.onOk();
           live.setLastSkip(null);
           if (r.sync_rate != null) live.setSyncRate(Math.round(r.sync_rate));
           if (r.message) {
