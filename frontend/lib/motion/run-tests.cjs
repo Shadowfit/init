@@ -141,6 +141,24 @@ test('같은 자세를 2D 이미지 좌표와 3D 관절로 재면 각도가 같�
   assert.ok(Math.abs(f2.hipH - f3.hipH) < 0.12 && Math.abs(dRef - d) < 0.1, `높이 ${f2.hipH} vs ${f3.hipH}`);
 });
 
+test('깊이(z)는 각도에 안 들어간다 — #217 의 선 자세 프레임(3D 로 재면 108°)', () => {
+  // 2026-08-15 실측 프레임(LEFT_HIP·KNEE·ANKLE). x·y 는 거의 수직선인데 z 가 발목에서 튀어 3D 각이 108° 로 떨어졌다.
+  const mk = (withZ) => {
+    const lm = Array.from({ length: 33 }, () => [0.5, 0.5, 0, 0.99]);
+    const pts = { 11: [0.53, 0.30, -0.05], 23: [0.5294, 0.5446, -0.0168], 25: [0.5315, 0.7389, -0.0637], 27: [0.5288, 0.9042, 0.1991] };
+    for (const [i, p] of Object.entries(pts)) {
+      lm[+i] = [p[0], p[1], withZ ? p[2] : 0, 0.99];
+      lm[+i + 1] = [p[0], p[1], withZ ? -p[2] * 3 : 0, 0.99];   // 오른쪽은 z 를 다르게 — 그래도 같아야 한다
+    }
+    return featuresFromLandmarks(lm, 1, 0);
+  };
+  const a = mk(true), b = mk(false);
+  assert.ok(a && b);
+  assert.equal(a.kneeL, b.kneeL);
+  assert.equal(a.kneeR, b.kneeR);
+  assert.ok(a.kneeL > 170, `선 자세 무릎 ${a.kneeL}`);
+});
+
 test('키·카메라 거리가 달라도(전체 크기 2배) 특징이 같다', () => {
   const shape = squatShape(0.6, 95, 30);
   const mk = (K) => {
