@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import statistics
 import subprocess
 import sys
@@ -170,7 +171,8 @@ def pct(xs, p):
 async def run_level(args, n, frames, loop_sec, aspect) -> dict:
     limits = httpx.Limits(max_connections=n * 2 + 10, max_keepalive_connections=n * 2 + 10)
     async with httpx.AsyncClient(timeout=30.0, limits=limits) as http:
-        tag0 = f"{int(time.time())}"
+        # 부하기 프로세스를 여럿 띄워도 가입 이름·이메일이 겹치지 않게. username 은 20자에서 잘리므로 짧게 둔다.
+        tag0 = f"{int(time.time()) % 100000}{os.getpid() % 1000:03d}"
         sessions = []
         # 순차 — 가입 rate limit·시작 경합을 피하고, 준비 구간은 측정에서 뺀다.
         # 열자마자 첫 묶음을 보낸다(앱과 같다) — 좌표 세션은 첫 묶음에서 검출기 풀 자리를 돌려주므로, 다 열고 나서

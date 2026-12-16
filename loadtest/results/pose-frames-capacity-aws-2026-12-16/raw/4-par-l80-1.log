@@ -1,0 +1,19 @@
+좌표 198장 / 한 바퀴 13.2초 @ 15fps
+{"sessions": 0, "wall_sec": 1.0, "cpu_cores": {"shadowfit-ai": 0.159, "shadowfit-backend": 0.133, "shadowfit-mysql": 0.136, "shadowfit-ai-nginx": 0.11}, "mem_mib_end": {"shadowfit-ai": 645.3, "shadowfit-backend": 578.5, "shadowfit-mysql": 869.3, "shadowfit-ai-nginx": 6.4}, "cpu_cores_total": 0.538}
+Traceback (most recent call last):
+  File "/home/ec2-user/m/loadtest/measure_pose_frames_capacity.py", line 265, in <module>
+    sys.exit(asyncio.run(main()))
+  File "/usr/lib64/python3.9/asyncio/runners.py", line 44, in run
+    return loop.run_until_complete(main)
+  File "/usr/lib64/python3.9/asyncio/base_events.py", line 647, in run_until_complete
+    return future.result()
+  File "/home/ec2-user/m/loadtest/measure_pose_frames_capacity.py", line 254, in main
+    res = await run_level(args, n, frames, loop_sec, aspect)
+  File "/home/ec2-user/m/loadtest/measure_pose_frames_capacity.py", line 179, in run_level
+    s = await open_session(http, args.spring, f"{tag0}x{i}")
+  File "/home/ec2-user/m/loadtest/measure_pose_frames_capacity.py", line 99, in open_session
+    r.raise_for_status()
+  File "/home/ec2-user/.local/lib/python3.9/site-packages/httpx/_models.py", line 829, in raise_for_status
+    raise HTTPStatusError(message, request=request, response=self)
+httpx.HTTPStatusError: Client error '400 ' for url 'http://172.31.11.126:8080/member/signup'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/400

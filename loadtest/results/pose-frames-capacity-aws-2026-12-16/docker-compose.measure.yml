@@ -1,0 +1,17 @@
+# 측정용(2026-12-16, 인스턴스 축소 판단) — 운영 compose 를 EC2 측정 박스에서 그대로 쓰되
+# CloudWatch 로그 대신 로컬 로그, 부하기가 닿도록 8080·8000 을 사설망에 연다. edge 는 안 띄운다.
+services:
+  mysql:
+    logging: !override {driver: json-file}
+  shadowfit-backend:
+    logging: !override {driver: json-file}
+    ports: !override ["8080:8080"]
+  shadowfit-ai:
+    logging: !override {driver: json-file}
+  ai-nginx:
+    logging: !override {driver: json-file}
+    ports: !override ["8000:8000"]
+  admin-web:
+    logging: !override {driver: json-file}
+  edge:
+    logging: !override {driver: json-file}
