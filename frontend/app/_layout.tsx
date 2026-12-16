@@ -8,6 +8,7 @@ import { useAuthStore } from '@/stores/authStore';
 import OfflineBanner from '@/components/ui/OfflineBanner';
 import { ErrorBoundary as RouterErrorBoundary, type ErrorBoundaryProps } from 'expo-router';
 import { initSentry, Sentry } from '@/lib/sentry';
+import { COMMUNITY_ENABLED } from '@/constants/features';
 import { configureForegroundNotifications, listenNotificationTaps, registerPushToken } from '@/lib/push';
 
 // 크래시·에러 리포팅(A8). DSN 이 없으면 아무것도 하지 않는다 — lib/sentry.ts.
@@ -76,7 +77,9 @@ function RootLayoutNav() {
   // 가입 도중에 권한 창부터 띄우지 않기 위해서다. 알림을 누르면 알림함으로 간다(로그인 상태에서만 열 수 있다).
   const readyForApp = isAuthenticated && consentMissing?.length === 0 && onboardingCompleted === true;
   useEffect(() => {
-    if (!readyForApp) return;
+    // 지금 오는 푸시는 응원·재촉(커뮤니티)뿐이다 — 커뮤니티를 끄면 알림 권한을 묻지도, 토큰을 등록하지도 않는다.
+    // 쓰지 않는 권한을 묻는 건 심사 거절 사유이기도 하다. 운동 알림 같은 다른 푸시가 생기면 이 조건을 다시 본다.
+    if (!readyForApp || !COMMUNITY_ENABLED) return;
     void registerPushToken();
     return listenNotificationTaps(() => router.push('/notifications' as any));
   }, [readyForApp, router]);

@@ -31,6 +31,7 @@ import { errorText } from '@/components/group/screen/groupText';
 import { useGroupFeed } from '@/components/group/screen/useGroupFeed';
 import GroupFeedSection from '@/components/group/screen/GroupFeedSection';
 import { AttendanceCalendar, GroupInfoCard, MemberRow } from '@/components/group/screen/sections';
+import CommunityRoute from '@/components/ui/CommunityRoute';
 
 /**
  * 모임 상세 — 모임 카드(초대 코드), 멤버, 출석 캘린더, 구성원 운동 현황, 모임 피드.
@@ -43,7 +44,16 @@ import { AttendanceCalendar, GroupInfoCard, MemberRow } from '@/components/group
  * - components/group/screen/groupText.ts          — 출석 칸 색, 피드 시각, 서버 오류 문구
  * - components/group/screen/styles.ts             — 스타일
  */
-export default function GroupDetailScreen() {
+// 커뮤니티 스위치가 꺼져 있으면 홈으로 — 딥링크·옛 푸시로도 못 연다(components/ui/CommunityRoute.tsx).
+export default function GroupDetailScreenRoute() {
+  return (
+    <CommunityRoute>
+      <GroupDetailScreen />
+    </CommunityRoute>
+  );
+}
+
+function GroupDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const groupId = Number(id);

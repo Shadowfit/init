@@ -25,6 +25,8 @@ jest.mock('expo-router', () => {
     useFocusEffect: (cb: () => void | (() => void)) => React.useEffect(cb, [cb]),
   };
 });
+// 모임 화면은 커뮤니티를 켰을 때만 열린다(components/ui/CommunityRoute.tsx) — 켠 채로 그린다.
+jest.mock('@/constants/features', () => ({ COMMUNITY_ENABLED: true }));
 jest.mock('react-native-calendars', () => ({ Calendar: () => null }));
 jest.mock('@/utils/alert', () => ({ Alert: { alert: (...a: unknown[]) => mockAlert(...a) } }));
 jest.mock('@/utils/network', () => ({ useReloadOnReconnect: jest.fn() }));
