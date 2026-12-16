@@ -1,10 +1,11 @@
 import { useFonts } from 'expo-font';
-import { DarkTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider, useGlobalSearchParams, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { LogBox } from 'react-native';
 import 'react-native-reanimated';
 import { COLORS } from '@/constants/Colors';
+import { decideAuthRoute } from '@/utils/authGuard';
 import { useAuthStore } from '@/stores/authStore';
 import OfflineBanner from '@/components/ui/OfflineBanner';
 import { ErrorBoundary as RouterErrorBoundary, type ErrorBoundaryProps } from 'expo-router';
@@ -72,6 +73,8 @@ function RootLayout() {
 function RootLayoutNav() {
   const router = useRouter();
   const segments = useSegments();
+  // 마이페이지 «정보 수정» 은 `/(onboarding)?edit=1` 로 들어온다 — 그 표시가 있을 때만 온보딩에 머문다(아래 4번).
+  const { edit: onboardingEdit } = useGlobalSearchParams<{ edit?: string }>();
   const { isAuthenticated, isLoading, onboardingCompleted, consentMissing, restoreSession } =
     useAuthStore();
 
@@ -91,53 +94,13 @@ function RootLayoutNav() {
   }, [readyForApp, router]);
 
   useEffect(() => {
-    if (isLoading) return;
-
-    const inAuth = segments[0] === '(auth)';
-    const inOnboarding = segments[0] === '(onboarding)';
-    const inConsent = segments[0] === 'consent';
-
-    // 1. 비로그인 + 인증 화면 외 다른 곳 → 로그인으로
-    //    개발 빌드는 로그인 없이 화면을 둘러볼 수 있게 건너뛴다. 단 E2E(Maestro)는 개발 빌드로 돌지만
-    //    출시 빌드와 같은 흐름을 봐야 한다 — 건너뛰면 «/» 가 온보딩 첫 화면으로 열려 로그인 화면이 안 나온다.
-    if (!isAuthenticated) {
-      if (!inAuth && (!__DEV__ || IS_E2E)) {
-        router.replace('/(auth)/login');
-      }
-      return;
-    }
-
-    // 1-1. 동의 현황 조회 중이면 대기. 필수 약관에 현재 버전으로 동의하지 않았다면(약관 개정·동의 화면 이전 가입)
-    //      재동의 화면으로 보낸다 — 온보딩보다 먼저다. 조회가 실패하면 consentMissing 이 빈 배열이라 막지 않는다.
-    if (consentMissing === null) return;
-    if (consentMissing.length > 0) {
-      if (!inConsent) {
-        router.replace('/consent' as any);
-      }
-      return;
-    }
-
-    // 2. 로그인 상태인데 온보딩 조회 중이면 대기
-    if (onboardingCompleted === null) return;
-
-    // 3. 온보딩 미완료 → 인증 화면이든 어디든 (onboarding) 로 강제
-    //    단 (onboarding) 자체엔 머물 수 있어야 함
-    if (!onboardingCompleted) {
-      if (!inOnboarding) {
-        router.replace('/(onboarding)');
-      }
-      return;
-    }
-
-    // 4. 온보딩 완료 + 로그인 화면 → 메인 탭으로
-    //    (onboarding) 화면은 마이페이지 수정 진입을 허용해야 하므로 막지 않음 — 단 **뒤로 갈 곳이 없는** 온보딩은 수정 진입이
-    //    아니다. «/» 는 (onboarding)/index 와 (tabs)/index 가 같이 잡는 주소라, 로그인된 채 앱을 다시 켜면 «/» 가 온보딩 첫
-    //    화면으로 열린다(위 1번 주석과 같은 사정). 예전엔 여기서 안 빠져나가서 온보딩을 마친 사용자가 앱을 켤 때마다 1단계를
-    //    다시 봤다 — 화면 흐름 시험 03(권한을 바꿔 앱을 다시 띄운 직후)이 잡았다. 마이페이지는 push 로 들어오므로 뒤로 갈 곳이 있다.
-    if (inAuth || (inOnboarding && !router.canGoBack())) {
-      router.replace('/(tabs)');
-    }
-  }, [isAuthenticated, isLoading, onboardingCompleted, consentMissing, segments]);
+    // 판정은 utils/authGuard.ts 의 순수 함수에 있다 — 앱을 다시 켜는 경우처럼 e2e 로만 드러나던 갈래를 단위 시험으로 잡으려고.
+    const target = decideAuthRoute({
+      isLoading, isAuthenticated, consentMissing, onboardingCompleted,
+      firstSegment: segments[0], onboardingEdit, requireLogin: !__DEV__ || IS_E2E,
+    });
+    if (target) router.replace(target as any);
+  }, [isAuthenticated, isLoading, onboardingCompleted, consentMissing, segments, onboardingEdit]);
 
   return (
     <ThemeProvider value={ShadowFitTheme}>
