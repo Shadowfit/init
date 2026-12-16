@@ -13,10 +13,11 @@ import { cueForEvent, toDeviceFrame } from '@/lib/devicePose/events';
 import { POSE_MODELS, type PoseModelVariant } from '@/lib/devicePose/model';
 import { selectTarget, type Torso } from '@/lib/devicePose/selectTarget';
 import type { PoseErrorEvent, PoseFrameEvent } from '@/modules/pose-camera';
-import type { PoseFramesResponse } from '@/types/pose';
+import type { DeviceFrame, PoseFramesResponse } from '@/types/pose';
 import { exerciseTypeOf } from './exerciseType';
 import type { LiveAnalysisActions } from './useLiveAnalysis';
 import { SessionLinkGrace } from '@/lib/sessionLinkGrace';
+import { lowVisibilityCause } from '@/lib/visibilityCause';
 
 type Args = {
   enabled: boolean;
@@ -63,6 +64,8 @@ export function usePoseFrameStream({
   // 다시 보내도 끝내 못 보낸 프레임 수(진단용, #643). 서버는 1초 넘는 빈 구간만 센다 — 그보다 작은 유실은 여기서만 보인다.
   const lostFrames = useRef(0);
   const lastRepCount = useRef<number | null>(null);
+  /** 가장 최근에 보낸 프레임의 관절 좌표 — LOW_VISIBILITY 원인을 가를 때 쓴다(#596) */
+  const lastLandmarks = useRef<DeviceFrame['lm']>(null);
   // 시작 직후 «세션 없음» 은 AI 배정이 아직 안 끝난 것일 수 있다 — 몇 초 기다린다(lib/sessionLinkGrace.ts).
   const linkGrace = useRef(new SessionLinkGrace());
   // 프레임 콜백은 네이티브가 부른다 — 최신 값을 ref 로 읽는다(콜백을 다시 만들면 뷰에 새 prop 이 내려간다).
@@ -88,7 +91,11 @@ export function usePoseFrameStream({
     if (r.squat) live.setSquat(r.squat);
     // 묶음 전체가 판정에 못 들어갔으면 마지막 이유를 배너에 올린다(RATE_LIMITED 는 «안 보임» 이 아니라 뺀다).
     const lastSkip = r.skipped.length > 0 ? r.skipped[r.skipped.length - 1].reason : null;
-    if (r.accepted === 0 && lastSkip && lastSkip !== 'RATE_LIMITED') live.setLastSkip(lastSkip);
+    if (r.accepted === 0 && lastSkip && lastSkip !== 'RATE_LIMITED') {
+      live.setLastSkip(lastSkip);
+      // 폰 방식은 관절 좌표가 기기에 있다 — 가장 최근 프레임으로 «화면 밖 / 흐릿함» 을 가른다(#596)
+      live.setVisibilityCause(lastSkip === 'LOW_VISIBILITY' ? lowVisibilityCause(lastLandmarks.current) : null);
+    }
     else if (r.accepted > 0) live.setLastSkip(null);
     if (r.sync_rate != null) live.setSyncRate(Math.round(r.sync_rate));
 
@@ -198,6 +205,7 @@ export function usePoseFrameStream({
     // 사람을 놓치면 이어 볼 기준도 지운다 — 다시 나타나면 가장 큰 사람부터 고른다.
     target.current = picked?.torso ?? null;
     const frame = toDeviceFrame(tMs, picked?.pose ?? null);
+    lastLandmarks.current = frame.lm;
     batcher.current.push(frame, aspect, Date.now());
     live.setCameraFailed(false);
     // 3D 동작 비교 — 사진 경로와 같이 좌표 없는 프레임도 시간 간격을 남긴다.

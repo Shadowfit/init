@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet } from 'react-native';
 import { COLORS, FONT_SIZE, RADIUS } from '@/constants/Colors';
 import type { LungeProgress, PoseSkipReason, SquatProgress } from '@/types/pose';
+import type { VisibilityCause } from '@/lib/visibilityCause';
 
 export type ReadinessTone = 'idle' | 'wait' | 'warn' | 'ready' | 'active' | 'error';
 
@@ -25,6 +26,8 @@ interface ReadinessInput {
   cameraFailed?: boolean;
   /** 가장 최근 «판정에 못 들어간» 사유. 정상 판정이 오면 null */
   lastSkip: PoseSkipReason | null;
+  /** lastSkip 이 LOW_VISIBILITY 일 때 그 원인(#596). 없으면 예전 문구(«뒤로 물러나») */
+  visibilityCause?: VisibilityCause | null;
   squat: SquatProgress | null;
   lunge: LungeProgress | null;
 }
@@ -59,6 +62,10 @@ export function deriveReadiness(i: ReadinessInput): Readiness {
   }
   if (i.lastSkip === 'TARGET_CHANGED') {
     return { tone: 'warn', step: 1, title: '다른 사람이 보여요', detail: '화면에 한 명만 들어오게 하고, 거울을 등지고 서주세요.' };
+  }
+  if (i.lastSkip === 'LOW_VISIBILITY' && i.visibilityCause === 'UNCLEAR') {
+    // 관절이 화면 안에 있는데 흐릿하다 — 물러나도 안 고쳐진다. 어둡거나 무언가 가리고 있다(#596)
+    return { tone: 'warn', step: 1, title: '무릎·발목이 흐릿하게 보여요', detail: '조명을 밝게 하거나 밝은 곳으로 옮기고, 무릎을 가리는 물건을 치워 주세요.' };
   }
   if (i.lastSkip === 'LOW_VISIBILITY') {
     return { tone: 'warn', step: 1, title: '무릎·발목이 잘 안 보여요', detail: '뒤로 물러나 발끝까지 화면에 들어오게 서주세요.' };
