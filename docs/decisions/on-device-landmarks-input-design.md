@@ -20,7 +20,7 @@
 | `session_state.MAX_REP_FRAMES = 60` (rep 버퍼 deque) | 주석: «3.33fps × 18초» 라 여유가 크다 | 15fps 면 **4초** 다. 느린 스쿼트·런지 앞부분이 잘려 대표 프레임 선택이 하강 구간을 못 본다 — 주석 스스로 «유입 상한을 풀면 이 값을 재검증하라» 고 적었다 |
 | 같은 파일 주석 «판정 상수 `MIN_REP_FRAMES 4·MAX_BOTTOM_FRAMES 15`» | — | **이미 없는 상수다.** `squat_counter.py`·`lunge_analyzer.py` 는 `*_sec` 임계값과 `dt` 기반 지수 평활(`alpha = 1 - exp(-dt/smoothing_sec)`)로 바뀌었다. 주석만 남았다 — 같이 고친다 |
 | 분석기 `process_frame(..., timestamp_sec=received_at)` | 서버 도착 시각(`time.monotonic()`) | 촬영 시각을 넘긴다. 사진 경로와 **시계가 다르므로** 한 세션 안에서 섞으면 `dt` 가 깨진다(§5) |
-| `mediapipe_detector.lease_detector` | 세션 전용 검출기. 풀에 없으면 «세션 없음» — 사실상 «StartAnalysis 했나» 관문 겸 메모리 상한 | 좌표 경로는 검출기가 필요 없다. 관문은 `get_registry()` 조회와 nonce 대조로 충분하고, 풀 자리를 차지하지 않아야 서버당 세션 수가 는다 |
+| `mediapipe_detector.lease_detector` | 세션 전용 검출기. 풀에 없으면 «세션 없음» — 사실상 «StartAnalysis 했나» 관문 겸 메모리 상한 | 좌표 경로는 검출기가 필요 없다. 관문은 `get_registry()` 조회와 nonce 대조로 충분하고, 풀 자리를 차지하지 않아야 서버당 세션 수가 는다 — ⚠️ 2026-12-16 확인: 구현은 `/pose/frames` 가 lease 를 안 쓸 뿐, **StartAnalysis 가 입력 방식을 모른 채 자리를 잡아 세션 끝까지 쥐고 있었다.** 그래서 좌표 세션도 «검출기 1개 = 98.7MB» 상한에 묶였다. 첫 좌표 묶음에서 자리를 돌려주도록 고쳤다(`release_unused_seat`, 중복 StartAnalysis·재부착은 좌표 세션이면 다시 안 잡는다) |
 | Spring `PoseDataService` 다운샘플 `window=5` | rep 프레임 5장 중 1장 저장 → 지금 초당 ~0.6행 | 15fps 면 초당 ~3행, `pose_data` 가 **5배**. §9-3 결정대로 **창은 그대로 두고 5배를 받아들인다** — 영향은 §6-1 |
 | `dtw_calculator.densify` (초당 12점) | 각도열을 시간축으로 펴서 비교 | 영향 없음 — 입력이 촘촘해질 뿐 결과 격자는 같다. `DEFAULT_USER_FRAME_SEC = 1/3` 은 시각이 없을 때만 쓰는 값이라 좌표 경로에는 해당 없음 |
 | 앱 `usePoseStream.ts` | 응답 1개마다 소리·음성·진동·rep 수 갱신, `motionRecorder` 에 서버가 준 좌표 기록 | 묶음 응답의 **사건 목록**을 차례로 재생해야 rep 완성을 안 놓친다. 3D 비교 기록은 폰이 가진 좌표로 바로 쓴다 |
