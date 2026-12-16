@@ -323,7 +323,11 @@ export interface paths {
         get: operations["getMember"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * 회원 삭제
+         * @description 메일로 받은 계정 삭제 요청을 처리한다. 사용자 탈퇴와 같은 삭제를 하고 되돌릴 수 없다. 본문 confirmEmail 이 회원 이메일과 다르면 400(U008), 관리자 계정이면 409(U009), 운동 중이면 409(W010), 멤버가 남은 그룹장이면 409(G010).
+         */
+        delete: operations["deleteMember"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1358,7 +1362,7 @@ export interface paths {
          * 회원탈퇴
          * @description 회원탈퇴를 할 수 있음 (본인만)
          */
-        delete: operations["deleteMember"];
+        delete: operations["deleteMember_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2098,6 +2102,9 @@ export interface components {
              * @description 공유 글(SESSION_SHARED) 수
              */
             sharedPostCount: number;
+        };
+        AdminMemberDeleteRequestDto: {
+            confirmEmail: string;
         };
         /** @description 관리자 — 회원 상세 */
         AdminMemberDetailDto: {
@@ -4614,6 +4621,30 @@ export interface operations {
             };
         };
     };
+    deleteMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memberId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminMemberDeleteRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     actions: {
         parameters: {
             query?: {
@@ -5917,7 +5948,7 @@ export interface operations {
             };
         };
     };
-    deleteMember: {
+    deleteMember_1: {
         parameters: {
             query?: never;
             header?: never;

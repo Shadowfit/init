@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../api';
 import { day, dt, LEVEL, PERSONA, SESSION_STATUS } from '../format';
 import type { MemberDetail, MemberListItem, Page, Persona, WorkoutLevel } from '../types';
-import { Badge, Drawer, ErrorBox, PageHead, Pager, Spinner, Sync, useLoad } from '../ui';
+import { Badge, Drawer, ErrorBox, Modal, PageHead, Pager, Spinner, Sync, useLoad, useToast } from '../ui';
 
 type Sort = 'CREATED_AT' | 'USERNAME';
 
@@ -15,7 +15,7 @@ export default function Members() {
   const [openId, setOpenId] = useState<number | null>(null);
   const set = (patch: Partial<typeof q>) => setQ((p) => ({ ...p, page: 0, ...patch }));
 
-  const { data, error, loading } = useLoad(
+  const { data, error, loading, reload } = useLoad(
     () => api<Page<MemberListItem>>('/admin/members', { query: { ...q, size: 20 } }),
     [JSON.stringify(q)],
   );
@@ -83,13 +83,14 @@ export default function Members() {
           </>
         )}
       </div>
-      {openId != null && <MemberDrawer id={openId} onClose={() => setOpenId(null)} />}
+      {openId != null && <MemberDrawer id={openId} onClose={() => setOpenId(null)} onDeleted={() => { setOpenId(null); reload(); }} />}
     </>
   );
 }
 
-function MemberDrawer({ id, onClose }: { id: number; onClose: () => void }) {
+function MemberDrawer({ id, onClose, onDeleted }: { id: number; onClose: () => void; onDeleted: () => void }) {
   const { data: m, error } = useLoad(() => api<MemberDetail>(`/admin/members/${id}`), [id]);
+  const [deleting, setDeleting] = useState(false);
   return (
     <Drawer title={m?.username ?? '회원'} sub={m?.email} onClose={onClose}>
       {error ? <div className="alert alert-danger">{error}</div> : !m ? <Spinner /> : (
@@ -142,8 +143,51 @@ function MemberDrawer({ id, onClose }: { id: number; onClose: () => void }) {
               </table>
             )}
           </div>
+          {/* 계정 삭제 요청 처리 — 앱을 못 쓰는 사용자가 메일로 요청했을 때(계정 삭제 페이지 «방법 3»). 관리자 계정은 서버가 거절한다. */}
+          {m.role !== 'ADMIN' && (
+            <div>
+              <h4 className="section-title">계정 삭제</h4>
+              <div className="cell-sub">메일로 받은 삭제 요청을 처리할 때만 써요. 앱의 회원 탈퇴와 같이 모든 데이터를 지우고 되돌릴 수 없어요.</div>
+              <button className="btn btn-danger" style={{ marginTop: 8 }} onClick={() => setDeleting(true)}>회원 삭제</button>
+            </div>
+          )}
+          {deleting && <DeleteMemberModal id={m.id} email={m.email} onClose={() => setDeleting(false)} onDeleted={onDeleted} />}
         </>
       )}
     </Drawer>
+  );
+}
+
+/** 회원 삭제 확인 — 이메일을 다시 적어야 버튼이 켜진다. 서버도 같은 값을 대조한다(U008). */
+function DeleteMemberModal({ id, email, onClose, onDeleted }: { id: number; email: string; onClose: () => void; onDeleted: () => void }) {
+  const toast = useToast();
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  const matches = typed.trim().toLowerCase() === email.toLowerCase();
+  return (
+    <Modal title="회원 삭제" onClose={onClose} footer={
+      <>
+        <button className="btn btn-outline" onClick={onClose}>취소</button>
+        <button className="btn btn-danger" disabled={!matches || busy} onClick={async () => {
+          setBusy(true);
+          try {
+            await api(`/admin/members/${id}`, { method: 'DELETE', body: { confirmEmail: typed.trim() } });
+            toast('회원을 삭제했어요.');
+            onClose();
+            onDeleted();
+          } catch (e: any) {
+            toast(e.message, true);
+          } finally {
+            setBusy(false);
+          }
+        }}>삭제</button>
+      </>
+    }>
+      <p>계정 · 신체 정보 · 운동 기록 · 리포트 · 모임 글과 사진이 모두 지워지고 되돌릴 수 없어요.</p>
+      <p className="cell-sub">요청 메일이 <b>이 회원의 가입 이메일에서</b> 왔는지 먼저 확인하세요.</p>
+      <label htmlFor="delete-confirm-email" className="cell-sub">확인을 위해 회원 이메일을 입력하세요: <span className="mono">{email}</span></label>
+      <input id="delete-confirm-email" className="input" style={{ width: '100%', marginTop: 6 }} value={typed}
+        onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+    </Modal>
   );
 }
