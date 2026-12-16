@@ -198,7 +198,7 @@ async def run_level(args, n, frames, loop_sec, aspect) -> dict:
         # 안 기다리면 앞 단계 세션의 메모리가 다음 단계에 얹힌다 — 2026-12-16 첫 판이 그렇게 OOM 으로 오염됐다.
         left = None
         for _ in range(60):
-            left = ai_active_sessions(args.containers[0])
+            left = ai_active_sessions(args.containers[0], args.ai_workers)
             if NO_CGROUP:
                 await asyncio.sleep(20.0)
                 break
@@ -228,6 +228,7 @@ async def main() -> int:
     p.add_argument("--containers", default="shadowfit-iso-ai,shadowfit-iso-backend,shadowfit-iso-mysql,shadowfit-iso-ai-nginx")
     p.add_argument("--idle", type=float, default=30.0, help="세션 0개 기준선 구간(초)")
     p.add_argument("--out", type=Path)
+    p.add_argument("--ai-workers", type=int, default=3, help="AI 워커 수(AI_WORKER_COUNT) — 단계 사이 세션 정리 확인에 쓴다")
     p.add_argument("--no-cgroup", action="store_true",
                    help="컨테이너 CPU·메모리를 안 잰다 — 부하기를 도커 네트워크 안에서 돌려 지연만 볼 때(호스트 포트 전달·부하기 경합 배제)")
     args = p.parse_args()
