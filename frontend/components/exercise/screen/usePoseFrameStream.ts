@@ -35,6 +35,8 @@ type Args = {
   live: LiveAnalysisActions;
   beep: (kind: BeepKind) => void;
   say: (r: Parameters<typeof speechForResponse>[0]) => void;
+  /** «세션 없음» 이 이어질 때 재부착을 한 번 부른다(useWorkoutSession.relink). */
+  relink: () => void;
 };
 
 /** 묶음 하나를 보낼 세션 — 보내기 직전에 확인한 값이다(보내는 동안 세션이 바뀌면 generation 이 다르다). */
@@ -51,7 +53,7 @@ type SendTarget = { sessionId: number; sessionNonce: string; aiWorkerIndex: numb
  */
 export function usePoseFrameStream({
   enabled, modelVariant, exerciseId, busy, isRecording, setIsRecording, sessionId, sessionNonce, aiWorkerIndex,
-  isForeground, isScreenFocused, offline, live, beep, say,
+  isForeground, isScreenFocused, offline, live, beep, say, relink,
 }: Args) {
   const exerciseType = exerciseTypeOf(exerciseId);
   const running =
@@ -66,7 +68,7 @@ export function usePoseFrameStream({
   const lastRepCount = useRef<number | null>(null);
   /** 가장 최근에 보낸 프레임의 관절 좌표 — LOW_VISIBILITY 원인을 가를 때 쓴다(#596) */
   const lastLandmarks = useRef<DeviceFrame['lm']>(null);
-  // 시작 직후 «세션 없음» 은 AI 배정이 아직 안 끝난 것일 수 있다 — 몇 초 기다린다(lib/sessionLinkGrace.ts).
+  // 시작 직후 «세션 없음» 은 AI 배정이 아직 안 끝난 것일 수 있다 — 몇 초 기다리고, 안 풀리면 재부착한다(lib/sessionLinkGrace.ts).
   const linkGrace = useRef(new SessionLinkGrace());
   // 프레임 콜백은 네이티브가 부른다 — 최신 값을 ref 로 읽는다(콜백을 다시 만들면 뷰에 새 prop 이 내려간다).
   const ctx = useRef({ running, sessionId, sessionNonce, aiWorkerIndex, generation: 0 });
@@ -77,7 +79,9 @@ export function usePoseFrameStream({
 
   const apply = useCallback((r: PoseFramesResponse) => {
     if (!r.success) {
-      if (linkGrace.current.onSkip(r.skip_reason, Date.now())) {
+      const verdict = linkGrace.current.onSkip(r.skip_reason, Date.now());
+      if (verdict === 'relink') relink();
+      if (verdict === 'stop') {
         ctx.current.running = false;
         setIsRecording(false);
         Alert.alert('운동 세션 연결 끊김', r.message ?? '세션이 종료됐거나 서버가 재시작됐습니다. 다시 시작해주세요.');
@@ -117,7 +121,7 @@ export function usePoseFrameStream({
       lastRepCount.current = r.rep_count;
     }
     if (r.rejected_count != null) live.setRejectedCount(r.rejected_count);
-  }, [live, beep, say, setIsRecording]);
+  }, [live, beep, say, setIsRecording, relink]);
 
   const sendBatch = useCallback(async (c: SendTarget, batch: NonNullable<ReturnType<FrameBatcher['take']>>) => {
     const generation = c.generation;

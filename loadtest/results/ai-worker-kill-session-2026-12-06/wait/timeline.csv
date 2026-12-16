@@ -1,0 +1,12 @@
+event,t,after_s,counts,kind,pid,recorded,rep_count,rows,session,since_kill,status,total_reps,worker
+session_start,2.141,,,,,shadowfit-ai:8586,,,1,,,,1
+rep,7.047,,,,,,1,,,,,,
+rep,10.969,,,,,,2,,,,,,
+kill_worker,11.547,,,,9,,,,,,,,1
+transport_error,11.656,,,http_502,,,,,,0.69,,,
+first_fatal,16.844,,,SESSION_NOT_FOUND,,,,,,5.88,,,
+gave_up,62.125,45.0,,,,,,,,,,,
+frames_done,62.141,,"{""ok"": 25, ""http_502"": 14, ""SESSION_NOT_FOUND"": 116}",,,,,,,,,,
+session_end,62.703,,,,,,,,,,200,,
+db_session,96.406,,,,,,,,,,FAILED,0,
+db_outbox,96.406,,,,,,,"[[""STOP_ANALYSIS"", ""FAILED"", ""1""]]",,,,,
