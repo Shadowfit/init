@@ -519,7 +519,17 @@ imds() {  # $1 = 경로. 못 읽으면 빈 문자열
 imds_init
 
 # ── S3 ───────────────────────────────────────────────────────────────────
+# 🔴 #661 — 러너 자신의 로그(`nohup … > /root/run_all.log`)는 $OUTDIR 밖이라 S3 로 안 올라가고 인스턴스와 함께 죽었다.
+#    단계가 bash 레벨에서 죽으면 그 에러는 **이 파일에만** 찍힌다 — R9 팔 D 가 두 번 실패하고도 원인을 못 본 이유다.
+#    동기화 때마다 $OUTDIR/_run_all.log 로 복사해 같이 올린다. 경로는 자기 stdout 이 가리키는 파일(리다이렉트 대상)에서 읽는다 —
+#    호출 방식이 달라도(다른 파일명·터미널) 맞는 파일을 고르고, 일반 파일이 아니면(터미널·파이프) 건너뛴다.
+RUNNER_LOG=${RUNNER_LOG:-$(readlink -f /proc/$$/fd/1 2>/dev/null)}
+copy_runner_log() {
+  [ -n "$RUNNER_LOG" ] && [ -f "$RUNNER_LOG" ] && [ -n "${OUTDIR:-}" ] && [ -d "$OUTDIR" ] || return 0
+  cp -f "$RUNNER_LOG" "$OUTDIR/_run_all.log" 2>/dev/null || true
+}
 sync_s3() {  # 조용히. 실패해도 측정은 계속한다 — 다음 주기에 다시 시도한다
+  copy_runner_log
   aws s3 sync "$OUTDIR" "$S3_DEST" --only-show-errors 2>&1 | head -5
 }
 
@@ -538,7 +548,13 @@ stop_syncer() {
   kill "$SYNC_PID" 2>/dev/null
   SYNC_PID=""
 }
-trap 'stop_syncer' EXIT
+# 끝날 때(정상·실패·중단 모두) 러너 로그를 한 번 더 올린다 — 마지막 주기 뒤에 찍힌 에러가 가장 필요한 줄이다(#661).
+final_sync() {
+  stop_syncer
+  [ -n "${S3_DEST:-}" ] && [ -n "${OUTDIR:-}" ] && [ -d "$OUTDIR" ] && sync_s3 >/dev/null 2>&1
+  copy_runner_log
+}
+trap 'final_sync' EXIT
 
 # ── 단계 실행기 ──────────────────────────────────────────────────────────
 #

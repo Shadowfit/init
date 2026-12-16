@@ -217,8 +217,18 @@ assert_caps() {  # $1 = 팔
   arm_wants_cap "$arm" && want=1
   now=$(date +%s)
 
-  out=$($SSH "docker inspect -f '{{.Name}} {{.HostConfig.NanoCpus}}' \
-        shadowfit-ai shadowfit-backend $MYSQL_CONTAINER" 2>/dev/null | tr -d '\r')
+  # 🔴 #263 — `HostConfig.NanoCpus` 는 실제 캡이 아니다. `docker update --cpu-quota -1` 로 풀어도 옛 값이 남고,
+  #    `--cpus 0` 은 rc=0 인데 캡이 안 풀린다(2026-08-17 실측). 그래서 **컨테이너 cgroup 의 cpu.max**(실제로 물리는 값)를 읽어
+  #    같은 단위(nano vCPU)로 바꾼다 — "max 100000" → 0(캡 없음), "200000 100000" → 2e9.
+  #    cgroup 을 못 읽는 컨테이너(셸·cat 없음 등)만 NanoCpus 로 물러서고, 그 줄은 `~` 표시를 붙여 기록한다.
+  out=$($SSH "for c in shadowfit-ai shadowfit-backend $MYSQL_CONTAINER; do \
+        q=\$(docker exec \$c cat /sys/fs/cgroup/cpu.max 2>/dev/null); \
+        if [ -n \"\$q\" ]; then echo \"/\$c \$q\"; \
+        else echo \"/\$c NA \$(docker inspect -f '{{.HostConfig.NanoCpus}}' \$c 2>/dev/null)\"; fi; done" 2>/dev/null \
+        | tr -d '\r' \
+        | awk '{ if ($2 == "max") print $1, 0;
+                 else if ($2 == "NA") { if ($3 != "") print $1, $3 "~" }
+                 else if ($3 > 0) printf "%s %.0f\n", $1, $2 * 1000000000 / $3 }')
   if [ -z "$out" ]; then
     echo "  🔴 컨테이너 캡을 못 물어봤다 — «캡이 없다» 가 아니라 «못 물었다» 다. 팔 $arm 을 시작하지 않는다" >&2
     printf "%s\t%s\t-\t-\t-\tUNREADABLE\n" "$now" "$arm" >> "$CAPS_LOG"
@@ -241,6 +251,7 @@ assert_caps() {  # $1 = 팔
   while read -r name nano; do
     [ -n "$name" ] || continue
     name=${name#/}
+    case $nano in *"~") nano=${nano%"~"}; echo "  ⚠️ $name 의 cgroup cpu.max 를 못 읽어 NanoCpus($nano)로 판정한다 — 캡을 푼 적이 있으면 틀릴 수 있다(#263)" >&2 ;; esac
     expv="-"; expn=""
     if [ "$want" = 1 ]; then
       case $name in
@@ -609,7 +620,29 @@ reset_sessions() {
     || echo "  ⚠️ 남은 IN_PROGRESS 세션을 못 걷었다 — 다음 판의 세션 수가 목표보다 작아진다" >&2
 }
 
+# 🔴 #277 — 이 스윕은 판당 binlog 를 ~500MB 쌓고(36판 + 버림판 ≈ 18GB), MySQL 8 기본 보관은 30일이라 라운드 중에는 안 지워진다.
+#    디스크가 차면 MySQL 은 죽지 않고 60초마다 «기다린다» → rig 은 fail=0 인 «느린 판» 으로 기록한다(2026-08-18 판 30, 10분 정지).
+#    판 사이에 지난 binlog 를 지운다. 쓰는 중인 파일은 PURGE 가 못 지우고 sync_binlog=1(내구성 조건)도 그대로라 측정 조건은 안 바뀐다
+#    — 복제·PITR 이 없는 측정 박스 전용이다. 지운 뒤에도 여유가 MIN_FREE_GB 미만이면 그 판을 돌리지 않고 멈춘다(위장보다 중단이 낫다).
+MIN_FREE_GB=${MIN_FREE_GB:-5}
+guard_disk() {
+  $SSH "docker exec -i -e MYSQL_PWD=$MYSQL_PW $MYSQL_CONTAINER mysql -u$MYSQL_USER -e 'PURGE BINARY LOGS BEFORE NOW();'" >/dev/null 2>&1 \
+    || echo "  ⚠️ binlog 를 못 지웠다(권한·컨테이너) — 아래 여유 확인으로 판단한다" >&2
+  local free
+  free=$($SSH "df -BG --output=avail / | tail -1" 2>/dev/null | tr -dc '0-9')
+  if [ -z "$free" ]; then
+    echo "  ⚠️ 대상 박스 디스크 여유를 못 읽었다 — 확인 없이 진행한다" >&2
+    return 0
+  fi
+  echo "     디스크 여유 ${free}G (기준 ${MIN_FREE_GB}G)"
+  if [ "$free" -lt "$MIN_FREE_GB" ]; then
+    echo "  🔴 대상 박스 디스크 여유 ${free}G < ${MIN_FREE_GB}G — MySQL 이 쓰기에서 멈춰 판이 «느린 판» 으로 위장된다. 중단한다(#277)" >&2
+    exit 3
+  fi
+}
+
 reset_between() {
+  guard_disk              # 앞 판이 쌓은 binlog 를 지우고 여유를 본다 — 모자라면 여기서 멈춘다
   reset_sessions          # 계정을 막고 있는 앞 판의 세션부터 푼다
   reset_ghz_rows          # 從 부하가 쌓은 행을 먼저 지운다 (재기동 대기와 겹쳐도 되는 일이다)
   $SSH "cd $REPO_DIR && docker compose restart shadowfit-ai >/dev/null 2>&1"

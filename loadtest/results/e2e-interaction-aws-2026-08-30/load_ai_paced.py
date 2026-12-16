@@ -125,7 +125,18 @@ def classify(status, text):
         return "badjson"
     if j.get("success"):
         return "ok"
+    # skip_reason(프로그램이 보는 축, #267)을 먼저 본다. 메시지 문구는 바뀐다 — #605/#636(2026-09-05)이 «분석기가 없습니다»를
+    # «세션 …가 시작되지 않았습니다»(SESSION_NOT_FOUND)로 통일한 뒤 문구 매칭만 하던 이 분류는 nolease 를 조용히 0 으로 만들었다(#617).
+    reason = j.get("skip_reason") or ""
+    if reason:
+        return {
+            "NO_LEASE": "nolease",            # 🔴 용량 신호 — 검출기 풀에 자리가 없다
+            "SESSION_NOT_FOUND": "nosession", # 🔴 세션이 이 워커에 없다(미시작·다른 워커·풀 상한으로 attach 실패 모두 여기로 온다)
+            "NO_POSE": "nopose",              # 🔴 품질 신호
+            "RATE_LIMITED": "ratelimited",
+        }.get(reason, "skip:" + reason)
     msg = j.get("message") or ""
+    # 옛 서버(skip_reason 이전) 응답 — 문구로 가른다
     if "분석기가 없습니다" in msg:
         return "nolease"     # 🔴 용량 신호 — 풀에 자리가 없다(세션 미시작 또는 상한)
     if "감지할 수 없습니다" in msg:
@@ -174,7 +185,9 @@ def session_worker(idx, base, ai, tok, exercise_id, frames, fps, t0, token, atta
         st, tx = http(ai + "/api/v1/pose", "POST",
                       {"image": frames[0], "exercise_type": "squat",
                        "session_id": sid, "session_nonce": nonce, "timestamp_sec": 0.0}, hdr)
-        if classify(st, tx) != "nolease":
+        # «아직 안 붙음» 은 지금 서버에서 SESSION_NOT_FOUND(nosession) 로 온다(#617). nolease 만 보면 대기 없이 바로 빠져
+        # 기동 경합 거절이 측정 구간에 섞인다.
+        if classify(st, tx) not in ("nolease", "nosession"):
             break
         if time.monotonic() >= deadline:
             with LOCK:
@@ -315,6 +328,8 @@ def main():
     print(f"  분류 {kinds}")
     if kinds.get("nolease"):
         print("  🔴 nolease 가 있다 — 풀에 자리가 없다. «용량» 이지 «품질» 이 아니다")
+    if kinds.get("nosession"):
+        print("  🔴 nosession 이 있다 — 측정 중에 세션이 워커에서 사라졌다(풀 상한으로 attach 실패·워커 재시작·라우팅). #617 의 nolease 가 지금은 여기로 온다")
     if kinds.get("nopose"):
         print("  🔴 nopose 가 있다 — 검출이 깨졌다. #164 가 고친 지표가 다시 무너진 것일 수 있다")
 
@@ -329,11 +344,11 @@ def main():
             # 🔴 새 열은 **끝에만** 붙인다. `coresidency_sweep.sh` 가 이 표의 $5~$13 을 위치로
             #    읽어 본 표에 옮기므로(run_one), 중간에 끼우면 표가 조용히 어긋난다.
             fp.write("label\tsessions\tfps\tdur\treq\trps\tdetect_pct\tp50\tp95\tp99\tnolease\tnopose\tsetup_fail\t"
-                     "t0_epoch\twarm_lo_epoch\twarm_hi_epoch\n")
+                     "t0_epoch\twarm_lo_epoch\twarm_hi_epoch\tnosession\n")
             fp.write(f"{a.label}\t{a.sessions}\t{a.fps}\t{dur_eff:.0f}\t{len(warm)}\t{len(warm)/span:.2f}\t"
                      f"{ok/len(warm)*100:.2f}\t{pct(ms,50):.1f}\t{pct(ms,95):.1f}\t{pct(ms,99):.1f}\t"
                      f"{kinds.get('nolease',0)}\t{kinds.get('nopose',0)}\t{len(SETUP_FAIL)}\t"
-                     f"{epoch0:.3f}\t{warm_lo:.3f}\t{warm_hi:.3f}\n")
+                     f"{epoch0:.3f}\t{warm_lo:.3f}\t{warm_hi:.3f}\t{kinds.get('nosession',0)}\n")
         print(f"  → {a.out} · {summ}")
 
 
