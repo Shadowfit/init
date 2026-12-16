@@ -106,10 +106,11 @@ state 는 S3 `shadowfit-tfstate-055447613012` 의 `shadowfit/prod/terraform.tfst
 | `https://api.<SITE_DOMAIN>` | `shadowfit-backend:8080` | 앱 `EXPO_PUBLIC_API_BASE_URL` |
 | `https://ai.<SITE_DOMAIN>/api/v1` | `ai-nginx:8000` (세션 고정 라우팅 유지, `/metrics` 는 404) | 앱 `EXPO_PUBLIC_AI_BASE_URL` |
 | `https://admin.<SITE_DOMAIN>` | `admin-web:8090` | 관리자 웹 (`CORS_ALLOWED_ORIGINS` 에 이 주소) |
+| `https://<SITE_DOMAIN>/account/delete` | 정적 페이지 `infra/edge/site` + `/api/` 로 로그인·탈퇴 두 요청만 백엔드로 | **구글 플레이 «계정 삭제 요청 URL»**(Data safety 양식에 이 주소) |
 
 - **도메인을 사기 전**: `SITE_DOMAIN` 에 `terraform output sslip_domain` 값(예: `3-36-184-180.sslip.io`)을 넣는다.
   sslip.io 는 이름 안의 IP 를 돌려주는 공개 DNS 라, 도메인 없이도 Let's Encrypt 인증서가 나온다. 베타·시연용이다.
-- **도메인을 산 뒤**: DNS 에 `api`·`ai`·`admin` A 레코드(→ 고정 IP)를 걸고 `SITE_DOMAIN`·`CORS_ALLOWED_ORIGINS` 를 바꿔 재배포한다.
+- **도메인을 산 뒤**: DNS 에 루트(`@`)·`api`·`ai`·`admin` A 레코드(→ 고정 IP)를 걸고 `SITE_DOMAIN`·`CORS_ALLOWED_ORIGINS` 를 바꿔 재배포한다.
 - 인증서는 Caddy 가 받고 갱신한다. 저장 위치는 데이터 EBS(`/mnt/shadowfit/caddy`)라 인스턴스를 바꿔도 재발급하지 않는다.
 - 백엔드는 `FORWARD_HEADERS_STRATEGY=framework` 로 뜬다. Caddy 가 `X-Forwarded-For` 를 덮어쓰고 8080 을 밖에서 직접 칠 수 없다는
   두 전제 위에서만 안전하다 — 8080 을 다시 공개하면 이 값도 꺼야 한다(`AuthRateLimitFilter` 주석).
@@ -117,6 +118,8 @@ state 는 S3 `shadowfit-tfstate-055447613012` 의 `shadowfit/prod/terraform.tfst
 ```powershell
 aws ssm put-parameter --type String --name /shadowfit/prod/SITE_DOMAIN --value "<terraform output sslip_domain>"
 aws ssm put-parameter --type String --overwrite --name /shadowfit/prod/CORS_ALLOWED_ORIGINS --value "https://admin.<SITE_DOMAIN>"
+# 선택 — 계정 삭제 페이지의 «메일로 요청» 주소. 없으면 그 절이 빠진다(비밀번호를 잊은 사용자가 요청할 길이 없어진다).
+aws ssm put-parameter --type String --name /shadowfit/prod/SUPPORT_EMAIL --value "<문의 메일>"
 ```
 
 ## 롤백

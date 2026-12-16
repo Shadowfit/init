@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShadowFit 계정 및 데이터 삭제</title>
+<link rel="stylesheet" href="/site.css">
+<script src="/account/delete.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>ShadowFit 계정 및 데이터 삭제</h1>
+  <p>ShadowFit(AI 자세 교정 트레이너) 계정과 그 계정에 연결된 데이터를 삭제하는 방법입니다. 삭제하면 되돌릴 수 없습니다.</p>
+
+  <h2>방법 1. 앱에서 삭제</h2>
+  <p>앱의 <b>마이페이지</b> 아래쪽 <b>회원 탈퇴</b>를 누르고 확인하면 바로 삭제됩니다.</p>
+
+  <h2>방법 2. 이 페이지에서 삭제</h2>
+  <p>앱을 쓸 수 없다면 가입한 이메일과 비밀번호로 여기서 바로 삭제할 수 있습니다.</p>
+  <section class="box">
+    <form id="delete-form" autocomplete="on">
+      <label for="email">이메일</label>
+      <input id="email" name="email" type="email" required autocomplete="username">
+      <label for="password">비밀번호</label>
+      <input id="password" name="password" type="password" required autocomplete="current-password">
+      <label class="check"><input id="confirm" type="checkbox" required> 계정과 아래 데이터가 모두 삭제되고 되돌릴 수 없다는 것을 이해했습니다.</label>
+      <button id="submit" type="submit">계정 삭제</button>
+      <div id="result" role="status" aria-live="polite"></div>
+    </form>
+  </section>
+  <p class="muted">운동이 진행 중이면 먼저 앱에서 운동을 끝내야 합니다.</p>
+
+  {{- $support := env "SUPPORT_EMAIL" }}
+  {{- if $support }}
+  <h2>방법 3. 메일로 요청</h2>
+  <p>비밀번호를 잊었거나 로그인할 수 없다면 <b>가입한 이메일 주소에서</b> <a href="mailto:{{ $support }}?subject=ShadowFit%20%EA%B3%84%EC%A0%95%20%EC%82%AD%EC%A0%9C%20%EC%9A%94%EC%B2%AD">{{ $support }}</a> 로 «계정 삭제 요청» 메일을 보내 주세요. 본인 확인 뒤 삭제하고 결과를 회신합니다.</p>
+  {{- end }}
+
+  <h2>삭제되는 데이터</h2>
+  <ul>
+    <li>계정 정보 — 이메일, 닉네임, 비밀번호(암호화된 값)</li>
+    <li>신체·운동 정보 — 키, 몸무게, 운동 수준, 선호 설정</li>
+    <li>운동 기록 — 세션, 횟수·점수, 리포트, 자세 좌표 데이터, 운동 목표</li>
+    <li>약관·개인정보 동의 기록</li>
+    <li>모임 활동 — 작성한 글과 올린 사진(모임 기능을 쓴 경우)</li>
+  </ul>
+  <p>카메라 영상은 보관하지 않습니다. 자세 분석은 휴대폰 안이나 분석 서버의 메모리에서만 이뤄집니다.</p>
+
+  <h2>삭제 후에도 잠시 남는 데이터</h2>
+  <ul>
+    <li><b>데이터베이스 백업 사본</b> — 장애 복구용 백업에 최대 37일 남았다가 자동으로 지워집니다. 백업은 복구 외의 용도로 쓰지 않습니다.</li>
+    <li><b>서비스 운영 기술 기록</b> — 서버 간 전달 이력 등이 정상 처리 건은 7일, 실패 건은 90일 뒤 자동으로 지워집니다.</li>
+  </ul>
+</main>
+</body>
+</html>

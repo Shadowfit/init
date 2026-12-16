@@ -1,0 +1,16 @@
+:root { color-scheme: light dark; --accent: #c8f000; --muted: #888; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { font-size: 1.6rem; margin: 0 0 8px; }
+h2 { font-size: 1.15rem; margin: 32px 0 8px; }
+.muted { color: var(--muted); font-size: .9rem; }
+section.box { border: 1px solid #8884; border-radius: 12px; padding: 16px 18px; margin: 12px 0; }
+label { display: block; margin: 12px 0 4px; font-weight: 600; }
+input[type=email], input[type=password] { width: 100%; padding: 10px 12px; font-size: 1rem; border: 1px solid #8886; border-radius: 8px; }
+.check { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; }
+button { margin-top: 16px; width: 100%; padding: 12px; font-size: 1rem; font-weight: 700; border: 0; border-radius: 8px; background: #d33; color: #fff; cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+#result { margin-top: 12px; font-weight: 600; }
+#result.ok { color: #2a8; }
+#result.err { color: #d33; }

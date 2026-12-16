@@ -314,8 +314,11 @@ services:
       - "443:443"
     environment:
       SITE_DOMAIN: ${SITE_DOMAIN:?운영 배포에는 필수 — 공개 도메인, 도메인이 없으면 IP-하이픈.sslip.io (infra/README.md)}
+      # 계정 삭제 페이지의 «메일로 요청» 주소(선택). 비우면 그 절이 빠진다 — infra/edge/site/account/delete.html.
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
     volumes:
       - ./infra/edge/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./infra/edge/site:/srv/site:ro
       # 인증서·ACME 계정 키. deploy.sh 가 데이터 EBS 로 덮어쓴다(인스턴스 교체 후 재발급 방지).
       - caddy_data:/data
       - caddy_config:/config

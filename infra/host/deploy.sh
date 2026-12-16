@@ -149,6 +149,7 @@ services:
   edge:
     volumes:
       - $REL/infra/edge/Caddyfile:/etc/caddy/Caddyfile:ro
+      - $REL/infra/edge/site:/srv/site:ro
       - /mnt/shadowfit/caddy:/data
 EOF
   if [ -n "${3:-}" ]; then
