@@ -37,6 +37,8 @@
 
 **Phase 현황 (12-06).** Phase 1(보안 핫픽스) ✅(B-5 사람 절차 제외) · Phase 2(데이터 책임) ✅(A-1 은 🔶) · Phase 3(빌드) 🔶 — Sentry·OTA 코드는 들어왔고(#960) bundle id·DSN 이 남았다 · Phase 4(인프라) 🔶 — 호스트·자동 배포·TLS 앞단·알람이 실제 AWS 에서 돈다. 남은 것은 binlog 반출과 앱 지표 알람 · Phase 5(실전 검증) 🔶 — **복구 리허설 1회 ✅(12-05)**. 내부 배포(preview)·베타·스토어 제출·법률 검토는 아직.
 
+**스토어 제출 자료(12-16).** 등록 문구·스크린샷 순서·Google 데이터 보안 양식·Apple 개인정보 라벨·등급·심사 메모 초안은 [`../launch/store-listing.md`](../launch/store-listing.md). 그 문서 §0 에 처리방침 초안과 지금 사실이 어긋나는 곳 4개를 적었다.
+
 **코드로 못 닫는 것(12-06).** D-1 운영 도메인 · D-2 스토어 계정 소유자·bundle id · A-1 처리방침 법률 검토 · B-5 토큰 폐기·교체(사람 절차) · Sentry 계정·DSN 발급. (D-3 운영 호스트는 12-05 에 닫혔다.) 이것들이 정해져야 진짜 도메인 전환·A-4(빌드)·Phase 5 의 나머지가 움직인다.
 
 **C-5 설계 변경 (2026-11-24 결정).** 본문은 «prod 에 prometheus + alertmanager + node-exporter» 를 제안했으나, 컨테이너를 추가하지 않는 **CloudWatch + SNS + Lambda → Slack/Discord 웹훅** 으로 구현하기로 했다(알림 채널도 이때 Slack/Discord 웹훅으로 정함)(`infra/terraform/alarm.tf`, `infra/host/alarm/`). 호스트 timer 가 1분마다 백엔드 `shadowfit_outbox_failed` 게이지를 읽어 `OutboxFailed`(누적)·`OutboxFailedNew`(증가분)를 올린다. 알람은 증가분에 건다(FAILED 는 90일 보관이라 누적값은 두 번째 실패부터 알림이 없다) + 지표가 15분째 안 오면 «데이터 없음» 알람. **본문의 규칙 목록 10개 중 구현된 것은 1개**(outbox FAILED)다. 호스트가 죽으면 호스트 안의 timer 도 같이 죽지만 «데이터 없음» 알람이 호스트 밖(CloudWatch)에서 그것을 잡는다.
