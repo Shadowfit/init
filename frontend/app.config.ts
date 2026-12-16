@@ -28,7 +28,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   }
 
   const easProjectId = process.env.EAS_PROJECT_ID?.trim();
-  const e2eAndroidPackage = process.env.E2E_ANDROID_PACKAGE?.trim();
+  // Android 패키지·iOS 번들 id(결정 D-2) — 스토어 식별자라 한 번 올리면 못 바꾼다. 값은 eas.json 프로파일 env 에서 온다.
+  // 시험 빌드(Maestro)는 E2E_ANDROID_PACKAGE 가 앞선다. 릴리스 빌드에서 비어 있으면 scripts/check-release-env.cjs 가 빌드를 멈춘다.
+  const androidPackage = process.env.E2E_ANDROID_PACKAGE?.trim() || process.env.ANDROID_PACKAGE?.trim();
   // iOS 앱 ID 는 아직 정하지 않았다(스토어 등록 전). 빌드 프로파일이 넘길 때만 쓴다 — 지금은 시뮬레이터 컴파일 확인용뿐(eas.json ios-simulator).
   const iosBundleId = process.env.IOS_BUNDLE_IDENTIFIER?.trim();
 
@@ -37,7 +39,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     name: config.name ?? 'ShadowFit',
     slug: config.slug ?? 'shadowfit',
     plugins,
-    ...(e2eAndroidPackage ? { android: { ...config.android, package: e2eAndroidPackage } } : {}),
+    ...(androidPackage ? { android: { ...config.android, package: androidPackage } } : {}),
     ...(iosBundleId ? { ios: { ...config.ios, bundleIdentifier: iosBundleId } } : {}),
     runtimeVersion: { policy: 'appVersion' },
     updates: easProjectId

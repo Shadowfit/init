@@ -15,7 +15,19 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -28,7 +40,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "운동 자세를 분석하기 위해 카메라를 사용합니다. 촬영 화면은 분석을 위해 서버로 전송되며 보관하지 않습니다.",
+          "cameraPermission": "운동 자세를 분석하기 위해 카메라를 사용합니다. 대부분의 기기에서는 휴대폰 안에서 분석해 관절 위치만 서버로 보내고, 성능이 부족한 기기에서는 화면을 서버로 보내 분석합니다. 영상은 보관하지 않습니다.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -53,7 +65,8 @@
         "expo-audio",
         {
           "microphonePermission": false,
-          "recordAudioAndroid": false
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
         }
       ],
       "expo-notifications"
