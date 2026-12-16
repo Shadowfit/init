@@ -206,7 +206,7 @@ export default function MyPageScreen() {
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>페르소나 설정</Text>
           <TouchableOpacity
-            onPress={() => router.push('/(onboarding)' as any)}
+            onPress={() => router.push('/(onboarding)?edit=1' as any)}
             style={styles.editBtnRow}
           >
             <Pencil size={12} color={COLORS.primary} strokeWidth={2} />

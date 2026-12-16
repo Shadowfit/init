@@ -36,6 +36,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
+          tabBarButtonTestID: 'tab-home',
           title: '홈',
           tabBarIcon: ({ color }) => <TabIcon Icon={Home} color={color} />,
         }}
@@ -43,6 +44,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="activity"
         options={{
+          tabBarButtonTestID: 'tab-activity',
           title: '활동',
           tabBarIcon: ({ color }) => <TabIcon Icon={BarChart3} color={color} />,
         }}
@@ -50,6 +52,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="exercise"
         options={{
+          tabBarButtonTestID: 'tab-exercise',
           title: '운동',
           tabBarIcon: ({ color }) => <TabIcon Icon={CirclePlay} color={color} />,
         }}
@@ -57,6 +60,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="groups"
         options={{
+          tabBarButtonTestID: 'tab-groups',
           // 커뮤니티를 끄면 탭바에서 뺀다(constants/features.ts). 라우트는 groups.tsx 가 막는다.
           href: COMMUNITY_ENABLED ? undefined : null,
           title: '모임',
@@ -66,6 +70,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="mypage"
         options={{
+          tabBarButtonTestID: 'tab-mypage',
           title: '마이',
           tabBarIcon: ({ color }) => <TabIcon Icon={User} color={color} />,
         }}

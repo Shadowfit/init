@@ -1,0 +1,99 @@
+# 새 사용자의 첫 실행: 가입(약관 동의 포함) → 온보딩 4단계(건강정보 동의 포함) → 홈 → 운동 화면 진입.
+# 카메라 분석은 에뮬레이터에서 제대로 안 돌아서 «운동 시작» 버튼이 보이는 데까지만 본다(세션은 시작하지 않는다 — AI 서버 없이 돈다).
+# E2E_USERNAME·E2E_EMAIL·E2E_PASSWORD 는 run.sh 가 실행마다 새로 만든다(같은 이메일로 두 번 가입하면 409).
+appId: com.shadowfit.e2e
+tags:
+  - core
+---
+- launchApp:
+    clearState: true
+    permissions:
+      camera: allow
+
+# 디버그 빌드는 첫 실행 때 Metro 가 번들을 만든다 — CI 러너에서 1~3분 걸릴 수 있어 넉넉히 기다린다.
+- extendedWaitUntil:
+    visible: "회원가입"
+    timeout: 300000
+- tapOn: "회원가입"
+
+# 칸을 채울 때마다 키보드를 닫고 다음 칸까지 스크롤한다 — 키보드가 화면 아래 절반을 덮어, 첫 CI 재실행에서
+# 아이디 다음 칸(signup-email)을 못 찾고 실패했다(2026-12-09).
+- tapOn:
+    id: "signup-username"
+- inputText: ${E2E_USERNAME}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "signup-email"
+- tapOn:
+    id: "signup-email"
+- inputText: ${E2E_EMAIL}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "signup-password"
+- tapOn:
+    id: "signup-password"
+- inputText: ${E2E_PASSWORD}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "signup-password-confirm"
+- tapOn:
+    id: "signup-password-confirm"
+- inputText: ${E2E_PASSWORD}
+- hideKeyboard
+
+- scrollUntilVisible:
+    element:
+      id: "signup-consent-all"
+- tapOn:
+    id: "signup-consent-all"
+- scrollUntilVisible:
+    element:
+      id: "signup-submit"
+- tapOn:
+    id: "signup-submit"
+
+# 가입 → 자동 로그인 → 온보딩 미완료라 가드(_layout.tsx)가 온보딩으로 보낸다.
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-level-STARTER"
+    timeout: 30000
+- tapOn:
+    id: "onboarding-level-STARTER"
+- tapOn:
+    id: "onboarding-next"
+
+# 키 단계: 건강정보 동의 없이는 «다음» 이 잠겨 있다.
+- scrollUntilVisible:
+    element:
+      id: "onboarding-health-consent"
+- tapOn:
+    id: "onboarding-health-consent"
+- tapOn:
+    id: "onboarding-next"
+
+# 몸무게 단계: 슬라이더 기본값(70kg) 그대로.
+- assertVisible: "목표 몸무게가 어떻게 되시나요?"
+- tapOn:
+    id: "onboarding-next"
+
+- tapOn:
+    id: "onboarding-persona-BEGINNER"
+- tapOn:
+    id: "onboarding-next"
+
+# 완료 → 서버에 건강정보 동의·온보딩 저장 → 홈.
+- extendedWaitUntil:
+    visible:
+      id: "home-screen"
+    timeout: 30000
+
+- tapOn:
+    id: "tab-exercise"
+- extendedWaitUntil:
+    visible:
+      id: "exercise-record-button"
+    timeout: 20000
+- assertVisible: "버튼을 눌러 운동을 시작하세요"

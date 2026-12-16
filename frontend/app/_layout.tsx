@@ -1,9 +1,11 @@
 import { useFonts } from 'expo-font';
-import { DarkTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider, useGlobalSearchParams, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { LogBox } from 'react-native';
 import 'react-native-reanimated';
 import { COLORS } from '@/constants/Colors';
+import { decideAuthRoute } from '@/utils/authGuard';
 import { useAuthStore } from '@/stores/authStore';
 import OfflineBanner from '@/components/ui/OfflineBanner';
 import { ErrorBoundary as RouterErrorBoundary, type ErrorBoundaryProps } from 'expo-router';
@@ -14,6 +16,11 @@ import { configureForegroundNotifications, listenNotificationTaps, registerPushT
 // 크래시·에러 리포팅(A8). DSN 이 없으면 아무것도 하지 않는다 — lib/sentry.ts.
 initSentry();
 configureForegroundNotifications();
+
+// 화면 흐름 시험(.maestro/, CI 의 app-e2e.yml) 빌드에서는 개발용 경고 띠(LogBox)를 끈다 — 디버그 빌드에서 화면 아래를 덮어
+// 탭 버튼을 가리면 시험이 앱 결함이 아닌 이유로 깨진다. 값은 Metro 가 번들에 박으므로 일반 개발·릴리스 빌드에는 없다.
+const IS_E2E = process.env.EXPO_PUBLIC_E2E === '1';
+if (IS_E2E) LogBox.ignoreAllLogs();
 
 /**
  * 화면 렌더 중 오류 — expo-router 의 기본 화면(다시 시도)을 그대로 쓰되 Sentry 에도 보낸다.
@@ -66,6 +73,8 @@ function RootLayout() {
 function RootLayoutNav() {
   const router = useRouter();
   const segments = useSegments();
+  // 마이페이지 «정보 수정» 은 `/(onboarding)?edit=1` 로 들어온다 — 그 표시가 있을 때만 온보딩에 머문다(아래 4번).
+  const { edit: onboardingEdit } = useGlobalSearchParams<{ edit?: string }>();
   const { isAuthenticated, isLoading, onboardingCompleted, consentMissing, restoreSession } =
     useAuthStore();
 
@@ -85,48 +94,13 @@ function RootLayoutNav() {
   }, [readyForApp, router]);
 
   useEffect(() => {
-    if (isLoading) return;
-
-    const inAuth = segments[0] === '(auth)';
-    const inOnboarding = segments[0] === '(onboarding)';
-    const inConsent = segments[0] === 'consent';
-
-    // 1. 비로그인 + 인증 화면 외 다른 곳 → 로그인으로
-    if (!isAuthenticated) {
-      if (!inAuth && !__DEV__) {
-        router.replace('/(auth)/login');
-      }
-      return;
-    }
-
-    // 1-1. 동의 현황 조회 중이면 대기. 필수 약관에 현재 버전으로 동의하지 않았다면(약관 개정·동의 화면 이전 가입)
-    //      재동의 화면으로 보낸다 — 온보딩보다 먼저다. 조회가 실패하면 consentMissing 이 빈 배열이라 막지 않는다.
-    if (consentMissing === null) return;
-    if (consentMissing.length > 0) {
-      if (!inConsent) {
-        router.replace('/consent' as any);
-      }
-      return;
-    }
-
-    // 2. 로그인 상태인데 온보딩 조회 중이면 대기
-    if (onboardingCompleted === null) return;
-
-    // 3. 온보딩 미완료 → 인증 화면이든 어디든 (onboarding) 로 강제
-    //    단 (onboarding) 자체엔 머물 수 있어야 함
-    if (!onboardingCompleted) {
-      if (!inOnboarding) {
-        router.replace('/(onboarding)');
-      }
-      return;
-    }
-
-    // 4. 온보딩 완료 + 로그인 화면 → 메인 탭으로
-    //    (onboarding) 화면은 마이페이지 수정 진입을 허용해야 하므로 막지 않음
-    if (inAuth) {
-      router.replace('/(tabs)');
-    }
-  }, [isAuthenticated, isLoading, onboardingCompleted, consentMissing, segments]);
+    // 판정은 utils/authGuard.ts 의 순수 함수에 있다 — 앱을 다시 켜는 경우처럼 e2e 로만 드러나던 갈래를 단위 시험으로 잡으려고.
+    const target = decideAuthRoute({
+      isLoading, isAuthenticated, consentMissing, onboardingCompleted,
+      firstSegment: segments[0], onboardingEdit, requireLogin: !__DEV__ || IS_E2E,
+    });
+    if (target) router.replace(target as any);
+  }, [isAuthenticated, isLoading, onboardingCompleted, consentMissing, segments, onboardingEdit]);
 
   return (
     <ThemeProvider value={ShadowFitTheme}>

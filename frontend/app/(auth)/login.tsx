@@ -41,7 +41,7 @@ const DEV_ROUTES: { label: string; Icon: LucideIcon; path: string }[] = [
   { label: '활동', Icon: BarChart3, path: '/(tabs)/activity' },
   { label: '운동', Icon: Film, path: '/(tabs)/exercise' },
   { label: '마이페이지', Icon: UserCircle2, path: '/(tabs)/mypage' },
-  { label: '온보딩', Icon: Rocket, path: '/(onboarding)' },
+  { label: '온보딩', Icon: Rocket, path: '/(onboarding)?edit=1' },
   { label: '운동 보고서', Icon: ClipboardList, path: '/report/1' },
   { label: '공지사항', Icon: Megaphone, path: '/board/notice' },
   { label: 'Q&A', Icon: HelpCircle, path: '/board/qna' },
@@ -150,6 +150,7 @@ function LoginForm() {
         autoCapitalize="none"
         autoComplete="email"
         containerStyle={styles.inputGap}
+        testID="login-email"
       />
       <Input
         label="비밀번호"
@@ -161,10 +162,12 @@ function LoginForm() {
         isPassword
         autoComplete="password"
         containerStyle={styles.inputGap}
+        testID="login-password"
       />
       <Button
         title="로그인  →"
         onPress={handleLogin}
+        testID="login-submit"
         loading={loading}
         style={styles.submitBtn}
       />
@@ -263,6 +266,7 @@ function SignupForm() {
         autoCapitalize="none"
         autoComplete="username"
         containerStyle={styles.inputGap}
+        testID="signup-username"
       />
       <Input
         label="이메일"
@@ -275,6 +279,7 @@ function SignupForm() {
         autoCapitalize="none"
         autoComplete="email"
         containerStyle={styles.inputGap}
+        testID="signup-email"
       />
       <Input
         label="비밀번호"
@@ -286,6 +291,7 @@ function SignupForm() {
         isPassword
         autoComplete="new-password"
         containerStyle={styles.inputGap}
+        testID="signup-password"
       />
       <Input
         label="비밀번호 확인"
@@ -297,6 +303,7 @@ function SignupForm() {
         isPassword
         autoComplete="new-password"
         containerStyle={styles.inputGap}
+        testID="signup-password-confirm"
       />
 
       <Text style={styles.fieldLabel}>성별</Text>
@@ -329,6 +336,7 @@ function SignupForm() {
             setAgreePrivacy(next);
           }}
           label="전체 동의"
+          testID="signup-consent-all"
         />
         <View style={styles.consentDivider} />
         <Checkbox
@@ -354,6 +362,7 @@ function SignupForm() {
       <Button
         title="회원가입  →"
         onPress={handleSignup}
+        testID="signup-submit"
         loading={loading}
         style={styles.submitBtn}
       />

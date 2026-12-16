@@ -1,0 +1,36 @@
+# 이미 가입·온보딩을 마친 사용자가 앱 데이터를 지운 뒤 다시 로그인 → 온보딩 없이 바로 홈.
+# 01 이 만든 계정을 쓴다(config.yaml 의 순서). 서버가 온보딩 완료를 기억하는지가 이 흐름의 요점이다.
+appId: com.shadowfit.e2e
+tags:
+  - core
+---
+- launchApp:
+    clearState: true
+
+- extendedWaitUntil:
+    visible:
+      id: "login-email"
+    timeout: 120000
+- tapOn:
+    id: "login-email"
+- inputText: ${E2E_EMAIL}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "login-password"
+- tapOn:
+    id: "login-password"
+- inputText: ${E2E_PASSWORD}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "login-submit"
+- tapOn:
+    id: "login-submit"
+
+- extendedWaitUntil:
+    visible:
+      id: "home-screen"
+    timeout: 30000
+- assertNotVisible:
+    id: "onboarding-level-STARTER"

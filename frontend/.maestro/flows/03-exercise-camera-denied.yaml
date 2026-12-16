@@ -1,0 +1,24 @@
+# 카메라 권한을 거부한 사용자가 운동 탭에 들어가면 권한 안내 화면이 나온다(빈 화면·멈춤이 아니라).
+# 로그인 상태는 02 가 남긴 것을 그대로 쓴다(clearState: false).
+appId: com.shadowfit.e2e
+tags:
+  - core
+---
+- launchApp:
+    clearState: false
+    permissions:
+      camera: deny
+
+- extendedWaitUntil:
+    visible:
+      id: "home-screen"
+    timeout: 120000
+- tapOn:
+    id: "tab-exercise"
+- extendedWaitUntil:
+    visible:
+      id: "exercise-permission"
+    timeout: 20000
+- assertVisible: "카메라 권한이 필요합니다"
+- assertVisible:
+    id: "exercise-permission-button"
