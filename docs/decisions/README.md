@@ -33,6 +33,7 @@
 - [durability-relaxation-inversion.md](./durability-relaxation-inversion.md) — 내구성 완화했는데 더 느려지는 이유 (반증 — 그룹커밋 붕괴 가설(H1) 재반증, 이 조건에선 완화 이득 없음)
 - [mysql-vs-postgresql.md](./mysql-vs-postgresql.md) — MySQL vs PostgreSQL (확정 — MySQL 유지 권고, 근거를 실측+운영여력으로 재정리)
 - [online-ddl-vs-blocking-alter.md](./online-ddl-vs-blocking-alter.md) — 무중단 스키마 변경(pt-osc) 96분 차단 ALTER 재측정 (확정 — 실측 완료, 수치 오류 정정·전파처 5곳 교정 완료)
+- [large-table-ddl-in-deploy.md](./large-table-ddl-in-deploy.md) — 큰 테이블 DDL 과 배포(부팅 중 Flyway·5분 헬스 대기·자동 롤백) — INSTANT 만 싣기, Flyway 락 대기 10초 (적용, 값 2개 확인 남음)
 - [partition-hole-drop-significance-retest.md](./partition-hole-drop-significance-retest.md) — 파티션 구멍→DROP +13% 유의성 재측정 설계 (보류 — 설계 초안, 착수 미결정)
 - [pool-cliff-vs-concurrency.md](./pool-cliff-vs-concurrency.md) — 풀 사이징 cliff가 동시성에 따라 움직이는가 (진행중 — 1순위 용의자 반증됨, 커밋 내구성·rep 간격 등 미결 다수)
 - [pose-batch-idempotency-implementation.md](./pose-batch-idempotency-implementation.md) — pose_data 멱등 구현(세션 단위) (확정 — 세션 단위 채택, 실측으로 원인 재확인)
