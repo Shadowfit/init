@@ -1,0 +1,11 @@
+[Unit]
+Description=Every 5 minutes: ship ShadowFit MySQL binlogs to S3
+
+[Timer]
+# 5분(2026-12-17 사용자 확정) — 호스트를 통째로 잃었을 때 잃는 양의 상한(RPO). RDS 의 로그 반출 주기와 같다.
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

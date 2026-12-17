@@ -1,0 +1,11 @@
+[Unit]
+Description=Export ShadowFit erasure records (member_erasures) to S3
+# docs/decisions/erasure-survives-restore.md — 복원으로 되살아난 탈퇴 회원을 다시 지우려면 파기 기록이 DB 밖에 있어야 한다.
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# BACKUP_S3_URI·AWS_REGION 은 host.env 에 있다 (infra/terraform/user_data.sh.tftpl)
+EnvironmentFile=/opt/shadowfit/host.env
+ExecStart=/opt/shadowfit/erasure/export-erasures.sh

@@ -6,6 +6,8 @@
 대상: DBA 신입 지원 축의 결손 3개 중 1번([[user_career_target]]). 백엔드 축에서도 «마이그레이션 운영» 시그널로 남는다.
 연관: [`../portfolio/realmysql-experiments.md §4-②(d)`](../portfolio/realmysql-experiments.md), [`../portfolio/db-deep-dive.md §D`](../portfolio/db-deep-dive.md), `loadtest/measure_partition.sh`, `loadtest/seed/seed_pose_scale.sh`, `mysql/migrations/2026-08-07-consolidate-session-member-indexes.sql`
 
+후속(2026-12-17): 이 DDL 이 **배포 경로 안에서** 돌 때(부팅 중 Flyway·5분 헬스 대기·자동 롤백)는 [`large-table-ddl-in-deploy.md`](./large-table-ddl-in-deploy.md).
+
 ---
 
 ## 0. 이 문서가 여는 것

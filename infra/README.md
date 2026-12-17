@@ -133,6 +133,12 @@ aws ssm put-parameter --type String --name /shadowfit/prod/SUPPORT_EMAIL --value
 «남은 계정» 으로 남는다). 손으로 돌리려면 호스트에서 `python3 /opt/shadowfit/releases/<번들>/infra/host/smoke/smoke_user_flow.py`,
 밖에서는 `--spring https://api.<도메인> --ai https://ai.<도메인>`. 시험: `python infra/host/smoke/test_smoke_user_flow.py`.
 
+**설정 파일은 바뀔 때만 컨테이너를 다시 만든다(2026-12-17~)**: `mysql/my.cnf`·`nginx-ai/default.conf`·`infra/edge/Caddyfile`·`infra/edge/site` 는
+릴리스 폴더가 아니라 `/opt/shadowfit/conf/<이름>/<내용 해시>/` 사본을 마운트한다(`infra/host/conf/pin-conf.sh`). 내용이 같으면 경로가 같아
+MySQL·ai-nginx·edge 가 배포를 지나도 그대로 떠 있고, 바뀐 것만 다시 만들어진다. 이전에는 경로가 릴리스마다 바뀌어 셋 다 매번 재생성됐다
+(MySQL 버퍼풀·상태 카운터 초기화, edge 순간 끊김 — `docs/decisions/slow-query-log.md` §4). 사본은 이름마다 최근 5개를 남긴다.
+시험: `bash infra/host/conf/test-pin-conf.sh`.
+
 **롤백이 못 하는 것**: Flyway 마이그레이션. 이미지를 되돌려도 이미 적용된 스키마는 그대로라, 새 이미지가 만든 스키마를 옛 이미지가
 못 읽을 수 있다. 스키마 변경은 *확장(컬럼 추가) → 코드 전환 → 수축(컬럼 제거)* 으로 릴리스를 나눠 낸다.
 
