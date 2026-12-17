@@ -1,0 +1,35 @@
+좌표 198장 / 한 바퀴 13.2초 @ 15fps
+{"sessions": 0, "wall_sec": 20.0, "cpu_cores": {"shadowfit-ai": 0.014, "shadowfit-backend": 0.018, "shadowfit-mysql": 0.011, "shadowfit-ai-nginx": 0.001}, "mem_mib_end": {"shadowfit-ai": 582.5, "shadowfit-backend": 594.4, "shadowfit-mysql": 551.4, "shadowfit-ai-nginx": 6.3}, "cpu_cores_total": 0.044}
+{"sessions": 1, "wall_sec": 60.0, "requests_ok": 180, "errors": 0, "error_samples": [], "reps_completed": 22, "skipped": {}, "latency_ms": {"p50": 6.4, "p95": 8.5, "p99": 9.0, "mean": 6.8}, "cpu_cores": {"shadowfit-ai": 0.024, "shadowfit-backend": 0.036, "shadowfit-mysql": 0.012, "shadowfit-ai-nginx": 0.002}, "cpu_cores_total": 0.074, "mem_mib_end": {"shadowfit-ai": 657.8, "shadowfit-backend": 632.2, "shadowfit-mysql": 547.8, "shadowfit-ai-nginx": 6.4}}
+{"sessions": 10, "wall_sec": 60.3, "requests_ok": 1800, "errors": 0, "error_samples": [], "reps_completed": 220, "skipped": {}, "latency_ms": {"p50": 6.0, "p95": 7.9, "p99": 9.6, "mean": 6.4}, "cpu_cores": {"shadowfit-ai": 0.119, "shadowfit-backend": 0.071, "shadowfit-mysql": 0.023, "shadowfit-ai-nginx": 0.009}, "cpu_cores_total": 0.222, "mem_mib_end": {"shadowfit-ai": 1055.7, "shadowfit-backend": 653.2, "shadowfit-mysql": 544.3, "shadowfit-ai-nginx": 6.8}}
+{"sessions": 20, "wall_sec": 60.3, "requests_ok": 3600, "errors": 0, "error_samples": [], "reps_completed": 440, "skipped": {}, "latency_ms": {"p50": 5.6, "p95": 7.7, "p99": 11.5, "mean": 6.1}, "cpu_cores": {"shadowfit-ai": 0.221, "shadowfit-backend": 0.086, "shadowfit-mysql": 0.034, "shadowfit-ai-nginx": 0.016}, "cpu_cores_total": 0.357, "mem_mib_end": {"shadowfit-ai": 1594.5, "shadowfit-backend": 672.8, "shadowfit-mysql": 562.5, "shadowfit-ai-nginx": 7.5}}
+Traceback (most recent call last):
+  File "/home/ec2-user/m/loadtest/measure_pose_frames_capacity.py", line 265, in <module>
+    sys.exit(asyncio.run(main()))
+  File "/usr/lib64/python3.9/asyncio/runners.py", line 44, in run
+    return loop.run_until_complete(main)
+  File "/usr/lib64/python3.9/asyncio/base_events.py", line 647, in run_until_complete
+    return future.result()
+  File "/home/ec2-user/m/loadtest/measure_pose_frames_capacity.py", line 254, in main
+    res = await run_level(args, n, frames, loop_sec, aspect)
+  File "/home/ec2-user/m/loadtest/measure_pose_frames_capacity.py", line 181, in run_level
+    raise RuntimeError(f"N={n}: {i}번째 세션이 배정되지 않았다")
+RuntimeError: N=40: 30번째 세션이 배정되지 않았다
+====
+좌표 198장 / 한 바퀴 13.2초 @ 15fps
+{"sessions": 0, "wall_sec": 20.0, "cpu_cores": {"shadowfit-ai": 0.013, "shadowfit-backend": 0.016, "shadowfit-mysql": 0.011, "shadowfit-ai-nginx": 0.001}, "mem_mib_end": {"shadowfit-ai": 432.5, "shadowfit-backend": 530.2, "shadowfit-mysql": 439.8, "shadowfit-ai-nginx": 4.5}, "cpu_cores_total": 0.041}
+{"sessions": 1, "wall_sec": 60.0, "requests_ok": 180, "errors": 0, "error_samples": [], "reps_completed": 22, "skipped": {}, "latency_ms": {"p50": 6.0, "p95": 9.1, "p99": 13.9, "mean": 6.7}, "cpu_cores": {"shadowfit-ai": 0.023, "shadowfit-backend": 0.043, "shadowfit-mysql": 0.012, "shadowfit-ai-nginx": 0.002}, "cpu_cores_total": 0.08, "mem_mib_end": {"shadowfit-ai": 509.2, "shadowfit-backend": 566.6, "shadowfit-mysql": 439.6, "shadowfit-ai-nginx": 4.8}}
+{"sessions": 10, "wall_sec": 60.3, "requests_ok": 1800, "errors": 0, "error_samples": [], "reps_completed": 220, "skipped": {}, "latency_ms": {"p50": 5.3, "p95": 8.2, "p99": 13.7, "mean": 6.0}, "cpu_cores": {"shadowfit-ai": 0.108, "shadowfit-backend": 0.061, "shadowfit-mysql": 0.025, "shadowfit-ai-nginx": 0.008}, "cpu_cores_total": 0.202, "mem_mib_end": {"shadowfit-ai": 690.0, "shadowfit-backend": 570.2, "shadowfit-mysql": 457.3, "shadowfit-ai-nginx": 5.3}}
+Traceback (most recent call last):
+  File "/home/ec2-user/m/loadtest/measure_pose_frames_capacity.py", line 265, in <module>
+    sys.exit(asyncio.run(main()))
+  File "/usr/lib64/python3.9/asyncio/runners.py", line 44, in run
+    return loop.run_until_complete(main)
+  File "/usr/lib64/python3.9/asyncio/base_events.py", line 647, in run_until_complete
+    return future.result()
+  File "/home/ec2-user/m/loadtest/measure_pose_frames_capacity.py", line 254, in main
+    res = await run_level(args, n, frames, loop_sec, aspect)
+  File "/home/ec2-user/m/loadtest/measure_pose_frames_capacity.py", line 181, in run_level
+    raise RuntimeError(f"N={n}: {i}번째 세션이 배정되지 않았다")
+RuntimeError: N=20: 7번째 세션이 배정되지 않았다
+RUN-DONE

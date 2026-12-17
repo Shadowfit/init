@@ -1,0 +1,14 @@
+좌표 198장 / 한 바퀴 13.2초 @ 15fps
+{"sessions": 0, "wall_sec": 1.0, "cpu_cores": {"shadowfit-ai": 0.823, "shadowfit-backend": 1.427, "shadowfit-mysql": 0.195, "shadowfit-ai-nginx": 0.073}, "mem_mib_end": {"shadowfit-ai": 1489.2, "shadowfit-backend": 755.6, "shadowfit-mysql": 1101.0, "shadowfit-ai-nginx": 6.5}, "cpu_cores_total": 2.518}
+Traceback (most recent call last):
+  File "/home/ec2-user/m/loadtest/measure_pose_frames_capacity.py", line 267, in <module>
+    sys.exit(asyncio.run(main()))
+  File "/usr/lib64/python3.9/asyncio/runners.py", line 44, in run
+    return loop.run_until_complete(main)
+  File "/usr/lib64/python3.9/asyncio/base_events.py", line 647, in run_until_complete
+    return future.result()
+  File "/home/ec2-user/m/loadtest/measure_pose_frames_capacity.py", line 256, in main
+    res = await run_level(args, n, frames, loop_sec, aspect)
+  File "/home/ec2-user/m/loadtest/measure_pose_frames_capacity.py", line 183, in run_level
+    raise RuntimeError(f"N={n}: {i}번째 세션이 배정되지 않았다")
+RuntimeError: N=27: 0번째 세션이 배정되지 않았다

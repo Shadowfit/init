@@ -1,0 +1,184 @@
+{
+  "args": {
+    "spring": "http://localhost:18080",
+    "ai": "http://localhost:18000",
+    "sessions": "1,5,10,20,30",
+    "duration": 60.0,
+    "settle": 5.0,
+    "fps": 15.0,
+    "fixture": "E:\\init-wt-sizing\\frontend\\lib\\motion\\fixtures\\squat_normal_01.json",
+    "containers": [
+      "shadowfit-iso-ai",
+      "shadowfit-iso-backend",
+      "shadowfit-iso-mysql",
+      "shadowfit-iso-ai-nginx"
+    ],
+    "idle": 30.0,
+    "out": "loadtest\\results\\pose-frames-capacity-local-2026-12-16\\result.json"
+  },
+  "levels": [
+    {
+      "sessions": 0,
+      "wall_sec": 30.0,
+      "cpu_cores": {
+        "shadowfit-iso-ai": 0.036,
+        "shadowfit-iso-backend": 0.01,
+        "shadowfit-iso-mysql": 0.023,
+        "shadowfit-iso-ai-nginx": 0.001
+      },
+      "mem_mib_end": {
+        "shadowfit-iso-ai": 580.1,
+        "shadowfit-iso-backend": 780.3,
+        "shadowfit-iso-mysql": 750.5,
+        "shadowfit-iso-ai-nginx": 14.3
+      },
+      "cpu_cores_total": 0.07
+    },
+    {
+      "sessions": 1,
+      "wall_sec": 60.1,
+      "requests_ok": 180,
+      "errors": 0,
+      "error_samples": [],
+      "reps_completed": 22,
+      "skipped": {},
+      "latency_ms": {
+        "p50": 58.5,
+        "p95": 79.1,
+        "p99": 112.1,
+        "mean": 61.3
+      },
+      "cpu_cores": {
+        "shadowfit-iso-ai": 0.07,
+        "shadowfit-iso-backend": 0.026,
+        "shadowfit-iso-mysql": 0.034,
+        "shadowfit-iso-ai-nginx": 0.003
+      },
+      "cpu_cores_total": 0.133,
+      "mem_mib_end": {
+        "shadowfit-iso-ai": 655.0,
+        "shadowfit-iso-backend": 780.0,
+        "shadowfit-iso-mysql": 756.0,
+        "shadowfit-iso-ai-nginx": 14.5
+      }
+    },
+    {
+      "sessions": 5,
+      "wall_sec": 60.3,
+      "requests_ok": 900,
+      "errors": 0,
+      "error_samples": [],
+      "reps_completed": 110,
+      "skipped": {},
+      "latency_ms": {
+        "p50": 61.8,
+        "p95": 81.7,
+        "p99": 100.5,
+        "mean": 63.7
+      },
+      "cpu_cores": {
+        "shadowfit-iso-ai": 0.16,
+        "shadowfit-iso-backend": 0.03,
+        "shadowfit-iso-mysql": 0.056,
+        "shadowfit-iso-ai-nginx": 0.013
+      },
+      "cpu_cores_total": 0.259,
+      "mem_mib_end": {
+        "shadowfit-iso-ai": 809.2,
+        "shadowfit-iso-backend": 780.8,
+        "shadowfit-iso-mysql": 763.1,
+        "shadowfit-iso-ai-nginx": 14.7
+      }
+    },
+    {
+      "sessions": 10,
+      "wall_sec": 60.3,
+      "requests_ok": 1800,
+      "errors": 0,
+      "error_samples": [],
+      "reps_completed": 212,
+      "skipped": {
+        "RATE_LIMITED": 120
+      },
+      "latency_ms": {
+        "p50": 65.3,
+        "p95": 355.6,
+        "p99": 1025.9,
+        "mean": 116.1
+      },
+      "cpu_cores": {
+        "shadowfit-iso-ai": 0.394,
+        "shadowfit-iso-backend": 0.092,
+        "shadowfit-iso-mysql": 0.154,
+        "shadowfit-iso-ai-nginx": 0.027
+      },
+      "cpu_cores_total": 0.667,
+      "mem_mib_end": {
+        "shadowfit-iso-ai": 936.9,
+        "shadowfit-iso-backend": 779.4,
+        "shadowfit-iso-mysql": 766.4,
+        "shadowfit-iso-ai-nginx": 14.5
+      }
+    },
+    {
+      "sessions": 20,
+      "wall_sec": 79.2,
+      "requests_ok": 3600,
+      "errors": 0,
+      "error_samples": [],
+      "reps_completed": 428,
+      "skipped": {
+        "RATE_LIMITED": 425
+      },
+      "latency_ms": {
+        "p50": 165.0,
+        "p95": 1470.9,
+        "p99": 2578.9,
+        "mean": 387.7
+      },
+      "cpu_cores": {
+        "shadowfit-iso-ai": 0.534,
+        "shadowfit-iso-backend": 0.132,
+        "shadowfit-iso-mysql": 0.132,
+        "shadowfit-iso-ai-nginx": 0.037
+      },
+      "cpu_cores_total": 0.835,
+      "mem_mib_end": {
+        "shadowfit-iso-ai": 1574.6,
+        "shadowfit-iso-backend": 755.8,
+        "shadowfit-iso-mysql": 738.8,
+        "shadowfit-iso-ai-nginx": 14.6
+      }
+    },
+    {
+      "sessions": 30,
+      "wall_sec": 133.9,
+      "requests_ok": 5400,
+      "errors": 0,
+      "error_samples": [],
+      "reps_completed": 655,
+      "skipped": {
+        "RATE_LIMITED": 165
+      },
+      "latency_ms": {
+        "p50": 397.2,
+        "p95": 2254.8,
+        "p99": 3634.7,
+        "mean": 710.2
+      },
+      "cpu_cores": {
+        "shadowfit-iso-ai": 0.504,
+        "shadowfit-iso-backend": 0.095,
+        "shadowfit-iso-mysql": 0.129,
+        "shadowfit-iso-ai-nginx": 0.035
+      },
+      "cpu_cores_total": 0.763,
+      "mem_mib_end": {
+        "shadowfit-iso-ai": 1699.8,
+        "shadowfit-iso-backend": 727.4,
+        "shadowfit-iso-mysql": 747.6,
+        "shadowfit-iso-ai-nginx": 13.6
+      }
+    }
+  ]
+}
