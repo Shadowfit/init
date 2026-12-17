@@ -273,7 +273,7 @@ install_outbox_metric() {
 }
 if install_outbox_metric; then
   log "outbox 지표 타이머 설치 완료: $(systemctl list-timers shadowfit-outbox-metric.timer --no-legend | head -1)"
-  log "디스크 지표 타이머 설치 완료: $(systemctl list-timers shadowfit-host-metric.timer --no-legend | head -1)"
+  log "호스트 지표(디스크·재시작·OOM) 타이머 설치 완료: $(systemctl list-timers shadowfit-host-metric.timer --no-legend | head -1)"
 else
   log "⚠️ 지표 타이머 설치 실패 — 앱 배포는 계속하지만 outbox·디스크 알람이 «데이터 없음» 으로 울릴 것이다"
 fi
