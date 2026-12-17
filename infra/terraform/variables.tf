@@ -105,3 +105,12 @@ variable "name" {
   type        = string
   default     = "shadowfit-prod"
 }
+
+variable "data_snapshot_id" {
+  description = <<-EOT
+    데이터 볼륨을 새로 만들 때 되살릴 EBS 스냅숏(없으면 빈 볼륨). 호스트를 통째로 내렸다 다시 올릴 때 쓴다 —
+    S3 덤프(하루 주기)보다 최신일 수 있다. 크기는 data_volume_gb 이하여야 한다. 만든 뒤에는 무시된다(storage.tf lifecycle).
+  EOT
+  type        = string
+  default     = null
+}

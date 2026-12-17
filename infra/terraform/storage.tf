@@ -117,8 +117,16 @@ resource "aws_ebs_volume" "data" {
   size              = var.data_volume_gb
   type              = "gp3"
   encrypted         = true
+  # 호스트를 내렸다 다시 올릴 때 지우기 직전 스냅숏에서 되살린다(2026-12-17 복원). 부트스트랩은 빈 볼륨일 때만
+  # 포맷하므로(user_data.sh.tftpl blkid) 스냅숏의 MySQL·Caddy 데이터가 그대로 쓰인다.
+  snapshot_id = var.data_snapshot_id
 
   tags = { Name = "${var.name}-data" }
+
+  lifecycle {
+    # 만든 뒤 변수를 비우거나 바꿔도 운영 데이터 볼륨을 새로 만들지 않는다(snapshot_id 변경은 교체를 부른다).
+    ignore_changes = [snapshot_id]
+  }
 }
 
 resource "aws_volume_attachment" "data" {
