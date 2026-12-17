@@ -11,10 +11,10 @@
 |---|---|---|---|
 | **1. 그대로 옮기기** ✅ | compose 서비스 넷(MySQL·AI·AI nginx·백엔드)을 Deployment/StatefulSet·Service·Secret·ConfigMap 으로. 구조는 안 바꾼다 | compose 의 어느 줄이 무엇이 되는지(각 매니페스트 머리 주석) | `kubectl logs` · `kubectl describe`(재시작 사유·이벤트) · 프로브 |
 | **2. 쿠버네티스답게** ✅ | AI 를 «워커 하나 = Pod 하나» 로(StatefulSet, 안정된 이름 `shadowfit-ai-0/1`), entrypoint.sh 의 자체 재시작을 kubelet 에 넘긴다 | #731 재시작 원인 수집(쿠버네티스는 `OOMKilled`·RestartCount 를 기본으로 남긴다) · #591 워커당 메모리 공식(cgroup 한도 ÷ 워커 수 → Pod 당 한도) | metrics-server(`kubectl top`) ✅ · 기존 Prometheus 가 Pod 를 찾아 긁게(서비스 디스커버리 — 아직) |
-| 3. 여러 개로 늘리기 | 백엔드 replicas 2, HPA | Caffeine 캐시가 Pod 마다 갈라진다 — 관리자 수정이 한 Pod 에만 반영(`docs/decisions/reference-style-and-caching.md` §6 «여러 대면 Redis») · 회원당 활성 세션 1개 제약의 경합 | 중앙 로그(Loki 등) — Pod 가 여러 개면 `kubectl logs` 로는 못 본다. cid(상관 ID)로 Pod 를 넘나들며 묶기 |
+| **3. 여러 개로 늘리기** ✅ | 백엔드 replicas 2, HPA | Caffeine 캐시가 Pod 마다 갈라진다 — 관리자 수정이 한 Pod 에만 반영(`docs/decisions/reference-style-and-caching.md` §6 «여러 대면 Redis») · 회원당 활성 세션 1개 제약의 경합 | 중앙 로그(Loki 등) — Pod 가 여러 개면 `kubectl logs` 로는 못 본다. cid(상관 ID)로 Pod 를 넘나들며 묶기 |
 | 4. 서비스 메시 | 메시 하나(가벼운 쪽)로 mTLS·재시도·트래픽 분할을 «왜 필요한가» 수준으로 | AI 세션 고정 라우팅(`ai-sticky-routing.md`) — 지금은 nginx 가 `X-AI-Worker` 헤더로 고른다. 메시의 해시 기반 라우팅과 비교 | 분산 추적(OpenTelemetry) — 앱 → nginx → AI, 백엔드 → AI gRPC 를 한 줄로 |
 
-단계 3 이후는 아직 안 했다. 각 단계는 `stageN/` 폴더와 이 표의 한 줄로 남긴다.
+단계 4 는 아직 안 했다. 3단계의 중앙 로그(Loki)도 아직이다(디스크 여유 때문에 미룸). 각 단계는 `stageN/` 폴더와 이 표의 한 줄로 남긴다.
 
 ## 1단계 — 올리는 법
 
@@ -92,6 +92,92 @@ kubectl -n kube-system patch deployment metrics-server --type=json \
 - Prometheus 가 Pod 를 찾아 긁게(쿠버네티스 서비스 디스커버리) — 아직
 - 기준 영상 공유 볼륨 — 아직 안 옮김
 
+## 3단계 — 백엔드 여러 개
+
+```bash
+kubectl apply -f infra/k8s-lab/stage3/40-backend.yaml      # replicas 2
+bash infra/k8s-lab/stage3/experiments.sh                   # 실험 1~4 (Pod 마다 port-forward 로 «A 로 / B 로» 를 고른다)
+kubectl apply -f infra/k8s-lab/stage3/50-backend-hpa.yaml  # HPA min 2 / max 3, CPU 60%
+TOKEN=<로그인 토큰> k6 run infra/k8s-lab/stage3/hpa-load.js  # 초당 120건 4분
+```
+
+먼저 코드에서 «Pod 마다 따로 들고 있는 것» 을 찾았다.
+
+| 무엇 | 여러 개가 되면 | 이미 대비돼 있나 |
+|---|---|---|
+| `@Scheduled` 넷(세션 타임아웃·파티션·고아 감시·아웃박스 정리) | Pod 마다 같이 돈다 | ✅ ShedLock(#420, `SchedulerLockConfig`) — 실험 4 |
+| 아웃박스 발행기 | 여러 Pod 가 같은 행을 집을 수 있다 | ✅ `FOR UPDATE SKIP LOCKED` 로 행 단위로 나눠 잡는다 |
+| Caffeine 캐시 3종 | 관리자 수정이 한 Pod 에서만 비워진다 | ❌ 실험 1 |
+| 로그인 실패 제한(`FixedWindowCounter`) | Pod 마다 따로 센다 | ❌ 실험 3 |
+| WebSocket(`GroupSocketRegistry`)·트레이너 SSE(`TrainerConnectionRegistry`) | 다른 Pod 에 붙은 사람에게 안 간다 | ❌ 코드 주석에 «다중 인스턴스면 Redis 구독» 으로 적혀 있다. 이번엔 재현 안 함 |
+
+### 3단계 — 결과 (2026-12-17)
+
+**실험 1 — 캐시가 갈라진다 (재현됨)**
+
+관리자가 Pod A 로 종목 1 의 «분석 지원» 을 끄고, 바로 세션을 시작했다.
+
+| | Pod A | Pod B |
+|---|---|---|
+| 끄기 전 | 202 | 202 |
+| 끈 뒤 | **400** (막힘 — 맞다) | **202** (옛 캐시로 통과) |
+
+B 는 캐시 만료(1시간)까지 꺼진 종목의 세션을 계속 받는다. 처음엔 임계값(85/65)으로 해 봤는데 안 갈라졌다 — 세션 시작 응답과 AI 로 보내는 임계값은
+세션 저장 뒤 DB 에서 다시 읽혀서다. **캐시 값을 그대로 쓰는 판단은 «분석 지원» 과 «횟수만 세기» 플래그다.** 관리자 화면이 «수정 즉시 반영» 처럼
+보이는 건 Pod 가 하나일 때뿐이다.
+
+**실험 2 — 회원당 활성 세션 1개 제약이 동시 요청을 못 막는다 (재현됨, 쿠버네티스와 무관)**
+
+같은 회원으로 세션 시작을 동시에 두 번 보냈다.
+
+| | 결과 (5회) |
+|---|---|
+| Pod A 와 Pod B 로 | 5/5 회 둘 다 202, 세션 행 2개 |
+| **같은 Pod A 로 두 번** | 5/5 회 둘 다 202, 세션 행 2개 |
+
+Pod 가 하나여도 똑같다 — **서버 한 대인 지금 운영에서도 «시작» 두 번 누르기로 생길 수 있다.** 회원 행을 `FOR UPDATE` 로 잠그는데도 뚫린다.
+유력한 원인(코드·설정으로 본 추정, 고쳐서 확인하지는 않았다): `ExerciseAnalysisService.startAnalysis` 가 `@Transactional` 로 먼저
+`memberRepository.findById`(잠그지 않는 읽기)를 해서 MySQL REPEATABLE READ 의 **읽기 스냅숏이 그때 고정**된다. 그 뒤 `createSession` 이
+회원 행 잠금을 기다렸다 얻어도, 이어지는 `existsByMemberIdAndStatus`(잠그지 않는 읽기)는 옛 스냅숏을 봐서 먼저 커밋된 세션을 못 본다.
+(DB 격리 수준은 `REPEATABLE-READ` 로 확인.) 이 실습에서는 AI 풀이 차서 두 세션 다 곧 FAILED 가 됐지만, 여유가 있으면 둘 다 진행된다.
+
+**실험 3 — 로그인 실패 제한이 Pod 수만큼 느슨해진다 (재현됨)**
+
+계정당 60초에 3번 틀리면 막히는 설정(`account-failures-per-window: 3`)으로 틀린 비밀번호를 8번 보냈다.
+
+| | 응답 |
+|---|---|
+| Pod A 로만 | 401 401 401 **429** 429 429 429 429 — 4번째부터 막힘 |
+| A·B 번갈아 | 401 401 401 401 401 401 **429** 429 — **7번째**부터 막힘(3 × Pod 2개) |
+
+Service 가 요청을 Pod 에 나눠 보내면 무차별 대입 한도가 Pod 수에 비례해 늘어난다.
+
+**실험 4 — 스케줄 잠금은 Pod 를 넘어 작동한다**
+
+`shedlock` 테이블의 `locked_by` 에 `sessionTimeout` 은 Pod A, `outboxRetention` 은 Pod B 이름이 찍혀 있었다 — 작업마다 한 Pod 만 잡는다.
+
+**HPA — 늘리기로는 «결정» 은 빨랐고 «도움» 은 늦었다**
+
+초당 120건 4분(실제 처리 105건/초, 못 보낸 것 14건/초):
+
+| 시각 | CPU(요청 대비) | Pod |
+|---|---|---|
+| 부하 시작 +0초 | 9% | 2 |
+| +17초 | 152% → HPA 가 3개로 결정 | 2 + 새 Pod 1(준비 안 됨) |
+| +35초 ~ 부하 끝(4분) | 340~520% | 새 Pod 는 **계속 준비 안 됨** |
+| 부하 끝 +27초 | 197% | 새 Pod 가 그제서야 Ready |
+
+- 새 Pod 의 Spring 기동이 **222초** 걸렸다. 노드가 하나(2코어)라 새 Pod 가 부하와 같은 CPU 를 나눠 써서다. 늘어난 Pod 가 부하를 덜어 주지 못했다
+- 응답: p50 402ms, p95 2.49s, 최대 6.98s, 실패 0
+- 읽을 거리: 실제 클러스터에서 HPA 가 도움이 되려면 «새 Pod 가 놓일 여유 노드»(클러스터 오토스케일러·여유 용량)와 «짧은 기동 시간» 이 같이 있어야 한다.
+  JVM 기동이 긴 앱은 CPU 가 이미 찬 뒤에 늘리면 늦는다 — 목표치를 낮게 잡거나 미리 늘려 두는 이유
+- 부하가 끝나도 5분 동안은 줄지 않는다(기본 축소 안정화 창)
+
+### 3단계에서 남은 것
+- 중앙 로그(Loki 등) — Pod 가 셋이면 `kubectl logs` 로는 한 요청을 따라가기 어렵다. 이번엔 디스크 여유 때문에 안 깔았다
+- WebSocket·SSE 가 다른 Pod 의 사용자에게 안 가는 것 재현
+- 실험 2 의 원인 확인과 수정(앱 버그라 이 실습과 따로)
+
 ## 1단계 — compose 와 달라진 것 (그대로 옮기면 안 도는 자리)
 
 | 자리 | compose | k8s | 왜 |
@@ -118,3 +204,4 @@ kubectl -n kube-system patch deployment metrics-server --type=json \
 - MySQL 버퍼풀 512M·한도 1Gi·PVC 2Gi, 백엔드 한도 1Gi, AI 워커 2·한도 1536Mi(compose 와 같음)·CPU limit 없음, nginx 1.27-alpine
 - 프로브 시간(startup 최대 3분·5분 등) — 이 PC 에서 본 기동 시간에 여유를 둔 값
 - 2단계: AI Pod 당 한도 768Mi(1단계 1536Mi ÷ 2, 풀 크기 결과를 1단계와 같게), `podManagementPolicy: Parallel`, 백엔드 주소의 `{i}` 자리표시 방식(새 설정 키 대신), metrics-server v0.8.0
+- 3단계: 백엔드 replicas 2, HPA min 2 / max 3 · CPU 60%, 부하 초당 120건 4분, 경합 5회·로그인 실패 8회
