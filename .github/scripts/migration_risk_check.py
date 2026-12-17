@@ -61,7 +61,7 @@ SUPPRESS = re.compile(r"--\s*migration-check:\s*ok\b", re.I)
 # 오류를 조용히 하려면 이유가 있어야 한다 — `ok` 뒤에 글자가 4자 이상.
 SUPPRESS_WITH_REASON = re.compile(r"--\s*migration-check:\s*ok\s+\S.{3,}", re.I)
 # 오류(막는) 규칙. 나머지는 경고.
-# Claude 선택(사용자 미확정, 2026-12-17): 경고를 오류로 올렸다 — 경고는 PR 화면에 노란 줄로만 남아 지나치기 쉽고,
+# 2026-12-17 사용자 확정: 경고를 오류로 올렸다 — 경고는 PR 화면에 노란 줄로만 남아 지나치기 쉽고,
 # 지나치면 그 대가(롤백 뒤 유령 DDL·다음 배포 막힘)가 운영에서 난다. 이유 주석 한 줄이면 넘어가므로 막는 비용은 작다.
 ERROR_RULES = {"big-table-not-instant", "big-table-dml"}
 ANNOTATE = os.environ.get("GITHUB_ACTIONS") == "true"

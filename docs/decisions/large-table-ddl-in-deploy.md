@@ -1,7 +1,7 @@
 # 큰 테이블 DDL 과 배포 — 부팅 중 Flyway · 5분 헬스 대기 · 자동 롤백이 맞물리는 곳
 
 작성일: 2026-12-17
-상태: **✅ 가드 적용(검사 오류 규칙 + Flyway 락 대기 10초) · 실측 완료(로컬)**. 값 두 개는 Claude 선택이라 사용자 확인이 남았다(§6).
+상태: **✅ 가드 적용(검사 오류 규칙 + Flyway 락 대기 10초) · 실측 완료(로컬)**. 값 두 개(§6)는 2026-12-17 사용자 확정.
 연관: [`online-ddl-vs-blocking-alter.md`](./online-ddl-vs-blocking-alter.md)(도구 비교 실측 — 차단 ALTER 69초 vs pt-osc 113초·컷오버 30~364ms),
 `.github/scripts/migration_risk_check.py`, `infra/host/deploy.sh`, 원시 결과 [`../../loadtest/results/ddl-in-deploy-2026-12-17/`](../../loadtest/results/ddl-in-deploy-2026-12-17/README.md)
 
@@ -104,10 +104,10 @@ session_feedback_logs·outbox_events — 사용에 비례해 행이 는다).
 - **gh-ost** — 파티션 표 지원 여부가 여전히 미검증(`online-ddl-vs-blocking-alter.md` §9-1).
 - **운영 실측** — 운영 DB 는 비어 있어 의미가 없다. 로컬 200만 행으로 메커니즘(되나/안 되나·끊겨도 도나)만 확인했다.
 
-## 6. 사용자 확인이 남은 값 (Claude 선택)
+## 6. 확정한 값 (2026-12-17 사용자 확정, 처음엔 Claude 선택)
 
-- [ ] `lock_wait_timeout = 10`초 — 짧은 조회는 끝날 만큼 길고, 뒤에 줄 선 조회가 견딜 만큼 짧다.
-- [ ] 큰 테이블 규칙을 경고가 아니라 **오류**로 — 경고는 PR 화면의 노란 줄이라 지나치기 쉽고, 이유 한 줄이면 넘어가므로 막는 비용이 작다.
+- [x] `lock_wait_timeout = 10`초 — 짧은 조회는 끝날 만큼 길고, 뒤에 줄 선 조회가 견딜 만큼 짧다.
+- [x] 큰 테이블 규칙을 경고가 아니라 **오류**로 — 경고는 PR 화면의 노란 줄이라 지나치기 쉽고, 이유 한 줄이면 넘어가므로 막는 비용이 작다.
 
 ## 결정 로그
 
