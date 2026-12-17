@@ -4,6 +4,7 @@
 #   2) 인스턴스 자체 장애       EC2 StatusCheckFailed
 #   3) 디스크                   ShadowFit/DiskUsedPercent (호스트 타이머, infra/host/alarm/publish-host-metrics.sh)
 #   4) 백업                     ShadowFit/BackupSucceeded 가 26시간째 없음 (shadowfit-backup.service 의 ExecStartPost)
+#   4-1) binlog 반출            ShadowFit/BinlogShipped 가 30분째 없음 (shadowfit-binlog-ship.service 의 ExecStartPost)
 #
 # 왜 밖에서 보나: 호스트 안의 타이머는 호스트가 죽으면 같이 죽는다. 그 경우 «데이터 없음» 알람이 늦게(15~20분)
 # 울릴 뿐이고, 인증서 만료·보안 그룹·Caddy 설정처럼 «서버는 멀쩡한데 밖에서 안 닿는» 장애는 아예 못 본다.
@@ -160,4 +161,109 @@ resource "aws_cloudwatch_metric_alarm" "backup_missing" {
   treat_missing_data  = "breaching"
   alarm_actions       = [aws_sns_topic.alerts.arn]
   ok_actions          = [aws_sns_topic.alerts.arn]
+}
+
+# ── 4-1) binlog 반출 ─────────────────────────────────────────────────────────────
+# 5분마다 반출이 끝까지 성공하면 BinlogShipped=1(shadowfit-binlog-ship.service ExecStartPost). 30분 동안 한 번도 없으면 울린다.
+# 반출이 멈춰도 서비스는 멀쩡하다 — 알람이 없으면 «몇 분 전까지 되살린다» 가 조용히 «어제 새벽까지» 로 바뀐다.
+# 30분(2026-12-17 사용자 확정)(5분 주기 6번) — 한두 번의 일시적 실패(배포 중 MySQL 재기동 등)로는 울리지 않게.
+resource "aws_cloudwatch_metric_alarm" "binlog_ship_missing" {
+  alarm_name          = "${var.name}-binlog-ship-missing"
+  alarm_description   = "MySQL binlog 반출이 30분째 성공하지 않았다 — 지금 호스트를 잃으면 마지막 덤프까지만 되살린다. 확인: journalctl -u shadowfit-binlog-ship"
+  namespace           = "ShadowFit"
+  metric_name         = "BinlogShipped"
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 6
+  datapoints_to_alarm = 6
+  threshold           = 1
+  comparison_operator = "LessThanThreshold"
+  treat_missing_data  = "breaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn]
+}
+
+# ── 5) CPU 크레딧(버스터블 t 계열만) ─────────────────────────────────────────────
+# 2026-12-17 운영을 t3.medium(unlimited)으로 내렸다. 기본 허용치(vCPU 당 20%)를 넘는 만큼 크레딧을 «빌려» 쓰고,
+# 쉬는 동안 갚지 못하면 돈을 더 낸다. standard 모드였다면 크레딧이 바닥나 세션 10개에서 p95 0.7초까지 느려졌다
+# (loadtest/results/pose-frames-capacity-burstable-2026-12-17). 측정 결론에 «크레딧 알람이 함께 가야 한다» 고 적은 것.
+# t 계열이 아니면(c7i 등) 지표가 없으므로 만들지 않는다.
+locals {
+  burstable = startswith(var.instance_type, "t")
+}
+
+# 빌려 쓰는 상태가 한 시간 이어진다 = 평소 부하가 허용치를 넘는다. 요금이 붙기 전에 알린다.
+# 부팅·배포로 빌리는 건 15분 안팎이다(2026-12-17 재기동 실측: 최대 1.4 크레딧, 15분 뒤 0) — 한 시간은 그보다 넉넉히 길게 잡은 값이다.
+resource "aws_cloudwatch_metric_alarm" "cpu_borrowing" {
+  count = local.burstable ? 1 : 0
+
+  alarm_name          = "${var.name}-cpu-credit-borrowing"
+  alarm_description   = "${var.instance_type} 가 한 시간째 CPU 크레딧을 빌려 쓰고 있다(기본 허용치 초과가 계속됨). 동시 세션 증가인지 확인하고, 계속되면 c7i.large 로 올린다(variables.tf instance_type). 지표: CPUSurplusCreditBalance"
+  namespace           = "AWS/EC2"
+  metric_name         = "CPUSurplusCreditBalance"
+  dimensions          = { InstanceId = aws_instance.app.id }
+  statistic           = "Minimum"
+  period              = 300
+  evaluation_periods  = 12
+  datapoints_to_alarm = 12
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "missing"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn]
+}
+
+# 실제로 추가 요금이 붙었다. 빌린 크레딧을 24시간 안에 못 갚았거나 빌릴 수 있는 한도를 넘은 경우다. 0 이 기준이다 — 한 번이라도 붙으면 알린다.
+resource "aws_cloudwatch_metric_alarm" "cpu_surplus_charged" {
+  count = local.burstable ? 1 : 0
+
+  alarm_name          = "${var.name}-cpu-credit-charged"
+  alarm_description   = "${var.instance_type} 에 CPU 크레딧 추가 요금이 붙었다(CPUSurplusCreditsCharged). 평소 부하가 허용치를 넘는다 — c7i.large 가 더 쌀 수 있다(loadtest/results/pose-frames-capacity-burstable-2026-12-17)."
+  namespace           = "AWS/EC2"
+  metric_name         = "CPUSurplusCreditsCharged"
+  dimensions          = { InstanceId = aws_instance.app.id }
+  statistic           = "Sum"
+  period              = 3600
+  evaluation_periods  = 1
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching" # 요금이 없으면 지표가 0 이거나 없다
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn]
+}
+
+# ── 6) 컨테이너 재시작·OOM ──────────────────────────────────────────────────────
+# mem_limit 을 넘은 컨테이너는 커널이 죽이고 Docker 가 몇 초 만에 다시 띄운다 — 헬스 체크(*-down)로는 안 보이고 진행 중이던
+# 운동 세션만 끊긴다. 지표는 infra/host/alarm/publish-host-metrics.sh 가 5분마다 올린다(지난 실행 이후 증가분).
+# 0 이 기준이다 — 운영에서 컨테이너가 저절로 다시 뜨거나 프로세스가 메모리 부족으로 죽는 일은 한 번이라도 원인을 봐야 한다.
+# 배포는 컨테이너를 새로 만들 뿐 RestartCount 를 늘리지 않으므로 배포만으로는 울리지 않는다.
+locals {
+  container_health = {
+    restarts = {
+      metric      = "ContainerRestarts"
+      description = "컨테이너가 저절로 다시 떴다(restart: unless-stopped). 확인: journalctl -u shadowfit-host-metric 에 어느 컨테이너인지, docker inspect <이름> --format '{{.State.OOMKilled}} {{.State.ExitCode}}', docker logs --since 15m <이름>"
+    }
+    oom = {
+      metric      = "OomKills"
+      description = "커널이 메모리 부족으로 프로세스를 죽였다. 확인: journalctl -k | grep -i 'out of memory' (어느 컨테이너·프로세스인지), docker stats --no-stream. 반복되면 한도(variables.tf backend_mem_mib·ai_worker_count·concurrent_sessions)나 인스턴스 크기를 본다"
+    }
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "container_health" {
+  for_each = local.container_health
+
+  alarm_name          = "${var.name}-container-${each.key}"
+  alarm_description   = each.value.description
+  namespace           = "ShadowFit"
+  metric_name         = each.value.metric
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  # 지표가 끊기는 경우(호스트·타이머 사망)는 disk·*-down·instance-status-check 가 맡는다.
+  treat_missing_data = "notBreaching"
+  alarm_actions      = [aws_sns_topic.alerts.arn]
+  ok_actions         = [aws_sns_topic.alerts.arn]
 }

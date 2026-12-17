@@ -9,11 +9,25 @@
 #   mysql-restore.sh <dump.sql.gz> --keep              확인 후 임시 DB 를 지우지 않는다(내용을 직접 볼 때)
 #   mysql-restore.sh <dump.sql.gz> --into <db>         실제 복구 — 지정한 DB 에 붓는다. 이미 테이블이 있으면 거절한다
 #   mysql-restore.sh <dump.sql.gz> --into <db> --force 이미 있는 DB 의 테이블을 덮어쓴다(덤프에 있는 테이블은 DROP 후 재생성)
+#   ... --erasures <tsv>                                부은 뒤 파기 기록(S3 의 member_erasures.tsv)을 다시 붓는다 — 아래
+#   mysql-restore.sh --erasures <tsv> --into <db>      덤프 없이 파기 기록만 붓는다(덤프가 V44 전이라 표가 없었을 때, 백엔드 기동 뒤)
+#   ... --binlogs <dir> [--until '<YYYY-MM-DD HH:MM:SS>']
+#                                                       덤프를 부은 뒤 binlog 를 재생해 덤프 뒤의 변경까지 되살린다(PITR) — 아래
+#
+# binlog 재생(docs/decisions/binlog-shipping.md): <dir> 에는 S3 <BACKUP_S3_URI>/binlog/<server_uuid>/ 를 통째로 받아 둔다
+# (aws s3 sync). 덤프에 적힌 위치(SOURCE_LOG_FILE·POS, 2026-12-17 이후 덤프)부터 끝까지, --until 을 주면 그 시각 직전까지
+# 재생한다. 시각은 **MySQL 컨테이너의 시간대**(운영은 KST)다 — 잘못 지운 시각을 넣으면 그 직전 상태가 된다.
+# 번호가 하나라도 빠졌으면 재생하지 않는다(빠진 구간 뒤를 재생하면 어긋난 DB 가 된다).
+#
+# 파기 기록(docs/decisions/erasure-survives-restore.md): 덤프 뒤에 탈퇴한 회원은 덤프에 살아 있다. 복원할 때 **반드시**
+# S3 의 <BACKUP_S3_URI>/erasures/member_erasures.tsv 를 받아 --erasures 로 함께 붓는다. 백엔드가 기동하며 되살아난 회원을
+# 탈퇴와 같은 길로 다시 지운다(ErasureReplayService). 확인 모드에서도 붓고 «되살아난 회원 N명» 을 보여 준다.
 #
 # 호스트를 잃은 뒤의 실제 복구 순서는 docs/21-backup-and-restore.md 에 있다. 운영 DB(shadowfit)에 --into 로 부을 때는
 # **백엔드를 먼저 멈출 것** — 붓는 동안 쓰기가 들어오면 덤프 시점과 섞인다.
 #
-# 환경변수: MYSQL_CONTAINER (기본 shadowfit-mysql)
+# 환경변수: MYSQL_CONTAINER (기본 shadowfit-mysql) · SOURCE_DATABASE (binlog 안의 DB 이름, 기본 shadowfit)
+#           MYSQLBINLOG_IMAGE (기본: MySQL 컨테이너 이미지의 -debian 판 — 처음이면 내려받는다)
 # 종료 코드: 0 성공 · 1 실패
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
@@ -22,24 +36,67 @@ CONTAINER="${MYSQL_CONTAINER:-shadowfit-mysql}"
 
 log() { printf '%s [restore] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*"; }
 die() { log "실패: $*" >&2; exit 1; }
-usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+usage() { sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 
 DUMP=""
 INTO=""
 FORCE=0
 KEEP=0
+ERASURES=""
+BINLOGS=""
+UNTIL=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --into) [ $# -ge 2 ] || usage; INTO="$2"; shift 2;;
     --force) FORCE=1; shift;;
     --keep) KEEP=1; shift;;
+    --erasures) [ $# -ge 2 ] || usage; ERASURES="$2"; shift 2;;
+    --binlogs) [ $# -ge 2 ] || usage; BINLOGS="$2"; shift 2;;
+    --until) [ $# -ge 2 ] || usage; UNTIL="$2"; shift 2;;
     -h|--help) usage;;
     -*) die "알 수 없는 옵션: $1";;
     *) [ -z "$DUMP" ] || die "덤프 파일은 하나만 받는다"; DUMP="$1"; shift;;
   esac
 done
-[ -n "$DUMP" ] || usage
-[ -f "$DUMP" ] || die "덤프 파일이 없다: $DUMP"
+ERASURES_ONLY=0
+if [ -z "$DUMP" ] && [ -n "$ERASURES" ]; then
+  [ -n "$INTO" ] || die "덤프 없이 파기 기록만 부을 때는 --into <db> 가 필요하다"
+  ERASURES_ONLY=1
+fi
+[ -n "$DUMP" ] || [ "$ERASURES_ONLY" -eq 1 ] || usage
+[ "$ERASURES_ONLY" -eq 1 ] || [ -f "$DUMP" ] || die "덤프 파일이 없다: $DUMP"
+if [ -n "$ERASURES" ]; then
+  [ -f "$ERASURES" ] || die "파기 기록 파일이 없다: $ERASURES"
+  # 한 줄 = 회원id<TAB>가입시각|NULL<TAB>파기시각 (UTC, export-erasures.sh). 형식이 하나라도 어긋나면 붓지 않는다.
+  ts='[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?'
+  bad="$(grep -c -v -E "^[0-9]+	(NULL|$ts)	$ts$" "$ERASURES" || true)"
+  [ "$bad" = "0" ] || die "파기 기록 파일에 형식이 어긋난 줄이 ${bad}개 있다: $ERASURES"
+fi
+if [ -n "$UNTIL" ]; then
+  [ -n "$BINLOGS" ] || die "--until 은 --binlogs 와 함께 쓴다"
+  [[ "$UNTIL" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}\ [0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || die "--until 은 'YYYY-MM-DD HH:MM:SS' 형식(=$UNTIL)"
+fi
+if [ -n "$BINLOGS" ]; then
+  [ "$ERASURES_ONLY" -eq 0 ] || die "--binlogs 는 덤프와 함께 쓴다"
+  [ -d "$BINLOGS" ] || die "binlog 디렉터리가 없다: $BINLOGS"
+  # 덤프 머리말의 위치 — mysqldump --source-data=2 가 남긴다. 없으면 어디부터 재생할지 모른다.
+  pos_line="$(gzip -dc "$DUMP" | head -n 60 | grep -m1 -E "^-- CHANGE (REPLICATION SOURCE|MASTER) TO" || true)"
+  START_FILE="$(printf '%s' "$pos_line" | sed -n -E "s/.*(SOURCE|MASTER)_LOG_FILE='([^']+)'.*/\2/p")"
+  START_POS="$(printf '%s' "$pos_line" | sed -n -E "s/.*(SOURCE|MASTER)_LOG_POS=([0-9]+).*/\2/p")"
+  [ -n "$START_FILE" ] && [ -n "$START_POS" ] \
+    || die "이 덤프에는 binlog 위치가 없다(2026-12-17 전 덤프) — binlog 를 이어 재생할 수 없다"
+  [ -f "$BINLOGS/$START_FILE" ] || die "덤프가 가리키는 $START_FILE 이 $BINLOGS 에 없다 — 다른 서버 폴더를 받았거나 덜 받았다"
+  # 시작 파일부터 번호가 끊기지 않고 이어지는 것만 쓴다
+  LOGS=()
+  want=$((10#${START_FILE##*.}))
+  prefix="${START_FILE%.*}"
+  for p in $(ls -1 "$BINLOGS" | grep -E "^${prefix}\.[0-9]{6}$" | sort); do
+    num=$((10#${p##*.}))
+    [ "$num" -lt "$want" ] && continue
+    [ "$num" -eq "$want" ] || die "binlog 번호가 비었다: $(printf '%s.%06d' "$prefix" "$want") 이 없다(다음이 $p) — 재생하지 않는다"
+    LOGS+=("$p"); want=$((want + 1))
+  done
+fi
 if [ -n "$INTO" ]; then
   case "$INTO" in *[!A-Za-z0-9_]*|'') die "--into 의 DB 이름에는 영문·숫자·_ 만 쓸 수 있다(=$INTO)";; esac
   [ "$KEEP" -eq 0 ] || die "--keep 은 확인 모드에서만 쓴다"
@@ -52,6 +109,28 @@ docker inspect -f '{{.State.Running}}' "$CONTAINER" 2>/dev/null | grep -qx true 
 # 컨테이너 안에서만 비밀번호를 쓴다 — 호스트 명령행·환경에 올리지 않는다.
 mysql_exec() { docker exec -i "$CONTAINER" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot --default-character-set=utf8mb4 "$@"' sh "$@"; }
 sql() { mysql_exec -N -B -e "$1"; }
+
+# 파기 기록을 대상 DB 에 붓고 «되살아난 회원» 수를 센다. 같은 id 의 기록은 바꿔 쓴다(REPLACE).
+load_erasures() {
+  local db="$1" n
+  n="$(sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$db' AND table_name='member_erasures'")"
+  if [ "$n" != "1" ]; then
+    log "⚠️ '$db' 에 member_erasures 가 없다(V44 전의 덤프). 백엔드를 기동해 Flyway 가 표를 만든 뒤 다시: $0 --erasures $ERASURES --into $db"
+    return 0
+  fi
+  awk -F'\t' 'BEGIN { print "SET time_zone = '\''+00:00'\'';" }
+       { c = ($2 == "NULL") ? "NULL" : "'\''" $2 "'\''";
+         printf "REPLACE INTO member_erasures (member_id, member_created_at, erased_at) VALUES (%s, %s, '\''%s'\'');\n", $1, c, $3 }' \
+    "$ERASURES" | mysql_exec "$db" || die "파기 기록을 붓지 못했다"
+  log "파기 기록 $(wc -l < "$ERASURES" | tr -d ' ')건을 부었다"
+  n="$(sql "SELECT COUNT(*) FROM \`$db\`.users u JOIN \`$db\`.member_erasures e ON e.member_id = u.id AND u.created_at <=> e.member_created_at")"
+  log "되살아난 탈퇴 회원: ${n}명 — 백엔드가 기동하며 다시 지운다(ErasureReplayService). 기동 로그의 «재삭제» 줄로 확인할 것"
+}
+
+if [ "$ERASURES_ONLY" -eq 1 ]; then
+  load_erasures "$INTO"
+  exit 0
+fi
 
 # 부어 보기 전에 파일부터 본다 — 깨진 파일을 DB 에 부으면 반쯤 들어간 채로 멈춘다.
 gzip -t "$DUMP" 2>/dev/null || die "압축 파일이 손상됐다: $DUMP"
@@ -107,6 +186,36 @@ log "행 합계: $total"
 if printf '%s\n' "$tables" | grep -qx 'flyway_schema_history'; then
   ver="$(sql "SELECT CONCAT('V', version, ' (', description, ')') FROM \`$TARGET\`.flyway_schema_history WHERE success=1 ORDER BY installed_rank DESC LIMIT 1" || true)"
   log "마지막 Flyway 마이그레이션: ${ver:-(없음)}"
+fi
+
+# binlog 재생 — 덤프 시점 뒤의 변경. 운영 DB 이름(binlog 안의 이름)을 대상 DB 로 바꿔 그 DB 의 것만 재생한다.
+if [ -n "$BINLOGS" ]; then
+  SRC_DB="${SOURCE_DATABASE:-shadowfit}"
+  # 운영 이미지(mysql:8.0.x, Oracle Linux 판)에는 mysqlbinlog 가 없다(2026-12-17 운영·CI 에서 확인). 같은 버전의 공식 debian 판에는
+  # 있어서, 그 이미지를 일회용으로 띄워 읽고 결과를 운영 컨테이너의 mysql 로 붓는다.
+  img="${MYSQLBINLOG_IMAGE:-}"
+  if [ -z "$img" ]; then
+    base="$(docker inspect -f '{{.Config.Image}}' "$CONTAINER")"
+    case "$base" in
+      mysql:*) img="${base%-oracle}-debian";;
+      *) die "MySQL 이미지($base)에서 mysqlbinlog 이미지를 정하지 못했다 — MYSQLBINLOG_IMAGE 로 지정할 것";;
+    esac
+  fi
+  abs="$(cd "$BINLOGS" && pwd)"
+  args=(--start-position="$START_POS" --database="$TARGET")
+  [ "$SRC_DB" = "$TARGET" ] || args+=(--rewrite-db="$SRC_DB->$TARGET")
+  [ -z "$UNTIL" ] || args+=(--stop-datetime="$UNTIL")
+  start="$(date +%s)"
+  log "binlog 재생: ${#LOGS[@]}개, mysqlbinlog 는 $img"
+  docker run --rm -v "$abs:/binlogs:ro" -w /binlogs --entrypoint mysqlbinlog "$img" "${args[@]}" "${LOGS[@]}" \
+    | mysql_exec || die "binlog 재생 중 실패했다 — 대상 DB 가 덤프와 binlog 사이 어딘가다"
+  log "binlog 재생 완료: ${#LOGS[@]}개(${LOGS[0]}:$START_POS → ${LOGS[${#LOGS[@]}-1]})${UNTIL:+, $UNTIL 직전까지}, $(( $(date +%s) - start ))초"
+fi
+
+if [ -n "$ERASURES" ]; then
+  load_erasures "$TARGET"
+elif printf '%s\n' "$tables" | grep -qx 'member_erasures'; then
+  log "⚠️ 파기 기록(--erasures)을 붓지 않았다 — 덤프 뒤에 탈퇴한 회원이 되살아난 채다. S3 의 erasures/member_erasures.tsv 를 받아 다시 할 것"
 fi
 
 if [ -n "$INTO" ]; then

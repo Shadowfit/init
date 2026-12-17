@@ -77,7 +77,9 @@ export default function ExerciseScreen() {
     lunge, squat, lastSkip, visibilityCause, gotResponse, aiError, cameraFailed, syncRate,
     lastFeedback, coachingNotice, repCount, rejectedCount, repFlash,
   } = live;
-  const session = useWorkoutSession({ exerciseId, setExerciseId, live: live.actions, offline, router });
+  // 지금 시작하면 쓸 입력 방식 — 아래에서 매 렌더 채운다. 세션 시작 요청에 실려 AI 가 좌표 세션엔 검출기 자리를 안 잡는다.
+  const startInputRef = useRef<{ device: boolean; variant: PoseModelVariant } | null>(null);
+  const session = useWorkoutSession({ exerciseId, setExerciseId, live: live.actions, offline, router, startInputRef });
   const { isRecording, busy, thresholds, sessionId, handleToggleRecord, handleBack } = session;
   // 운동 중 자동 잠금으로 카메라가 멈추지 않게 — 다른 탭으로 가면 푼다.
   useKeepScreenOn(isRecording && session.isScreenFocused);
@@ -135,8 +137,10 @@ export default function ExerciseScreen() {
   const devicePose = useDevicePoseChoice({ requested: DEVICE_POSE_REQUESTED, forced: FORCED_POSE_MODEL, sessionActive: sessionId != null });
   const deviceNow = { device: DEVICE_POSE_REQUESTED && devicePose.choice !== 'photo', variant: devicePose.variant ?? 'full' };
   const frozenInput = useRef<typeof deviceNow | null>(null);
+  startInputRef.current = deviceNow;
   if (sessionId == null) frozenInput.current = null;
-  else if (frozenInput.current == null) frozenInput.current = deviceNow;
+  // 새로 시작한 세션이면 시작 요청에 실은 값을 쓴다(서버에 밝힌 방식과 같아야 한다). 이어하기는 지금 값.
+  else if (frozenInput.current == null) frozenInput.current = session.takeStartedInput() ?? deviceNow;
   const useDevice = (frozenInput.current ?? deviceNow).device;
   const deviceVariant = (frozenInput.current ?? deviceNow).variant;
   const isForegroundAndFocused = session.isForeground && session.isScreenFocused;

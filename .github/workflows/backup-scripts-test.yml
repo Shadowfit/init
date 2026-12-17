@@ -11,11 +11,15 @@ on:
   pull_request:
     paths:
       - 'scripts/backup/**'
+      - 'infra/host/erasure/**'
+      - 'infra/host/db/ship-binlogs.sh'
       - '.github/workflows/backup-scripts-test.yml'
   push:
     branches: [main]
     paths:
       - 'scripts/backup/**'
+      - 'infra/host/erasure/**'
+      - 'infra/host/db/ship-binlogs.sh'
       - '.github/workflows/backup-scripts-test.yml'
 
 concurrency:
@@ -35,3 +39,6 @@ jobs:
 
       - name: Round-trip test (docker + mysql:8.0)
         run: bash scripts/backup/test-backup-restore.sh
+      # binlog 반출 → 시각 지정 복구(PITR) 왕복 — 실제 MySQL, 가짜 aws(로컬 폴더).
+      - name: binlog 반출·시각 지정 복구
+        run: bash scripts/backup/test-binlog-pitr.sh

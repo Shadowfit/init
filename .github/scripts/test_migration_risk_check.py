@@ -36,8 +36,17 @@ def rules(sql):
 
 print("1. 규칙")
 HIT = {
-    "ALTER TABLE pose_data ADD COLUMN x INT NULL": "big-table-alter",
-    "ALTER TABLE `exercise_sessions` ADD INDEX ix_a (a)": "big-table-alter",
+    "ALTER TABLE pose_data ADD COLUMN x INT NULL": "big-table-not-instant",
+    "ALTER TABLE `exercise_sessions` ADD INDEX ix_a (a)": "big-table-not-instant",
+    "ALTER TABLE pose_data ADD INDEX ix_a (a), ALGORITHM=INPLACE, LOCK=NONE": "big-table-not-instant",
+    "ALTER TABLE pose_data MODIFY COLUMN sync_rate DECIMAL(5,2) NULL": "big-table-not-instant",   # V28 의 모양
+    "CREATE INDEX ix_a ON pose_data (rep_number)": "big-table-not-instant",
+    "CREATE UNIQUE INDEX ix_a ON `outbox_events` (a)": "big-table-not-instant",
+    "UPDATE pose_data p JOIN exercise_sessions s ON s.id = p.session_id SET p.created_at = s.start_time WHERE p.created_at <> s.start_time": "big-table-dml",  # V9
+    "DELETE p FROM pose_data p JOIN tmp d ON d.id = p.id WHERE p.id > d.keep_id": "big-table-dml",  # V6
+    "DELETE FROM outbox_events WHERE status = 'SENT'": "big-table-dml",
+    "INSERT INTO pose_data (a) SELECT a FROM old_pose": "big-table-dml",
+    "SET @ddl = IF((SELECT COUNT(*) FROM information_schema.statistics WHERE index_name='ix') = 0, 'ALTER TABLE pose_data ADD INDEX ix (a), ALGORITHM=INPLACE, LOCK=NONE', 'DO 0')": "big-table-not-instant",
     "ALTER TABLE goals ADD COLUMN x INT NULL, ALGORITHM=COPY": "algorithm-copy",
     "ALTER TABLE pose_data PARTITION BY RANGE (TO_DAYS(created_at)) (PARTITION p VALUES LESS THAN MAXVALUE)": "partition-by",
     "ALTER TABLE goals MODIFY COLUMN target INT NOT NULL": "modify-column",
@@ -56,9 +65,13 @@ for sql, rule in HIT.items():
     check(rule in rules(sql), f"{rule}: {sql[:60]}")
 
 MISS = {
-    "ALTER TABLE pose_data ADD COLUMN x INT NULL, ALGORITHM=INSTANT": "big-table-alter",
-    "ALTER TABLE pose_data ADD INDEX ix_a (a), ALGORITHM=INPLACE, LOCK=NONE": "big-table-alter",
-    "ALTER TABLE goals ADD COLUMN x INT NULL": "big-table-alter",   # 작은 표
+    "ALTER TABLE pose_data ADD COLUMN x INT NULL, ALGORITHM=INSTANT": "big-table-not-instant",
+    "ALTER TABLE pose_data ADD COLUMN x INT NULL, ALGORITHM = INSTANT": "big-table-not-instant",
+    "ALTER TABLE goals ADD COLUMN x INT NULL": "big-table-not-instant",   # 작은 표
+    "CREATE INDEX ix_a ON goals (a)": "big-table-not-instant",
+    "INSERT INTO tmp_dup (a) SELECT a FROM pose_data": "big-table-dml",   # 읽기만 — 바뀌는 건 임시 표
+    "INSERT INTO pose_data (a) VALUES (1)": "big-table-dml",
+    "UPDATE exercises SET a = 1 WHERE id = 2": "big-table-dml",
     "ALTER TABLE goals DROP INDEX ix_a": "drop",
     "ALTER TABLE goals DROP FOREIGN KEY fk_a": "drop",
     "ALTER TABLE goals ALTER COLUMN a DROP DEFAULT": "drop",
@@ -94,6 +107,20 @@ quiet = [(line, rule) for line, rule, _, q in found if q]
 check(loud == [(4, "drop"), (10, "drop")], f"주석 속 문장은 안 보고, 줄은 원래 줄(4·10): {loud}")
 check(quiet == [(8, "drop"), (9, "delete-all")], f"억제는 윗줄·같은 줄 문장만(8·9): {quiet}")
 
+print("2-1. 오류 규칙의 억제는 이유가 있어야 한다")
+text = """ALTER TABLE pose_data ADD INDEX ix_a (a), ALGORITHM=INPLACE, LOCK=NONE;
+-- migration-check: ok
+ALTER TABLE pose_data ADD INDEX ix_b (b), ALGORITHM=INPLACE, LOCK=NONE;
+-- migration-check: ok 2026-12-20 운영에 손으로 먼저 걸었다(§4), 여기선 조건부라 건너뛴다
+ALTER TABLE pose_data ADD INDEX ix_c (c), ALGORITHM=INPLACE, LOCK=NONE;
+"""
+with tempfile.TemporaryDirectory() as d:
+    p = Path(d) / "V99__t.sql"
+    p.write_text(text, encoding="utf-8")
+    found = mrc.check_file(p)
+levels = [(line, q) for line, rule, _, q in found if rule == "big-table-not-instant"]
+check(levels == [(1, 0), (3, 1), (5, 2)], f"표시 없음 0 · ok 만 1 · ok+이유 2: {levels}")
+
 print("3. git 비교 — 새 파일은 경고, 기존 파일 수정은 오류")
 with tempfile.TemporaryDirectory() as d:
     root = Path(d)
@@ -128,6 +155,22 @@ with tempfile.TemporaryDirectory() as d:
     git("add", "-A"); git("commit", "-qm", "edit old")
     r = run()
     check(r.returncode == 1 and "V1__a.sql" in r.stdout and "checksum" in r.stdout, f"기존 파일 수정 → 오류, 종료 1 (rc={r.returncode})")
+
+    git("reset", "-q", "--hard", "HEAD~1")
+    (mig / "V3__c.sql").write_text("ALTER TABLE pose_data ADD COLUMN x INT NULL;\n", encoding="utf-8")
+    git("add", "-A"); git("commit", "-qm", "big")
+    r = run()
+    check(r.returncode == 1 and "big-table-not-instant" in r.stdout, f"큰 테이블 INSTANT 아님 → 오류, 종료 1 (rc={r.returncode})")
+
+    (mig / "V3__c.sql").write_text("-- migration-check: ok\nALTER TABLE pose_data ADD COLUMN x INT NULL;\n", encoding="utf-8")
+    git("add", "-A"); git("commit", "-qm", "ok only")
+    r = run()
+    check(r.returncode == 1 and "이유를 적어야" in r.stdout, f"이유 없는 ok → 여전히 오류 (rc={r.returncode})")
+
+    (mig / "V3__c.sql").write_text("ALTER TABLE pose_data ADD COLUMN x INT NULL, ALGORITHM=INSTANT;\n", encoding="utf-8")
+    git("add", "-A"); git("commit", "-qm", "instant")
+    r = run()
+    check(r.returncode == 0, f"ALGORITHM=INSTANT → 통과 (rc={r.returncode})")
 
 print()
 print(f"통과 {passed}" + (f", 실패 {failed}" if failed else ""))

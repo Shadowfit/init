@@ -1,18 +1,31 @@
 #!/usr/bin/env bash
-# 호스트 디스크 사용률을 CloudWatch 로 올린다. 5분마다 shadowfit-host-metric.timer 가 부른다.
+# 호스트 지표를 CloudWatch 로 올린다. 5분마다 shadowfit-host-metric.timer 가 부른다.
 #
-# 지표: ShadowFit/DiskUsedPercent, 차원 MountPath
-#   /                루트 볼륨 — Docker 이미지·컨테이너 로그·로컬 백업(/var/backups/shadowfit)이 쌓인다
-#   /mnt/shadowfit   데이터 볼륨 — MySQL 데이터·인증서·기준 영상
+# 지표(네임스페이스 ShadowFit):
+#   DiskUsedPercent, 차원 MountPath
+#     /                루트 볼륨 — Docker 이미지·컨테이너 로그·로컬 백업(/var/backups/shadowfit)이 쌓인다
+#     /mnt/shadowfit   데이터 볼륨 — MySQL 데이터·인증서·기준 영상
+#   ContainerRestarts  지난 실행 이후 컨테이너가 다시 뜬 횟수(restart: unless-stopped 가 살린 것). 2026-12-17 추가.
+#   OomKills           지난 실행 이후 커널이 메모리 부족으로 죽인 프로세스 수. 2026-12-17 추가.
+#   SlowQueries        지난 실행 이후 MySQL 느린 쿼리 수(long_query_time 0.5초, mysql/my.cnf). 2026-12-17 추가. 알람은 없다 —
+#                      문장은 데이터 볼륨의 slow.log 에서 본다(docs/decisions/slow-query-log.md).
 #
-# EC2 기본 지표에는 디스크가 없다(하이퍼바이저는 파일 시스템 안을 못 본다). CloudWatch 에이전트를 까는 대신
-# 이 스크립트 하나로 끝낸다 — 필요한 건 두 숫자뿐이고, 호스트 역할은 이미 ShadowFit 네임스페이스에 쓸 수 있다(iam.tf).
+# 왜 재시작·OOM 을 따로 세나: backend·ai-server 는 mem_limit 을 넘으면 커널이 죽이고 Docker 가 바로 다시 띄운다.
+# 몇 초 만에 살아나 헬스 체크(*-down)로는 안 보이고, 진행 중이던 운동 세션만 끊긴다. ai-server 는 워커 프로세스 하나만
+# 죽고 컨테이너는 살아 있을 수도 있어 재시작 수로는 못 잡는다 — 그래서 커널 기록(OomKills)도 센다.
+# 2026-12-17 운영을 t3.medium(4GiB)으로 내리면서 메모리 여유가 줄었다.
+#
+# EC2 기본 지표에는 디스크·컨테이너가 없다(하이퍼바이저는 안을 못 본다). CloudWatch 에이전트를 까는 대신
+# 이 스크립트 하나로 끝낸다 — 호스트 역할은 이미 ShadowFit 네임스페이스에 쓸 수 있다(iam.tf).
 #
 # 마운트가 없으면(데이터 볼륨이 안 붙음) 그 자체가 장애라 실패로 끝낸다 — 이때 MySQL 도 못 떠서 *-down 알람이 울린다.
-# 환경: AWS_REGION(host.env). 시험용으로 MOUNTS 를 바꿀 수 있다.
+# Docker·커널 기록을 못 읽으면 그 지표만 건너뛰고 나머지는 올린다.
+# 환경: AWS_REGION(host.env). 시험용으로 MOUNTS·STATE_DIR·NOW 를 바꿀 수 있다(test-publish-host-metrics.sh).
 set -euo pipefail
 
 MOUNTS="${MOUNTS:-/ /mnt/shadowfit}"
+STATE_DIR="${STATE_DIR:-/var/lib/shadowfit}"
+NOW="${NOW:-$(date +%s)}"
 NAMESPACE="ShadowFit"
 
 log() { echo "[host-metric] $*"; }
@@ -23,6 +36,8 @@ region_args=()
 
 data=()
 summary=()
+
+# ── 디스크 ──────────────────────────────────────────────────────────────────
 for m in $MOUNTS; do
   if [[ "$m" != "/" ]] && ! mountpoint -q "$m"; then
     log "$m 이 마운트돼 있지 않다 — 지표를 올리지 않는다" >&2
@@ -38,5 +53,77 @@ for m in $MOUNTS; do
   summary+=("$m=${used}%")
 done
 
+mkdir -p "$STATE_DIR"
+
+# ── 컨테이너 재시작 ─────────────────────────────────────────────────────────────
+# RestartCount 는 컨테이너가 살아 있는 동안 늘기만 하고, 배포로 새로 만들면 0 부터 다시 센다. 그래서 «컨테이너 ID 별
+# 지난 값» 을 남겨 두고 같은 ID 의 증가분만 더한다. 처음 보는 ID 는 지금 값 전체(만든 뒤 벌써 다시 뜬 횟수)를 더한다.
+# 상태 파일이 아예 없으면(설치 직후) 기준만 잡고 0 을 올린다 — 예전 재시작을 새 사건으로 세지 않게.
+restart_state="$STATE_DIR/container-restarts.state"
+if ids="$(docker ps -aq 2>/dev/null)"; then
+  current=""
+  # shellcheck disable=SC2086 # ID 목록을 인자로 펼친다
+  [[ -n "$ids" ]] && current="$(docker inspect --format '{{.Id}} {{.RestartCount}} {{.Name}}' $ids)"
+  restarts=0
+  who=""
+  if [[ -f "$restart_state" ]]; then
+    # 결과: «합계 이름+증가 …». 지난 값 파일이 비어 있어도 FILENAME 으로 두 입력을 가른다.
+    read -r restarts who < <(awk -v prevfile="$restart_state" '
+      FILENAME == prevfile { prev[$1] = $2; next }
+      NF >= 2 { d = ($1 in prev) ? $2 - prev[$1] : $2; if (d > 0) { n += d; who = who " " substr($3, 2) "+" d } }
+      END { printf "%d%s\n", n, who }' "$restart_state" <(printf '%s\n' "$current"))
+  fi
+  printf '%s\n' "$current" > "$restart_state"
+  data+=("MetricName=ContainerRestarts,Value=$restarts,Unit=Count")
+  summary+=("restarts=$restarts")
+  [[ "$restarts" -gt 0 ]] && log "다시 뜬 컨테이너:$who" >&2
+else
+  log "docker 를 읽지 못했다 — 컨테이너 재시작 지표를 건너뛴다" >&2
+fi
+
+# ── 커널 OOM ──────────────────────────────────────────────────────────────────
+# 지난 실행 시각부터 지금까지의 커널 기록에서 «out of memory: Killed process» 줄을 센다(cgroup 한도·호스트 전체 둘 다).
+# 처음(상태 없음)은 기준 시각만 남기고 0.
+oom_state="$STATE_DIR/oom-since.state"
+if [[ -f "$oom_state" ]]; then
+  since="$(cat "$oom_state")"
+  if kernel="$(journalctl -k -o cat --no-pager --since "@$since" --until "@$NOW" 2>/dev/null)"; then
+    killed="$(printf '%s\n' "$kernel" | grep -i 'out of memory: killed process' || true)"
+    ooms=0
+    [[ -n "$killed" ]] && ooms="$(printf '%s\n' "$killed" | wc -l | tr -dc '0-9')"
+    data+=("MetricName=OomKills,Value=$ooms,Unit=Count")
+    summary+=("oom=$ooms")
+    [[ "$ooms" -gt 0 ]] && log "OOM: $(printf '%s\n' "$killed" | tail -3 | tr '\n' ' ')" >&2
+  else
+    log "커널 기록을 읽지 못했다 — OOM 지표를 건너뛴다" >&2
+  fi
+else
+  data+=("MetricName=OomKills,Value=0,Unit=Count")
+  summary+=("oom=0(기준)")
+fi
+echo "$NOW" > "$oom_state"
+
+# ── 느린 쿼리 수 (2026-12-17, docs/decisions/slow-query-log.md) ──────────────────────────
+# MySQL 의 누적 카운터 Slow_queries 를 읽어 직전 실행 뒤 늘어난 만큼을 SlowQueries 로 올린다. 처음은 기준만(0).
+# MySQL 이 다시 뜨면(배포마다 그렇다) 카운터가 0 부터라, 줄었으면 지금 값을 그대로 늘어난 양으로 본다.
+slow_state="$STATE_DIR/slow-queries.state"
+MYSQL_CONTAINER="${MYSQL_CONTAINER:-shadowfit-mysql}"
+slow="$(docker exec "$MYSQL_CONTAINER" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot -N -B -e "SHOW GLOBAL STATUS LIKE '"'"'Slow_queries'"'"'"' 2>/dev/null \
+  | awk '$1 == "Slow_queries" { print $2 }' || true)"
+if [[ "$slow" =~ ^[0-9]+$ ]]; then
+  if [[ -f "$slow_state" ]]; then
+    prev="$(cat "$slow_state")"
+    [[ "$prev" =~ ^[0-9]+$ ]] || prev=0
+    new=$(( slow >= prev ? slow - prev : slow ))
+  else
+    new=0
+  fi
+  echo "$slow" > "$slow_state"
+  data+=("MetricName=SlowQueries,Value=$new,Unit=Count")
+  summary+=("slow=$new")
+else
+  log "MySQL Slow_queries 를 읽지 못했다 — 느린 쿼리 지표를 건너뛴다" >&2
+fi
+
 aws cloudwatch put-metric-data "${region_args[@]}" --namespace "$NAMESPACE" --metric-data "${data[@]}"
-log "DiskUsedPercent ${summary[*]}"
+log "${summary[*]}"

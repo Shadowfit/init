@@ -263,6 +263,11 @@ services:
       #    이 줄의 진짜 계약이다. #489 가 그 자리에 `compose config` 게이트를 넣었다.
       #
       #    (변수 하나에 `:?` 가 한 번이라도 있으면 전체가 필수가 되므로 74행에는 안 겹쳐 적는다.)
+      # glibc 의 스레드별 메모리 영역(arena) 수를 묶는다 (2026-12-16). 요청을 스레드풀이 나눠 받는데 기본값(코어×8)이면
+      # 스레드마다 영역이 생겨 단편화로 RSS 가 세션이 끝나도 안 돌아온다 — 좌표 세션 실측(c7i.xlarge)에서 세션 20개에 AI
+      # 1,594MiB 까지 불어 워커가 OOM 으로 죽었고, 2 로 묶자 세션 40개에서 716MiB 로 평평했다(지연 p95 7ms 그대로).
+      # loadtest/results/pose-frames-capacity-aws-2026-12-16
+      MALLOC_ARENA_MAX: "2"
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?INTERNAL_API_TOKEN 미설정 — AI gRPC 가 안 뜬다 (.env.example 참고)}
       # (옛 AI_PUBLIC_TOKEN 은 없앴다 — B-4. 앱 → AI /pose 는 세션 nonce 로, 그 밖의 AI HTTP 는 위 내부 토큰으로 연다.)
       POSE_MODEL_COMPLEXITY: 1

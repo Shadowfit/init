@@ -16,6 +16,10 @@ on:
       - '.github/scripts/drift_summary.py'
       - '.github/scripts/test_drift_summary.py'
       - '.github/workflows/terraform-drift.yml'
+      - 'infra/host/alarm/**'
+      - 'infra/host/db/**'
+      - 'mysql/my.cnf'
+      - 'infra/host/smoke/**'
   push:
     branches: [main]
     paths:
@@ -26,6 +30,10 @@ on:
       - '.github/scripts/drift_summary.py'
       - '.github/scripts/test_drift_summary.py'
       - '.github/workflows/terraform-drift.yml'
+      - 'infra/host/alarm/**'
+      - 'infra/host/db/**'
+      - 'mysql/my.cnf'
+      - 'infra/host/smoke/**'
 
 permissions:
   contents: read
@@ -71,3 +79,17 @@ jobs:
         run: python .github/scripts/test_deploy_notify.py -v
       - name: drift_summary (Terraform 어긋남 알림 — 값이 새지 않는지 포함)
         run: python .github/scripts/test_drift_summary.py -v
+      # 호스트에서 5분마다 CloudWatch 로 지표를 올리는 셸 스크립트 — 가짜 docker·journalctl·aws 로 돈다.
+      - name: 호스트 지표(디스크·컨테이너 재시작·OOM)
+        run: bash infra/host/alarm/test-publish-host-metrics.sh
+      - name: outbox·데이터 규칙 지표
+        run: bash infra/host/alarm/test-publish-outbox-failed.sh
+      # MySQL 느린 쿼리 기록 회전(하루 1번, 3일 보관) — 임시 폴더와 가짜 docker 로 돈다.
+      - name: 느린 쿼리 기록 회전
+        run: bash infra/host/db/test-rotate-slowlog.sh
+      # 바인드 마운트 설정 파일을 내용 해시 경로에 두는 것(배포마다 MySQL 이 재생성되던 것) — 임시 폴더로 돈다.
+      - name: 설정 파일 고정 경로(pin-conf)
+        run: bash infra/host/conf/test-pin-conf.sh
+      # 배포 후 사용 흐름 스모크(deploy.sh smoke) — 가짜 Spring·AI 서버로 성공·실패·정리를 본다.
+      - name: 배포 후 사용 흐름 스모크
+        run: python infra/host/smoke/test_smoke_user_flow.py -v

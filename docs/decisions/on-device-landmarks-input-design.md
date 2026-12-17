@@ -20,7 +20,7 @@
 | `session_state.MAX_REP_FRAMES = 60` (rep 버퍼 deque) | 주석: «3.33fps × 18초» 라 여유가 크다 | 15fps 면 **4초** 다. 느린 스쿼트·런지 앞부분이 잘려 대표 프레임 선택이 하강 구간을 못 본다 — 주석 스스로 «유입 상한을 풀면 이 값을 재검증하라» 고 적었다 |
 | 같은 파일 주석 «판정 상수 `MIN_REP_FRAMES 4·MAX_BOTTOM_FRAMES 15`» | — | **이미 없는 상수다.** `squat_counter.py`·`lunge_analyzer.py` 는 `*_sec` 임계값과 `dt` 기반 지수 평활(`alpha = 1 - exp(-dt/smoothing_sec)`)로 바뀌었다. 주석만 남았다 — 같이 고친다 |
 | 분석기 `process_frame(..., timestamp_sec=received_at)` | 서버 도착 시각(`time.monotonic()`) | 촬영 시각을 넘긴다. 사진 경로와 **시계가 다르므로** 한 세션 안에서 섞으면 `dt` 가 깨진다(§5) |
-| `mediapipe_detector.lease_detector` | 세션 전용 검출기. 풀에 없으면 «세션 없음» — 사실상 «StartAnalysis 했나» 관문 겸 메모리 상한 | 좌표 경로는 검출기가 필요 없다. 관문은 `get_registry()` 조회와 nonce 대조로 충분하고, 풀 자리를 차지하지 않아야 서버당 세션 수가 는다 |
+| `mediapipe_detector.lease_detector` | 세션 전용 검출기. 풀에 없으면 «세션 없음» — 사실상 «StartAnalysis 했나» 관문 겸 메모리 상한 | 좌표 경로는 검출기가 필요 없다. 관문은 `get_registry()` 조회와 nonce 대조로 충분하고, 풀 자리를 차지하지 않아야 서버당 세션 수가 는다 — ⚠️ 2026-12-16 확인: 구현은 `/pose/frames` 가 lease 를 안 쓸 뿐, **StartAnalysis 가 입력 방식을 모른 채 자리를 잡아 세션 끝까지 쥐고 있었다.** 그래서 좌표 세션도 «검출기 1개 = 98.7MB» 상한에 묶였다. 첫 좌표 묶음에서 자리를 돌려주도록 고쳤다(`release_unused_seat`, 중복 StartAnalysis·재부착은 좌표 세션이면 다시 안 잡는다) |
 | Spring `PoseDataService` 다운샘플 `window=5` | rep 프레임 5장 중 1장 저장 → 지금 초당 ~0.6행 | 15fps 면 초당 ~3행, `pose_data` 가 **5배**. §9-3 결정대로 **창은 그대로 두고 5배를 받아들인다** — 영향은 §6-1 |
 | `dtw_calculator.densify` (초당 12점) | 각도열을 시간축으로 펴서 비교 | 영향 없음 — 입력이 촘촘해질 뿐 결과 격자는 같다. `DEFAULT_USER_FRAME_SEC = 1/3` 은 시각이 없을 때만 쓰는 값이라 좌표 경로에는 해당 없음 |
 | 앱 `usePoseStream.ts` | 응답 1개마다 소리·음성·진동·rep 수 갱신, `motionRecorder` 에 서버가 준 좌표 기록 | 묶음 응답의 **사건 목록**을 차례로 재생해야 rep 완성을 안 놓친다. 3D 비교 기록은 폰이 가진 좌표로 바로 쓴다 |
@@ -255,6 +255,17 @@ foreach ($fps in 0.5, 0.75, 1, 2, 3, 5, 10, 15) {
 
 2026-12-11 에 `frontend/eas.json` 의 `development`·`preview`·`production` 프로필 `env` 에 넣었다. 켜도 안전한 근거는 자동 선택(`frontend/lib/devicePose/autoSelect.ts`)이다 — 미리보기 속도가 full 10fps·lite 5fps 를 못 내거나 모델을 못 내려받으면 사진 방식으로 내려간다. 웹 빌드(`expo export --platform web`)는 EAS 프로필을 타지 않고 모듈도 없어(`PoseCameraView.web.tsx`) 그대로 사진 방식이다.
 
+**웹 (2026-12-17)**: 웹을 실제로 쓰므로 웹에 이 경로가 없으면 서버의 사진 경로를 걷어낼 수 없다(ADR-0014). `PoseCameraView.web.tsx` 를
+브라우저 MediaPipe(`@mediapipe/tasks-vision` 0.10.35 — 안드로이드와 같은 판, VIDEO 모드, 신뢰도 0.5 셋)로 구현해 네이티브와 같은 이벤트를 낸다.
+그 뒤(자동 선택·묶음·`/pose/frames`)는 앱과 같은 코드다. 모델은 앱과 같은 URL 에서 받아 SHA-256 으로 확인하고(`lib/devicePose/model.web.ts`,
+웹에는 MD5 가 없다), 선택 결과는 localStorage 에 둔다(`choiceStore.web.ts`). 웹 빌드 환경에 `EXPO_PUBLIC_POSE_INPUT=device` 를 줘야 켜진다.
+
+- WASM 은 기본으로 jsDelivr 에서 받는다 — 페이지에 CSP 가 있으면 `script-src`·`connect-src` 에 그 출처와 `'wasm-unsafe-eval'`, 모델 출처
+  `storage.googleapis.com` 이 필요하다. 직접 올리려면 `node_modules/@mediapipe/tasks-vision/wasm` 을 올리고 `EXPO_PUBLIC_MEDIAPIPE_WASM_BASE` 에 주소를 준다.
+- GPU 는 첫 추론에서 셰이더를 준비하느라 수 초 멈춘다 — 모델을 만든 직후 빈 캔버스로 한 번 돌려 준비(onReady) 전에 치른다.
+- 측정(2026-12-17, Chromium·Windows·내장 GPU, 정지 사진 한 장): GPU 위임 성공, 프레임당 평균 33~36ms(full·lite) — 목표 15fps 에 여유.
+  첫 추론 7.8초 → 미리 돌린 뒤 0.1초. 사람 한 명·관절 33개를 찾았다. **실제 웹캠으로 운동 세션을 돌려 본 것은 아직 아니다.**
+
 남은 확인: 실기기 4단계(저가 안드로이드 포함 full·lite 속도와 횟수 정확도), 운영에서 세션별 입력 방식(`analysis_source`) 비율. 끄려면 해당 프로필의 `env` 에서 값을 지우고 다시 빌드한다.
 
 ## 결정 로그
@@ -267,3 +278,4 @@ foreach ($fps in 0.5, 0.75, 1, 2, 3, 5, 10, 15) {
 
 - 2026-12-10: 초안. 코드 대조로 «판정 상수가 프레임 개수» 라는 전제가 지금 분석기에는 대부분 해당 없음을 확인(§1, §4).
 - 2026-12-11: `eas.json` 세 프로필에서 폰 방식을 켰다(§12). 실기기 4단계는 아직.
+- 2026-12-17: 웹에도 폰 방식(브라우저 MediaPipe)을 넣었다(§12 «웹»). 사용자 확인 — 웹을 실제로 쓴다.

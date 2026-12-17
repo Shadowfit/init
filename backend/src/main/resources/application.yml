@@ -108,6 +108,14 @@ spring:
     # "누가 마이그레이션을 사후 수정했다"를 잡아주는 게 이 도구의 핵심 중 하나다.
     validate-on-migrate: true
 
+    # 메타데이터 락(MDL)을 오래 기다리지 않는다 (decisions/large-table-ddl-in-deploy.md §3, 2026-12-17).
+    #   ALTER 는 INSTANT 라도 시작·끝에 표의 배타 MDL 이 필요하다. 그 표를 쥔 트랜잭션(새벽 mysqldump --single-transaction,
+    #   손으로 연 세션 등)이 있으면 기본값(lock_wait_timeout = 1년) 동안 기다리고, 기다리는 동안 그 표의 다른 조회도 전부
+    #   그 DDL 뒤에 줄을 선다. 부팅이 5분 헬스 대기를 넘기면 롤백되는데 기다리던 DDL 은 서버에 남는다.
+    #   10초 안에 못 잡으면 마이그레이션이 실패하고(아무것도 안 바뀐다) 배포가 롤백된다 — 다시 배포하면 된다.
+    #   10초(2026-12-17 사용자 확정) — 짧은 조회는 끝날 만큼 길고, 뒤에 줄 선 조회가 견딜 만큼 짧다. 앱 연결에는 걸지 않는다.
+    init-sqls: SET SESSION lock_wait_timeout = 10
+
   jpa:
      open-in-view: false # 2026-07-15: lazy 필드 접근이 뷰 렌더링 단계까지 조용히 숨겨지는 것 방지, 코드 작을 때 끔
      defer-datasource-initialization: false
@@ -145,6 +153,9 @@ spring:
   # findByIdCached(읽기 전용)만 캐시 타고 findById(쓰기 경로)는 캐시 미적용 유지.
   # exerciseReferences: 쓰기 경로(saveReferencePoses, 신규 운동 등록 시만)가 조회 메서드를
   # 재사용하지 않아 detached 엔티티 함정 없음 — findByExerciseId에 직접 @Cacheable, evict만 병행.
+  # 스탬피드(2026-12-17): 세 @Cacheable 모두 sync = true — 키가 빈 순간(처음·만료·@CacheEvict 직후) 몰린 요청 중 한 번만 DB 를
+  # 치고 나머지는 기다린다. Caffeine 이 키 단위로 잠그므로 불러오는 메서드 안에서 같은 캐시를 다시 부르면 안 된다(재귀 갱신 오류).
+  # CacheEvictCoverageTest 가 sync 누락과 «몰려도 한 번» 을 검사한다.
   cache:
     type: caffeine
     cache-names: feedbackTemplates,exercises,exerciseReferences # 시작 시 미리 등록 — 안 하면 Micrometer 가 지연생성 캐시를 못 잡음

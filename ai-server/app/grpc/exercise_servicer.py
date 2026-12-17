@@ -76,6 +76,12 @@ def _parse_reference_poses(
     return sequences
 
 
+def _runs_on_device(session_id: int) -> bool:
+    """이 프로세스에 좌표 입력(온디바이스)으로 이미 돌고 있는 세션인가 — 검출기 풀 자리가 필요 없는 세션."""
+    state = get_registry().get(session_id)
+    return state is not None and state.input_source == "device"
+
+
 def _resolve_request_sync_thresholds(request, session_id: int, where: str) -> tuple[float, float]:
     """StartAnalysis/ReattachAnalysis 요청의 싱크로율 임계값 한 쌍 → 쓸 값 (2026-10-21).
 
@@ -223,7 +229,7 @@ class ExerciseServicer(exercise_pb2_grpc.ExerciseServiceServicer):
         sync_good, sync_warn = _resolve_request_sync_thresholds(request, session_id, "")
         logger.info(
             "[Spring → AI] StartAnalysis 수신 (session=%s, exercise=%s, persona=%s, "
-            "depth_mode=%s, sync_good=%.1f, sync_warn=%.1f, reference_frames=%d)",
+            "depth_mode=%s, sync_good=%.1f, sync_warn=%.1f, reference_frames=%d, input=%s)",
             session_id,
             exercise_id,
             persona,
@@ -231,6 +237,7 @@ class ExerciseServicer(exercise_pb2_grpc.ExerciseServiceServicer):
             sync_good,
             sync_warn,
             len(request.reference_poses),
+            request.input_source or "-",
         )
 
         # exercise_id → 분석기. 여기 없으면 이 종목은 분석할 수 없다(이슈 #147).
@@ -268,8 +275,19 @@ class ExerciseServicer(exercise_pb2_grpc.ExerciseServiceServicer):
         # 검출기 자리 확보 (#164). 풀 크기 = 동시 활성 세션 상한이고, 그 상한은 컨테이너
         # 메모리에서 유도된다(검출기 1개 = 98.7MB). 자리가 없으면 «받아놓고 느려지는» 대신
         # 여기서 거절한다 — 받아버리면 진행 중인 다른 세션까지 같이 나빠진다.
+        #
+        # 좌표 입력으로 이미 돌고 있는 세션(중복 StartAnalysis)은 자리를 다시 잡지 않는다 — 첫 묶음에서 놓은
+        # 자리라(pose_frames → release_unused_seat) 여기서 잡으면 아무도 다시 놓지 않는다.
+        #
+        # 앱이 «좌표로 보낸다» 고 미리 밝힌 세션(input_source="device", 2026-12-17)도 잡지 않는다. 예전에는 첫 묶음까지
+        # 자리를 쥐었다 놓았는데, 워커당 자리가 2개뿐이라 시작이 몰리면 좌표 세션이 «풀 소진» 으로 거절됐다
+        # (c7i.xlarge 실측 11건, loadtest/results/pose-frames-capacity-xlarge-ceiling-2026-12-17). 밝히지 않은
+        # 구버전 앱은 예전처럼 잡고, 첫 묶음에서 놓는다.
+        declared_device = request.input_source == "device"
         used, cap = get_pool().status()
-        if not get_pool().acquire(session_id):
+        if declared_device:
+            logger.info("세션 %s 는 좌표 입력으로 시작한다고 밝혔다 — 검출기 자리를 잡지 않는다", session_id)
+        elif not _runs_on_device(session_id) and not get_pool().acquire(session_id):
             logger.warning(
                 "세션 %s 거절 — 검출기 풀 소진 (%d/%d). 동시 세션 상한에 걸렸다. "
                 "더 받으려면 컨테이너 메모리 한도(AI_MEM_LIMIT)를 올릴 것.",
@@ -377,7 +395,9 @@ class ExerciseServicer(exercise_pb2_grpc.ExerciseServiceServicer):
             )
 
         # 재부착도 검출기가 있어야 프레임을 처리한다. 이미 있으면 acquire 가 True 를 돌려준다.
-        if not get_pool().acquire(session_id):
+        # 좌표 입력으로 살아 있는 세션은 예외 — 검출기를 안 쓰고, 잡으면 놓을 곳이 없다(StartAnalysis 와 같은 이유).
+        # 프로세스가 재시작돼 상태가 없으면 입력 방식도 모르므로 잡는다 — 첫 좌표 묶음이 다시 놓는다.
+        if not _runs_on_device(session_id) and not get_pool().acquire(session_id):
             used, cap = get_pool().status()
             logger.warning("세션 %s 재부착 거절 — 검출기 풀 소진 (%d/%d)", session_id, used, cap)
             return exercise_pb2.ReattachResponse(

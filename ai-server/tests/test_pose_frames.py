@@ -288,7 +288,8 @@ class SessionRuleTest(_Base):
     def test_photo_session_rejects_frames(self) -> None:
         state = self._session()
         state.input_source = "server"
-        self._assert_not_found(self._send(state, [{"t_ms": 0, "lm": _standing_lm()}]))
+        res = self._send(state, [{"t_ms": 0, "lm": _standing_lm()}])
+        self.assertEqual(res.skip_reason, PoseSkipReason.SESSION_NOT_FOUND)
 
     def test_device_session_rejects_photos(self) -> None:
         state = self._session()
@@ -360,6 +361,132 @@ class RequestValidationTest(unittest.TestCase):
         }.items():
             with self.subTest(label), self.assertRaises(ValueError):
                 self._make(**over)
+
+
+class _FakeDetector:
+    def __init__(self):
+        self.closed = False
+
+    def close(self):
+        self.closed = True
+
+
+class DetectorSeatTest(_Base):
+    """좌표 세션은 첫 묶음에서 검출기 풀 자리를 돌려준다(2026-12-16) — 안 그러면 동시 세션 상한이 메모리 공식에 묶인다."""
+
+    def setUp(self) -> None:
+        _SpringMocks(self)
+
+    def _pool(self, capacity: int):
+        from app.core import mediapipe_detector
+        pool = mediapipe_detector.DetectorPool(capacity=capacity)
+        for target, attr, value in ((mediapipe_detector, "PoseDetector", _FakeDetector),
+                                    (mediapipe_detector, "_pool", pool)):
+            patcher = mock.patch.object(target, attr, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        return pool
+
+    def test_first_batch_releases_seat(self) -> None:
+        pool = self._pool(capacity=1)
+        state = self._session()
+        self.assertTrue(pool.acquire(state.session_id))   # StartAnalysis 가 잡은 자리
+        self.assertEqual(pool.status(), (1, 1))
+        self.assertTrue(self._send(state, [{"t_ms": 0, "lm": _standing_lm()}]).success)
+        self.assertEqual(pool.status(), (0, 1))
+        # 두 번째 묶음은 놓을 자리가 없어도 그대로 처리한다
+        self.assertTrue(self._send(state, [{"t_ms": 100, "lm": _standing_lm()}]).success)
+
+    def test_device_sessions_are_not_capped_by_pool(self) -> None:
+        pool = self._pool(capacity=1)
+        for _ in range(3):
+            state = self._session()
+            self.assertTrue(pool.acquire(state.session_id), "앞 좌표 세션이 자리를 안 놓았다")
+            self._send(state, [{"t_ms": 0, "lm": _standing_lm()}])
+
+    def test_photo_session_keeps_seat(self) -> None:
+        pool = self._pool(capacity=1)
+        state = self._session()
+        pool.acquire(state.session_id)
+        state.input_source = "server"
+        res = self._send(state, [{"t_ms": 0, "lm": _standing_lm()}])
+        self.assertEqual(res.skip_reason, PoseSkipReason.SESSION_NOT_FOUND)
+        self.assertEqual(pool.status(), (1, 1))
+
+    def test_release_waits_for_lease_in_use(self) -> None:
+        import threading
+        pool = self._pool(capacity=1)
+        pool.acquire(5)
+        lease = pool.lease(5)
+        detector = lease.__enter__()
+        done = threading.Event()
+        threading.Thread(target=lambda: (pool.release_unused(5), done.set()), daemon=True).start()
+        self.assertFalse(done.wait(0.2), "쓰는 중인 검출기를 기다리지 않고 닫았다")
+        self.assertFalse(detector.closed)
+        lease.__exit__(None, None, None)
+        self.assertTrue(done.wait(2.0))
+        self.assertTrue(detector.closed)
+
+
+class StartAndReattachSeatTest(_Base):
+    """좌표로 돌고 있는 세션에 StartAnalysis·ReattachAnalysis 가 다시 와도 자리를 잡지 않는다 — 놓을 곳이 없다."""
+
+    def test_duplicate_start_does_not_take_seat(self) -> None:
+        import exercise_pb2
+        from app.grpc import exercise_servicer
+        state = self._session()
+        state.input_source = "device"
+        pool = mock.Mock()
+        pool.status.return_value = (0, 1)
+        pool.acquire.side_effect = AssertionError("좌표 세션이 자리를 다시 잡았다")
+        with mock.patch.object(exercise_servicer, "get_pool", return_value=pool):
+            exercise_servicer.ExerciseServicer().StartAnalysis(
+                exercise_pb2.AnalyzeRequest(exercise_id=1, session_id=state.session_id, persona="BEGINNER",
+                                            session_nonce=_NONCE), mock.Mock())
+        pool.acquire.assert_not_called()
+
+    def _start(self, session_id: int, input_source: str, pool) -> mock.Mock:
+        import exercise_pb2
+        from app.grpc import exercise_servicer
+        from app.grpc.session_state import get_registry
+        get_registry().remove(session_id)
+        self.addCleanup(get_registry().remove, session_id)
+        ctx = mock.Mock()
+        ctx.abort.side_effect = RuntimeError("abort")
+        with mock.patch.object(exercise_servicer, "get_pool", return_value=pool):
+            exercise_servicer.ExerciseServicer().StartAnalysis(
+                exercise_pb2.AnalyzeRequest(exercise_id=1, session_id=session_id, persona="BEGINNER",
+                                            session_nonce=_NONCE, input_source=input_source), ctx)
+        return ctx
+
+    def test_declared_device_start_takes_no_seat_even_when_pool_is_full(self) -> None:
+        """앱이 좌표 입력을 밝히면 풀이 꽉 차 있어도 시작한다 — 좌표 세션은 서버 검출기를 안 쓴다."""
+        pool = mock.Mock()
+        pool.status.return_value = (2, 2)
+        pool.acquire.return_value = False
+        ctx = self._start(9101, "device", pool)
+        pool.acquire.assert_not_called()
+        ctx.abort.assert_not_called()
+        from app.grpc.session_state import get_registry
+        self.assertIsNotNone(get_registry().get(9101))
+
+    def test_undeclared_start_still_takes_seat_and_is_refused_when_full(self) -> None:
+        """밝히지 않은 세션(구버전 앱·사진 방식)은 예전처럼 자리를 잡고, 없으면 거절한다."""
+        for source in ("", "server"):
+            pool = mock.Mock()
+            pool.status.return_value = (2, 2)
+            pool.acquire.return_value = False
+            with self.assertRaises(RuntimeError):
+                self._start(9102, source, pool)
+            pool.acquire.assert_called_once_with(9102)
+
+    def test_runs_on_device(self) -> None:
+        from app.grpc.exercise_servicer import _runs_on_device
+        state = self._session()
+        self.assertFalse(_runs_on_device(state.session_id))
+        state.input_source = "device"
+        self.assertTrue(_runs_on_device(state.session_id))
+        self.assertFalse(_runs_on_device(-1))
 
 
 if __name__ == "__main__":

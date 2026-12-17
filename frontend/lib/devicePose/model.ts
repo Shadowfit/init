@@ -1,32 +1,13 @@
 import { Directory, File, Paths } from 'expo-file-system';
-import type { DevicePoseModel } from '@/types/pose';
+import { POSE_MODELS, type PoseModelVariant } from './modelSpec';
 
 /**
- * 폰에서 쓸 관절 모델(.task) 내려받기.
+ * 폰에서 쓸 관절 모델(.task) 내려받기. 웹은 model.web.ts.
  *
  * 앱에 넣지 않고 처음 쓸 때 받는다 — full 은 9.4MB, lite 는 5.8MB 라 저장소·앱 크기를 아낀다. 받은 파일은 문서 폴더에 남아 다음부터는
- * 바로 쓴다. MD5 가 맞지 않으면(받다 끊김·바뀐 파일) 버리고 다시 받는다.
- *
- * 판(버전) 1 로 고정한다 — `latest` 를 쓰면 구글이 모델을 바꿀 때 서버 판정 기준과 어긋난 좌표가 조용히 들어온다.
+ * 바로 쓴다. MD5 가 맞지 않으면(받다 끊김·바뀐 파일) 버리고 다시 받는다. 모델 목록·판 고정 이유는 modelSpec.ts.
  */
-export type PoseModelVariant = 'lite' | 'full';
-
-type Spec = { file: string; url: string; md5: string; serverName: DevicePoseModel };
-
-export const POSE_MODELS: Record<PoseModelVariant, Spec> = {
-  lite: {
-    file: 'pose_landmarker_lite_v1.task',
-    url: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
-    md5: '04a75ddf7c811ac7a1a4523266dd7d88',
-    serverName: 'blazepose_lite',
-  },
-  full: {
-    file: 'pose_landmarker_full_v1.task',
-    url: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task',
-    md5: '83879689d373d143be094c972355e48e',
-    serverName: 'blazepose_full',
-  },
-};
+export { POSE_MODELS, type PoseModelVariant } from './modelSpec';
 
 const pending = new Map<PoseModelVariant, Promise<string>>();
 

@@ -4,7 +4,14 @@ data "aws_ssm_parameter" "al2023" {
 
 locals {
   # docker-compose.prod.yml 이 필수로 요구하는 한도들. AI 는 공식에서 유도한다.
-  ai_mem_mib = ceil(708 + 106.74 * var.concurrent_sessions)
+  #
+  # 워커 수를 곱한다 (2026-12-17). AI 는 워커(uvicorn 프로세스)마다 «한도 ÷ 워커 수» 를 제 몫으로 보고 그 안에서
+  # 고정 몫 708 을 빼 검출기 자리를 센다(ai-server/app/core/mediapipe_detector.py). 예전 식(708 + 106.74 × N)은 708 을
+  # 한 번만 더해서, 워커 3개·N=20 이면 2843MiB → 워커당 2자리, 합계 6자리였다(실측 로그 «검출기 풀 크기 = 2» ×3,
+  # loadtest/results/pose-frames-capacity-xlarge-ceiling-2026-12-17). 세션은 워커에 고르게 나뉜다고 보고 워커마다
+  # ceil(N ÷ 워커 수) 자리를 준다.
+  ai_seats_per_worker = ceil(var.concurrent_sessions / var.ai_worker_count)
+  ai_mem_mib          = ceil(var.ai_worker_count * (708 + 106.74 * local.ai_seats_per_worker))
 }
 
 resource "aws_instance" "app" {
@@ -32,6 +39,7 @@ resource "aws_instance" "app" {
     data_volume   = aws_ebs_volume.data.id
     ssm_prefix    = local.ssm_param_prefix
     ai_mem_mib    = local.ai_mem_mib
+    ai_workers    = var.ai_worker_count
     backend_mib   = var.backend_mem_mib
     cpus          = var.vcpus
     buffer_pool   = var.innodb_buffer_pool

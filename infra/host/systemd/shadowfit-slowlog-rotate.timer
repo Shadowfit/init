@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily: rotate ShadowFit MySQL slow query log
+
+[Timer]
+# 호스트는 UTC 다. 15:00 UTC = 자정 KST — 하루치가 한 파일이 된다.
+OnCalendar=*-*-* 15:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

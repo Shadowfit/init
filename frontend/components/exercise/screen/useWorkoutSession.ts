@@ -13,12 +13,17 @@ import { exerciseTypeOf } from './exerciseType';
 import type { LiveAnalysisActions } from './useLiveAnalysis';
 import { ensureHealthNoticeAcknowledged } from '@/lib/healthNotice';
 
-type Args = {
+/** 세션을 열 때 고른 입력 방식. 화면이 매 렌더 최신 값을 넣고, 시작 순간의 값을 이 훅이 붙잡는다. */
+export type StartInput = { device: boolean };
+
+type Args<I extends StartInput> = {
   exerciseId: number;
   setExerciseId: (id: number) => void;
   live: LiveAnalysisActions;
   offline: boolean;
   router: ReturnType<typeof useRouter>;
+  /** 지금 시작하면 쓸 입력 방식(화면이 매 렌더 갱신). 시작 요청에 실어 AI 가 좌표 세션엔 검출기 자리를 안 잡게 한다. */
+  startInputRef?: { current: I | null };
 };
 
 /**
@@ -27,7 +32,15 @@ type Args = {
  * 백엔드 세션 (POST /exercises/sessions → PATCH /sessions/{id}/end). 세션 비밀값(sessionNonce)과
  * AI 워커 인덱스는 화면 상태로만 들고 저장소에 남기지 않는다(아래 주석).
  */
-export function useWorkoutSession({ exerciseId, setExerciseId, live, offline, router }: Args) {
+export function useWorkoutSession<I extends StartInput>({ exerciseId, setExerciseId, live, offline, router, startInputRef }: Args<I>) {
+  // 시작 요청에 실은 입력 방식 — 화면이 세션의 입력 방식을 고정할 때 이 값을 가져간다(takeStartedInput).
+  // 시작을 기다리는 사이 화면의 «최신 값» 이 바뀌어도 서버에 밝힌 값과 실제로 쓰는 값이 갈리지 않게 한다.
+  const startedInputRef = useRef<I | null>(null);
+  const takeStartedInput = useCallback((): I | null => {
+    const v = startedInputRef.current;
+    startedInputRef.current = null;
+    return v;
+  }, []);
   const [isRecording, setIsRecording] = useState(false);
   // 이 종목의 판정 기준(정석·위험) — 세션 시작·재부착 응답으로 받는다. 관리자 › 운동 종목에서 정한 값.
   const [thresholds, setThresholds] = useState<SyncThresholds>(DEFAULT_SYNC_THRESHOLDS);
@@ -193,7 +206,11 @@ export function useWorkoutSession({ exerciseId, setExerciseId, live, offline, ro
         live.setCameraFailed(false);
         // ── 시작: 백엔드에 세션 생성 + 멘트 프리로드 ─────────
         // 하프 스쿼트는 시연 범위에서 뺐다(2026-10-06) — depthMode 를 생략하면 백엔드가 FULL 로 취급.
-        const res = await exercisesService.startSession({ exerciseId });
+        const input = startInputRef?.current ?? null;
+        const res = await exercisesService.startSession(
+          input == null ? { exerciseId } : { exerciseId, inputSource: input.device ? 'DEVICE' : 'SERVER' },
+        );
+        startedInputRef.current = input;
         setSessionId(res.data.sessionId);
         // 3D 동작 비교용 관절 좌표 기록 시작(스쿼트·런지만 기록한다 — recorder 가 종목을 보고 거른다)
         motionRecorder.start(res.data.sessionId, exerciseTypeOf(exerciseId) ?? 'unsupported'); // 기록기는 스쿼트·런지만 받는다
@@ -289,6 +306,7 @@ export function useWorkoutSession({ exerciseId, setExerciseId, live, offline, ro
   }, [offline, isRecording, router]);
 
   return {
+    takeStartedInput,
     isRecording, setIsRecording, busy, thresholds,
     sessionId, sessionNonce, aiWorkerIndex,
     isForeground, isScreenFocused,
