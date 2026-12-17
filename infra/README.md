@@ -127,6 +127,12 @@ aws ssm put-parameter --type String --name /shadowfit/prod/SUPPORT_EMAIL --value
 
 `deploy.sh` 가 헬스체크·스모크 실패 시 직전 태그로 자동 롤백한다. 수동으로 하려면 Run workflow 에 이전 태그를 넣는다.
 
+**스모크(2026-12-17~)**: `/health` 다음에 `infra/host/smoke/smoke_user_flow.py` 가 **실제 사용 흐름**을 한 번 돈다 — 일회용 계정 가입·로그인·온보딩 →
+스쿼트 세션 시작(좌표 입력) → 실촬영 스쿼트 좌표를 실시간으로 약 13초(`squat_fixture.json`) → 반복 판정 → 종료 → 세션 리포트 → 탈퇴.
+배포마다 약 15초 늘어난다. 계정은 `smoke-<시각>-<난수>@smoke.shadowfit.invalid` 이고 탈퇴로 회원·세션·좌표가 함께 지워진다(정리 실패는 로그에
+«남은 계정» 으로 남는다). 손으로 돌리려면 호스트에서 `python3 /opt/shadowfit/releases/<번들>/infra/host/smoke/smoke_user_flow.py`,
+밖에서는 `--spring https://api.<도메인> --ai https://ai.<도메인>`. 시험: `python infra/host/smoke/test_smoke_user_flow.py`.
+
 **롤백이 못 하는 것**: Flyway 마이그레이션. 이미지를 되돌려도 이미 적용된 스키마는 그대로라, 새 이미지가 만든 스키마를 옛 이미지가
 못 읽을 수 있다. 스키마 변경은 *확장(컬럼 추가) → 코드 전환 → 수축(컬럼 제거)* 으로 릴리스를 나눠 낸다.
 

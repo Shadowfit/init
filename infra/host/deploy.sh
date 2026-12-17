@@ -210,6 +210,15 @@ smoke() {
   if [ -n "$ADMIN_ENABLED" ]; then
     curl -fsS --max-time 5 http://127.0.0.1:8090/ >/dev/null || return 1
   fi
+  # 실제 사용 흐름(2026-12-17, 자동화 후보 6-1): 일회용 계정으로 가입 → 세션 시작 → 실촬영 스쿼트 좌표를 실시간으로
+  # (약 13초) → 반복 판정 → 종료 → 리포트 → 탈퇴. /health 가 200 이어도 로그인·Spring↔AI gRPC·판정·리포트가 깨질 수 있다.
+  # 실패하면 이 배포는 실패이고 직전 태그로 롤백된다. 번들에 스크립트가 없으면(옛 번들) 건너뛴다.
+  local flow="$REL/infra/host/smoke/smoke_user_flow.py"
+  if [ -f "$flow" ]; then
+    python3 "$flow" --spring http://127.0.0.1:8080 --ai http://127.0.0.1:8000 || return 1
+  else
+    log "사용 흐름 스모크 건너뜀 — 번들에 $flow 가 없다"
+  fi
 }
 
 # 🔴 이 함수는 `if rollout ...` 안에서 불리므로 set -e 가 꺼진다. 각 단계를 && 로 이어야

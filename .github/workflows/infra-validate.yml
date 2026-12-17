@@ -17,6 +17,7 @@ on:
       - '.github/scripts/test_drift_summary.py'
       - '.github/workflows/terraform-drift.yml'
       - 'infra/host/alarm/**'
+      - 'infra/host/smoke/**'
   push:
     branches: [main]
     paths:
@@ -28,6 +29,7 @@ on:
       - '.github/scripts/test_drift_summary.py'
       - '.github/workflows/terraform-drift.yml'
       - 'infra/host/alarm/**'
+      - 'infra/host/smoke/**'
 
 permissions:
   contents: read
@@ -78,3 +80,6 @@ jobs:
         run: bash infra/host/alarm/test-publish-host-metrics.sh
       - name: outbox·데이터 규칙 지표
         run: bash infra/host/alarm/test-publish-outbox-failed.sh
+      # 배포 후 사용 흐름 스모크(deploy.sh smoke) — 가짜 Spring·AI 서버로 성공·실패·정리를 본다.
+      - name: 배포 후 사용 흐름 스모크
+        run: python infra/host/smoke/test_smoke_user_flow.py -v
