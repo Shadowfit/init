@@ -12,9 +12,9 @@
 | **1. 그대로 옮기기** ✅ | compose 서비스 넷(MySQL·AI·AI nginx·백엔드)을 Deployment/StatefulSet·Service·Secret·ConfigMap 으로. 구조는 안 바꾼다 | compose 의 어느 줄이 무엇이 되는지(각 매니페스트 머리 주석) | `kubectl logs` · `kubectl describe`(재시작 사유·이벤트) · 프로브 |
 | **2. 쿠버네티스답게** ✅ | AI 를 «워커 하나 = Pod 하나» 로(StatefulSet, 안정된 이름 `shadowfit-ai-0/1`), entrypoint.sh 의 자체 재시작을 kubelet 에 넘긴다 | #731 재시작 원인 수집(쿠버네티스는 `OOMKilled`·RestartCount 를 기본으로 남긴다) · #591 워커당 메모리 공식(cgroup 한도 ÷ 워커 수 → Pod 당 한도) | metrics-server(`kubectl top`) ✅ · 기존 Prometheus 가 Pod 를 찾아 긁게(서비스 디스커버리 — 아직) |
 | **3. 여러 개로 늘리기** ✅ | 백엔드 replicas 2, HPA | Caffeine 캐시가 Pod 마다 갈라진다 — 관리자 수정이 한 Pod 에만 반영(`docs/decisions/reference-style-and-caching.md` §6 «여러 대면 Redis») · 회원당 활성 세션 1개 제약의 경합 | 중앙 로그(Loki 등) — Pod 가 여러 개면 `kubectl logs` 로는 못 본다. cid(상관 ID)로 Pod 를 넘나들며 묶기 |
-| 4. 서비스 메시 | 메시 하나(가벼운 쪽)로 mTLS·재시도·트래픽 분할을 «왜 필요한가» 수준으로 | AI 세션 고정 라우팅(`ai-sticky-routing.md`) — 지금은 nginx 가 `X-AI-Worker` 헤더로 고른다. 메시의 해시 기반 라우팅과 비교 | 분산 추적(OpenTelemetry) — 앱 → nginx → AI, 백엔드 → AI gRPC 를 한 줄로 |
+| **4. 서비스 메시** ✅ | 메시 하나(가벼운 쪽)로 mTLS·재시도·트래픽 분할을 «왜 필요한가» 수준으로 | AI 세션 고정 라우팅(`ai-sticky-routing.md`) — 지금은 nginx 가 `X-AI-Worker` 헤더로 고른다. 메시의 해시 기반 라우팅과 비교 | 분산 추적(OpenTelemetry) — 앱 → nginx → AI, 백엔드 → AI gRPC 를 한 줄로 |
 
-단계 4 는 아직 안 했다. 3단계의 중앙 로그(Loki)도 아직이다(디스크 여유 때문에 미룸). 각 단계는 `stageN/` 폴더와 이 표의 한 줄로 남긴다.
+네 단계 모두 한 번씩 돌았다. 남은 것은 각 단계의 «남은 것» 목록(중앙 로그·분산 추적 등). 각 단계는 `stageN/` 폴더와 이 표의 한 줄로 남긴다.
 
 ## 1단계 — 올리는 법
 
@@ -180,6 +180,74 @@ Service 가 요청을 Pod 에 나눠 보내면 무차별 대입 한도가 Pod �
 - WebSocket·SSE 가 다른 Pod 의 사용자에게 안 가는 것 재현
 - ~~실험 2 의 원인 확인과 수정~~ → #1115
 
+## 4단계 — 서비스 메시 (Linkerd)
+
+```bash
+# CLI: https://github.com/linkerd/linkerd2/releases (edge-26.12.3 에서 확인, 받은 파일 해시를 릴리스 기록과 대조)
+kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3/standard-install.yaml
+linkerd check --pre
+linkerd install --crds | kubectl apply -f -
+linkerd install | kubectl apply -f -
+linkerd check
+
+kubectl apply -f infra/k8s-lab/stage4/00-namespace.yaml     # linkerd.io/inject: enabled
+kubectl -n shadowfit rollout restart statefulset/shadowfit-mysql statefulset/shadowfit-ai \
+  deployment/shadowfit-ai-nginx deployment/shadowfit-backend   # 이미 떠 있던 Pod 에는 안 붙으므로 다시 띄운다
+kubectl apply -f infra/k8s-lab/stage4/40-ai-route.yaml       # 실험용 Service 셋
+kubectl apply -f infra/k8s-lab/stage4/41-ai-httproute.yaml   # 헤더 라우팅 규칙
+```
+
+Gateway API CRD 는 Linkerd 가 더는 같이 깔지 않는다 — `linkerd check --pre` 가 먼저 깔라고 막았다. 컨트롤 플레인은 Pod 3개, 이미지는 컨트롤러 32MB·프록시 22MB.
+
+### 4단계 — 결과 (2026-12-17)
+
+**앱은 그대로 돈다** — 모든 Pod 가 `2/2`(앱 + 프록시). 가입 → 세션 시작(워커 0 배정) → `StartAnalysis` 가 ai-0 에 도착, nginx 경유 AI 둘 다 200. 앱 코드·설정 변경 없음.
+
+**1. 서비스 사이 암호화(mTLS)가 코드 없이 켜진다**
+
+프록시 지표(`linkerd diagnostics proxy-metrics`)의 연결 라벨:
+
+| 구간 | 지금(메시 전) | 메시 안 |
+|---|---|---|
+| 백엔드 → AI gRPC(8585) | 평문 gRPC + 내부 토큰 | `tls="true"`, AI 쪽이 상대 신원(`client_id=...serviceaccount...`)까지 안다 |
+| 백엔드 → MySQL(3306) | 평문(`useSSL=false`) | `tls="true"` |
+| nginx → AI(8000) | 평문 | `tls="true"` |
+| 휴대폰 → nginx(밖에서 들어옴) | — | `no_tls_from_remote` — 메시 밖 구간은 메시가 못 덮는다. 운영은 Caddy 가 HTTPS 를 맡는 자리 |
+
+모든 Pod 가 같은 서비스 계정(`default`)이라 «누가 누구를 불러도 되나» 정책(AuthorizationPolicy)은 아직 못 건다 — Pod 마다 서비스 계정을 나눠야 그다음이 된다.
+
+**2. nginx 의 고정 라우팅을 쿠버네티스 규칙으로 옮길 수 있다**
+
+`nginx-ai/default.conf` 의 «`X-AI-Worker` 헤더 → 워커 N» 을 Gateway API `HTTPRoute`(41-ai-httproute.yaml)로 썼다. 메시에 든 nginx Pod 안에서 `shadowfit-ai-lb`(AI Pod 전부를 묶은 Service)로 10번씩 보냈다.
+
+| | ai-0 | ai-1 |
+|---|---|---|
+| 규칙 없이, 헤더 1 | 4 | 6 — 헤더를 무시하고 아무 데나 |
+| 규칙 넣고, 헤더 1 | 0 | **10** |
+| 규칙 넣고, 헤더 0 | **10** | 0 |
+
+- 지금 nginx 는 `map` 과 `resolver` 와 Pod 별 DNS 이름을 손으로 들고 있다. 규칙으로 옮기면 워커가 늘 때 YAML 한 덩이만 늘리면 되고, 라우팅이 지표에 «규칙 이름·백엔드 이름» 으로 찍힌다(아래 3)
+- 한계: 이 규칙은 **메시 안에서 보내는 쪽** 프록시가 적용한다. 휴대폰은 메시 밖이라 앞에 nginx(또는 메시에 든 게이트웨이)가 여전히 있어야 한다. 그리고 메시가 «세션 → 워커» 를 정해 주지는 않는다 — 워커를 고르는 건 여전히 Spring(세션 시작 때 기록, `ai-sticky-routing.md`)이고, 메시는 정해진 헤더대로 보내 줄 뿐이다
+- Linkerd 는 헤더 «값» 일치로 나누기만 한다. «헤더 해시로 자동 분산(consistent hash)» 은 Istio 쪽 기능이라, 워커 수만큼 규칙을 적어야 한다
+
+**3. 요청 단위 지표가 코드 없이 생긴다**
+
+nginx 프록시가 남긴 것(일부): `parent=shadowfit-ai-lb, route=shadowfit-ai-by-worker, backend=shadowfit-ai-w1 → 10건`, 대상 Pod 별 `status_code=200, classification=success` 건수, 지연 히스토그램. 앱에 Micrometer 를 안 붙인 nginx·MySQL 구간도 «몇 건·성공률·지연» 이 보인다.
+
+**4. 비용**
+
+| | |
+|---|---|
+| 프록시 메모리 | Pod 당 3~4Mi(유휴, `kubectl top --containers`) |
+| 프록시 CPU | 1~6m(유휴) |
+| 지연 추가 | **안 쟀다** — 이 PC(2코어, 노드 하나)에선 부하기와 클러스터가 CPU 를 나눠 의미 있는 숫자가 안 나온다 |
+
+### 4단계에서 남은 것
+- 서비스 계정을 Pod 마다 나누고 AuthorizationPolicy 로 «AI gRPC 는 백엔드만» 을 걸기(지금은 내부 토큰이 그 역할)
+- 재시도·타임아웃을 메시에 맡기기 — 백엔드는 이미 서킷브레이커·데드라인(5초)을 갖고 있어 겹치지 않게 설계해야 한다
+- 분산 추적(OpenTelemetry) — 앱 → nginx → AI, 백엔드 → AI gRPC 를 한 줄로
+- 지연 추가분 측정(EC2 처럼 부하기를 떼어 놓을 수 있는 곳에서)
+
 ## 1단계 — compose 와 달라진 것 (그대로 옮기면 안 도는 자리)
 
 | 자리 | compose | k8s | 왜 |
@@ -206,4 +274,5 @@ Service 가 요청을 Pod 에 나눠 보내면 무차별 대입 한도가 Pod �
 - MySQL 버퍼풀 512M·한도 1Gi·PVC 2Gi, 백엔드 한도 1Gi, AI 워커 2·한도 1536Mi(compose 와 같음)·CPU limit 없음, nginx 1.27-alpine
 - 프로브 시간(startup 최대 3분·5분 등) — 이 PC 에서 본 기동 시간에 여유를 둔 값
 - 2단계: AI Pod 당 한도 768Mi(1단계 1536Mi ÷ 2, 풀 크기 결과를 1단계와 같게), `podManagementPolicy: Parallel`, 백엔드 주소의 `{i}` 자리표시 방식(새 설정 키 대신), metrics-server v0.8.0
+- 4단계: 메시는 Linkerd(edge-26.12.3) — Istio 보다 가벼워서. 실험용 Service 셋·HTTPRoute 는 nginx 설정을 바꾸지 않고 «길을 하나 더» 만든 것
 - 3단계: 백엔드 replicas 2, HPA min 2 / max 3 · CPU 60%, 부하 초당 120건 4분, 경합 5회·로그인 실패 8회

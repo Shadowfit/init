@@ -1,0 +1,40 @@
+# 4단계 실험: nginx 의 «X-AI-Worker 헤더 → 워커 N» 고정 라우팅(nginx-ai/default.conf 의 map)을 메시의 라우트 규칙으로 옮길 수 있나.
+#
+#   shadowfit-ai-lb   — AI Pod 전부를 묶은 보통 Service. 메시 없이는 kube-proxy 가, 메시 안에서는 Linkerd 가 아무 Pod 로 나눈다
+#   shadowfit-ai-w0/1 — Pod 하나씩만 고르는 Service(StatefulSet 이 붙이는 pod-name 라벨)
+#   HTTPRoute         — shadowfit-ai-lb 로 가는 요청 중 헤더가 0 이면 w0, 1 이면 w1. Linkerd 는 «메시 안의 보내는 쪽 프록시» 에서 이 규칙을 적용한다
+#
+# 이 규칙이 듣는 곳은 «메시에 든 클라이언트» 다 — 앱(휴대폰)은 메시 밖이므로 앞에 메시에 든 무엇(여기선 nginx Pod)이 있어야 한다.
+# README «4단계» 의 실험 결과 참고. 실습용이며 1~3단계 nginx 설정은 그대로 둔다(이 파일은 길을 하나 «더» 만든다).
+apiVersion: v1
+kind: Service
+metadata:
+  name: shadowfit-ai-lb
+  namespace: shadowfit
+spec:
+  selector:
+    app: shadowfit-ai
+  ports:
+    - { name: http, port: 8000, targetPort: 8000 }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: shadowfit-ai-w0
+  namespace: shadowfit
+spec:
+  selector:
+    statefulset.kubernetes.io/pod-name: shadowfit-ai-0
+  ports:
+    - { name: http, port: 8000, targetPort: 8000 }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: shadowfit-ai-w1
+  namespace: shadowfit
+spec:
+  selector:
+    statefulset.kubernetes.io/pod-name: shadowfit-ai-1
+  ports:
+    - { name: http, port: 8000, targetPort: 8000 }
