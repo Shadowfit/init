@@ -1,0 +1,79 @@
+# 2단계: AI 를 «워커 하나 = Pod 하나» 로. 1단계 30-ai.yaml(Deployment, 컨테이너 하나에 워커 2개)을 대신한다.
+#
+# 무엇이 달라지나
+#   · entrypoint.sh(워커 감시·재기동) 대신 uvicorn 을 직접 PID 1 로 띄운다. 워커가 죽으면 컨테이너가 죽고,
+#     kubelet 이 다시 띄운다 → RestartCount · lastState(종료 코드·OOMKilled 여부·시각)가 쿠버네티스에 남는다.
+#     compose 에서 #731(재시작 원인 수집)로 따로 만들어야 했던 정보다
+#   · 메모리 한도가 Pod 마다 걸린다. AI_WORKER_COUNT=1 이라 mediapipe_detector.memory_ceiling 이
+#     «컨테이너 한도 ÷ 워커 수» 를 나눌 필요가 없다(#591 공식의 나눗셈이 cgroup 경계로 바뀐다)
+#   · StatefulSet 이라 Pod 이름이 shadowfit-ai-0, shadowfit-ai-1 로 고정되고, headless Service 가
+#     shadowfit-ai-0.shadowfit-ai 같은 Pod 별 DNS 를 준다. 세션은 워커(=Pod)에 붙으므로 «안정된 이름» 이 필요하다
+#   · 워커 수 = replicas. 백엔드 AI_CHANNEL_POOL_SIZE 와 여전히 손으로 맞춘다(2단계 남은 과제)
+#
+# ⚠️ Claude 선택(사용자 미확정, 2026-12-17)
+#   · Pod 당 메모리 한도 768Mi = 1단계 1536Mi ÷ 2. 풀 크기 공식 결과(워커당 1세션)가 1단계와 같게 해서 «구조만 바꾼» 비교가 되게 했다
+#   · podManagementPolicy: Parallel — 워커끼리 순서 의존이 없어서 0 이 Ready 되길 기다리지 않고 같이 띄운다
+#   · uvicorn 명령은 entrypoint.sh 의 start_worker 와 같은 인자다(--host 0.0.0.0 --port 8000)
+apiVersion: v1
+kind: Service
+metadata:
+  name: shadowfit-ai
+  namespace: shadowfit
+spec:
+  clusterIP: None   # headless — 로드밸런싱하지 않고 Pod 마다 DNS 이름만 준다
+  selector:
+    app: shadowfit-ai
+  ports:
+    - { name: http, port: 8000 }
+    - { name: grpc, port: 8585 }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: shadowfit-ai
+  namespace: shadowfit
+spec:
+  serviceName: shadowfit-ai
+  replicas: 2
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app: shadowfit-ai
+  template:
+    metadata:
+      labels:
+        app: shadowfit-ai
+    spec:
+      containers:
+        - name: ai
+          image: shadowfit-lab/ai:dev
+          imagePullPolicy: Never
+          command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+          env:
+            - { name: DEBUG, value: "false" }
+            - { name: TZ, value: Asia/Seoul }
+            - { name: MALLOC_ARENA_MAX, value: "2" }
+            - { name: POSE_MODEL_COMPLEXITY, value: "1" }
+            - { name: AI_WORKER_COUNT, value: "1" }   # 이 Pod 안 워커 수(나눗셈용). 전체 워커 수는 replicas
+            - { name: AI_GRPC_PORT, value: "8585" }
+            - name: INTERNAL_API_TOKEN
+              valueFrom: { secretKeyRef: { name: shadowfit-internal, key: token } }
+          ports:
+            - { name: http, containerPort: 8000 }
+            - { name: grpc, containerPort: 8585 }
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 5
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { memory: 768Mi }

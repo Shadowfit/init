@@ -1,0 +1,106 @@
+# 앱 → AI 프레임 길의 nginx — compose 의 `ai-nginx` 에 대응. 설정은 nginx-ai/default.conf 를 옮기되 두 줄이 다르다.
+#
+# 🔴 compose 와 다른 점 (그대로 옮기면 안 도는 자리)
+#   · resolver 127.0.0.11 은 «도커 내장 DNS» 다. 쿠버네티스 Pod 에는 없다 → 클러스터 DNS(kube-dns Service)로 바꾼다
+#   · proxy_pass 대상이 변수라 nginx 가 런타임에 이름을 푼다. 이때 /etc/resolv.conf 의 search 도메인을 안 쓰므로
+#     짧은 이름(shadowfit-ai)이 안 풀린다 → 전체 이름(shadowfit-ai.shadowfit.svc.cluster.local)으로 쓴다
+#   그 밖(레이트리밋·본문 상한·보안 헤더·워커 헤더 map)은 원본과 같다. 워커는 0~1 만 연다(AI_WORKER_COUNT=2).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shadowfit-ai-nginx
+  namespace: shadowfit
+data:
+  default.conf: |
+    map $http_x_ai_worker $ai_backend {
+        "0"     shadowfit-ai.shadowfit.svc.cluster.local:8000;
+        "1"     shadowfit-ai.shadowfit.svc.cluster.local:8001;
+        default shadowfit-ai.shadowfit.svc.cluster.local:8000;
+    }
+
+    set_real_ip_from  10.0.0.0/8;
+    set_real_ip_from  172.16.0.0/12;
+    set_real_ip_from  192.168.0.0/16;
+    real_ip_header    X-Forwarded-For;
+    real_ip_recursive off;
+
+    geo $ai_limit_exempt {
+        default        0;
+        127.0.0.0/8    1;
+        10.0.0.0/8     1;
+        172.16.0.0/12  1;
+        192.168.0.0/16 1;
+    }
+    map $ai_limit_exempt $ai_limit_key {
+        0 $binary_remote_addr;
+        1 "";
+    }
+    limit_req_zone  $ai_limit_key zone=ai_frames:10m rate=20r/s;
+    limit_conn_zone $ai_limit_key zone=ai_conns:10m;
+
+    server {
+        listen 8000;
+        resolver kube-dns.kube-system.svc.cluster.local valid=30s;
+
+        client_max_body_size 21m;
+        limit_req  zone=ai_frames burst=40 nodelay;
+        limit_conn ai_conns 20;
+        limit_req_status  429;
+        limit_conn_status 429;
+
+        location / {
+            proxy_pass http://$ai_backend;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_http_version 1.1;
+            add_header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'" always;
+            add_header X-Content-Type-Options "nosniff" always;
+            client_body_buffer_size 128k;
+        }
+    }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: shadowfit-ai-nginx
+  namespace: shadowfit
+spec:
+  type: NodePort   # kind-config.yaml 이 노드 30000 을 호스트 127.0.0.1:30000 으로 연다
+  selector:
+    app: shadowfit-ai-nginx
+  ports:
+    - { name: http, port: 8000, targetPort: 8000, nodePort: 30000 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shadowfit-ai-nginx
+  namespace: shadowfit
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: shadowfit-ai-nginx
+  template:
+    metadata:
+      labels:
+        app: shadowfit-ai-nginx
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine   # ⚠️ Claude 선택: compose 는 1.31.0-alpine(digest 고정). 이 PC 에 이미 있는 1.27 을 써서 받기를 줄였다
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            tcpSocket: { port: 8000 }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          volumeMounts:
+            - name: conf
+              mountPath: /etc/nginx/conf.d/default.conf
+              subPath: default.conf
+      volumes:
+        - name: conf
+          configMap: { name: shadowfit-ai-nginx }

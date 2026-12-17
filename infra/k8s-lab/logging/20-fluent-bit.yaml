@@ -1,0 +1,110 @@
+# 로그 수집기 — Fluent Bit DaemonSet(노드마다 하나). 노드의 /var/log/containers 를 읽어 Pod 정보(네임스페이스·Pod·컨테이너·app 라벨)를
+# 붙여 Loki 로 보낸다. 앱은 지금처럼 표준 출력에 쓰기만 하면 된다 — 앱 코드·로그 형식 변경 없음.
+#
+# ⚠️ Claude 선택(사용자 미확정, 2026-12-17)
+#   · 수집기는 Fluent Bit(가볍다). Grafana 가 권하는 Alloy 보다 이미지가 작다
+#   · shadowfit 네임스페이스만 모은다(경로 `*_shadowfit_*`) — 쿠버네티스 시스템 로그까지 넣으면 이 PC 디스크가 모자란다
+#   · Loki 라벨은 namespace·app·pod·container 넷만. cid(상관 ID)·세션 id 는 라벨로 안 올리고 «본문 검색» 으로 찾는다 —
+#     요청마다 값이 다른 것을 라벨로 만들면 Loki 색인이 폭발한다(높은 카디널리티)
+#   · 자바 예외의 여러 줄 스택은 한 덩어리로 안 묶는다(줄마다 따로 들어간다). 묶으려면 multiline 파서를 따로 써야 한다
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: fluent-bit
+  namespace: observability
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: fluent-bit-read
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces", "pods"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: fluent-bit-read
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: fluent-bit-read
+subjects:
+  - kind: ServiceAccount
+    name: fluent-bit
+    namespace: observability
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fluent-bit
+  namespace: observability
+data:
+  fluent-bit.yaml: |
+    service:
+      flush: 2
+      log_level: warn
+      http_server: on
+      http_port: 2020
+    pipeline:
+      inputs:
+        - name: tail
+          path: /var/log/containers/*_shadowfit_*.log
+          multiline.parser: cri
+          tag: kube.*
+          mem_buf_limit: 10MB
+          db: /var/fluent-bit/state/flb.db
+          refresh_interval: 5
+      filters:
+        - name: kubernetes
+          match: kube.*
+          kube_tag_prefix: kube.var.log.containers.
+          labels: on
+          annotations: off
+          merge_log: off
+      outputs:
+        - name: loki
+          match: kube.*
+          host: loki.observability.svc.cluster.local
+          port: 3100
+          labels: namespace=$kubernetes['namespace_name'], app=$kubernetes['labels']['app'], pod=$kubernetes['pod_name'], container=$kubernetes['container_name']
+          remove_keys: kubernetes, stream, _p, time
+          drop_single_key: raw
+          line_format: key_value
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: fluent-bit
+  namespace: observability
+spec:
+  selector:
+    matchLabels:
+      app: fluent-bit
+  template:
+    metadata:
+      labels:
+        app: fluent-bit
+    spec:
+      serviceAccountName: fluent-bit
+      containers:
+        - name: fluent-bit
+          image: fluent/fluent-bit:5.2.2
+          args: ["-c", "/fluent-bit/etc/fluent-bit.yaml"]
+          ports:
+            - { name: http, containerPort: 2020 }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 128Mi }
+          volumeMounts:
+            - { name: conf, mountPath: /fluent-bit/etc }
+            - { name: varlog, mountPath: /var/log, readOnly: true }
+            - { name: state, mountPath: /var/fluent-bit/state }
+      volumes:
+        - name: conf
+          configMap: { name: fluent-bit }
+        - name: varlog
+          hostPath: { path: /var/log }
+        - name: state
+          hostPath: { path: /var/lib/fluent-bit-state, type: DirectoryOrCreate }

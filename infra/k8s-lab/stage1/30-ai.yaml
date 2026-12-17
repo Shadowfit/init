@@ -1,0 +1,82 @@
+# AI 서버 — compose 의 `shadowfit-ai` 서비스에 대응. 1단계라 compose 모양 그대로 «컨테이너 하나에 워커 N개» 다.
+#
+# compose → k8s 대응
+#   AI_WORKER_COUNT · 워커별 포트(8000+i · 8585+i) → 같은 env, containerPort 를 워커 수만큼 연다
+#   mem_limit: 1536m                              → resources.limits.memory 1536Mi (같은 값)
+#   healthcheck(워커 전부 /health)                 → readinessProbe 에 같은 명령
+#   container_name: shadowfit-ai                  → Service 이름. 백엔드 기본값 AI_SERVER_HOST(shadowfit-ai)·nginx 설정과 맞춘다
+#
+# 🔴 1단계의 한계 — 그대로 옮겼기 때문에 생기는 것(2단계 과제):
+#   · 워커가 죽으면 entrypoint.sh(PID 1)가 직접 되살린다. 쿠버네티스는 그 재시작을 모른다 — RestartCount 에 안 잡힌다.
+#     #731(재시작 원인 수집)의 빈칸을 쿠버네티스가 메워 주려면 워커 하나 = 컨테이너 하나여야 한다
+#   · 풀 크기는 이 컨테이너의 cgroup 메모리 한도를 워커 수로 나눠 정한다(mediapipe_detector.memory_ceiling, #591).
+#     1536Mi ÷ 2 = 768Mi → (768 − 708) / 106.74 → 워커당 1세션(최솟값). 운영(1630MiB·워커 2)과 같은 상황이다
+#   · 세션은 워커에 붙는다(nginx 가 X-AI-Worker 헤더로 고른다). Pod 를 2개로 늘리면 Service 가 Pod 를 아무거나 골라 세션이 깨진다
+#
+# ⚠️ Claude 선택(사용자 미확정, 2026-12-17)
+#   · AI_WORKER_COUNT=2 — 운영 값과 같게 했다(compose 기본은 3). 이 PC 메모리를 아끼려는 것도 있다
+#   · CPU 는 requests 만 두고 limits 를 안 둔다. compose 는 cpus: 4 였다 — 쿠버네티스의 CPU limit 은 «초과 시 스로틀» 이라
+#     추론처럼 순간 폭이 큰 작업에서 지연이 튄다. 학습 주제로 남겨 두고 1단계는 걸지 않는다
+apiVersion: v1
+kind: Service
+metadata:
+  name: shadowfit-ai
+  namespace: shadowfit
+spec:
+  selector:
+    app: shadowfit-ai
+  ports:
+    - { name: http-0, port: 8000 }
+    - { name: http-1, port: 8001 }
+    - { name: grpc-0, port: 8585 }
+    - { name: grpc-1, port: 8586 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shadowfit-ai
+  namespace: shadowfit
+spec:
+  replicas: 1   # 올리면 세션 라우팅이 깨진다 — 위 «1단계의 한계»
+  selector:
+    matchLabels:
+      app: shadowfit-ai
+  template:
+    metadata:
+      labels:
+        app: shadowfit-ai
+    spec:
+      containers:
+        - name: ai
+          image: shadowfit-lab/ai:dev
+          imagePullPolicy: Never   # kind load 로 넣은 로컬 이미지를 쓴다(레지스트리에서 받지 않는다)
+          env:
+            - { name: DEBUG, value: "false" }
+            - { name: TZ, value: Asia/Seoul }
+            - { name: MALLOC_ARENA_MAX, value: "2" }
+            - { name: POSE_MODEL_COMPLEXITY, value: "1" }
+            - { name: AI_WORKER_COUNT, value: "2" }
+            - name: INTERNAL_API_TOKEN
+              valueFrom: { secretKeyRef: { name: shadowfit-internal, key: token } }
+          ports:
+            - { containerPort: 8000 }
+            - { containerPort: 8001 }
+            - { containerPort: 8585 }
+            - { containerPort: 8586 }
+          # 모델 로드가 끝나기 전엔 liveness 를 재지 않는다 — startupProbe 가 통과해야 나머지 둘이 시작한다.
+          startupProbe:
+            exec: { command: ["python", "-c", "import os,urllib.request; [urllib.request.urlopen(f'http://localhost:{8000+i}/health', timeout=2) for i in range(int(os.environ['AI_WORKER_COUNT']))]"] }
+            periodSeconds: 5
+            failureThreshold: 36   # 최대 3분
+          readinessProbe:
+            exec: { command: ["python", "-c", "import os,urllib.request; [urllib.request.urlopen(f'http://localhost:{8000+i}/health', timeout=2) for i in range(int(os.environ['AI_WORKER_COUNT']))]"] }
+            periodSeconds: 10
+            timeoutSeconds: 15
+          livenessProbe:
+            exec: { command: ["python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)"] }
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 5
+          resources:
+            requests: { cpu: 500m, memory: 1Gi }
+            limits: { memory: 1536Mi }

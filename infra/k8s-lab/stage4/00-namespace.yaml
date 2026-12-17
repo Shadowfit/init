@@ -1,0 +1,12 @@
+# 4단계: 서비스 메시(Linkerd). 이 주석 하나로 shadowfit 네임스페이스의 새 Pod 마다 프록시(사이드카)가 붙는다.
+# 이미 떠 있는 Pod 에는 안 붙는다 — 적용 뒤 rollout restart 가 필요하다(README «4단계»).
+#
+# ⚠️ Claude 선택(사용자 미확정, 2026-12-17): 메시는 Linkerd(edge-26.12.3)로 골랐다. Istio 보다 가볍고(컨트롤 플레인 Pod 3개,
+#    프록시 이미지 22MB) 설정 없이 mTLS·지표가 켜져서, 2코어·디스크 여유가 작은 이 PC 에서 «메시가 무엇을 해 주나» 를 보기에 맞다.
+#    대신 Istio 처럼 «헤더 값으로 고정 라우팅(consistent hash)» 같은 고급 트래픽 규칙은 약하다 — README 에 비교를 적었다.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shadowfit
+  annotations:
+    linkerd.io/inject: enabled

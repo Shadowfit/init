@@ -1,0 +1,85 @@
+# 2단계: 1단계 40-backend.yaml 과 두 줄만 다르다 — 이미지 태그(stage2, AiChannelPool 의 {i} 주소 지원)와 AI_SERVER_HOST.
+# 백엔드(Spring) — compose 의 `shadowfit-backend` 에 대응.
+#
+# compose → k8s 대응
+#   environment: DB_*·JWT_SECRET·INTERNAL_API_TOKEN → Secret 에서 env 로(값은 up.sh 가 만든다, 저장소에 안 넣는다)
+#   SPRING_PROFILES_ACTIVE: dev                    → 같은 값
+#   AI_CHANNEL_POOL_SIZE: ${AI_WORKER_COUNT}       → 같은 뜻. AI 쪽 AI_WORKER_COUNT(2)와 반드시 같아야 한다 — 지금은 손으로 맞춘다
+#   mem_limit 2048m · JAVA_OPTS MaxRAMPercentage=75 → limits.memory · 같은 JAVA_OPTS (힙이 컨테이너 한도를 따라간다, #570)
+#   ports 8080·6565, 9090(관리 포트)는 노출 안 함  → Service 는 8080·6565 만 NodePort/ClusterIP 로, 9090 은 프로브에서만 쓴다
+#   healthcheck 없음(compose)                       → 여기서 처음 생긴다: /actuator/health/liveness · /readiness
+#
+# 프로브: Spring Boot 는 쿠버네티스 안이라는 것을 알아채면(KUBERNETES_SERVICE_HOST 환경변수) liveness·readiness 그룹을 켠다.
+# 관리 포트(9090)를 따로 쓰므로 프로브도 9090 으로 간다. Flyway 마이그레이션이 첫 기동에 1분 40초 걸리므로(빈 DB 기준 V1~V43, 2026-12-17 이 클러스터 실측)
+# startupProbe 로 넉넉히 기다린다 — 안 그러면 liveness 가 마이그레이션 도중 컨테이너를 죽이고, 다음 기동이 반쯤 된 스키마를 만난다.
+#
+# ⚠️ Claude 선택(사용자 미확정, 2026-12-17)
+#   · limits.memory 1Gi — 운영 호스트(t3.medium) 백엔드 한도와 같게 했다. compose 기본(2048m)보다 작다
+#   · startupProbe 최대 5분 — 이 클러스터에서 빈 DB 마이그레이션이 1분 40초(기동 전체 약 2분 20초) 걸린 것을 보고 여유를 둔 값이다(측정해 정한 값 아님)
+apiVersion: v1
+kind: Service
+metadata:
+  name: shadowfit-backend
+  namespace: shadowfit
+spec:
+  type: NodePort   # kind-config.yaml 이 노드 30080 을 호스트 127.0.0.1:30080 으로 연다
+  selector:
+    app: shadowfit-backend
+  ports:
+    - { name: http, port: 8080, targetPort: 8080, nodePort: 30080 }
+    - { name: grpc, port: 6565, targetPort: 6565 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shadowfit-backend
+  namespace: shadowfit
+spec:
+  replicas: 1   # 2 로 올리면 Caffeine 캐시가 Pod 마다 갈라진다 — 3단계 실습 주제(README)
+  selector:
+    matchLabels:
+      app: shadowfit-backend
+  template:
+    metadata:
+      labels:
+        app: shadowfit-backend
+    spec:
+      containers:
+        - name: backend
+          image: shadowfit-lab/backend:stage2
+          imagePullPolicy: Never
+          env:
+            - { name: SPRING_PROFILES_ACTIVE, value: dev }
+            - { name: TZ, value: Asia/Seoul }
+            - { name: JAVA_OPTS, value: "-XX:MaxRAMPercentage=75.0" }
+            - { name: DB_HOST, value: shadowfit-mysql }
+            - name: DB_USERNAME
+              valueFrom: { secretKeyRef: { name: shadowfit-db, key: username } }
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: shadowfit-db, key: password } }
+            - name: JWT_SECRET
+              valueFrom: { secretKeyRef: { name: shadowfit-internal, key: jwt-secret } }
+            - name: INTERNAL_API_TOKEN
+              valueFrom: { secretKeyRef: { name: shadowfit-internal, key: token } }
+            - { name: AI_SERVER_HOST, value: "shadowfit-ai-{i}.shadowfit-ai" }   # 2단계: 워커마다 다른 Pod(AiChannelPool.workerTargets)
+            - { name: AI_SERVER_GRPC_PORT, value: "8585" }
+            - { name: AI_CHANNEL_POOL_SIZE, value: "2" }
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: grpc, containerPort: 6565 }
+            - { name: management, containerPort: 9090 }
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: management }
+            periodSeconds: 5
+            failureThreshold: 60   # 최대 5분
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: management }
+            periodSeconds: 15
+            failureThreshold: 4
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: management }
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests: { cpu: 250m, memory: 768Mi }
+            limits: { memory: 1Gi }

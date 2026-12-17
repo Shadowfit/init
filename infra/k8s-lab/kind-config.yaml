@@ -1,0 +1,18 @@
+# ShadowFit 쿠버네티스 학습용 로컬 클러스터 (kind). 운영 배포용이 아니다 — README.md 참고.
+#
+# ⚠️ Claude 선택(사용자 미확정, 2026-12-17)
+#   · 노드 1개(control-plane 겸 워커)로 시작한다. 이 PC 는 2코어·디스크 여유가 작아서다.
+#     여러 노드가 필요한 실습(스케줄링·노드 장애)에 가면 workers 를 늘린다.
+#   · 호스트 포트 30080(백엔드)·30000(AI nginx) 를 NodePort 로 연다. dev compose 의 8080·8000 과 안 겹치게 골랐다.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: shadowfit-lab
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080   # backend Service(NodePort)
+        hostPort: 30080
+        listenAddress: "127.0.0.1"
+      - containerPort: 30000   # ai-nginx Service(NodePort)
+        hostPort: 30000
+        listenAddress: "127.0.0.1"
