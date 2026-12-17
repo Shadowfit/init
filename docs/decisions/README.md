@@ -36,6 +36,7 @@
 - [large-table-ddl-in-deploy.md](./large-table-ddl-in-deploy.md) — 큰 테이블 DDL 과 배포(부팅 중 Flyway·5분 헬스 대기·자동 롤백) — INSTANT 만 싣기, Flyway 락 대기 10초 (적용·확정)
 - [erasure-survives-restore.md](./erasure-survives-restore.md) — 백업 속 탈퇴자가 복원으로 되살아나지 않게 — 파기 기록(V44)·S3 반출·복원 때 재삭제 (적용·확정)
 - [slow-query-log.md](./slow-query-log.md) — 운영 MySQL 느린 쿼리 기록(0.5초)·SlowQueries 지표·3일 회전, 배포마다 MySQL 이 다시 뜨는 것 발견 (적용·확정)
+- [binlog-shipping.md](./binlog-shipping.md) — 운영 binlog 5분 반출 + 시각 지정 복구(--binlogs --until), 잃는 양 하루 → 약 5분, 반출 멈춤 알람 (적용, 값 2개 확인 남음)
 - [partition-hole-drop-significance-retest.md](./partition-hole-drop-significance-retest.md) — 파티션 구멍→DROP +13% 유의성 재측정 설계 (보류 — 설계 초안, 착수 미결정)
 - [pool-cliff-vs-concurrency.md](./pool-cliff-vs-concurrency.md) — 풀 사이징 cliff가 동시성에 따라 움직이는가 (진행중 — 1순위 용의자 반증됨, 커밋 내구성·rep 간격 등 미결 다수)
 - [pose-batch-idempotency-implementation.md](./pose-batch-idempotency-implementation.md) — pose_data 멱등 구현(세션 단위) (확정 — 세션 단위 채택, 실측으로 원인 재확인)

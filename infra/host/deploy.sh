@@ -332,6 +332,22 @@ install_slowlog_rotate() {
   systemctl daemon-reload
   systemctl enable --now shadowfit-slowlog-rotate.timer
 }
+# ── binlog 반출 타이머 (docs/decisions/binlog-shipping.md) ───────────────────────────────
+install_binlog_ship() {
+  [ -f "$REL/infra/host/db/ship-binlogs.sh" ] || { log "binlog 반출 건너뜀 — 번들에 ship-binlogs.sh 가 없다"; return 0; }
+  mkdir -p "$ROOT/db"
+  install -m 0755 "$REL/infra/host/db/ship-binlogs.sh" "$ROOT/db/ship-binlogs.sh"
+  install -m 0644 "$REL/infra/host/systemd/shadowfit-binlog-ship.service" /etc/systemd/system/
+  install -m 0644 "$REL/infra/host/systemd/shadowfit-binlog-ship.timer"   /etc/systemd/system/
+  systemctl daemon-reload
+  systemctl enable --now shadowfit-binlog-ship.timer
+}
+if install_binlog_ship; then
+  log "binlog 반출 타이머 설치 완료: $(systemctl list-timers shadowfit-binlog-ship.timer --no-legend | head -1)"
+else
+  log "⚠️ binlog 반출 타이머 설치 실패 — 호스트를 잃으면 마지막 덤프까지만 되살린다"
+fi
+
 if install_slowlog_rotate; then
   log "느린 쿼리 회전 타이머 설치 완료: $(systemctl list-timers shadowfit-slowlog-rotate.timer --no-legend | head -1)"
 else

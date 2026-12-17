@@ -6,9 +6,9 @@
 >
 > | | |
 > |---|---|
-> | ✅ 잃는 선 | 마지막 백업 이후 **최대 하루치**(주기를 줄이면 그만큼 준다) |
+> | ✅ 잃는 선 | **최대 약 5분** — 덤프(하루 1번) 뒤의 변경은 binlog 반출(5분마다)로 잇는다. 2026-12-17 부터. 반출이 멈추면 알람(`binlog-ship-missing`) |
 > | ✅ 백업이 쓸 수 있는지 | 확인 모드로 임시 DB 에 부어 본다 — 파일이 있다는 것과 쓸 수 있다는 것은 다르다 |
-> | ❌ 사고 직전 시각 복구(PITR) | 안 된다. binlog 가 필요하다 — [`decisions/backup-restore-rto-rpo.md`](./decisions/backup-restore-rto-rpo.md) |
+> | ✅ 사고 직전 시각 복구(PITR) | `mysql-restore.sh --binlogs <dir> --until '<시각>'` — 잘못 지운 시각 직전까지. 2026-12-17 이후 덤프부터(덤프에 binlog 위치가 있어야 한다) — [`decisions/binlog-shipping.md`](./decisions/binlog-shipping.md) |
 > | ❌ 호스트를 잃었을 때 | 백업이 같은 호스트에만 있으면 같이 사라진다. 밖으로 복사해야 한다(아래 «호스트 밖으로») |
 > | ✅ 복구 **시간**(RTO) | **호스트를 통째로 잃은 뒤 6분 16초**(2026-12-05 실측, 아래 «복구 훈련 기록»). 단 DB 가 사실상 비어 있을 때다(33KB) — 데이터가 커지면 «부음» 단계가 늘어난다. 논리 덤프는 물리 백업보다 약 7배 느리다 |
 
@@ -86,14 +86,18 @@ LATEST=$(ls -1 /var/backups/shadowfit/shadowfit-*.sql.gz | sort | tail -1)
 2. S3(또는 보관해 둔 곳)에서 가장 최근 덤프를 내려받는다.
 3. S3 의 파기 기록 `<BACKUP_S3_URI>/erasures/member_erasures.tsv` 도 내려받는다 — 덤프 뒤에 탈퇴한 회원을 다시 지우는 데 쓴다
    ([`decisions/erasure-survives-restore.md`](./decisions/erasure-survives-restore.md)). **빠뜨리면 탈퇴한 회원이 되살아난다.**
-4. `mysql-restore.sh <덤프> --into shadowfit --erasures member_erasures.tsv` — 빈 DB 면 `--force` 없이 된다.
+3-1. S3 의 binlog 도 받는다: `aws s3 sync <BACKUP_S3_URI>/binlog/<옛 서버 uuid>/ ./binlogs/` — uuid 폴더가 여럿이면
+   덤프 시각 뒤에 파일이 있는 폴더(옛 호스트의 것)다. 덤프 머리말의 `SOURCE_LOG_FILE` 이 그 폴더에 있어야 한다.
+4. `mysql-restore.sh <덤프> --into shadowfit --binlogs ./binlogs --erasures member_erasures.tsv` — 빈 DB 면 `--force` 없이 된다.
+   덤프 뒤 마지막 반출(최대 5분 전)까지 재생한다. 사람 실수(잘못된 DELETE 등)를 되돌릴 때는 `--until 'YYYY-MM-DD HH:MM:SS'`(KST) 로 그 직전에서 멈춘다 —
+   이때는 운영 DB 를 덮지 말고 다른 DB(`--into shadowfit_pitr`)에 되살려 필요한 행만 옮긴다.
    덤프가 V44 전이라 `member_erasures` 표가 없다고 나오면, 6번(백엔드 기동) 뒤에 `mysql-restore.sh --erasures member_erasures.tsv --into shadowfit` 를 한 번 더. 그다음 백엔드를 한 번 재시작한다
    (기동 때 재삭제가 돈다 — 재시작하지 않으면 매일 04:40 실행까지 기다린다).
 5. 출력의 행 수·Flyway 버전·«되살아난 탈퇴 회원 N명» 을 확인한다.
 6. 백엔드를 올린다 — Actions «Deploy — prod 호스트» 를 **태그 없이** Run workflow. 태그는 배포 버킷의 `state/state.env` 사본에서,
    인증서는 `caddy/` 사본에서 이어받는다. 덤프 시점보다 새 마이그레이션이 있으면 기동 로그에서 Flyway 가 올리는 것을 확인한다.
    기동 로그에 «되살아난 탈퇴 회원 재삭제 — N/N명» 이 4번의 수와 같은지 본다(ErasureReplayService).
-7. 사용자에게 «마지막 백업 이후의 기록은 사라졌다» 를 알린다(RPO = 백업 주기).
+7. 사용자에게 «마지막 반출 이후(최대 약 5분)의 기록은 사라졌다» 를 알린다. binlog 를 못 받았으면 «마지막 백업 이후» 다.
 
 ## 복구 훈련 기록 — 호스트 통째 유실 (2026-12-05)
 

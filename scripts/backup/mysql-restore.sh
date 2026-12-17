@@ -11,6 +11,13 @@
 #   mysql-restore.sh <dump.sql.gz> --into <db> --force 이미 있는 DB 의 테이블을 덮어쓴다(덤프에 있는 테이블은 DROP 후 재생성)
 #   ... --erasures <tsv>                                부은 뒤 파기 기록(S3 의 member_erasures.tsv)을 다시 붓는다 — 아래
 #   mysql-restore.sh --erasures <tsv> --into <db>      덤프 없이 파기 기록만 붓는다(덤프가 V44 전이라 표가 없었을 때, 백엔드 기동 뒤)
+#   ... --binlogs <dir> [--until '<YYYY-MM-DD HH:MM:SS>']
+#                                                       덤프를 부은 뒤 binlog 를 재생해 덤프 뒤의 변경까지 되살린다(PITR) — 아래
+#
+# binlog 재생(docs/decisions/binlog-shipping.md): <dir> 에는 S3 <BACKUP_S3_URI>/binlog/<server_uuid>/ 를 통째로 받아 둔다
+# (aws s3 sync). 덤프에 적힌 위치(SOURCE_LOG_FILE·POS, 2026-12-17 이후 덤프)부터 끝까지, --until 을 주면 그 시각 직전까지
+# 재생한다. 시각은 **MySQL 컨테이너의 시간대**(운영은 KST)다 — 잘못 지운 시각을 넣으면 그 직전 상태가 된다.
+# 번호가 하나라도 빠졌으면 재생하지 않는다(빠진 구간 뒤를 재생하면 어긋난 DB 가 된다).
 #
 # 파기 기록(docs/decisions/erasure-survives-restore.md): 덤프 뒤에 탈퇴한 회원은 덤프에 살아 있다. 복원할 때 **반드시**
 # S3 의 <BACKUP_S3_URI>/erasures/member_erasures.tsv 를 받아 --erasures 로 함께 붓는다. 백엔드가 기동하며 되살아난 회원을
@@ -28,19 +35,23 @@ CONTAINER="${MYSQL_CONTAINER:-shadowfit-mysql}"
 
 log() { printf '%s [restore] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*"; }
 die() { log "실패: $*" >&2; exit 1; }
-usage() { sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+usage() { sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 
 DUMP=""
 INTO=""
 FORCE=0
 KEEP=0
 ERASURES=""
+BINLOGS=""
+UNTIL=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --into) [ $# -ge 2 ] || usage; INTO="$2"; shift 2;;
     --force) FORCE=1; shift;;
     --keep) KEEP=1; shift;;
     --erasures) [ $# -ge 2 ] || usage; ERASURES="$2"; shift 2;;
+    --binlogs) [ $# -ge 2 ] || usage; BINLOGS="$2"; shift 2;;
+    --until) [ $# -ge 2 ] || usage; UNTIL="$2"; shift 2;;
     -h|--help) usage;;
     -*) die "알 수 없는 옵션: $1";;
     *) [ -z "$DUMP" ] || die "덤프 파일은 하나만 받는다"; DUMP="$1"; shift;;
@@ -59,6 +70,31 @@ if [ -n "$ERASURES" ]; then
   ts='[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?'
   bad="$(grep -c -v -E "^[0-9]+	(NULL|$ts)	$ts$" "$ERASURES" || true)"
   [ "$bad" = "0" ] || die "파기 기록 파일에 형식이 어긋난 줄이 ${bad}개 있다: $ERASURES"
+fi
+if [ -n "$UNTIL" ]; then
+  [ -n "$BINLOGS" ] || die "--until 은 --binlogs 와 함께 쓴다"
+  [[ "$UNTIL" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}\ [0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || die "--until 은 'YYYY-MM-DD HH:MM:SS' 형식(=$UNTIL)"
+fi
+if [ -n "$BINLOGS" ]; then
+  [ "$ERASURES_ONLY" -eq 0 ] || die "--binlogs 는 덤프와 함께 쓴다"
+  [ -d "$BINLOGS" ] || die "binlog 디렉터리가 없다: $BINLOGS"
+  # 덤프 머리말의 위치 — mysqldump --source-data=2 가 남긴다. 없으면 어디부터 재생할지 모른다.
+  pos_line="$(gzip -dc "$DUMP" | head -n 60 | grep -m1 -E "^-- CHANGE (REPLICATION SOURCE|MASTER) TO" || true)"
+  START_FILE="$(printf '%s' "$pos_line" | sed -n -E "s/.*(SOURCE|MASTER)_LOG_FILE='([^']+)'.*/\2/p")"
+  START_POS="$(printf '%s' "$pos_line" | sed -n -E "s/.*(SOURCE|MASTER)_LOG_POS=([0-9]+).*/\2/p")"
+  [ -n "$START_FILE" ] && [ -n "$START_POS" ] \
+    || die "이 덤프에는 binlog 위치가 없다(2026-12-17 전 덤프) — binlog 를 이어 재생할 수 없다"
+  [ -f "$BINLOGS/$START_FILE" ] || die "덤프가 가리키는 $START_FILE 이 $BINLOGS 에 없다 — 다른 서버 폴더를 받았거나 덜 받았다"
+  # 시작 파일부터 번호가 끊기지 않고 이어지는 것만 쓴다
+  LOGS=()
+  want=$((10#${START_FILE##*.}))
+  prefix="${START_FILE%.*}"
+  for p in $(ls -1 "$BINLOGS" | grep -E "^${prefix}\.[0-9]{6}$" | sort); do
+    num=$((10#${p##*.}))
+    [ "$num" -lt "$want" ] && continue
+    [ "$num" -eq "$want" ] || die "binlog 번호가 비었다: $(printf '%s.%06d' "$prefix" "$want") 이 없다(다음이 $p) — 재생하지 않는다"
+    LOGS+=("$p"); want=$((want + 1))
+  done
 fi
 if [ -n "$INTO" ]; then
   case "$INTO" in *[!A-Za-z0-9_]*|'') die "--into 의 DB 이름에는 영문·숫자·_ 만 쓸 수 있다(=$INTO)";; esac
@@ -149,6 +185,22 @@ log "행 합계: $total"
 if printf '%s\n' "$tables" | grep -qx 'flyway_schema_history'; then
   ver="$(sql "SELECT CONCAT('V', version, ' (', description, ')') FROM \`$TARGET\`.flyway_schema_history WHERE success=1 ORDER BY installed_rank DESC LIMIT 1" || true)"
   log "마지막 Flyway 마이그레이션: ${ver:-(없음)}"
+fi
+
+# binlog 재생 — 덤프 시점 뒤의 변경. 운영 DB 이름(binlog 안의 이름)을 대상 DB 로 바꿔 그 DB 의 것만 재생한다.
+if [ -n "$BINLOGS" ]; then
+  SRC_DB="${SOURCE_DATABASE:-shadowfit}"
+  tmp="/tmp/pitr-$$"
+  docker exec "$CONTAINER" mkdir -p "$tmp"
+  for p in "${LOGS[@]}"; do docker cp "$BINLOGS/$p" "$CONTAINER:$tmp/$p" >/dev/null; done
+  args=(--start-position="$START_POS" --database="$TARGET")
+  [ "$SRC_DB" = "$TARGET" ] || args+=(--rewrite-db="$SRC_DB->$TARGET")
+  [ -z "$UNTIL" ] || args+=(--stop-datetime="$UNTIL")
+  start="$(date +%s)"
+  docker exec "$CONTAINER" sh -c 'd="$1"; shift; cd "$d" && exec mysqlbinlog "$@"' sh "$tmp" "${args[@]}" "${LOGS[@]}" \
+    | mysql_exec || { docker exec "$CONTAINER" rm -rf "$tmp"; die "binlog 재생 중 실패했다 — 대상 DB 가 덤프와 binlog 사이 어딘가다"; }
+  docker exec "$CONTAINER" rm -rf "$tmp"
+  log "binlog 재생 완료: ${#LOGS[@]}개(${LOGS[0]}:$START_POS → ${LOGS[${#LOGS[@]}-1]})${UNTIL:+, $UNTIL 직전까지}, $(( $(date +%s) - start ))초"
 fi
 
 if [ -n "$ERASURES" ]; then

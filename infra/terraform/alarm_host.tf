@@ -4,6 +4,7 @@
 #   2) 인스턴스 자체 장애       EC2 StatusCheckFailed
 #   3) 디스크                   ShadowFit/DiskUsedPercent (호스트 타이머, infra/host/alarm/publish-host-metrics.sh)
 #   4) 백업                     ShadowFit/BackupSucceeded 가 26시간째 없음 (shadowfit-backup.service 의 ExecStartPost)
+#   4-1) binlog 반출            ShadowFit/BinlogShipped 가 30분째 없음 (shadowfit-binlog-ship.service 의 ExecStartPost)
 #
 # 왜 밖에서 보나: 호스트 안의 타이머는 호스트가 죽으면 같이 죽는다. 그 경우 «데이터 없음» 알람이 늦게(15~20분)
 # 울릴 뿐이고, 인증서 만료·보안 그룹·Caddy 설정처럼 «서버는 멀쩡한데 밖에서 안 닿는» 장애는 아예 못 본다.
@@ -155,6 +156,26 @@ resource "aws_cloudwatch_metric_alarm" "backup_missing" {
   period              = 3600
   evaluation_periods  = 26
   datapoints_to_alarm = 26
+  threshold           = 1
+  comparison_operator = "LessThanThreshold"
+  treat_missing_data  = "breaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn]
+}
+
+# ── 4-1) binlog 반출 ─────────────────────────────────────────────────────────────
+# 5분마다 반출이 끝까지 성공하면 BinlogShipped=1(shadowfit-binlog-ship.service ExecStartPost). 30분 동안 한 번도 없으면 울린다.
+# 반출이 멈춰도 서비스는 멀쩡하다 — 알람이 없으면 «몇 분 전까지 되살린다» 가 조용히 «어제 새벽까지» 로 바뀐다.
+# Claude 선택(사용자 미확정): 30분(5분 주기 6번) — 한두 번의 일시적 실패(배포 중 MySQL 재기동 등)로는 울리지 않게.
+resource "aws_cloudwatch_metric_alarm" "binlog_ship_missing" {
+  alarm_name          = "${var.name}-binlog-ship-missing"
+  alarm_description   = "MySQL binlog 반출이 30분째 성공하지 않았다 — 지금 호스트를 잃으면 마지막 덤프까지만 되살린다. 확인: journalctl -u shadowfit-binlog-ship"
+  namespace           = "ShadowFit"
+  metric_name         = "BinlogShipped"
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 6
+  datapoints_to_alarm = 6
   threshold           = 1
   comparison_operator = "LessThanThreshold"
   treat_missing_data  = "breaching"
