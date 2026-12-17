@@ -1,0 +1,25 @@
+5462	SET `autocommit` = ?
+2665	COMMIT
+1274	SET SESSION TRANSACTION READ ONLY
+1272	SET SESSION TRANSACTION READ WRITE
+1214	SELECT `m1_0` . `id` , `m1_0` . `created_at` , `m1_0` . `email` , `m1_0` . `height` , `m1_0` . `onboarding_completed` , `m1_0` . `password` , `m1_0` . `preferre
+963	SELECT `oe1_0` . `id` FROM `outbox_events` `oe1_0` WHERE `oe1_0` . `aggregate_id` = ? AND `oe1_0` . `event_type` = ? AND `oe1_0` . `status` IN (...) LIMIT ?
+905	SELECT `er1_0` . `id` , `er1_0` . `exercise_id` , `er1_0` . `joint_coordinates` , `er1_0` . `timestamp_sec` FROM `exercise_references` `er1_0` LEFT JOIN `exerci
+903	SELECT `e1_0` . `id` , `e1_0` . `analysis_supported` , `e1_0` . `category_id` , `e1_0` . `code` , `e1_0` . `created_at` , `e1_0` . `description` , `e1_0` . `exp
+868	SELECT `s1_0` . `ai_instance_endpoint` FROM `exercise_sessions` `s1_0` WHERE `s1_0` . `id` = ?
+642	SELECT @@SESSION . `transaction_read_only`
+604	SELECT `m1_0` . `id` , `m1_0` . `created_at` , `m1_0` . `email` , `m1_0` . `height` , `m1_0` . `onboarding_completed` , `m1_0` . `password` , `m1_0` . `preferre
+543	UPDATE `outbox_events` `oe1_0` SET STATUS = ? , `retry_count` = ( `oe1_0` . `retry_count` + ? ) , `next_retry_at` = ? , `locked_by` = ? , `lock_expires_at` = ? 
+371	SELECT `s1_0` . `id` , `s1_0` . `ai_instance_endpoint` , `s1_0` . `analysis_source` , `s1_0` . `avg_sync_rate` , `s1_0` . `calories_burned` , `s1_0` . `complete
+331	UPDATE `exercise_sessions` SET `ai_instance_endpoint` = ? , `analysis_source` = ? , `avg_sync_rate` = ? , `calories_burned` = ? , `completed_without_ai` = ? , `
+311	UPDATE `refresh_token` SET `rotated_at` = ? , `token` = ? , `token_version` = ? WHERE `member_id` = ?
+311	SELECT `rt1_0` . `member_id` , `rt1_0` . `rotated_at` , `rt1_0` . `token` , `rt1_0` . `token_version` FROM `refresh_token` `rt1_0` WHERE `rt1_0` . `member_id` =
+308	INSERT INTO `outbox_events` ( `aggregate_id` , `aggregate_type` , `correlation_id` , `created_at` , `event_type` , `last_error` , `last_requeued_at` , `last_req
+303	SELECT COALESCE ( MAX ( `pd1_0` . `timestamp_sec` ) , ? ) FROM `pose_data` `pd1_0` WHERE `pd1_0` . `session_id` = ? AND `pd1_0` . `created_at` = ?
+303	SELECT COUNT ( `ra1_0` . `id` ) FROM `exercise_rejected_attempts` `ra1_0` LEFT JOIN `exercise_sessions` `s1_0` ON `s1_0` . `id` = `ra1_0` . `session_id` WHERE `
+303	SELECT COALESCE ( MAX ( `pd1_0` . `rep_number` ) , ? ) FROM `pose_data` `pd1_0` WHERE `pd1_0` . `session_id` = ? AND `pd1_0` . `created_at` = ?
+301	SELECT `s1_0` . `id` , `s1_0` . `ai_instance_endpoint` , `s1_0` . `analysis_source` , `s1_0` . `avg_sync_rate` , `s1_0` . `calories_burned` , `s1_0` . `complete
+301	SELECT `eft1_0` . `id` , `eft1_0` . `created_at` , `eft1_0` . `exercise_id` , `eft1_0` . `feedback_type` , `eft1_0` . `message` , `eft1_0` . `persona` , `eft1_0
+301	SELECT `eft1_0` . `id` , `eft1_0` . `created_at` , `eft1_0` . `exercise_id` , `eft1_0` . `feedback_type` , `eft1_0` . `message` , `eft1_0` . `persona` , `eft1_0
+301	INSERT INTO `exercise_sessions` ( `ai_instance_endpoint` , `analysis_source` , `avg_sync_rate` , `calories_burned` , `completed_without_ai` , `created_at` , `di
+301	SELECT `m1_0` . `id` , `m1_0` . `created_at` , `m1_0` . `email` , `m1_0` . `height` , `m1_0` . `onboarding_completed` , `m1_0` . `password` , `m1_0` . `preferre
