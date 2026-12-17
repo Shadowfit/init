@@ -166,7 +166,7 @@ resource "aws_cloudwatch_metric_alarm" "backup_missing" {
 # ── 4-1) binlog 반출 ─────────────────────────────────────────────────────────────
 # 5분마다 반출이 끝까지 성공하면 BinlogShipped=1(shadowfit-binlog-ship.service ExecStartPost). 30분 동안 한 번도 없으면 울린다.
 # 반출이 멈춰도 서비스는 멀쩡하다 — 알람이 없으면 «몇 분 전까지 되살린다» 가 조용히 «어제 새벽까지» 로 바뀐다.
-# Claude 선택(사용자 미확정): 30분(5분 주기 6번) — 한두 번의 일시적 실패(배포 중 MySQL 재기동 등)로는 울리지 않게.
+# 30분(2026-12-17 사용자 확정)(5분 주기 6번) — 한두 번의 일시적 실패(배포 중 MySQL 재기동 등)로는 울리지 않게.
 resource "aws_cloudwatch_metric_alarm" "binlog_ship_missing" {
   alarm_name          = "${var.name}-binlog-ship-missing"
   alarm_description   = "MySQL binlog 반출이 30분째 성공하지 않았다 — 지금 호스트를 잃으면 마지막 덤프까지만 되살린다. 확인: journalctl -u shadowfit-binlog-ship"
