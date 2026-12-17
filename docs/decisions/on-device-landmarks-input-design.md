@@ -255,6 +255,17 @@ foreach ($fps in 0.5, 0.75, 1, 2, 3, 5, 10, 15) {
 
 2026-12-11 에 `frontend/eas.json` 의 `development`·`preview`·`production` 프로필 `env` 에 넣었다. 켜도 안전한 근거는 자동 선택(`frontend/lib/devicePose/autoSelect.ts`)이다 — 미리보기 속도가 full 10fps·lite 5fps 를 못 내거나 모델을 못 내려받으면 사진 방식으로 내려간다. 웹 빌드(`expo export --platform web`)는 EAS 프로필을 타지 않고 모듈도 없어(`PoseCameraView.web.tsx`) 그대로 사진 방식이다.
 
+**웹 (2026-12-17)**: 웹을 실제로 쓰므로 웹에 이 경로가 없으면 서버의 사진 경로를 걷어낼 수 없다(ADR-0014). `PoseCameraView.web.tsx` 를
+브라우저 MediaPipe(`@mediapipe/tasks-vision` 0.10.35 — 안드로이드와 같은 판, VIDEO 모드, 신뢰도 0.5 셋)로 구현해 네이티브와 같은 이벤트를 낸다.
+그 뒤(자동 선택·묶음·`/pose/frames`)는 앱과 같은 코드다. 모델은 앱과 같은 URL 에서 받아 SHA-256 으로 확인하고(`lib/devicePose/model.web.ts`,
+웹에는 MD5 가 없다), 선택 결과는 localStorage 에 둔다(`choiceStore.web.ts`). 웹 빌드 환경에 `EXPO_PUBLIC_POSE_INPUT=device` 를 줘야 켜진다.
+
+- WASM 은 기본으로 jsDelivr 에서 받는다 — 페이지에 CSP 가 있으면 `script-src`·`connect-src` 에 그 출처와 `'wasm-unsafe-eval'`, 모델 출처
+  `storage.googleapis.com` 이 필요하다. 직접 올리려면 `node_modules/@mediapipe/tasks-vision/wasm` 을 올리고 `EXPO_PUBLIC_MEDIAPIPE_WASM_BASE` 에 주소를 준다.
+- GPU 는 첫 추론에서 셰이더를 준비하느라 수 초 멈춘다 — 모델을 만든 직후 빈 캔버스로 한 번 돌려 준비(onReady) 전에 치른다.
+- 측정(2026-12-17, Chromium·Windows·내장 GPU, 정지 사진 한 장): GPU 위임 성공, 프레임당 평균 33~36ms(full·lite) — 목표 15fps 에 여유.
+  첫 추론 7.8초 → 미리 돌린 뒤 0.1초. 사람 한 명·관절 33개를 찾았다. **실제 웹캠으로 운동 세션을 돌려 본 것은 아직 아니다.**
+
 남은 확인: 실기기 4단계(저가 안드로이드 포함 full·lite 속도와 횟수 정확도), 운영에서 세션별 입력 방식(`analysis_source`) 비율. 끄려면 해당 프로필의 `env` 에서 값을 지우고 다시 빌드한다.
 
 ## 결정 로그
@@ -267,3 +278,4 @@ foreach ($fps in 0.5, 0.75, 1, 2, 3, 5, 10, 15) {
 
 - 2026-12-10: 초안. 코드 대조로 «판정 상수가 프레임 개수» 라는 전제가 지금 분석기에는 대부분 해당 없음을 확인(§1, §4).
 - 2026-12-11: `eas.json` 세 프로필에서 폰 방식을 켰다(§12). 실기기 4단계는 아직.
+- 2026-12-17: 웹에도 폰 방식(브라우저 MediaPipe)을 넣었다(§12 «웹»). 사용자 확인 — 웹을 실제로 쓴다.

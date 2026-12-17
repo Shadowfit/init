@@ -15,6 +15,17 @@ const http = require('http');
 
 const config = getDefaultConfig(__dirname);
 
+// 웹 관절 찾기(@mediapipe/tasks-vision, 2026-12-17)는 CommonJS 판으로 묶는다. ESM 판(vision_bundle.mjs)은 WASM 로더를
+// `import(t.toString())` 로 부르는데 Metro 가 이 동적 import 를 «Invalid call» 로 거절해 웹 번들링이 멈춘다. CJS 판에는
+// 그 구문이 없다(로더를 importScripts·script 태그로 부른다). 패키지 exports 가 "import" 를 먼저 적어 두어 조건 이름으로는
+// 못 고르므로 경로를 직접 준다. 이 패키지를 쓰는 곳은 modules/pose-camera/src/PoseCameraView.web.tsx 하나다.
+const TASKS_VISION_CJS = require.resolve('@mediapipe/tasks-vision'); // Node 의 require 는 exports 의 "require" 조건 → vision_bundle.cjs
+const previousResolve = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (moduleName === '@mediapipe/tasks-vision') return { type: 'sourceFile', filePath: TASKS_VISION_CJS };
+  return previousResolve ? previousResolve(context, moduleName, platform) : context.resolveRequest(context, moduleName, platform);
+};
+
 const RULES = [
   { prefix: '/__backend', port: Number(process.env.EXPO_PUBLIC_BACKEND_PORT || 8080) },
   { prefix: '/__ai', port: Number(process.env.EXPO_PUBLIC_AI_PORT || 8000) },
