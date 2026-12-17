@@ -1,7 +1,7 @@
 # 운영 MySQL 느린 쿼리 기록 — 사후에 «무엇이 느렸나» 를 볼 수 있게
 
 작성일: 2026-12-17
-상태: **✅ 적용** · 운영 반영은 머지 뒤 첫 배포(MySQL 이 배포 때 다시 뜨며 설정을 읽는다 — §4). 0.5초는 Claude 선택이라 확인이 남았다(§5).
+상태: **✅ 적용** · 운영 반영은 머지 뒤 첫 배포(MySQL 이 배포 때 다시 뜨며 설정을 읽는다 — §4). 값 두 개(§5)는 2026-12-17 사용자 확정.
 연관: [`../19-deployment.md`](../19-deployment.md)(mysqld_exporter 는 dev 에만), [`large-table-ddl-in-deploy.md`](./large-table-ddl-in-deploy.md), [`erasure-survives-restore.md`](./erasure-survives-restore.md)
 
 ---
@@ -46,10 +46,10 @@ slow.log 에는 쿼리 문장이 그대로 남고, JDBC 가 값을 문장에 넣
 배포마다 바뀌어 compose 가 MySQL 컨테이너를 **매번 다시 만든다**(2026-12-17 운영: 배포 3분 뒤 mysql «Up 3 minutes»). 결과: 배포마다 DB 가 잠깐 내려가고, 버퍼풀이
 비워지고, `Slow_queries` 같은 상태 카운터가 0 이 된다. 이번 설정이 다음 배포에 바로 반영되는 것은 이 덕분이지만, 의도한 동작은 아니다 — 별도 작업으로 다룬다.
 
-## 5. 확인이 남은 값 (Claude 선택)
+## 5. 확정한 값 (2026-12-17 사용자 확정, 처음엔 Claude 선택)
 
-- [ ] `long_query_time = 0.5`초
-- [ ] 문장 보관 **3일**(회전 3개)
+- [x] `long_query_time = 0.5`초
+- [x] 문장 보관 **3일**(회전 3개)
 
 ## 결정 로그
 

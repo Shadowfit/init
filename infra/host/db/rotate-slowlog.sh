@@ -11,7 +11,7 @@
 set -euo pipefail
 DIR="${MYSQL_DATA_DIR:-/mnt/shadowfit/mysql}"
 CONTAINER="${MYSQL_CONTAINER:-shadowfit-mysql}"
-KEEP="${SLOWLOG_KEEP:-3}"   # Claude 선택(사용자 미확정): 3일 — 문서 §5
+KEEP="${SLOWLOG_KEEP:-3}"   # 3일(2026-12-17 사용자 확정) — 문서 §5
 log() { echo "[slowlog] $*"; }
 
 [ -d "$DIR" ] || { log "데이터 디렉터리가 없다: $DIR" >&2; exit 1; }
