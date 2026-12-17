@@ -7,14 +7,21 @@
       Flyway 는 적용한 파일의 체크섬을 기억한다. 고치면 운영 배포의 `migrate` 가 «checksum mismatch» 로 멈춘다.
       바꿀 것이 있으면 새 V 번호로 쓴다.
 
+  오류(막는다, 2026-12-17~) — 큰 테이블(BIG_TABLES)을 배포 중에 오래 붙잡는 문장 (decisions/large-table-ddl-in-deploy.md).
+      Flyway 는 백엔드 부팅 중에 돈다. deploy.sh 는 5분 안에 healthy 가 안 되면 직전 이미지로 롤백하는데,
+      MySQL 은 클라이언트(백엔드)가 사라져도 그 ALTER 를 끝까지 돌린다 — 롤백된 옛 코드 아래에서 스키마가 바뀌고,
+      Flyway 기록은 남지 않아 다음 배포가 같은 DDL 을 다시 하다 «Duplicate column» 으로 멈춘다.
+      그래서 배포에 싣는 큰 테이블 DDL 은 ALGORITHM=INSTANT 만 — 못 하면 MySQL 이 바로 거절해 아무것도 안 바뀐다.
+      big-table-not-instant  큰 테이블 ALTER/CREATE INDEX 에 ALGORITHM=INSTANT 가 없다.
+      big-table-dml          큰 테이블 전체를 훑는 UPDATE/DELETE/INSERT…SELECT (V6·V9 의 모양).
+      INSTANT 로 안 되는 변경은 배포 전에 손으로 온라인 DDL 을 돌리고, 마이그레이션은 «이미 됐으면 건너뛰는» 조건부로 쓴다
+      (그 문서 §4 의 틀). 그때 문장 위에 `-- migration-check: ok <이유>` — 오류는 이유가 있어야 조용해진다.
+
   경고(막지 않는다) — 운영에서 오래 잠기거나, 배포 중 옛 코드와 새 스키마가 같이 도는 몇 분 동안 깨질 수 있는 문장.
       판단은 사람이 한다. 의도한 것이면 그 문장 바로 위나 같은 줄에 `-- migration-check: ok <이유>` 를 적으면 조용해진다
       (이유가 PR 리뷰와 기록에 남게 하려는 것이다).
 
 경고 규칙
-  big-table-alter   큰 테이블(BIG_TABLES)에 ALTER 인데 ALGORITHM 을 적지 않았다. MySQL 이 COPY 를 고르면 표 전체를 다시 쓰는
-                    동안 쓰기가 막힌다 — pose_data PARTITION BY 가 1,000만 행에서 96분이었다(online-ddl-vs-blocking-alter.md).
-                    INSTANT/INPLACE 를 적어 두면 MySQL 이 그렇게 못 할 때 바로 실패해서 몰래 COPY 로 가지 않는다.
   algorithm-copy    ALGORITHM=COPY 를 직접 적었다 — 표 전체 재작성.
   partition-by      PARTITION BY 로 파티션을 다시 짠다 — INPLACE 가 안 되고(errno 1845) 항상 전체 재작성.
   modify-column     MODIFY/CHANGE COLUMN — 타입·길이가 바뀌면 대개 전체 재작성이고, 줄이면 데이터가 잘린다.
@@ -51,6 +58,12 @@ BIG_TABLES = {
 }
 
 SUPPRESS = re.compile(r"--\s*migration-check:\s*ok\b", re.I)
+# 오류를 조용히 하려면 이유가 있어야 한다 — `ok` 뒤에 글자가 4자 이상.
+SUPPRESS_WITH_REASON = re.compile(r"--\s*migration-check:\s*ok\s+\S.{3,}", re.I)
+# 오류(막는) 규칙. 나머지는 경고.
+# Claude 선택(사용자 미확정, 2026-12-17): 경고를 오류로 올렸다 — 경고는 PR 화면에 노란 줄로만 남아 지나치기 쉽고,
+# 지나치면 그 대가(롤백 뒤 유령 DDL·다음 배포 막힘)가 운영에서 난다. 이유 주석 한 줄이면 넘어가므로 막는 비용은 작다.
+ERROR_RULES = {"big-table-not-instant", "big-table-dml"}
 ANNOTATE = os.environ.get("GITHUB_ACTIONS") == "true"
 
 
@@ -60,6 +73,7 @@ def statements(text: str):
     `DELETE …; -- migration-check: ok` 가 다음 줄의 문장까지 조용히 하면 안 된다."""
     lines = text.split("\n")
     suppressed_lines = {i + 1 for i, l in enumerate(lines) if SUPPRESS.search(l)}
+    reasoned_lines = {i + 1 for i, l in enumerate(lines) if SUPPRESS_WITH_REASON.search(l)}
     # 블록 주석·줄 주석을 같은 길이의 공백으로 바꿔 줄 번호를 지킨다.
     clean = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
     clean = re.sub(r"--[^\n]*", lambda m: " " * len(m.group(0)), clean)
@@ -71,8 +85,11 @@ def statements(text: str):
             lead = len(part) - len(part.lstrip())
             start = clean.count("\n", 0, pos + lead) + 1
             end = start + body.count("\n")
-            quiet = (any(n in suppressed_lines for n in range(start, end + 1))
-                     or (start - 1 in suppressed_lines and start - 1 not in code_lines))
+            def marked(lines_set):
+                return (any(n in lines_set for n in range(start, end + 1))
+                        or (start - 1 in lines_set and start - 1 not in code_lines))
+            # 0 = 표시 없음 · 1 = `ok` 만 · 2 = `ok <이유>`
+            quiet = 2 if marked(reasoned_lines) else 1 if marked(suppressed_lines) else 0
             yield start, re.sub(r"\s+", " ", body), quiet
         pos += len(part) + 1
 
@@ -86,9 +103,8 @@ def risks(sql: str):
     if table:
         if re.search(r"\bALGORITHM\s*=?\s*COPY\b", s):
             out.append(("algorithm-copy", f"{table}: ALGORITHM=COPY — 표 전체를 다시 쓰는 동안 쓰기가 막힌다"))
-        elif table in BIG_TABLES and not re.search(r"\bALGORITHM\b", s):
-            out.append(("big-table-alter", f"큰 테이블 {table} 에 ALGORITHM 없는 ALTER — MySQL 이 COPY 를 고르면 오래 잠긴다. "
-                                           "ALGORITHM=INSTANT 또는 INPLACE, LOCK=NONE 을 적어 COPY 로 몰래 가지 않게 할 것"))
+        if table in BIG_TABLES and not re.search(r"\bALGORITHM\s*=?\s*INSTANT\b", s):
+            out.append(("big-table-not-instant", NOT_INSTANT.format(table=table)))
         if re.search(r"\bPARTITION\s+BY\b", s):
             out.append(("partition-by", f"{table}: PARTITION BY — 항상 전체 재작성(pose_data 1,000만 행에서 96분)"))
         if re.search(r"\b(MODIFY|CHANGE)\s+(COLUMN\s+)?`?\w", s):
@@ -105,6 +121,19 @@ def risks(sql: str):
                 continue
             if re.search(r"\bNOT\s+NULL\b", rest) and not re.search(r"\bDEFAULT\b|\bAUTO_INCREMENT\b|\bGENERATED\b|\bAS\s*\(", rest):
                 out.append(("not-null-no-default", f"{table}.{name}: NOT NULL 인데 DEFAULT 가 없다 — 옛 코드의 INSERT 가 실패한다"))
+    # 조건부 마이그레이션(§4 틀)은 ALTER 를 문자열에 넣어 PREPARE 한다 — 문장 머리가 SET 이라 위에서 안 잡힌다.
+    if not table:
+        emb = re.search(r"ALTER\s+TABLE\s+`?(\w+)`?", sql, re.I)
+        if emb and emb.group(1).lower() in BIG_TABLES and not re.search(r"\bALGORITHM\s*=?\s*INSTANT\b", s):
+            out.append(("big-table-not-instant", NOT_INSTANT.format(table=emb.group(1).lower())))
+    ci = re.match(r"CREATE\s+(?:UNIQUE\s+|FULLTEXT\s+|SPATIAL\s+)?INDEX\s+`?\w+`?\s+ON\s+`?(\w+)`?", sql, re.I)
+    if ci and ci.group(1).lower() in BIG_TABLES:
+        out.append(("big-table-not-instant", NOT_INSTANT.format(table=ci.group(1).lower())))
+    dml = (re.match(r"UPDATE\s+`?(\w+)`?", sql, re.I) or re.match(r"DELETE\s+(?:\w+\s+)?FROM\s+`?(\w+)`?", sql, re.I)
+           or re.match(r"INSERT\s+(?:IGNORE\s+)?INTO\s+`?(\w+)`?[^;]*?\bSELECT\b", sql, re.I))
+    if dml and dml.group(1).lower() in BIG_TABLES:
+        out.append(("big-table-dml", f"큰 테이블 {dml.group(1).lower()} 을 바꾸는 DML — 행 수만큼 걸리고 부팅 중 Flyway 가 그동안 붙잡는다. "
+                                     "배포 밖에서 나눠 돌릴 것(large-table-ddl-in-deploy.md §4)"))
     if re.match(r"DROP\s+TABLE\b", s):
         out.append(("drop", "DROP TABLE — 배포 중 옛 코드가 아직 그 표를 쓴다"))
     if re.match(r"TRUNCATE\b", s):
@@ -114,6 +143,11 @@ def risks(sql: str):
     if re.match(r"(DELETE\s+FROM|UPDATE)\b", s) and not re.search(r"\bWHERE\b", s):
         out.append(("delete-all", "WHERE 없는 DELETE/UPDATE — 표 전체를 바꾼다"))
     return out
+
+
+NOT_INSTANT = ("큰 테이블 {table} 에 ALGORITHM=INSTANT 가 아닌 DDL — 부팅 중 Flyway 에서 5분 헬스 대기를 넘기면 롤백되는데 "
+               "DDL 은 서버에서 끝까지 돈다. INSTANT 를 적거나(못 하면 MySQL 이 즉시 거절), 배포 전에 손으로 돌리고 "
+               "조건부 마이그레이션으로 쓸 것(large-table-ddl-in-deploy.md §4)")
 
 
 def check_file(path: Path):
@@ -165,18 +199,24 @@ def main() -> int:
     for p in targets:
         rel = p.relative_to(ROOT).as_posix()
         for line, rule, msg, quiet in check_file(p):
-            if quiet:
+            blocking = rule in ERROR_RULES and not a.all  # --all 은 옛 파일 확인용이라 전부 경고로만 본다
+            if quiet == 2 or (quiet == 1 and not blocking):
                 quiet_n += 1
                 continue
-            warnings += 1
-            note("warning", rel, line, f"[{rule}] {msg}")
+            if blocking:
+                errors += 1
+                extra = " (`migration-check: ok` 뒤에 이유를 적어야 넘어간다)" if quiet == 1 else ""
+                note("error", rel, line, f"[{rule}] {msg}{extra}")
+            else:
+                warnings += 1
+                note("warning", rel, line, f"[{rule}] {msg}")
 
     print(f"마이그레이션 {len(targets)}개 검사 — 오류 {errors}, 경고 {warnings}, 사유 적고 넘긴 것 {quiet_n}")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as f:
             f.write(f"### 마이그레이션 위험 검사 (§4-7)\n\n검사 {len(targets)}개 · 오류 {errors} · 경고 {warnings} · 사유 적고 넘긴 것 {quiet_n}\n\n"
-                    "경고는 막지 않는다. 의도한 것이면 문장 위에 `-- migration-check: ok <이유>`.\n")
+                    "경고는 막지 않는다. 큰 테이블 규칙(big-table-*)은 막는다. 의도한 것이면 문장 위에 `-- migration-check: ok <이유>`.\n")
     return 1 if errors else 0
 
 
