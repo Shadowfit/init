@@ -1,0 +1,41 @@
+name: Merge gate
+
+# main 에 머지하려면 이 잡(merge-gate)이 통과해야 한다 — 저장소 규칙셋 «main 머지 관문» 이 요구한다.
+# 판정 방식과 «왜 검사 하나만 필수로 거는가» 는 .github/scripts/merge_gate.py 머리말에 있다.
+#
+# 경로 필터를 두지 않는다. 모든 PR 에서 돌아야 필수 검사가 «결과 대기» 로 막히지 않는다.
+#
+# 실패한 검사를 다시 실행해 통과시켰다면 이 관문도 «Re-run» 해야 머지된다.
+
+on:
+  pull_request:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: merge-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  merge-gate:
+    name: merge-gate
+    runs-on: ubuntu-latest
+    # 가장 긴 PR 검사(App E2E)가 10~20분이다. 넉넉히 둔다.
+    # Claude 선택(사용자 미확정): 60분 — 이보다 오래 걸리는 검사는 지금 없다.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: 관문 스크립트 시험
+        run: python3 .github/scripts/test_merge_gate.py
+
+      - name: 같은 커밋의 PR 검사를 기다렸다가 판정
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 .github/scripts/merge_gate.py

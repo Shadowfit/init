@@ -1,0 +1,10 @@
+[Unit]
+Description=Rotate ShadowFit MySQL slow query log (keep 3 days)
+# docs/decisions/slow-query-log.md
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/opt/shadowfit/host.env
+ExecStart=/opt/shadowfit/db/rotate-slowlog.sh

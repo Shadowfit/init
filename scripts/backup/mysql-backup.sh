@@ -68,13 +68,15 @@ trap cleanup EXIT
 log "덤프 시작: 컨테이너=$CONTAINER DB=$DB → $FINAL"
 
 # --single-transaction: 잠금 없이 일관된 스냅샷. --routines/--triggers/--events: 코드 밖 객체도 포함.
+# --source-data=2: 덤프 시점의 binlog 위치를 머리말 주석으로 남긴다 — 복구가 거기서부터 binlog 를 재생한다(PITR,
+#   docs/decisions/binlog-shipping.md). 시작할 때 아주 잠깐 전역 읽기 잠금(FLUSH TABLES WITH READ LOCK)을 건다.
 # --set-gtid-purged=OFF: 복구 대상이 다른 서버여도 GTID 충돌이 없게. --hex-blob: 이진 컬럼 안전.
 # --default-character-set=utf8mb4: 한글이 깨지지 않게(서버 기본과 같다).
 # pipefail 이라 mysqldump 가 실패하면 gzip 이 성공해도 전체가 실패다.
 docker exec "$CONTAINER" sh -c '
   MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqldump -uroot \
     --single-transaction --routines --triggers --events \
-    --set-gtid-purged=OFF --hex-blob --default-character-set=utf8mb4 \
+    --set-gtid-purged=OFF --source-data=2 --hex-blob --default-character-set=utf8mb4 \
     '"$DB"'
 ' | gzip -c > "$TMP" || die "mysqldump 가 실패했다"
 
