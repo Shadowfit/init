@@ -149,6 +149,7 @@ jobs:
             infra/host/alarm \
             infra/host/erasure \
             infra/host/db \
+            infra/host/conf \
             infra/host/smoke \
             infra/host/systemd
           aws s3 cp bundle.tgz "s3://$BUCKET/$key" --only-show-errors

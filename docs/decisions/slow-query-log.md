@@ -46,6 +46,25 @@ slow.log 에는 쿼리 문장이 그대로 남고, JDBC 가 값을 문장에 넣
 배포마다 바뀌어 compose 가 MySQL 컨테이너를 **매번 다시 만든다**(2026-12-17 운영: 배포 3분 뒤 mysql «Up 3 minutes»). 결과: 배포마다 DB 가 잠깐 내려가고, 버퍼풀이
 비워지고, `Slow_queries` 같은 상태 카운터가 0 이 된다. 이번 설정이 다음 배포에 바로 반영되는 것은 이 덕분이지만, 의도한 동작은 아니다 — 별도 작업으로 다룬다.
 
+**같은 원인을 가진 것**: `ai-nginx`(`./nginx-ai/default.conf` — 프로젝트 디렉터리 기준 상대 경로라 역시 `$REL`)와 `edge`(Caddyfile·`site` 폴더, override 의 `$REL/...`)도
+배포마다 다시 만들어졌다 — edge 는 80·443 이 잠깐 끊긴다. 백엔드·AI 의 바인드 마운트(기준 영상·피드 사진)는 `host.env` 의 `/mnt/shadowfit/...` 고정 경로라 해당 없다.
+
+**해결 (2026-12-17, `infra/host/conf/pin-conf.sh`)**: `deploy.sh` 가 네 원본을 `/opt/shadowfit/conf/<이름>/<내용 sha256 앞 16자>/` 에 복사해 두고
+override 가 그 경로를 마운트한다. 내용이 같으면 경로가 같아 compose 가 «바뀐 것 없음» 으로 보고, 내용이 바뀌면 경로가 바뀌어 **그 서비스만** 다시 만든다.
+고정 경로 하나에 덮어쓰는 방식은 택하지 않았다 — 경로가 그대로라 compose 가 재생성하지 않고, 파일 하나짜리 바인드는 inode 에 묶여 바꿔치기한 새 내용도 컨테이너에 안 보인다
+(따로 `--force-recreate` 를 챙겨야 한다). 사본은 `umask 077` 아래서 만들어지므로 권한을 644/755 로 못박는다(MySQL 컨테이너 사용자가 읽어야 하고, 누구나 쓸 수 있는 `.cnf` 는 MySQL 이 무시한다).
+이름마다 최근 5개 + 지금 override 가 가리키는 것만 남긴다.
+
+로컬 재현(Docker 29.1.2 · Compose 2.40.3, `deploy.sh` 의 `dc()` 와 같은 `-p`·`--project-directory <릴리스>`·`-f prod -f override` 로, 같은 저장소 파일을 `releases/r1`·`r2` 에 풀어 `up -d mysql ai-nginx edge`):
+
+| | 1차 → 같은 번들 2차 | my.cnf 만 바꾼 3차 |
+|---|---|---|
+| 고치기 전(`$REL` 경로) | mysql·ai-nginx·edge 셋 다 `Recreate`, ID 모두 바뀜 | — |
+| 고친 뒤(내용 해시 경로) | 셋 다 `Running`, ID 그대로(mysql `408c1cd3e188` → `408c1cd3e188`) | mysql 만 `Recreate`, ai-nginx·edge `Running` |
+
+⚠️ 이 변경이 처음 배포될 때는 마운트 경로가 `$REL/...` → `conf/...` 로 한 번 바뀌므로 셋 다 **마지막으로 한 번** 다시 만들어진다. 그다음 배포부터 유지된다.
+운영 확인: 그다음 배포 뒤 `docker ps --format '{{.Names}} {{.Status}}'` 에서 shadowfit-mysql 의 `Up` 시간이 배포 전부터 이어지는지 본다.
+
 ## 5. 확정한 값 (2026-12-17 사용자 확정, 처음엔 Claude 선택)
 
 - [x] `long_query_time = 0.5`초
@@ -54,3 +73,4 @@ slow.log 에는 쿼리 문장이 그대로 남고, JDBC 가 값을 문장에 넣
 ## 결정 로그
 
 - 2026-12-17: DBA 측면 분석 «풀기 어려운 문제» 6번에서 착수. 설정·지표·회전 적용, 로컬 MySQL 8.0.46 로 확인, 시험 지표 17·회전 7.
+- 2026-12-17: §4 해결 — 설정 파일을 내용 해시 경로(`pin-conf.sh`)에서 마운트. 로컬 compose 재현으로 같은 번들 재배포 시 컨테이너 ID 유지 확인, 시험 15.
