@@ -60,8 +60,11 @@ q shadowfit -e "CREATE TABLE t (id INT PRIMARY KEY, note VARCHAR(20)); INSERT IN
 MYSQL_CONTAINER="$C" BACKUP_DIR="$WORK/bk" BACKUP_MIN_BYTES=100 bash "$HERE/mysql-backup.sh" > "$WORK/bk.out" 2>&1
 DUMP="$(ls "$WORK"/bk/shadowfit-*.sql.gz)"
 gzip -dc "$DUMP" > "$WORK/dump.sql"
-grep -q "^-- CHANGE REPLICATION SOURCE TO SOURCE_LOG_FILE='binlog" "$WORK/dump.sql" \
-  && ok "덤프 머리말에 binlog 위치가 있다" || bad "덤프에 위치가 없다"
+# mysqldump 는 서버·버전에 따라 «CHANGE MASTER TO MASTER_LOG_FILE» 또는 «CHANGE REPLICATION SOURCE TO SOURCE_LOG_FILE» 로 쓴다
+POS_RE="^-- CHANGE (MASTER|REPLICATION SOURCE) TO (MASTER|SOURCE)_LOG_FILE='binlog"
+grep -q -E "$POS_RE" "$WORK/dump.sql" \
+  && ok "덤프 머리말에 binlog 위치가 있다: $(grep -m1 -E "$POS_RE" "$WORK/dump.sql" | cut -c4-90)" \
+  || bad "덤프에 위치가 없다: $(grep -i -m2 'change' "$WORK/dump.sql")"
 
 echo "1. 반출 — 처음"
 ship || bad "반출 실패: $(cat "$WORK/ship.out")"
@@ -97,7 +100,7 @@ MYSQL_CONTAINER="$C" bash "$HERE/mysql-restore.sh" "$DUMP" --into r2 --binlogs "
 [ "$(q -e "SELECT GROUP_CONCAT(id) FROM r2.t")" = "99" ] && ok "마지막 반출까지(99)" || bad "r2.t = $(q -e "SELECT GROUP_CONCAT(id) FROM r2.t")"
 
 echo "6. 실패해야 하는 경우"
-start="$(sed -n -E "s/^-- CHANGE REPLICATION SOURCE TO SOURCE_LOG_FILE='([^']+)'.*/\1/p" "$WORK/dump.sql")"
+start="$(sed -n -E "s/^-- CHANGE (MASTER|REPLICATION SOURCE) TO (MASTER|SOURCE)_LOG_FILE='([^']+)'.*/\3/p" "$WORK/dump.sql")"
 next="$(ls "$WORK/dl" | sort | awk -v s="$start" '$0 > s' | head -1)"
 last="$(ls "$WORK/dl" | sort | tail -1)"
 if [ -n "$next" ] && [ "$next" != "$last" ]; then  # 시작 파일 바로 다음을 빼 본다
@@ -106,7 +109,7 @@ if [ -n "$next" ] && [ "$next" != "$last" ]; then  # 시작 파일 바로 다음
   elif grep -q "번호가 비었다" "$WORK/r3.out"; then ok "번호가 빠지면 재생하지 않는다"
   else bad "다른 이유로 실패: $(tail -2 "$WORK/r3.out")"; fi
 else bad "빼 볼 중간 파일이 없다(시작 $start, 파일: $(ls "$WORK/dl" | tr '\n' ' '))"; fi
-gzip -dc "$DUMP" | grep -v "^-- CHANGE REPLICATION SOURCE" | gzip -c > "$WORK/old.sql.gz"
+gzip -dc "$DUMP" | grep -v -E "^-- CHANGE (MASTER|REPLICATION SOURCE) TO" | gzip -c > "$WORK/old.sql.gz"
 MYSQL_CONTAINER="$C" bash "$HERE/mysql-restore.sh" "$WORK/old.sql.gz" --into r4 --binlogs "$WORK/dl" > "$WORK/r4.out" 2>&1 \
   && bad "위치 없는 덤프로 재생했다" || { grep -q "binlog 위치가 없다" "$WORK/r4.out" && ok "위치 없는 덤프는 거절" || bad "$(tail -2 "$WORK/r4.out")"; }
 MYSQL_CONTAINER="$C" bash "$HERE/mysql-restore.sh" "$DUMP" --into r5 --binlogs "$WORK/dl" --until "어제" > "$WORK/r5.out" 2>&1 \
