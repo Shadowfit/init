@@ -137,8 +137,8 @@ fi
 # (2026-12-17 운영: 배포마다 MySQL 재시작 → 버퍼풀·상태 카운터 초기화. docs/decisions/slow-query-log.md §4).
 # pin-conf.sh 가 $ROOT/conf/<이름>/<내용 해시>/ 에 복사해 두고 그 경로를 준다 — 내용이 같으면 경로도 같아 그대로 두고,
 # 바뀌면 경로가 바뀌어 그 서비스만 다시 만든다. 롤백도 같은 $REL 을 쓰므로 같은 경로다.
-# 보관 위치 $ROOT/conf · 이름마다 5개 보관은 2026-12-17 사용자 확정(처음엔 Claude 선택 — 릴리스 폴더 보관 개수 5 에 맞췄다).
-# «Claude 선택(사용자 미확정)»: 해시 16자(64비트) — 설정 파일 몇 개의 판본을 가르기엔 충분하고 경로가 짧다.
+# 보관 위치 $ROOT/conf · 이름마다 5개 보관 · 해시 16자는 2026-12-17 사용자 확정(처음엔 Claude 선택 — 5 는 릴리스 폴더 보관 개수에,
+# 16자(64비트)는 설정 파일 몇 개의 판본을 가르기엔 충분하고 경로가 짧은 선에 맞췄다).
 CONF_STORE="$ROOT/conf"
 pin_conf() { bash "$REL/infra/host/conf/pin-conf.sh" "$REL/$1" "$CONF_STORE" "$2"; }
 MYSQL_CNF="$(pin_conf mysql/my.cnf mysql-cnf)"
