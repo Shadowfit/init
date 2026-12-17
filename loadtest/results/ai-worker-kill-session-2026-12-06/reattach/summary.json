@@ -1,0 +1,57 @@
+{
+  "mode": "reattach",
+  "session_id": 2,
+  "worker": 2,
+  "first_fatal_after_kill_s": 6.44,
+  "recovered_after_kill_s": 7.08,
+  "client_reattach_status": 200,
+  "max_rep_seen": 5,
+  "report_total_reps": 5,
+  "pose_data_reps": [
+    {
+      "rep": 1,
+      "rows": 2,
+      "t_min": 2.077,
+      "t_max": 3.083
+    },
+    {
+      "rep": 2,
+      "rows": 2,
+      "t_min": 7.4,
+      "t_max": 7.741
+    },
+    {
+      "rep": 3,
+      "rows": 2,
+      "t_min": 11.705,
+      "t_max": 12.032
+    },
+    {
+      "rep": 4,
+      "rows": 2,
+      "t_min": 19.176,
+      "t_max": 19.819
+    },
+    {
+      "rep": 5,
+      "rows": 2,
+      "t_min": 23.502,
+      "t_max": 23.982
+    }
+  ],
+  "outbox": [
+    [
+      "STOP_ANALYSIS",
+      "SENT",
+      "1"
+    ]
+  ],
+  "frame_counts": {
+    "ok": 77,
+    "http_502": 17,
+    "SESSION_NOT_FOUND": 1,
+    "NO_POSE": 60,
+    "LOW_VISIBILITY": 1
+  },
+  "problems": []
+}

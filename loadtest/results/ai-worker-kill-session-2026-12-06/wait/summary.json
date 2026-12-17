@@ -1,0 +1,41 @@
+{
+  "mode": "wait",
+  "session_id": 1,
+  "worker": 1,
+  "first_fatal_after_kill_s": 5.88,
+  "recovered_after_kill_s": null,
+  "client_reattach_status": null,
+  "max_rep_seen": 2,
+  "report_total_reps": null,
+  "pose_data_reps": [
+    {
+      "rep": 1,
+      "rows": 2,
+      "t_min": 2.198,
+      "t_max": 3.185
+    },
+    {
+      "rep": 2,
+      "rows": 2,
+      "t_min": 7.222,
+      "t_max": 7.529
+    }
+  ],
+  "outbox": [
+    [
+      "STOP_ANALYSIS",
+      "FAILED",
+      "1"
+    ]
+  ],
+  "frame_counts": {
+    "ok": 25,
+    "http_502": 14,
+    "SESSION_NOT_FOUND": 116
+  },
+  "problems": [
+    "세션 상태 FAILED (COMPLETED 아님)",
+    "리포트 미생성 (30초)",
+    "SESSION_NOT_FOUND 가 45초 동안 이어짐 — 혼자 회복하지 못함"
+  ]
+}

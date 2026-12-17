@@ -150,7 +150,7 @@ export default function ExerciseScreen() {
     setIsRecording: session.setIsRecording,
     sessionId, sessionNonce: session.sessionNonce, aiWorkerIndex: session.aiWorkerIndex,
     isForeground: session.isForeground, isScreenFocused: session.isScreenFocused, offline,
-    live: live.actions, beep, say,
+    live: live.actions, beep, say, relink: session.relink,
   });
 
   // 프레임 콜백은 네이티브가 부른다 — 둘 다 안정된 함수라 합친 것도 다시 만들어지지 않는다.
@@ -171,7 +171,7 @@ export default function ExerciseScreen() {
     setIsRecording: session.setIsRecording,
     sessionId, sessionNonce: session.sessionNonce, aiWorkerIndex: session.aiWorkerIndex,
     isForeground: session.isForeground, isScreenFocused: session.isScreenFocused, offline,
-    live: live.actions, beep, say,
+    live: live.actions, beep, say, relink: session.relink,
   });
 
   // 카메라 권한 없을 때

@@ -1,0 +1,16 @@
+event,t,body,counts,kind,pid,recorded,rep_count,rows,session,since_kill,status,total_reps,worker
+session_start,1.453,,,,,shadowfit-ai:8587,,,2,,,,2
+rep,5.781,,,,,,1,,,,,,
+rep,10.078,,,,,,2,,,,,,
+kill_worker,10.453,,,,10,,,,,,,,2
+transport_error,10.641,,,http_502,,,,,,0.56,,,
+first_fatal,16.516,,,SESSION_NOT_FOUND,,,,,,6.44,,,
+client_reattach,16.766,"{""sessionId"": 2, ""restoredRepCount"": 2, ""restoredRejectedCount"": 0, ""alreadyActive"": false, ""analyzerStateReset"": true, ""message"": ""2회까지 이어서 진행합니다. 자세 판정이 잠시 흔들",,,,,,,,,200,,2
+recovered,17.156,,,,,,2,,,7.08,,,
+rep,21.969,,,,,,3,,,,,,
+rep,29.828,,,,,,4,,,,,,
+rep,33.906,,,,,,5,,,,,,
+frames_done,55.485,,"{""ok"": 77, ""http_502"": 17, ""SESSION_NOT_FOUND"": 1, ""NO_POSE"": 60, ""LOW_VISIBILITY"": 1}",,,,,,,,,,
+session_end,55.594,,,,,,,,,,200,,
+db_session,58.313,,,,,,,,,,COMPLETED,5,
+db_outbox,58.313,,,,,,,"[[""STOP_ANALYSIS"", ""SENT"", ""1""]]",,,,,

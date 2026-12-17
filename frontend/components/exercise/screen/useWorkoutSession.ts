@@ -65,6 +65,8 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
   const [isScreenFocused, setIsScreenFocused] = useState(true);
   // tryResume 동시 호출 가드 — 포커스·포그라운드 전환이 거의 같이 일어나 중복 호출될 수 있다.
   const resumingRef = useRef(false);
+  // relink 동시 호출 가드 — 재부착은 멱등하지만 응답이 오기 전에 같은 요청을 겹쳐 보낼 이유는 없다.
+  const relinkingRef = useRef(false);
 
   // ── 이어하기(#59) ────────────────────────────────────────────────────────
   // 진행 중이던 세션을 찾아 재부착한다. sessionId 를 이미 알고 있으면(같은 마운트 동안
@@ -136,6 +138,29 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
     }
     // setExerciseId·live 는 렌더마다 같은 값이다(useState setter, useMemo 묶음).
   }, [sessionId, isRecording, busy, setExerciseId, live]);
+
+  // ── 운동 중 세션 되찾기 ─────────────────────────────────────────────────
+  // 프레임이 «세션 없음» 을 이어서 받으면(lib/sessionLinkGrace.ts) 부른다. AI 워커가 세션 도중 죽었다 다시 뜨면
+  // 새 워커에는 세션이 없고, 서버는 그걸 스스로 알 길이 없다(프레임이 서버를 안 거친다). 재부착이 DB 에서
+  // 횟수·경과 시간을 되살린다. nonce·워커 번호는 같은 값이 돌아오지만(둘 다 DB 기록) 받은 대로 맞춰 둔다.
+  // 실패하면 조용히 둔다 — 프레임 쪽이 다시 기다렸다 부르고, 횟수를 다 쓰면 «연결 끊김» 으로 멈춘다.
+  const relink = useCallback(() => {
+    const id = sessionId;
+    if (id == null || relinkingRef.current) return;
+    relinkingRef.current = true;
+    exercisesService
+      .reattachSession(id)
+      .then((re) => {
+        const r = re.data;
+        if (r.sessionId !== id) return;
+        if (r.sessionNonce) setSessionNonce(r.sessionNonce);
+        if (r.aiWorkerIndex != null) setAiWorkerIndex(r.aiWorkerIndex);
+        live.setRepCount(r.restoredRepCount);
+        live.setRejectedCount(r.restoredRejectedCount ?? 0);
+      })
+      .catch((e: any) => devError('[session relink] status=', e?.response?.status))
+      .finally(() => { relinkingRef.current = false; });
+  }, [sessionId, live]);
 
   // 화면 포커스 — 최초 진입 + 다른 탭에서 돌아올 때. 포커스를 잃으면 폴링을 멈춘다(§2).
   useFocusEffect(
@@ -286,6 +311,6 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
     sessionId, sessionNonce, aiWorkerIndex,
     isForeground, isScreenFocused,
     feedbackTemplatesRef,
-    handleToggleRecord, handleBack,
+    handleToggleRecord, handleBack, relink,
   };
 }

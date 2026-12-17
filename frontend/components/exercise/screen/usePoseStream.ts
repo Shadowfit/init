@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { Platform } from 'react-native';
 import type { CameraView } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
@@ -30,6 +30,8 @@ type Args = {
   live: LiveAnalysisActions;
   beep: (kind: BeepKind) => void;
   say: (r: Parameters<typeof speechForResponse>[0]) => void;
+  /** «세션 없음» 이 이어질 때 재부착을 한 번 부른다(useWorkoutSession.relink). */
+  relink: () => void;
 };
 
 /**
@@ -42,8 +44,13 @@ type Args = {
  */
 export function usePoseStream({
   disabled = false, cameraRef, exerciseId, busy, isRecording, setIsRecording, sessionId, sessionNonce, aiWorkerIndex,
-  isForeground, isScreenFocused, offline, live, beep, say,
+  isForeground, isScreenFocused, offline, live, beep, say, relink,
 }: Args) {
+  // 시작 직후 «세션 없음» 은 AI 배정이 아직 안 끝난 것일 수 있다 — 몇 초 기다리고, 안 풀리면 재부착한다(lib/sessionLinkGrace.ts).
+  // effect 밖에 둔다 — 화면·소리 설정 따위로 effect 가 다시 돌아도 재부착 횟수를 잊지 않는다.
+  const linkGrace = useRef(new SessionLinkGrace());
+  useEffect(() => { linkGrace.current.reset(); }, [sessionId]);
+
   useEffect(() => {
     // nonce 가 없으면 폴링을 시작하지 않는다 (#187 2단계). 보내봐야 AI 가 전부 버리므로,
     // 프레임을 쏘면서 «세션 없음» 을 반복해 받느니 아예 시작을 안 하는 편이 낫다.
@@ -67,8 +74,6 @@ export function usePoseStream({
     // MediaPipe 검출은 유지됨을 실험으로 확인했다. 기기 검증 전이라 기본은 기존대로 두고 환경변수로 켠다.
     const fastCapture = process.env.EXPO_PUBLIC_FAST_CAPTURE === '1';
     let frameNo = 0;
-    // 시작 직후 «세션 없음» 은 AI 배정이 아직 안 끝난 것일 수 있다 — 몇 초 기다린다(lib/sessionLinkGrace.ts).
-    const linkGrace = new SessionLinkGrace();
 
     const tick = async () => {
       if (cancelled || inFlight) return;
@@ -148,7 +153,9 @@ export function usePoseStream({
             }
             // success 는 «판정에 들어갔는가» 다(#267) — RATE_LIMITED·NO_POSE·LOW_VISIBILITY 는
             // 정상 동작 중에도 나는 스킵이라 폴링을 유지한다. 세션·순서 문제만 치명적이다.
-            if (linkGrace.onSkip(r.skip_reason, Date.now())) {
+            const verdict = linkGrace.current.onSkip(r.skip_reason, Date.now());
+            if (verdict === 'relink') relink();
+            if (verdict === 'stop') {
               setIsRecording(false);
               Alert.alert(
                 '운동 세션 연결 끊김',
@@ -157,7 +164,7 @@ export function usePoseStream({
             }
             return;
           }
-          linkGrace.onOk();
+          linkGrace.current.onOk();
           live.setLastSkip(null);
           if (r.sync_rate != null) live.setSyncRate(Math.round(r.sync_rate));
           if (r.message) {
@@ -197,6 +204,6 @@ export function usePoseStream({
       cancelled = true;
       clearInterval(id);
     };
-    // cameraRef·live·setIsRecording 은 렌더마다 같은 값이다(ref, useMemo 묶음, useState setter) — 넣어도 다시 돌지 않는다.
-  }, [disabled, busy, isRecording, sessionId, sessionNonce, exerciseId, aiWorkerIndex, isForeground, isScreenFocused, beep, say, offline, cameraRef, live, setIsRecording]);
+    // cameraRef·live·setIsRecording·relink 는 렌더마다 같은 값이다(ref, useMemo 묶음, useState setter) — 넣어도 다시 돌지 않는다.
+  }, [disabled, busy, isRecording, sessionId, sessionNonce, exerciseId, aiWorkerIndex, isForeground, isScreenFocused, beep, say, offline, cameraRef, live, setIsRecording, relink]);
 }
