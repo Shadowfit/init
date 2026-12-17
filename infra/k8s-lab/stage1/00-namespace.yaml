@@ -1,0 +1,6 @@
+# 1단계: docker-compose 를 «그대로» 옮긴다 — 구조는 바꾸지 않고, 무엇이 compose 의 어느 줄에 대응하는지만 본다.
+# 쿠버네티스답게 고치는 것(워커당 Pod, 세션 고정 라우팅 등)은 2단계 이후다. README.md 참고.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shadowfit
