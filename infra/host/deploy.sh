@@ -132,9 +132,24 @@ else
   log "GHCR 자격증명이 없다 — 패키지가 공개라고 가정하고 진행"
 fi
 
+# ── 바인드 마운트 설정 파일은 릴리스 폴더 밖, 내용 해시 경로에서 ─────────────────
+# 원본을 $REL 안에 두면 배포마다 경로가 바뀌어 compose 가 MySQL·ai-nginx·edge 를 내용이 같아도 다시 만든다
+# (2026-12-17 운영: 배포마다 MySQL 재시작 → 버퍼풀·상태 카운터 초기화. docs/decisions/slow-query-log.md §4).
+# pin-conf.sh 가 $ROOT/conf/<이름>/<내용 해시>/ 에 복사해 두고 그 경로를 준다 — 내용이 같으면 경로도 같아 그대로 두고,
+# 바뀌면 경로가 바뀌어 그 서비스만 다시 만든다. 롤백도 같은 $REL 을 쓰므로 같은 경로다.
+# «Claude 선택(사용자 미확정)»: 보관 위치 $ROOT/conf, 해시 16자, 이름마다 5개 보관 — 릴리스 폴더 보관 개수(5)에 맞췄다.
+CONF_STORE="$ROOT/conf"
+pin_conf() { bash "$REL/infra/host/conf/pin-conf.sh" "$REL/$1" "$CONF_STORE" "$2"; }
+MYSQL_CNF="$(pin_conf mysql/my.cnf mysql-cnf)"
+AI_NGINX_CONF="$(pin_conf nginx-ai/default.conf ai-nginx-conf)"
+EDGE_CADDYFILE="$(pin_conf infra/edge/Caddyfile edge-caddyfile)"
+EDGE_SITE="$(pin_conf infra/edge/site edge-site)"
+log "설정 파일 경로: my.cnf=$MYSQL_CNF ai-nginx=$AI_NGINX_CONF Caddyfile=$EDGE_CADDYFILE site=$EDGE_SITE"
+
 # ── compose 덮어쓰기 파일 ───────────────────────────────────────────────────
 # 1) 서비스별 이미지 태그  2) MySQL 데이터를 별도 EBS 에 두기 (named volume → bind mount)
 # 3) admin-web 태그가 있으면 그 이미지 (없으면 서비스가 프로파일 밖이라 아예 안 뜬다)
+# 4) 바인드 마운트 설정 파일을 위의 고정 경로로 (compose 는 같은 컨테이너 경로의 마운트를 덮어쓴다)
 write_override() {
   cat > "$ROOT/override.yml" <<EOF
 services:
@@ -145,11 +160,14 @@ services:
   mysql:
     volumes:
       - /mnt/shadowfit/mysql:/var/lib/mysql
-      - $REL/mysql/my.cnf:/etc/mysql/conf.d/charset.cnf:ro
+      - $MYSQL_CNF:/etc/mysql/conf.d/charset.cnf:ro
+  ai-nginx:
+    volumes:
+      - $AI_NGINX_CONF:/etc/nginx/conf.d/default.conf:ro
   edge:
     volumes:
-      - $REL/infra/edge/Caddyfile:/etc/caddy/Caddyfile:ro
-      - $REL/infra/edge/site:/srv/site:ro
+      - $EDGE_CADDYFILE:/etc/caddy/Caddyfile:ro
+      - $EDGE_SITE:/srv/site:ro
       - /mnt/shadowfit/caddy:/data
 EOF
   if [ -n "${3:-}" ]; then
@@ -373,4 +391,7 @@ fi
 
 # 오래된 릴리스·이미지 정리 (최근 5개 유지)
 ls -1dt "$ROOT"/releases/*/ 2>/dev/null | tail -n +6 | xargs -r rm -rf
+# 설정 파일 사본도 이름마다 최근 5개만 (지금 override.yml 이 가리키는 것은 남긴다)
+bash "$REL/infra/host/conf/pin-conf.sh" --prune "$CONF_STORE" 5 "$ROOT/override.yml" \
+  || log "⚠️ 설정 파일 사본 정리 실패 — $CONF_STORE 가 조금씩 자란다(배포에는 영향 없음)"
 docker image prune -f >/dev/null
