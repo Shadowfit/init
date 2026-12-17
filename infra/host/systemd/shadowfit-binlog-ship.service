@@ -1,0 +1,13 @@
+[Unit]
+Description=Ship ShadowFit MySQL binlogs to S3 (point-in-time recovery)
+# docs/decisions/binlog-shipping.md
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# BACKUP_S3_URI·AWS_REGION 은 host.env 에 있다
+EnvironmentFile=/opt/shadowfit/host.env
+ExecStart=/opt/shadowfit/db/ship-binlogs.sh
+# 끝까지 성공했을 때만 «성공 1» — 알람은 «성공이 30분째 없음» 에 건다(infra/terraform/alarm_host.tf binlog_ship_missing).
+ExecStartPost=/usr/bin/aws cloudwatch put-metric-data --region ${AWS_REGION} --namespace ShadowFit --metric-name BinlogShipped --value 1 --unit Count
