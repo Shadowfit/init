@@ -212,13 +212,18 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 | `*-instance-status-check` | EC2 `StatusCheckFailed` | 3분 연속 |
 | `*-disk-root` · `*-disk-data` | 호스트 타이머(5분)가 올리는 `ShadowFit/DiskUsedPercent` | 85% 초과 10분 |
 | `*-backup-missing` | `shadowfit-backup.service` 성공 시 `ExecStartPost` 가 올리는 `BackupSucceeded` | 26시간째 성공 없음 |
+| `*-container-restarts` · `*-container-oom` | 같은 호스트 타이머가 올리는 `ShadowFit/ContainerRestarts`(컨테이너별 RestartCount 증가분)·`OomKills`(커널 기록의 «out of memory: Killed process» 줄) | 5분 안에 1번이라도 |
+| `*-cpu-credit-borrowing` (t 계열만) | EC2 `CPUSurplusCreditBalance` — 기본 허용치를 넘어 크레딧을 빌려 쓰는 중 | 1시간 연속 |
+| `*-cpu-credit-charged` (t 계열만) | EC2 `CPUSurplusCreditsCharged` — 추가 요금이 실제로 붙음 | 1시간 합계 > 0 |
 
 - **헬스 체크 알람이 us-east-1 에 있는 이유**: Route 53 헬스 체크 지표는 거기에만 생긴다. 그래서 같은 이름의 SNS 토픽을 us-east-1 에도 두고 서울의 Lambda 가 구독한다.
 - **도메인**: `site_domain` 변수(비우면 고정 IP 의 sslip.io). 도메인을 사면 SSM `SITE_DOMAIN` 과 함께 바꾼다.
 - **백업은 실패가 아니라 «성공 없음» 을 본다** — 실패·타이머 꺼짐·호스트 사망이 한 신호로 잡힌다.
 - **디스크 알람은 무데이터를 판단하지 않는다**(`missing`). 처음엔 «위반» 으로 셌다가 알람 생성 직후 17% 에서 거짓으로 울렸다(2026-12-05). 지표 끊김은 다른 알람이 맡는다.
 - 알람을 처음 만들면 상태가 «데이터 부족 → OK» 로 바뀌며 🟢 가 한 번씩 온다. 정상이다.
-- 비용: 헬스 체크 2개(HTTPS)·알람 6개·지표 3개로 월 몇 달러.
+- **재시작·OOM 알람(2026-12-17)**: `mem_limit` 을 넘은 컨테이너는 몇 초 만에 다시 떠서 헬스 체크로는 안 보이고, 진행 중이던 세션만 끊긴다. ai-server 는 워커 하나만 죽고 컨테이너는 살아 있을 수 있어 커널 기록도 센다. 배포는 컨테이너를 새로 만들 뿐 RestartCount 를 늘리지 않아 배포로는 안 울린다. 어느 컨테이너인지는 `journalctl -u shadowfit-host-metric` 에 남는다.
+- **CPU 크레딧 알람(2026-12-17)**: 운영을 t3.medium(unlimited)으로 내리면서 더했다(`loadtest/results/pose-frames-capacity-burstable-2026-12-17` 결론). 부팅·배포로 빌리는 건 15분 안팎이라(재기동 실측) «빌려 씀» 은 1시간 연속일 때만 울린다. c7i 같은 고정 성능 타입이면 만들지 않는다.
+- 비용: 헬스 체크 2개(HTTPS)·알람 10개·지표 5개로 월 몇 달러.
 
 **2026-12-05 실제 시험**
 - `*-ai-down`: `docker stop shadowfit-ai-nginx` → 약 4분 뒤 ALARM(🔴), 다시 시작 → 약 5분 뒤 OK(🟢). 두 번 다 Lambda 오류 없이 전달.

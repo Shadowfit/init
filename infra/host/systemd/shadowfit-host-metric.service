@@ -1,5 +1,5 @@
 [Unit]
-Description=Publish ShadowFit host disk usage to CloudWatch
+Description=Publish ShadowFit host disk usage, container restarts and OOM kills to CloudWatch
 
 [Service]
 Type=oneshot
