@@ -99,14 +99,6 @@ async function advance(ms: number) {
   });
 }
 
-/** 카메라 호출이 n 번 더 일어날 때까지 폴링 간격씩 흘려보낸다(최대 3초). */
-async function advanceUntilCaptured(n = 1) {
-  const target = mockTakePicture.mock.calls.length + n;
-  for (let i = 0; i < 10 && mockTakePicture.mock.calls.length < target; i++) {
-    await advance(330);
-  }
-}
-
 const LOST = { data: { success: false, skip_reason: 'SESSION_NOT_FOUND', rep_count: null } };
 const OK = (reps: number) => ({ data: { success: true, rep_count: reps } });
 
