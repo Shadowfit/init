@@ -9,6 +9,7 @@
 # 4. 커널 기록의 «out of memory: Killed process» 줄 수를 OomKills 로. 다른 줄은 세지 않는다.
 # 5. docker 가 실패하면 재시작 지표만 빠지고 디스크·OOM 은 올린다.
 # 6. 디스크 지표는 그대로 올린다.
+# 7. 느린 쿼리: 처음은 0(기준), 4 → 9 면 5, MySQL 재시작으로 9 → 2 면 2, 못 읽으면 그 지표만 빠진다.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -24,6 +25,7 @@ cat > "$WORK/bin/docker" <<'EOF'
 case "$1" in
   ps) awk '{print $1}' "$FAKE_DIR/containers" ;;
   inspect) cat "$FAKE_DIR/containers" ;;
+  exec) [ -f "$FAKE_DIR/slow" ] && printf 'Slow_queries\t%s\n' "$(cat "$FAKE_DIR/slow")" ;;
 esac
 EOF
 cat > "$WORK/bin/journalctl" <<'EOF'
@@ -101,6 +103,18 @@ echo "6. 컨테이너가 하나도 없음"
 : > "$WORK/containers"
 run 2500
 expect ContainerRestarts 0 "빈 목록이면 0"
+
+echo "7. 느린 쿼리"
+rm -f "$WORK/state/slow-queries.state"
+echo 4 > "$WORK/slow"; run 2800
+expect SlowQueries 0 "처음은 기준만"
+echo 9 > "$WORK/slow"; run 3100
+expect SlowQueries 5 "늘어난 만큼"
+echo 2 > "$WORK/slow"; run 3400
+expect SlowQueries 2 "MySQL 이 다시 떠 줄었으면 지금 값"
+rm -f "$WORK/slow"; run 3700
+[ -z "$(metric SlowQueries)" ] && ok "못 읽으면 느린 쿼리 지표만 빠진다" || bad "못 읽었는데 SlowQueries 를 올렸다"
+expect DiskUsedPercent 17 "다른 지표는 올린다"
 
 echo
 echo "통과 $pass, 실패 $fail"

@@ -132,9 +132,25 @@ else
   log "GHCR 자격증명이 없다 — 패키지가 공개라고 가정하고 진행"
 fi
 
+# ── 바인드 마운트 설정 파일은 릴리스 폴더 밖, 내용 해시 경로에서 ─────────────────
+# 원본을 $REL 안에 두면 배포마다 경로가 바뀌어 compose 가 MySQL·ai-nginx·edge 를 내용이 같아도 다시 만든다
+# (2026-12-17 운영: 배포마다 MySQL 재시작 → 버퍼풀·상태 카운터 초기화. docs/decisions/slow-query-log.md §4).
+# pin-conf.sh 가 $ROOT/conf/<이름>/<내용 해시>/ 에 복사해 두고 그 경로를 준다 — 내용이 같으면 경로도 같아 그대로 두고,
+# 바뀌면 경로가 바뀌어 그 서비스만 다시 만든다. 롤백도 같은 $REL 을 쓰므로 같은 경로다.
+# 보관 위치 $ROOT/conf · 이름마다 5개 보관 · 해시 16자는 2026-12-17 사용자 확정(처음엔 Claude 선택 — 5 는 릴리스 폴더 보관 개수에,
+# 16자(64비트)는 설정 파일 몇 개의 판본을 가르기엔 충분하고 경로가 짧은 선에 맞췄다).
+CONF_STORE="$ROOT/conf"
+pin_conf() { bash "$REL/infra/host/conf/pin-conf.sh" "$REL/$1" "$CONF_STORE" "$2"; }
+MYSQL_CNF="$(pin_conf mysql/my.cnf mysql-cnf)"
+AI_NGINX_CONF="$(pin_conf nginx-ai/default.conf ai-nginx-conf)"
+EDGE_CADDYFILE="$(pin_conf infra/edge/Caddyfile edge-caddyfile)"
+EDGE_SITE="$(pin_conf infra/edge/site edge-site)"
+log "설정 파일 경로: my.cnf=$MYSQL_CNF ai-nginx=$AI_NGINX_CONF Caddyfile=$EDGE_CADDYFILE site=$EDGE_SITE"
+
 # ── compose 덮어쓰기 파일 ───────────────────────────────────────────────────
 # 1) 서비스별 이미지 태그  2) MySQL 데이터를 별도 EBS 에 두기 (named volume → bind mount)
 # 3) admin-web 태그가 있으면 그 이미지 (없으면 서비스가 프로파일 밖이라 아예 안 뜬다)
+# 4) 바인드 마운트 설정 파일을 위의 고정 경로로 (compose 는 같은 컨테이너 경로의 마운트를 덮어쓴다)
 write_override() {
   cat > "$ROOT/override.yml" <<EOF
 services:
@@ -145,11 +161,14 @@ services:
   mysql:
     volumes:
       - /mnt/shadowfit/mysql:/var/lib/mysql
-      - $REL/mysql/my.cnf:/etc/mysql/conf.d/charset.cnf:ro
+      - $MYSQL_CNF:/etc/mysql/conf.d/charset.cnf:ro
+  ai-nginx:
+    volumes:
+      - $AI_NGINX_CONF:/etc/nginx/conf.d/default.conf:ro
   edge:
     volumes:
-      - $REL/infra/edge/Caddyfile:/etc/caddy/Caddyfile:ro
-      - $REL/infra/edge/site:/srv/site:ro
+      - $EDGE_CADDYFILE:/etc/caddy/Caddyfile:ro
+      - $EDGE_SITE:/srv/site:ro
       - /mnt/shadowfit/caddy:/data
 EOF
   if [ -n "${3:-}" ]; then
@@ -287,6 +306,55 @@ else
   log "⚠️ 지표 타이머 설치 실패 — 앱 배포는 계속하지만 outbox·디스크 알람이 «데이터 없음» 으로 울릴 것이다"
 fi
 
+# ── 파기 기록 내보내기 타이머 (docs/decisions/erasure-survives-restore.md) ────────────────
+# 백업과 같은 방침: 멱등, 실패해도 배포를 막지 않되 크게 알린다. 옛 번들에는 폴더가 없다.
+install_erasure_export() {
+  [ -d "$REL/infra/host/erasure" ] || { log "파기 기록 내보내기 건너뜀 — 번들에 infra/host/erasure 가 없다"; return 0; }
+  mkdir -p "$ROOT/erasure" /var/lib/shadowfit
+  install -m 0755 "$REL/infra/host/erasure/export-erasures.sh" "$ROOT/erasure/export-erasures.sh"
+  install -m 0644 "$REL/infra/host/systemd/shadowfit-erasure-export.service" /etc/systemd/system/
+  install -m 0644 "$REL/infra/host/systemd/shadowfit-erasure-export.timer"   /etc/systemd/system/
+  systemctl daemon-reload
+  systemctl enable --now shadowfit-erasure-export.timer
+}
+if install_erasure_export; then
+  log "파기 기록 내보내기 타이머 설치 완료: $(systemctl list-timers shadowfit-erasure-export.timer --no-legend | head -1)"
+else
+  log "⚠️ 파기 기록 내보내기 타이머 설치 실패 — 복원하면 탈퇴 회원이 되살아날 수 있다"
+fi
+
+# ── 느린 쿼리 기록 회전 타이머 (docs/decisions/slow-query-log.md) ────────────────────────
+install_slowlog_rotate() {
+  [ -d "$REL/infra/host/db" ] || { log "느린 쿼리 회전 건너뜀 — 번들에 infra/host/db 가 없다"; return 0; }
+  mkdir -p "$ROOT/db"
+  install -m 0755 "$REL/infra/host/db/rotate-slowlog.sh" "$ROOT/db/rotate-slowlog.sh"
+  install -m 0644 "$REL/infra/host/systemd/shadowfit-slowlog-rotate.service" /etc/systemd/system/
+  install -m 0644 "$REL/infra/host/systemd/shadowfit-slowlog-rotate.timer"   /etc/systemd/system/
+  systemctl daemon-reload
+  systemctl enable --now shadowfit-slowlog-rotate.timer
+}
+# ── binlog 반출 타이머 (docs/decisions/binlog-shipping.md) ───────────────────────────────
+install_binlog_ship() {
+  [ -f "$REL/infra/host/db/ship-binlogs.sh" ] || { log "binlog 반출 건너뜀 — 번들에 ship-binlogs.sh 가 없다"; return 0; }
+  mkdir -p "$ROOT/db"
+  install -m 0755 "$REL/infra/host/db/ship-binlogs.sh" "$ROOT/db/ship-binlogs.sh"
+  install -m 0644 "$REL/infra/host/systemd/shadowfit-binlog-ship.service" /etc/systemd/system/
+  install -m 0644 "$REL/infra/host/systemd/shadowfit-binlog-ship.timer"   /etc/systemd/system/
+  systemctl daemon-reload
+  systemctl enable --now shadowfit-binlog-ship.timer
+}
+if install_binlog_ship; then
+  log "binlog 반출 타이머 설치 완료: $(systemctl list-timers shadowfit-binlog-ship.timer --no-legend | head -1)"
+else
+  log "⚠️ binlog 반출 타이머 설치 실패 — 호스트를 잃으면 마지막 덤프까지만 되살린다"
+fi
+
+if install_slowlog_rotate; then
+  log "느린 쿼리 회전 타이머 설치 완료: $(systemctl list-timers shadowfit-slowlog-rotate.timer --no-legend | head -1)"
+else
+  log "⚠️ 느린 쿼리 회전 타이머 설치 실패 — slow.log 가 회전 없이 자란다(쿼리 값이 오래 남는다)"
+fi
+
 log "배포: backend=$BACKEND_TAG ai=$AI_TAG admin-web=${ADMIN_TAG:-없음} (이전: backend=${CUR_BACKEND_TAG:-없음} ai=${CUR_AI_TAG:-없음} admin-web=${CUR_ADMIN_TAG:-없음})"
 if rollout "$BACKEND_TAG" "$AI_TAG" "$ADMIN_TAG"; then
   cat > "$STATE" <<EOF
@@ -340,4 +408,7 @@ fi
 
 # 오래된 릴리스·이미지 정리 (최근 5개 유지)
 ls -1dt "$ROOT"/releases/*/ 2>/dev/null | tail -n +6 | xargs -r rm -rf
+# 설정 파일 사본도 이름마다 최근 5개만 (지금 override.yml 이 가리키는 것은 남긴다)
+bash "$REL/infra/host/conf/pin-conf.sh" --prune "$CONF_STORE" 5 "$ROOT/override.yml" \
+  || log "⚠️ 설정 파일 사본 정리 실패 — $CONF_STORE 가 조금씩 자란다(배포에는 영향 없음)"
 docker image prune -f >/dev/null
