@@ -147,6 +147,7 @@ jobs:
             infra/edge/Caddyfile \
             infra/edge/site \
             infra/host/alarm \
+            infra/host/erasure \
             infra/host/smoke \
             infra/host/systemd
           aws s3 cp bundle.tgz "s3://$BUCKET/$key" --only-show-errors

@@ -287,6 +287,23 @@ else
   log "⚠️ 지표 타이머 설치 실패 — 앱 배포는 계속하지만 outbox·디스크 알람이 «데이터 없음» 으로 울릴 것이다"
 fi
 
+# ── 파기 기록 내보내기 타이머 (docs/decisions/erasure-survives-restore.md) ────────────────
+# 백업과 같은 방침: 멱등, 실패해도 배포를 막지 않되 크게 알린다. 옛 번들에는 폴더가 없다.
+install_erasure_export() {
+  [ -d "$REL/infra/host/erasure" ] || { log "파기 기록 내보내기 건너뜀 — 번들에 infra/host/erasure 가 없다"; return 0; }
+  mkdir -p "$ROOT/erasure" /var/lib/shadowfit
+  install -m 0755 "$REL/infra/host/erasure/export-erasures.sh" "$ROOT/erasure/export-erasures.sh"
+  install -m 0644 "$REL/infra/host/systemd/shadowfit-erasure-export.service" /etc/systemd/system/
+  install -m 0644 "$REL/infra/host/systemd/shadowfit-erasure-export.timer"   /etc/systemd/system/
+  systemctl daemon-reload
+  systemctl enable --now shadowfit-erasure-export.timer
+}
+if install_erasure_export; then
+  log "파기 기록 내보내기 타이머 설치 완료: $(systemctl list-timers shadowfit-erasure-export.timer --no-legend | head -1)"
+else
+  log "⚠️ 파기 기록 내보내기 타이머 설치 실패 — 복원하면 탈퇴 회원이 되살아날 수 있다"
+fi
+
 log "배포: backend=$BACKEND_TAG ai=$AI_TAG admin-web=${ADMIN_TAG:-없음} (이전: backend=${CUR_BACKEND_TAG:-없음} ai=${CUR_AI_TAG:-없음} admin-web=${CUR_ADMIN_TAG:-없음})"
 if rollout "$BACKEND_TAG" "$AI_TAG" "$ADMIN_TAG"; then
   cat > "$STATE" <<EOF
