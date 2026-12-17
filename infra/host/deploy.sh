@@ -304,6 +304,22 @@ else
   log "⚠️ 파기 기록 내보내기 타이머 설치 실패 — 복원하면 탈퇴 회원이 되살아날 수 있다"
 fi
 
+# ── 느린 쿼리 기록 회전 타이머 (docs/decisions/slow-query-log.md) ────────────────────────
+install_slowlog_rotate() {
+  [ -d "$REL/infra/host/db" ] || { log "느린 쿼리 회전 건너뜀 — 번들에 infra/host/db 가 없다"; return 0; }
+  mkdir -p "$ROOT/db"
+  install -m 0755 "$REL/infra/host/db/rotate-slowlog.sh" "$ROOT/db/rotate-slowlog.sh"
+  install -m 0644 "$REL/infra/host/systemd/shadowfit-slowlog-rotate.service" /etc/systemd/system/
+  install -m 0644 "$REL/infra/host/systemd/shadowfit-slowlog-rotate.timer"   /etc/systemd/system/
+  systemctl daemon-reload
+  systemctl enable --now shadowfit-slowlog-rotate.timer
+}
+if install_slowlog_rotate; then
+  log "느린 쿼리 회전 타이머 설치 완료: $(systemctl list-timers shadowfit-slowlog-rotate.timer --no-legend | head -1)"
+else
+  log "⚠️ 느린 쿼리 회전 타이머 설치 실패 — slow.log 가 회전 없이 자란다(쿼리 값이 오래 남는다)"
+fi
+
 log "배포: backend=$BACKEND_TAG ai=$AI_TAG admin-web=${ADMIN_TAG:-없음} (이전: backend=${CUR_BACKEND_TAG:-없음} ai=${CUR_AI_TAG:-없음} admin-web=${CUR_ADMIN_TAG:-없음})"
 if rollout "$BACKEND_TAG" "$AI_TAG" "$ADMIN_TAG"; then
   cat > "$STATE" <<EOF

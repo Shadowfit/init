@@ -7,6 +7,8 @@
 #     /mnt/shadowfit   데이터 볼륨 — MySQL 데이터·인증서·기준 영상
 #   ContainerRestarts  지난 실행 이후 컨테이너가 다시 뜬 횟수(restart: unless-stopped 가 살린 것). 2026-12-17 추가.
 #   OomKills           지난 실행 이후 커널이 메모리 부족으로 죽인 프로세스 수. 2026-12-17 추가.
+#   SlowQueries        지난 실행 이후 MySQL 느린 쿼리 수(long_query_time 0.5초, mysql/my.cnf). 2026-12-17 추가. 알람은 없다 —
+#                      문장은 데이터 볼륨의 slow.log 에서 본다(docs/decisions/slow-query-log.md).
 #
 # 왜 재시작·OOM 을 따로 세나: backend·ai-server 는 mem_limit 을 넘으면 커널이 죽이고 Docker 가 바로 다시 띄운다.
 # 몇 초 만에 살아나 헬스 체크(*-down)로는 안 보이고, 진행 중이던 운동 세션만 끊긴다. ai-server 는 워커 프로세스 하나만
@@ -100,6 +102,28 @@ else
   summary+=("oom=0(기준)")
 fi
 echo "$NOW" > "$oom_state"
+
+# ── 느린 쿼리 수 (2026-12-17, docs/decisions/slow-query-log.md) ──────────────────────────
+# MySQL 의 누적 카운터 Slow_queries 를 읽어 직전 실행 뒤 늘어난 만큼을 SlowQueries 로 올린다. 처음은 기준만(0).
+# MySQL 이 다시 뜨면(배포마다 그렇다) 카운터가 0 부터라, 줄었으면 지금 값을 그대로 늘어난 양으로 본다.
+slow_state="$STATE_DIR/slow-queries.state"
+MYSQL_CONTAINER="${MYSQL_CONTAINER:-shadowfit-mysql}"
+slow="$(docker exec "$MYSQL_CONTAINER" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot -N -B -e "SHOW GLOBAL STATUS LIKE '"'"'Slow_queries'"'"'"' 2>/dev/null \
+  | awk '$1 == "Slow_queries" { print $2 }' || true)"
+if [[ "$slow" =~ ^[0-9]+$ ]]; then
+  if [[ -f "$slow_state" ]]; then
+    prev="$(cat "$slow_state")"
+    [[ "$prev" =~ ^[0-9]+$ ]] || prev=0
+    new=$(( slow >= prev ? slow - prev : slow ))
+  else
+    new=0
+  fi
+  echo "$slow" > "$slow_state"
+  data+=("MetricName=SlowQueries,Value=$new,Unit=Count")
+  summary+=("slow=$new")
+else
+  log "MySQL Slow_queries 를 읽지 못했다 — 느린 쿼리 지표를 건너뛴다" >&2
+fi
 
 aws cloudwatch put-metric-data "${region_args[@]}" --namespace "$NAMESPACE" --metric-data "${data[@]}"
 log "${summary[*]}"
