@@ -11,7 +11,7 @@
 |---|---|---|---|
 | **1. 그대로 옮기기** ✅ | compose 서비스 넷(MySQL·AI·AI nginx·백엔드)을 Deployment/StatefulSet·Service·Secret·ConfigMap 으로. 구조는 안 바꾼다 | compose 의 어느 줄이 무엇이 되는지(각 매니페스트 머리 주석) | `kubectl logs` · `kubectl describe`(재시작 사유·이벤트) · 프로브 |
 | **2. 쿠버네티스답게** ✅ | AI 를 «워커 하나 = Pod 하나» 로(StatefulSet, 안정된 이름 `shadowfit-ai-0/1`), entrypoint.sh 의 자체 재시작을 kubelet 에 넘긴다 | #731 재시작 원인 수집(쿠버네티스는 `OOMKilled`·RestartCount 를 기본으로 남긴다) · #591 워커당 메모리 공식(cgroup 한도 ÷ 워커 수 → Pod 당 한도) | metrics-server(`kubectl top`) ✅ · 기존 Prometheus 가 Pod 를 찾아 긁게(서비스 디스커버리 — 아직) |
-| **3. 여러 개로 늘리기** ✅ | 백엔드 replicas 2, HPA | Caffeine 캐시가 Pod 마다 갈라진다 — 관리자 수정이 한 Pod 에만 반영(`docs/decisions/reference-style-and-caching.md` §6 «여러 대면 Redis») · 회원당 활성 세션 1개 제약의 경합 | 중앙 로그(Loki 등) — Pod 가 여러 개면 `kubectl logs` 로는 못 본다. cid(상관 ID)로 Pod 를 넘나들며 묶기 |
+| **3. 여러 개로 늘리기** ✅ | 백엔드 replicas 2, HPA | Caffeine 캐시가 Pod 마다 갈라진다 — 관리자 수정이 한 Pod 에만 반영(`docs/decisions/reference-style-and-caching.md` §6 «여러 대면 Redis») · 회원당 활성 세션 1개 제약의 경합 | 중앙 로그(Loki) ✅ — Pod 가 여러 개면 `kubectl logs` 로는 못 본다. cid(상관 ID)로 Pod 를 넘나들며 묶기 |
 | **4. 서비스 메시** ✅ | 메시 하나(가벼운 쪽)로 mTLS·재시도·트래픽 분할을 «왜 필요한가» 수준으로 | AI 세션 고정 라우팅(`ai-sticky-routing.md`) — 지금은 nginx 가 `X-AI-Worker` 헤더로 고른다. 메시의 해시 기반 라우팅과 비교 | 분산 추적(OpenTelemetry) — 앱 → nginx → AI, 백엔드 → AI gRPC 를 한 줄로 |
 
 네 단계 모두 한 번씩 돌았다. 남은 것은 각 단계의 «남은 것» 목록(중앙 로그·분산 추적 등). 각 단계는 `stageN/` 폴더와 이 표의 한 줄로 남긴다.
@@ -176,7 +176,7 @@ Service 가 요청을 Pod 에 나눠 보내면 무차별 대입 한도가 Pod �
 - 부하가 끝나도 5분 동안은 줄지 않는다(기본 축소 안정화 창)
 
 ### 3단계에서 남은 것
-- 중앙 로그(Loki 등) — Pod 가 셋이면 `kubectl logs` 로는 한 요청을 따라가기 어렵다. 이번엔 디스크 여유 때문에 안 깔았다
+- ~~중앙 로그~~ → 아래 «중앙 로그 (Loki)»
 - WebSocket·SSE 가 다른 Pod 의 사용자에게 안 가는 것 재현
 - ~~실험 2 의 원인 확인과 수정~~ → #1115
 
@@ -248,6 +248,49 @@ nginx 프록시가 남긴 것(일부): `parent=shadowfit-ai-lb, route=shadowfit-
 - 분산 추적(OpenTelemetry) — 앱 → nginx → AI, 백엔드 → AI gRPC 를 한 줄로
 - 지연 추가분 측정(EC2 처럼 부하기를 떼어 놓을 수 있는 곳에서)
 
+## 중앙 로그 (Loki) — 3단계의 남은 것
+
+```bash
+kubectl apply -f infra/k8s-lab/logging/10-loki.yaml        # Loki 단일 바이너리, observability 네임스페이스
+kubectl apply -f infra/k8s-lab/logging/20-fluent-bit.yaml  # 노드마다 수집기, shadowfit 네임스페이스 컨테이너 로그 → Loki
+
+# 찾기 (Grafana 없이 HTTP API)
+kubectl -n observability port-forward svc/loki 13100:3100
+curl -G http://127.0.0.1:13100/loki/api/v1/query_range \
+  --data-urlencode 'query={namespace="shadowfit"} |= "<요청 ID>"' --data-urlencode 'direction=forward'
+```
+
+앱은 그대로다 — 표준 출력에 쓰던 로그를 수집기가 노드에서 읽어 Pod 정보(namespace·app·pod·container)를 라벨로 붙인다.
+백엔드는 원래 모든 로그 줄에 `[cid|세션|회원]` 을, AI 는 `[cid]` 를 찍고(백엔드가 gRPC 메타데이터로 cid 를 넘긴다),
+앱이 `X-Request-Id` 헤더를 보내면 그 값을 cid 로 이어받는다(`CorrelationIdFilter`). 그래서 **라벨을 새로 만들지 않고 본문 검색 하나로** 묶인다.
+
+### 결과 (2026-12-17)
+
+**요청 하나를 Pod 를 넘어 따라가기** — `X-Request-Id: labreq-210836` 을 붙여 세션을 시작하고, Loki 에 그 문자열로 한 번 물었다.
+
+| 시각 | 앱 | Pod | 로그 |
+|---|---|---|---|
+| 21:08:38.037 | backend | `…dkg6j` | 운동 분석 요청 시작 - userId: 62 |
+| 21:08:38.313 | backend | `…dkg6j` | 비동기 분석 요청 시작 - 세션 ID: 69 |
+| 21:08:39.012 | ai | `shadowfit-ai-1` | StartAnalysis 수신 (session=69 …) |
+| 21:08:39.024 | ai | `shadowfit-ai-1` | reference 좌표에 영상 비율 표식이 없다 (WARNING) |
+| 21:08:39.200 | backend | `…dkg6j` | FastAPI 응답 수신 - 세션: 69 |
+| 21:08:39.203 | backend | `…dkg6j` | FastAPI 전송 완료 |
+
+백엔드 Pod 2개·AI Pod 2개 중 실제로 이 요청을 맡은 둘이 시간순으로 한 화면에 나온다(약 1.2초). `kubectl logs` 로는 Pod 4개를 각각 열어 시각을 맞춰야 했다.
+
+**지운 Pod 의 로그** — 위 요청을 맡은 백엔드 Pod 를 지웠다. `kubectl logs` 는 `NotFound`, Loki 에는 그 Pod 의 해당 줄 4줄이 그대로 있다.
+2단계에서 본 «재시작 이유(OOMKilled 등)» 와 합치면, 죽은 Pod 가 «왜·직전에 무엇을 하다» 죽었는지 둘 다 남는다.
+
+**LogQL 집계** — `sum by (app) (count_over_time({namespace="shadowfit"} |~ "ERROR|WARN" [1h]))` 같은 질의로 앱별 경고·오류 수를 셀 수 있다.
+이번엔 수집기를 띄운 지 몇 분이라 AI 1건뿐이었다 — 수집기는 **띄운 뒤에 쓰인 줄부터** 읽는다(기존 파일 앞부분은 안 읽음).
+
+### 남은 것
+- 자바 예외 스택(여러 줄)이 줄마다 따로 들어간다 — multiline 파서
+- Grafana 화면, 그리고 «오류가 N건 넘으면 알림»(Loki ruler) — 지금 운영은 CloudWatch→SNS 알림이 있다
+- 로그 보관 비용·기간 설계(지금은 72시간·1Gi 학습용 값)
+- 분산 추적(OpenTelemetry) — 로그는 «무엇이 일어났나», 추적은 «어디서 시간이 갔나» 를 준다. cid 로 묶는 지금 방식은 그 일부다
+
 ## 1단계 — compose 와 달라진 것 (그대로 옮기면 안 도는 자리)
 
 | 자리 | compose | k8s | 왜 |
@@ -274,5 +317,6 @@ nginx 프록시가 남긴 것(일부): `parent=shadowfit-ai-lb, route=shadowfit-
 - MySQL 버퍼풀 512M·한도 1Gi·PVC 2Gi, 백엔드 한도 1Gi, AI 워커 2·한도 1536Mi(compose 와 같음)·CPU limit 없음, nginx 1.27-alpine
 - 프로브 시간(startup 최대 3분·5분 등) — 이 PC 에서 본 기동 시간에 여유를 둔 값
 - 2단계: AI Pod 당 한도 768Mi(1단계 1536Mi ÷ 2, 풀 크기 결과를 1단계와 같게), `podManagementPolicy: Parallel`, 백엔드 주소의 `{i}` 자리표시 방식(새 설정 키 대신), metrics-server v0.8.0
+- 중앙 로그: Loki 3.7.11 단일 바이너리·파일 저장·보관 72h·PVC 1Gi, 수집기 Fluent Bit 5.2.2, shadowfit 네임스페이스만, 라벨 넷(namespace·app·pod·container), Grafana 없음, observability 는 메시 밖
 - 4단계: 메시는 Linkerd(edge-26.12.3) — Istio 보다 가벼워서. 실험용 Service 셋·HTTPRoute 는 nginx 설정을 바꾸지 않고 «길을 하나 더» 만든 것
 - 3단계: 백엔드 replicas 2, HPA min 2 / max 3 · CPU 60%, 부하 초당 120건 4분, 경합 5회·로그인 실패 8회
