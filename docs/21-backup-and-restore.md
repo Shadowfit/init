@@ -84,11 +84,16 @@ LATEST=$(ls -1 /var/backups/shadowfit/shadowfit-*.sql.gz | sort | tail -1)
 1. MySQL 만 올린다: 호스트에서 `deploy.sh --mysql-only <번들 키>` (번들은 배포 버킷 `bundles/` 의 최신). 태그·인증서·타이머를 건드리지 않고,
    백업 타이머도 켜지 않는다(빈 DB 를 «최신 백업» 으로 올리지 않게). 손으로 하려면 `docker compose up -d mysql`.
 2. S3(또는 보관해 둔 곳)에서 가장 최근 덤프를 내려받는다.
-3. `mysql-restore.sh <덤프> --into shadowfit` — 빈 DB 면 `--force` 없이 된다.
-4. 출력의 행 수와 Flyway 버전을 확인한다.
-5. 백엔드를 올린다 — Actions «Deploy — prod 호스트» 를 **태그 없이** Run workflow. 태그는 배포 버킷의 `state/state.env` 사본에서,
+3. S3 의 파기 기록 `<BACKUP_S3_URI>/erasures/member_erasures.tsv` 도 내려받는다 — 덤프 뒤에 탈퇴한 회원을 다시 지우는 데 쓴다
+   ([`decisions/erasure-survives-restore.md`](./decisions/erasure-survives-restore.md)). **빠뜨리면 탈퇴한 회원이 되살아난다.**
+4. `mysql-restore.sh <덤프> --into shadowfit --erasures member_erasures.tsv` — 빈 DB 면 `--force` 없이 된다.
+   덤프가 V44 전이라 `member_erasures` 표가 없다고 나오면, 6번(백엔드 기동) 뒤에 `mysql-restore.sh --erasures member_erasures.tsv --into shadowfit` 를 한 번 더. 그다음 백엔드를 한 번 재시작한다
+   (기동 때 재삭제가 돈다 — 재시작하지 않으면 매일 04:40 실행까지 기다린다).
+5. 출력의 행 수·Flyway 버전·«되살아난 탈퇴 회원 N명» 을 확인한다.
+6. 백엔드를 올린다 — Actions «Deploy — prod 호스트» 를 **태그 없이** Run workflow. 태그는 배포 버킷의 `state/state.env` 사본에서,
    인증서는 `caddy/` 사본에서 이어받는다. 덤프 시점보다 새 마이그레이션이 있으면 기동 로그에서 Flyway 가 올리는 것을 확인한다.
-6. 사용자에게 «마지막 백업 이후의 기록은 사라졌다» 를 알린다(RPO = 백업 주기).
+   기동 로그에 «되살아난 탈퇴 회원 재삭제 — N/N명» 이 4번의 수와 같은지 본다(ErasureReplayService).
+7. 사용자에게 «마지막 백업 이후의 기록은 사라졌다» 를 알린다(RPO = 백업 주기).
 
 ## 복구 훈련 기록 — 호스트 통째 유실 (2026-12-05)
 

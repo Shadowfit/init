@@ -11,11 +11,13 @@ on:
   pull_request:
     paths:
       - 'scripts/backup/**'
+      - 'infra/host/erasure/**'
       - '.github/workflows/backup-scripts-test.yml'
   push:
     branches: [main]
     paths:
       - 'scripts/backup/**'
+      - 'infra/host/erasure/**'
       - '.github/workflows/backup-scripts-test.yml'
 
 concurrency:
