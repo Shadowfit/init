@@ -26,7 +26,8 @@
 # 호스트를 잃은 뒤의 실제 복구 순서는 docs/21-backup-and-restore.md 에 있다. 운영 DB(shadowfit)에 --into 로 부을 때는
 # **백엔드를 먼저 멈출 것** — 붓는 동안 쓰기가 들어오면 덤프 시점과 섞인다.
 #
-# 환경변수: MYSQL_CONTAINER (기본 shadowfit-mysql)
+# 환경변수: MYSQL_CONTAINER (기본 shadowfit-mysql) · SOURCE_DATABASE (binlog 안의 DB 이름, 기본 shadowfit)
+#           MYSQLBINLOG_IMAGE (기본: MySQL 컨테이너 이미지의 -debian 판 — 처음이면 내려받는다)
 # 종료 코드: 0 성공 · 1 실패
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
@@ -190,16 +191,24 @@ fi
 # binlog 재생 — 덤프 시점 뒤의 변경. 운영 DB 이름(binlog 안의 이름)을 대상 DB 로 바꿔 그 DB 의 것만 재생한다.
 if [ -n "$BINLOGS" ]; then
   SRC_DB="${SOURCE_DATABASE:-shadowfit}"
-  tmp="/tmp/pitr-$$"
-  docker exec "$CONTAINER" mkdir -p "$tmp"
-  for p in "${LOGS[@]}"; do docker cp "$BINLOGS/$p" "$CONTAINER:$tmp/$p" >/dev/null; done
+  # 운영 이미지(mysql:8.0.x, Oracle Linux 판)에는 mysqlbinlog 가 없다(2026-12-17 운영·CI 에서 확인). 같은 버전의 공식 debian 판에는
+  # 있어서, 그 이미지를 일회용으로 띄워 읽고 결과를 운영 컨테이너의 mysql 로 붓는다.
+  img="${MYSQLBINLOG_IMAGE:-}"
+  if [ -z "$img" ]; then
+    base="$(docker inspect -f '{{.Config.Image}}' "$CONTAINER")"
+    case "$base" in
+      mysql:*) img="${base%-oracle}-debian";;
+      *) die "MySQL 이미지($base)에서 mysqlbinlog 이미지를 정하지 못했다 — MYSQLBINLOG_IMAGE 로 지정할 것";;
+    esac
+  fi
+  abs="$(cd "$BINLOGS" && pwd)"
   args=(--start-position="$START_POS" --database="$TARGET")
   [ "$SRC_DB" = "$TARGET" ] || args+=(--rewrite-db="$SRC_DB->$TARGET")
   [ -z "$UNTIL" ] || args+=(--stop-datetime="$UNTIL")
   start="$(date +%s)"
-  docker exec "$CONTAINER" sh -c 'd="$1"; shift; cd "$d" && exec mysqlbinlog "$@"' sh "$tmp" "${args[@]}" "${LOGS[@]}" \
-    | mysql_exec || { docker exec "$CONTAINER" rm -rf "$tmp"; die "binlog 재생 중 실패했다 — 대상 DB 가 덤프와 binlog 사이 어딘가다"; }
-  docker exec "$CONTAINER" rm -rf "$tmp"
+  log "binlog 재생: ${#LOGS[@]}개, mysqlbinlog 는 $img"
+  docker run --rm -v "$abs:/binlogs:ro" -w /binlogs --entrypoint mysqlbinlog "$img" "${args[@]}" "${LOGS[@]}" \
+    | mysql_exec || die "binlog 재생 중 실패했다 — 대상 DB 가 덤프와 binlog 사이 어딘가다"
   log "binlog 재생 완료: ${#LOGS[@]}개(${LOGS[0]}:$START_POS → ${LOGS[${#LOGS[@]}-1]})${UNTIL:+, $UNTIL 직전까지}, $(( $(date +%s) - start ))초"
 fi
 
