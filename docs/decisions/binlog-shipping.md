@@ -19,6 +19,7 @@
 | 반출 `infra/host/db/ship-binlogs.sh` | 5분마다(systemd 타이머). 쓰기가 있었으면 `FLUSH BINARY LOGS` 로 지금 파일을 닫고, 닫힌 파일 중 안 올린 것을 `s3://…/mysql/binlog/<server_uuid>/` 로 |
 | 덤프 `mysql-backup.sh` | `--source-data=2` — 덤프 시점의 binlog 위치를 머리말에 남긴다 |
 | 복구 `mysql-restore.sh` | `--binlogs <dir> [--until '<시각>']` — 덤프를 부은 뒤 그 위치부터 재생, 시각을 주면 직전에서 멈춘다. 다른 DB 로 되살릴 때는 DB 이름을 바꿔 재생(`--rewrite-db`) |
+| mysqlbinlog | ⚠️ 운영 이미지(`mysql:8.0.46`, Oracle Linux 판)에 **없다**(운영·CI 에서 확인). 복구 때 같은 버전의 공식 `mysql:8.0.46-debian` 을 일회용으로 띄워 읽는다 — 처음이면 내려받는다(인터넷 필요) |
 | 알람 `binlog-ship-missing` | 반출 성공(`BinlogShipped`)이 30분째 없음 |
 
 ## 2. 2026-11 분기점(binlog-shipper-ops.md)과 달라진 것
@@ -44,7 +45,7 @@
 
 `scripts/backup/test-binlog-pitr.sh` — 실제 MySQL 8.0, 가짜 aws(로컬 폴더). 행 3개 → 덤프 → 2개 더 → 시각 T → 전부 DELETE → 반출.
 `--until T` 로 1~5행, `--until` 없이 사고 뒤 끝까지. 쓰기 없으면 닫지도 올리지도 않음 · 번호가 빠지면 재생 거절 · 위치 없는 덤프 거절 ·
-업로드 실패면 종료 1 → 다음 실행에서 마저. CI(backup-scripts-test)에서 돈다.
+업로드 실패면 종료 1 → 다음 실행에서 마저. CI(backup-scripts-test)에서 돈다. 2026-12-17 CI 15개 통과. 덤프의 위치 줄은 `CHANGE MASTER TO MASTER_LOG_FILE=…`(8.0.46 실측) — 복구는 새 표기도 받는다.
 
 ## 5. 남은 것
 
