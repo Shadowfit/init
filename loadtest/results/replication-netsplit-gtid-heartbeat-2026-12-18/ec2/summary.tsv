@@ -1,0 +1,8 @@
+trial	kind	arm	cfg	rows_per_s	part_io	part_sbs	first_sbs	first_hb	first_gtid	fa_pre	max_missing_tx	max_hb_lag	rec_hb	rec_gtid	drained	drain_after_stop	count	checksum_eq
+1	버림	B	10·5.000·5	1295	Connecting/Yes	0/1/NULL	10.1	5.1	5.1	0/0/0	2595	39.8	22.3	22.3	yes	0.6	189380/189380	True
+2	본판	A	60·30.000·60	1292	Yes	0	-	5.1	5.1	0/0/0	2573	39.9	45.6	45.6	yes	0.6	378280/378280	True
+3	본판	B	10·5.000·5	1302	Connecting/Yes	0/NULL	10.1	5.1	5.1	0/0/0	2579	40.0	19.3	19.3	yes	0.6	568260/568260	True
+4	본판	A	60·30.000·60	1305	Yes	0	-	5.1	5.1	0/0/0	2597	40.0	44.7	44.7	yes	0.7	759080/759080	True
+5	본판	B	10·5.000·5	1316	Connecting/Yes	0/NULL	10.1	5.1	5.1	0/0/0	2604	40.0	20.3	20.3	yes	0.6	951500/951500	True
+6	본판	A	60·30.000·60	1322	Yes	0	-	5.1	5.1	0/0/0	2647	39.9	44.6	44.6	yes	0.6	1144840/1144840	True
+7	본판	B	10·5.000·5	1334	Connecting/Yes	0/NULL	10.1	5.1	5.1	0/0/0	2631	39.9	19.2	19.2	yes	0.7	1339740/1339740	True

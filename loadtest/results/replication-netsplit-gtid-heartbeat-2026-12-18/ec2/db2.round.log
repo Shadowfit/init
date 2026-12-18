@@ -1,0 +1,48 @@
+== start 2026-12-18T09:58:49+00:00 RUN_ID=netsplit-ec2-20261218-095826 DB1=172.31.53.100 CAP_MIN=90
+Created symlink /etc/systemd/system/multi-user.target.wants/docker.service → /usr/lib/systemd/system/docker.service.
+docker.io/library/mysql:8.0
+# D0 — 무대 (2026-12-18T10:00:52Z)
+DB1=172.31.53.100 TRIALS=B A B A B A B PRE_S=15 PART_S=40 POST_S=90 DRAIN_CAP_S=180
+단절: 리플리카 박스 iptables — INPUT -p tcp -s 172.31.53.100 --sport 3306 -j DROP / OUTPUT -p tcp -d 172.31.53.100 --dport 3306 -j DROP
+source   version                            8.0.46
+source   server_id                          1
+source   gtid_mode                          ON
+source   binlog_format                      ROW
+source   sync_binlog                        1
+source   innodb_flush_log_at_trx_commit     1
+source   admin_port                         33062
+replica  version                            8.0.46
+replica  server_id                          2
+replica  gtid_mode                          ON
+replica  read_only                          1
+replica  replica_net_timeout                60
+[rig 10:00:53] ── 판 1 (버림) 팔 B: net_timeout=10 heartbeat=5 retry=5
+[rig 10:01:15] 단절 1797588075.167547358
+[rig 10:01:55] 해제 1797588115.613256514
+[rig 10:03:27] 판 1 끝: 따라잡기=yes 행 189380/189380 체크섬 2255707015/2255707015
+[rig 10:03:27] ── 판 2 (본판) 팔 A: net_timeout=60 heartbeat=30 retry=60
+[rig 10:03:48] 단절 1797588228.333724529
+[rig 10:04:28] 해제 1797588268.893251776
+[rig 10:06:01] 판 2 끝: 따라잡기=yes 행 378280/378280 체크섬 3412654744/3412654744
+[rig 10:06:01] ── 판 3 (본판) 팔 B: net_timeout=10 heartbeat=5 retry=5
+[rig 10:06:23] 단절 1797588383.053063013
+[rig 10:07:03] 해제 1797588423.616167372
+[rig 10:08:35] 판 3 끝: 따라잡기=yes 행 568260/568260 체크섬 1536354213/1536354213
+[rig 10:08:35] ── 판 4 (본판) 팔 A: net_timeout=60 heartbeat=30 retry=60
+[rig 10:08:56] 단절 1797588536.279118379
+[rig 10:09:36] 해제 1797588576.863612883
+[rig 10:11:09] 판 4 끝: 따라잡기=yes 행 759080/759080 체크섬 1861688587/1861688587
+[rig 10:11:09] ── 판 5 (본판) 팔 B: net_timeout=10 heartbeat=5 retry=5
+[rig 10:11:30] 단절 1797588690.633971983
+[rig 10:12:11] 해제 1797588731.213536771
+[rig 10:13:44] 판 5 끝: 따라잡기=yes 행 951500/951500 체크섬 3452549301/3452549301
+[rig 10:13:44] ── 판 6 (본판) 팔 A: net_timeout=60 heartbeat=30 retry=60
+[rig 10:14:05] 단절 1797588845.346537995
+[rig 10:14:45] 해제 1797588885.903762084
+[rig 10:16:18] 판 6 끝: 따라잡기=yes 행 1144840/1144840 체크섬 3255403131/3255403131
+[rig 10:16:18] ── 판 7 (본판) 팔 B: net_timeout=10 heartbeat=5 retry=5
+[rig 10:16:39] 단절 1797588999.523026561
+[rig 10:17:20] 해제 1797589040.043337623
+[rig 10:18:53] 판 7 끝: 따라잡기=yes 행 1339740/1339740 체크섬 3340794627/3340794627
+[rig 10:18:53] 완료 → /root/rig_out
+== finish: OK (2026-12-18T10:18:53+00:00)
