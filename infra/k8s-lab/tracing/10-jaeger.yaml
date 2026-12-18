@@ -1,0 +1,51 @@
+# 분산 추적 저장·조회 — Jaeger v2 올인원(메모리 저장). 백엔드는 OTLP(HTTP, 4318), AI 는 Zipkin JSON(9411)으로 스팬을 보낸다.
+#
+# ⚠️ Claude 선택(사용자 미확정, 2026-12-17)
+#   · Jaeger 올인원 + 메모리 저장 — 화면·조회 API 가 같이 있어서 Grafana(Tempo) 없이 볼 수 있다. Pod 가 다시 뜨면 추적이 사라진다(학습용)
+#   · OpenTelemetry Collector 를 따로 두지 않고 앱이 Jaeger 로 바로 보낸다 — 디스크·메모리 절약. 운영이라면 Collector 를 사이에 둔다
+#     (샘플링·재시도·백엔드 교체를 앱 재배포 없이)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: observability   # logging/ 과 같은 곳(메시 밖)
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: jaeger
+  namespace: observability
+spec:
+  selector:
+    app: jaeger
+  ports:
+    - { name: ui, port: 16686 }
+    - { name: otlp-http, port: 4318 }
+    - { name: otlp-grpc, port: 4317 }
+    - { name: zipkin, port: 9411 }   # AI 는 Zipkin JSON 으로 보낸다(tracing/ai-otel.Dockerfile)
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jaeger
+  namespace: observability
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: jaeger
+  template:
+    metadata:
+      labels:
+        app: jaeger
+    spec:
+      containers:
+        - name: jaeger
+          image: jaegertracing/jaeger:2.23.0
+          ports:
+            - { containerPort: 16686 }
+            - { containerPort: 4318 }
+            - { containerPort: 4317 }
+            - { containerPort: 9411 }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 512Mi }

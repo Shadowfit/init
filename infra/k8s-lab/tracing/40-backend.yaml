@@ -1,0 +1,85 @@
+# 분산 추적: 2단계 백엔드(replicas 1)에 OpenTelemetry 자바 에이전트만 더한 것. 다른 줄은 stage2/40-backend.yaml 과 같다.
+#   · 이미지 shadowfit-lab/backend:otel (tracing/backend-otel.Dockerfile — :dev + 에이전트 jar)
+#   · JAVA_TOOL_OPTIONS 로 -javaagent 를 건다. 앱 코드·JAVA_OPTS 는 손대지 않는다
+#   · 자동 계측: Spring MVC(HTTP)·JDBC(Hikari/MySQL)·gRPC 클라이언트·@Async/Executor(문맥 전달)
+#
+# ⚠️ Claude 선택(사용자 미확정, 2026-12-18)
+#   · replicas 1 — 한 요청이 어느 Pod 로 갔는지 헷갈리지 않게(추적 자체는 여러 Pod 이어도 된다)
+#   · 지표·로그 내보내기는 끈다 — 이번 실습은 추적만 본다
+#   · 샘플링은 기본값(전부 수집) — 실습이라 양이 적다. 운영이면 비율 샘플링(parentbased_traceidratio)을 건다
+apiVersion: v1
+kind: Service
+metadata:
+  name: shadowfit-backend
+  namespace: shadowfit
+spec:
+  type: NodePort   # kind-config.yaml 이 노드 30080 을 호스트 127.0.0.1:30080 으로 연다
+  selector:
+    app: shadowfit-backend
+  ports:
+    - { name: http, port: 8080, targetPort: 8080, nodePort: 30080 }
+    - { name: grpc, port: 6565, targetPort: 6565 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shadowfit-backend
+  namespace: shadowfit
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: shadowfit-backend
+  template:
+    metadata:
+      labels:
+        app: shadowfit-backend
+    spec:
+      containers:
+        - name: backend
+          image: shadowfit-lab/backend:otel
+          imagePullPolicy: Never
+          env:
+            - { name: SPRING_PROFILES_ACTIVE, value: dev }
+            - { name: TZ, value: Asia/Seoul }
+            - { name: JAVA_OPTS, value: "-XX:MaxRAMPercentage=75.0" }
+            - { name: DB_HOST, value: shadowfit-mysql }
+            - name: DB_USERNAME
+              valueFrom: { secretKeyRef: { name: shadowfit-db, key: username } }
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: shadowfit-db, key: password } }
+            - name: JWT_SECRET
+              valueFrom: { secretKeyRef: { name: shadowfit-internal, key: jwt-secret } }
+            - name: INTERNAL_API_TOKEN
+              valueFrom: { secretKeyRef: { name: shadowfit-internal, key: token } }
+            - { name: AI_SERVER_HOST, value: "shadowfit-ai-{i}.shadowfit-ai" }   # 2단계: 워커마다 다른 Pod(AiChannelPool.workerTargets)
+            - { name: AI_SERVER_GRPC_PORT, value: "8585" }
+            - { name: AI_CHANNEL_POOL_SIZE, value: "2" }
+            - { name: JAVA_TOOL_OPTIONS, value: "-javaagent:/otel/opentelemetry-javaagent.jar" }
+            - { name: OTEL_SERVICE_NAME, value: shadowfit-backend }
+            - { name: OTEL_METRICS_EXPORTER, value: none }
+            - { name: OTEL_LOGS_EXPORTER, value: none }
+            - { name: OTEL_EXPORTER_OTLP_PROTOCOL, value: http/protobuf }
+            - { name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://jaeger.observability:4318" }
+            - name: POD_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+            - { name: OTEL_RESOURCE_ATTRIBUTES, value: "k8s.pod.name=$(POD_NAME)" }
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: grpc, containerPort: 6565 }
+            - { name: management, containerPort: 9090 }
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: management }
+            periodSeconds: 5
+            failureThreshold: 60   # 최대 5분
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: management }
+            periodSeconds: 15
+            failureThreshold: 4
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: management }
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests: { cpu: 250m, memory: 768Mi }
+            limits: { memory: 1Gi }

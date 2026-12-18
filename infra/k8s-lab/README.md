@@ -12,9 +12,9 @@
 | **1. 그대로 옮기기** ✅ | compose 서비스 넷(MySQL·AI·AI nginx·백엔드)을 Deployment/StatefulSet·Service·Secret·ConfigMap 으로. 구조는 안 바꾼다 | compose 의 어느 줄이 무엇이 되는지(각 매니페스트 머리 주석) | `kubectl logs` · `kubectl describe`(재시작 사유·이벤트) · 프로브 |
 | **2. 쿠버네티스답게** ✅ | AI 를 «워커 하나 = Pod 하나» 로(StatefulSet, 안정된 이름 `shadowfit-ai-0/1`), entrypoint.sh 의 자체 재시작을 kubelet 에 넘긴다 | #731 재시작 원인 수집(쿠버네티스는 `OOMKilled`·RestartCount 를 기본으로 남긴다) · #591 워커당 메모리 공식(cgroup 한도 ÷ 워커 수 → Pod 당 한도) | metrics-server(`kubectl top`) ✅ · 기존 Prometheus 가 Pod 를 찾아 긁게(서비스 디스커버리 — 아직) |
 | **3. 여러 개로 늘리기** ✅ | 백엔드 replicas 2, HPA | Caffeine 캐시가 Pod 마다 갈라진다 — 관리자 수정이 한 Pod 에만 반영(`docs/decisions/reference-style-and-caching.md` §6 «여러 대면 Redis») · 회원당 활성 세션 1개 제약의 경합 | 중앙 로그(Loki) ✅ — Pod 가 여러 개면 `kubectl logs` 로는 못 본다. cid(상관 ID)로 Pod 를 넘나들며 묶기 |
-| **4. 서비스 메시** ✅ | 메시 하나(가벼운 쪽)로 mTLS·재시도·트래픽 분할을 «왜 필요한가» 수준으로 | AI 세션 고정 라우팅(`ai-sticky-routing.md`) — 지금은 nginx 가 `X-AI-Worker` 헤더로 고른다. 메시의 해시 기반 라우팅과 비교 | 분산 추적(OpenTelemetry) — 앱 → nginx → AI, 백엔드 → AI gRPC 를 한 줄로 |
+| **4. 서비스 메시** ✅ | 메시 하나(가벼운 쪽)로 mTLS·재시도·트래픽 분할을 «왜 필요한가» 수준으로 | AI 세션 고정 라우팅(`ai-sticky-routing.md`) — 지금은 nginx 가 `X-AI-Worker` 헤더로 고른다. 메시의 해시 기반 라우팅과 비교 | 분산 추적(OpenTelemetry) ✅ — 백엔드 → AI gRPC 를 한 추적으로(«분산 추적» 절). 앱 → nginx → AI HTTP 길은 nginx 를 계측하지 않아 아직 |
 
-네 단계 모두 한 번씩 돌았다. 남은 것은 각 단계의 «남은 것» 목록(중앙 로그·분산 추적 등). 각 단계는 `stageN/` 폴더와 이 표의 한 줄로 남긴다.
+네 단계 모두 한 번씩 돌았다. 남은 것은 각 단계의 «남은 것» 목록. 중앙 로그·분산 추적은 따로 절이 있다. 각 단계는 `stageN/` 폴더와 이 표의 한 줄로 남긴다.
 
 ## 1단계 — 올리는 법
 
@@ -291,6 +291,82 @@ curl -G http://127.0.0.1:13100/loki/api/v1/query_range \
 - 로그 보관 비용·기간 설계(지금은 72시간·1Gi 학습용 값)
 - 분산 추적(OpenTelemetry) — 로그는 «무엇이 일어났나», 추적은 «어디서 시간이 갔나» 를 준다. cid 로 묶는 지금 방식은 그 일부다
 
+## 분산 추적 (OpenTelemetry + Jaeger)
+
+중앙 로그(Loki)는 «무슨 일이 있었나» 를 시각순으로 보여 주지만 «어디서 얼마나 걸렸나» 는 못 보여 준다. 추적은 요청 하나를
+스팬(구간) 나무로 남긴다 — 백엔드 HTTP 처리 → JPA·JDBC → 커밋 → @Async → gRPC → AI 처리까지, 서비스를 건너도 한 traceId 로 이어진다.
+
+앱 코드는 고치지 않았다. 자동 계측만 붙였다.
+
+| 쪽 | 붙인 것 | 보내는 길 |
+|---|---|---|
+| 백엔드 | OTel 자바 에이전트 v2.34.0 (`JAVA_TOOL_OPTIONS=-javaagent:…`, 이미지 `backend:otel`) | OTLP HTTP → `jaeger.observability:4318` |
+| AI | `opentelemetry-instrument uvicorn …` (distro·grpc·fastapi 계측 0.67b2, 이미지 `ai:otel`) | Zipkin JSON → `jaeger.observability:9411` |
+| 저장·조회 | Jaeger v2.23.0 올인원, 메모리 저장 | 조회 API `/api/v3/…`, 화면 16686 |
+
+```bash
+# 이미지 — README «이미지» 의 :dev 두 개를 먼저 만든 뒤 (에이전트 받는 법·해시는 tracing/backend-otel.Dockerfile 머리)
+docker build -t shadowfit-lab/backend:otel -f infra/k8s-lab/tracing/backend-otel.Dockerfile <에이전트 jar 폴더>
+docker build -t shadowfit-lab/ai:otel -f infra/k8s-lab/tracing/ai-otel.Dockerfile infra/k8s-lab/tracing
+kind load docker-image --name shadowfit-lab shadowfit-lab/backend:otel
+kind load docker-image --name shadowfit-lab shadowfit-lab/ai:otel
+
+kubectl apply -f infra/k8s-lab/tracing/10-jaeger.yaml
+kubectl -n shadowfit delete deployment shadowfit-ai; kubectl -n shadowfit delete svc shadowfit-ai   # 1단계 → 2단계 구조(headless 는 고쳐 쓸 수 없다)
+kubectl apply -f infra/k8s-lab/tracing/30-ai.yaml -f infra/k8s-lab/stage2/35-ai-nginx.yaml -f infra/k8s-lab/tracing/40-backend.yaml
+bash infra/k8s-lab/tracing/trace-demo.sh     # 세션 시작 하나를 보내고 그 추적을 나무로 찍는다
+kubectl -n observability port-forward svc/jaeger 26686:16686   # 화면: http://127.0.0.1:26686
+```
+
+### 결과 (2026-12-18)
+
+세션 시작(`POST /exercises/sessions`) 한 번 = 스팬 40개, 서비스 둘(backend·ai)이 한 traceId 로 이어졌다. 줄인 나무(세 번 중 첫 번째):
+
+```
+   0.0ms +205.9ms  [backend] POST /exercises/sessions                    ← 클라이언트에 202 를 돌려주기까지
+   6.8ms   +5.7ms    MemberRepository.findByEmail → SELECT users
+  40.2ms   +3.3ms    MemberRepository.findByIdForUpdate                  ← 회원 행 잠금
+  43.6ms   +2.9ms    SessionRepository.findIdsByMemberIdAndStatusLocking ← #1115 의 잠그는 읽기
+  73.6ms  +15.9ms    SessionRepository.save → INSERT exercise_sessions
+  92.9ms +108.2ms    Transaction.commit                                  ← 응답 시간의 절반
+ 208.0ms +131.6ms    ExerciseService/StartAnalysis (gRPC 클라이언트, @Async — 응답 뒤에 돈다)
+ 238.7ms  +98.2ms      [ai-1] /ExerciseService/StartAnalysis (gRPC 서버)
+ 386.3ms  +16.6ms    SessionRepository.saveAndFlush → UPDATE (AI 주소 기록)
+ 403.7ms  +12.4ms    OutboxEventRepository.save → INSERT outbox_events
+ 416.1ms  +88.7ms    Transaction.commit
+```
+
+| | 1회 | 2회 | 3회 |
+|---|---|---|---|
+| HTTP 처리(서버) | 206ms | 266ms | 274ms |
+| 그중 첫 커밋 | 108ms | 138ms | 142ms |
+| gRPC StartAnalysis (백엔드 쪽 / AI 쪽) | 132 / 98ms | 115 / 68ms | 78 / 49ms |
+| 백엔드가 부른 뒤 AI 가 받기까지 | 31ms | 33ms | 16ms |
+| AI 워커 | ai-1 | ai-0 | ai-1 |
+
+읽은 것:
+
+- **커밋이 응답 시간의 절반이다 — 단, 이 PC 디스크 탓이다.** 같은 MySQL 에서 따로 재 보니 autocommit INSERT 한 건이 75ms,
+  INSERT 20건을 한 트랜잭션으로 묶으면 전체 84ms 였다. `innodb_flush_log_at_trx_commit=1`·`sync_binlog=1` 이라 커밋마다
+  디스크 동기화가 두 번 일어나는데, kind 노드 → Docker Desktop 가상 디스크(vhdx) → E 드라이브를 거쳐 느리다.
+  운영(EBS)에서 같은 비율이라고 말할 수 없다 — 운영 수치는 운영에서 따로 재야 한다
+- **AI 호출은 응답 뒤에 돈다.** HTTP 스팬이 끝난(206ms) 다음에 gRPC 스팬이 시작한다(208ms). @Async 로 넘어가도 에이전트가
+  문맥을 넘겨서 같은 추적 아래 붙는다. 그래서 사용자가 체감하는 시간(202 까지)에는 AI 처리가 안 들어간다
+- **백엔드 → AI 는 gRPC 메타데이터의 `traceparent` 로 이어진다.** AI 코드는 손대지 않았다. 어느 워커(ai-0/ai-1)로 갔는지도
+  스팬의 Pod 이름으로 보인다 — 2단계에서 로그로 확인하던 «세션이 붙은 워커» 를 추적에서 바로 본다
+- AI 쪽 스팬은 gRPC 처리 하나뿐이다. 그 안(모델 준비·기준 영상 읽기 등)을 나누려면 코드에 수동 스팬을 넣어야 한다
+
+### 남은 것
+
+- 추적에 `X-Request-Id`(우리 상관 ID)가 안 들어간다. 로그(Loki)와 추적(Jaeger)을 이으려면 로그 줄에 traceId 를 찍거나
+  상관 ID 를 스팬 속성으로 넣어야 한다(MDC 연동)
+- 아웃박스 발행·스케줄러(`OutboxPublisher.dispatchPending`·`SessionTimeoutScheduler`)는 요청이 아니라서 따로 새 추적이 된다.
+  «세션 시작 → 나중에 아웃박스가 보낸 이벤트» 를 이으려면 아웃박스 행에 traceparent 를 저장해야 한다
+- 프로브(`GET /actuator/health/**`)도 스팬이 된다(백엔드). AI 는 `/health` 를 뺐다
+- AI 가 OTLP 를 못 쓴다 — mediapipe 가 protobuf 4.25 에 묶여 있어서(`tracing/ai-otel.Dockerfile`)
+- 메모리 저장이라 Jaeger Pod 가 다시 뜨면 추적이 사라진다
+- 에이전트를 붙인 비용(기동 시간·메모리·지연)은 재지 않았다
+
 ## 1단계 — compose 와 달라진 것 (그대로 옮기면 안 도는 자리)
 
 | 자리 | compose | k8s | 왜 |
@@ -320,3 +396,4 @@ curl -G http://127.0.0.1:13100/loki/api/v1/query_range \
 - 중앙 로그: Loki 3.7.11 단일 바이너리·파일 저장·보관 72h·PVC 1Gi, 수집기 Fluent Bit 5.2.2, shadowfit 네임스페이스만, 라벨 넷(namespace·app·pod·container), Grafana 없음, observability 는 메시 밖
 - 4단계: 메시는 Linkerd(edge-26.12.3) — Istio 보다 가벼워서. 실험용 Service 셋·HTTPRoute 는 nginx 설정을 바꾸지 않고 «길을 하나 더» 만든 것
 - 3단계: 백엔드 replicas 2, HPA min 2 / max 3 · CPU 60%, 부하 초당 120건 4분, 경합 5회·로그인 실패 8회
+- 분산 추적: Jaeger v2.23.0 올인원·메모리 저장, Collector 없이 앱이 바로 보냄, 백엔드 에이전트 v2.34.0 을 이미지에 굽기, AI 패키지는 버전만 고정(해시 없음)·Zipkin JSON 내보내기(protobuf 충돌 회피), 백엔드 replicas 1, 지표·로그 내보내기 끔, 샘플링 전부, AI `/health` 제외, 조회 포트 26686
