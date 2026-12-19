@@ -215,6 +215,9 @@ Handler_read_key=1, Handler_read_prev=2, Handler_read_next=0
 
 추천은 **(가)**. (나)는 «실측 없이 임계값을 믿지 않는다»(2026-09-21 원칙)와 부딪힌다.
 
+> **2026-12-19 갱신 — (가)는 촬영 없이 된다.** 운영 기준이 원래 사람 영상이 아니라 3D 마네킹 관절이라, 마네킹 깊이 값만 줄이면 하프·패러렐 기준을
+> 같은 방법으로 만든다(위 «단점» 이 사라진다). 마네킹 실험: [`../../loadtest/results/squat-depth-tiers-mannequin-2026-12-19/`](../../loadtest/results/squat-depth-tiers-mannequin-2026-12-19/README.md)
+
 ### 11-5. 단계 올리기·내리기 — 추천만, 바꾸는 건 사용자
 
 §6 추천(`GET /recommendations/next-session`)에 `recommendedDepthTier` 를 더한다. 새 임계값은 만들지 않고 **이미 있는 두 잣대**를 쓴다.
@@ -229,6 +232,10 @@ Handler_read_key=1, Handler_read_prev=2, Handler_read_next=0
 ⚠️ Claude 선택(사용자 미확정): 깊이 점수 85/60 을 문턱으로 쓴 것, 콜드스타트 매핑, 재활 상한 2.
 
 ### 11-6. 만들기 전에 재야 하는 것
+
+> **2026-12-19 마네킹 실험(합성 — 정확도 근거 아님)**: 측면에서는 «양호» 80 경계가 기준마다 풀 ≤81° · 패러렐 ≤106° · 하프 ≤137° 로 갈리고,
+> 한 단계 얕은 반복은 43~50 으로 분명히 낮다(2번 — 논리상 통과). 새로 보인 것 둘: ① HALF 카운터는 실제로 130° 까지만 세서 하프 싱크로율(≤137°)과
+> 약 7° 틈이 있다 ② 45° 촬영에서는 같은 동작이 9~20° 얕게 보여 단계 간격(19~25°)이 무너진다 → 단계를 열려면 측면(30° 이내) 촬영 안내가 조건.
 
 1. **하프·패러렐 실촬영으로 반복 세기 검증** — HALF 의 `bottom_hip=154`·`min_hip_drop=0.15` 가 아직 VALIDATE(비례 추정)다. [`squat-repetition-counting.md`](./squat-repetition-counting.md) «검증 필요» 절차(45° 촬영, 5회, `evaluate_squat.py --depth-mode HALF --trace`)
 2. **단계별 기준 영상으로 싱크로율 분포** — «그 단계를 제대로 한 반복» 이 80 이상, «한 단계 얕게 한 반복» 이 80 아래로 갈리는지. 갈리지 않으면 단계를 줄인다
