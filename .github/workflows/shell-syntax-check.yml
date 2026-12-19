@@ -13,6 +13,7 @@ name: Check shell scripts parse
 #    별건으로 남겨 뒀다 (#333 의 2번).
 
 on:
+  workflow_dispatch:   # 머지 큐에서 머지 관문이 부른다(.github/scripts/merge_gate.py «머지 큐»)
   pull_request:
     paths:
       - '**/*.sh'

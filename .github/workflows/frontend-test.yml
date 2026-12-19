@@ -18,6 +18,7 @@ name: Frontend type check
 # 잡 이름(frontend typecheck)은 그대로다 — 이름을 바꾸면 이 이름을 필수 체크로 건 설정이 있을 때 깨진다.
 
 on:
+  workflow_dispatch:   # 머지 큐에서 머지 관문이 부른다(.github/scripts/merge_gate.py «머지 큐»)
   pull_request:
     paths:
       - 'frontend/**'

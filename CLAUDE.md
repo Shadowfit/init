@@ -81,7 +81,7 @@ frontend --(HTTP, 카메라 프레임)--> ai-server   # 분기 H2: 프론트→A
 
 - **세션마다 워크트리에서 일한다**(`git worktree add`). 같은 체크아웃을 쓰면 남의 브랜치 위에 커밋하거나(그 PR 이 커밋 0개로 자동 CLOSED), 작업 트리를 빼앗긴다.
 - **새 결정 문서·측정 판을 만들기 전에** `docs/decisions/` 의 같은 주제 문서와 열린 PR(`gh pr list`)을 본다. 같은 주제면 새 파일을 만들지 말고 그 문서에 붙인다(1주제 1파일). 파일이 다르면 git 이 충돌을 못 내서 **둘 다 조용히 머지된다** — 그게 이 규칙의 이유다.
-- **머지 직전에 PR 이 main 최신을 담고 있는지 본다.** main 에 보호 규칙이 없어서 다른 PR 이 먼저 머지되면 이 PR 의 CI 초록은 낡은 결과다. 특히 Flyway 마이그레이션 번호 — #755·#758 이 각자 `V21` 을 만들어 둘 다 초록으로 머지됐고 main 의 Flyway 가 깨졌다.
+- **main 머지는 머지 큐를 거친다.** 규칙셋 «main 머지 관문» 의 머지 큐가 «최신 main + 이 PR» 커밋을 만들고, 머지 관문이 바뀐 파일에 걸리는 검사만 그 커밋에서 다시 돌린다(`.github/scripts/merge_gate.py` «머지 큐»). `gh pr merge <번호> --merge` 나 `--auto` 는 큐에 넣는 것이다. 큐가 없던 때는 PR 의 CI 초록이 낡은 결과일 수 있었다 — #755·#758 이 각자 `V21` 을 만들어 둘 다 초록으로 머지됐고 main 의 Flyway 가 깨졌다. 큐에서 다시 돌릴 검사를 늘리려면 그 워크플로에 `workflow_dispatch:` 를 넣고 `QUEUE_WORKFLOWS` 에 더한다.
 - **EC2 를 손으로 끌 때** `.claude/hooks/guard-ec2-terminate.sh` 가 묻는다 — `shadowfit-measure` 태그는 소유를 못 가른다. 그 박스가 지금 무엇을 돌리는지(`pgrep -f run_arms.py` 등) 보고 허용한다. 다른 세션의 측정 박스를 같이 끄면 결과가 루트 볼륨과 함께 사라진다.
 
 ## 문서 컨벤션
