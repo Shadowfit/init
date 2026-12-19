@@ -87,6 +87,8 @@ python scripts/evaluate_squat.py .\clips\squat.mp4 --expected 5 --trace .\squat-
 
 실시간 중에는 기존 토스트(횟수·"깊이 확인/미확인")만 그대로 노출한다 — 깊이 점수·회차별 코멘트는 **운동 종료 후 리포트 화면에만** 나타난다. 실시간 음성 안내는 이 저장소에 아직 구현되어 있지 않다(`frontend/app/(tabs)/exercise.tsx`에 "TTS 보류" 주석만 있음).
 
+> **2026-12-19**: 깊이 모드를 난이도 단계(하프·패러렐·풀)로 넓히는 설계안은 [`recommendation-algorithm.md`](./recommendation-algorithm.md) §11 — 싱크로율이 모드와 무관하게 풀 깊이 기준과 비교된다는 점도 거기 적었다.
+
 ### 검증 필요
 
 이 기능은 **하프 스쿼트 실촬영 영상으로 아직 검증되지 않았다.** 2026-09-21 검증 보고서와 같은 절차 — 촬영 규약(45도, 전신, 시작·종료 2초 정지, 무릎이 115~140도 안에서 멈추는 깨끗한 5회) 준수 영상을 확보해 `evaluate_squat.py --depth-mode HALF --trace`로 사람 판정과 대조하고, `e1_walkthrough.py --depth-mode half`로 API 경로 전체를 확인한 뒤, `docs/verification/`에 별도 리포트로 남긴다. **그 전까지는 하프 스쿼트 모드의 정확도를 사용자에게 확정적으로 주장하지 않는다.**
