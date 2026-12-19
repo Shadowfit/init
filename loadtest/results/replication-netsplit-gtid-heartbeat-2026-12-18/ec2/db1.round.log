@@ -1,0 +1,5 @@
+== start 2026-12-18T09:58:46+00:00 RUN_ID=netsplit-ec2-20261218-095826 CAP_MIN=90
+Created symlink /etc/systemd/system/multi-user.target.wants/docker.service → /usr/lib/systemd/system/docker.service.
+docker.io/library/mysql:8.0
+== ready 2026-12-18T10:00:43+00:00
+== finish: DONE_MARK (2026-12-18T10:19:19+00:00)
