@@ -7,6 +7,7 @@ name: Infra — terraform 점검
 #    여기서 확인되지 않는다. `validate` 가 보는 것은 HCL 문법, 인자 이름·타입, 리소스 간 참조까지다.
 
 on:
+  workflow_dispatch:   # 머지 큐에서 머지 관문이 부른다(.github/scripts/merge_gate.py «머지 큐»)
   pull_request:
     paths:
       - 'infra/terraform/**'

@@ -6,6 +6,7 @@ name: Prod compose check
 # 한계: 문법과 «경계» 만 본다. 이미지가 실제로 뜨는지, 앱이 서로 붙는지는 이 잡이 알 수 없다.
 
 on:
+  workflow_dispatch:   # 머지 큐에서 머지 관문이 부른다(.github/scripts/merge_gate.py «머지 큐»)
   pull_request:
     paths:
       - 'docker-compose.prod.yml'

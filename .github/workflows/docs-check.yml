@@ -11,6 +11,7 @@ name: docs-check
 # 외부 URL(http/https)은 보지 않는다 — 남의 사이트 상태로 PR 이 막히면 안 된다.
 
 on:
+  workflow_dispatch:   # 머지 큐에서 머지 관문이 부른다(.github/scripts/merge_gate.py «머지 큐»)
   pull_request:
   push:
     branches: [main]
