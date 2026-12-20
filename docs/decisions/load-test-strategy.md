@@ -363,7 +363,7 @@ Spring 통해 실물로 여는 로직까지 이미 갖추고 있어 그대로 �
 
 ### 4.5 R — 구조는 코드로 확정, 수치는 추정 (2026-05-31)
 
-[`ai-server/app/api/endpoints/pose.py`](../../ai-server/app/api/endpoints/pose.py) L96·107-116·129 확인:
+[`ai-server/app/api/endpoints/pose.py`](https://github.com/Shadowfit/init/blob/4af22995/ai-server/app/api/endpoints/pose.py) L96·107-116·129 확인:
 ```python
 state.current_rep_frames.append(frame)               # 분석 프레임마다 누적 (가시성 부족분은 L79-86 skip)
 pose_data_list = [PoseDataRequest(...) for f in state.current_rep_frames]  # rep 완성 시 전 프레임 전송

@@ -3,16 +3,15 @@
  *
  * 2026-12-06 장애 주입 실측(loadtest/results/ai-worker-kill-session-2026-12-06/): 다시 뜬 워커에는 세션이 없고
  * 서버는 그걸 모른다 — 기다리기만 하면 세션은 FAILED, 앱이 재부착을 한 번 부르면 7초 만에 이어 셌다.
- * 틀은 exerciseCameraFailure.test.tsx 와 같다.
+ * 틀은 exerciseCameraFailure.test.tsx 와 같다. 2026-12-20 사진 경로를 걷어낸 뒤로 좌표 경로(/pose/frames)로 본다.
  */
 import React from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react-native';
 
 const mockBack = jest.fn();
 const mockAlert = jest.fn();
-const mockDetectPose = jest.fn();
+const mockDetectFrames = jest.fn();
 let mockOffline = false;
-const mockTakePicture = jest.fn();
 const mockReattach = jest.fn();
 
 jest.mock('expo-router', () => {
@@ -24,19 +23,11 @@ jest.mock('expo-router', () => {
   };
 });
 
-// 폴링이 실제로 프레임을 찍을 수 있게 ref 에 takePictureAsync 를 단다.
-jest.mock('expo-camera', () => {
-  const React = require('react');
-  const { View } = require('react-native');
-  const CameraView = React.forwardRef(({ children }: { children?: React.ReactNode }, ref: any) => {
-    React.useImperativeHandle(ref, () => ({
-      takePictureAsync: () => mockTakePicture(),
-      getAvailablePictureSizesAsync: () => Promise.resolve([]),
-    }));
-    return <View>{children}</View>;
-  });
-  return { CameraView, useCameraPermissions: () => [{ granted: true, canAskAgain: true }, jest.fn()] };
-});
+jest.mock('expo-camera', () => ({ useCameraPermissions: () => [{ granted: true, canAskAgain: true }, jest.fn()] }));
+// 카메라는 가짜 PoseCameraView — 테스트가 프레임을 직접 흘려 넣는다(testing/poseCameraHarness.tsx).
+jest.mock('@/modules/pose-camera', () => require('@/testing/poseCameraHarness').poseCameraModule);
+jest.mock('@/lib/devicePose/choiceStore', () => require('@/testing/poseCameraHarness').choiceStoreModule);
+jest.mock('@/lib/devicePose/model', () => require('@/testing/poseCameraHarness').modelModule);
 
 jest.mock('expo-haptics', () => ({
   notificationAsync: jest.fn(() => Promise.resolve()),
@@ -57,7 +48,7 @@ jest.mock('@/utils/network', () => ({
 
 jest.mock('@/services/aiService', () => ({
   aiConfigError: null,
-  aiService: { detectPose: (...a: unknown[]) => mockDetectPose(...a) },
+  aiService: { detectPoseFrames: (...a: unknown[]) => mockDetectFrames(...a) },
 }));
 
 jest.mock('@/services/exercisesService', () => ({
@@ -71,15 +62,18 @@ jest.mock('@/services/exercisesService', () => ({
 }));
 
 import ExerciseScreen from '@/app/(tabs)/exercise';
+import { emitFrame, framesLost, framesOk, resetHarness } from '@/testing/poseCameraHarness';
+
+const REATTACHED = {
+  data: { sessionId: 7, sessionNonce: 'nonce', aiWorkerIndex: 0, restoredRepCount: 2, restoredRejectedCount: 0, analyzerStateReset: true, message: '' },
+};
 
 beforeEach(() => {
   jest.clearAllMocks();
+  resetHarness();
   mockOffline = false;
-  mockDetectPose.mockResolvedValue({ data: { success: true, rep_count: 0 } });
-  mockTakePicture.mockImplementation(() => Promise.resolve({ base64: 'frame' }));
-  mockReattach.mockResolvedValue({
-    data: { sessionId: 7, sessionNonce: 'nonce', aiWorkerIndex: 0, restoredRepCount: 2, restoredRejectedCount: 0, analyzerStateReset: true, message: '' },
-  });
+  mockDetectFrames.mockResolvedValue(framesOk());
+  mockReattach.mockResolvedValue(REATTACHED);
 });
 
 afterEach(() => {
@@ -93,18 +87,17 @@ async function startWorkout() {
   return view;
 }
 
-async function advance(ms: number) {
-  await act(async () => {
-    jest.advanceTimersByTime(ms);
-  });
-}
+const LOST = framesLost;
+const OK = (reps: number) => framesOk({ rep_count: reps });
 
-const LOST = { data: { success: false, skip_reason: 'SESSION_NOT_FOUND', rep_count: null } };
-const OK = (reps: number) => ({ data: { success: true, rep_count: reps } });
-
-/** ms 동안 폴링 간격씩 흘려보낸다. */
+/** ms 동안 카메라가 ≈15fps 로 프레임을 올린다. */
 async function run(ms: number) {
-  for (let t = 0; t < ms; t += 330) await advance(330);
+  for (let t = 0; t < ms; t += 67) {
+    await act(async () => {
+      emitFrame();
+      jest.advanceTimersByTime(67);
+    });
+  }
 }
 
 describe('세션 도중 워커 재시작', () => {
@@ -112,13 +105,11 @@ describe('세션 도중 워커 재시작', () => {
     jest.useFakeTimers();
     await startWorkout();
     await run(1000);
-    mockDetectPose.mockResolvedValue(LOST);
+    mockDetectFrames.mockResolvedValue(LOST);
     // 재부착이 성공하면 AI 가 다시 세션을 안다
     mockReattach.mockImplementation(() => {
-      mockDetectPose.mockResolvedValue(OK(2));
-      return Promise.resolve({
-        data: { sessionId: 7, sessionNonce: 'nonce', aiWorkerIndex: 0, restoredRepCount: 2, restoredRejectedCount: 0, analyzerStateReset: true, message: '' },
-      });
+      mockDetectFrames.mockResolvedValue(OK(2));
+      return Promise.resolve(REATTACHED);
     });
     await run(7000);
 
@@ -131,17 +122,17 @@ describe('세션 도중 워커 재시작', () => {
 
   it('시작 직후 잠깐의 «세션 없음» 에는 재부착을 부르지 않는다', async () => {
     jest.useFakeTimers();
-    mockDetectPose.mockResolvedValue(LOST);
+    mockDetectFrames.mockResolvedValue(LOST);
     await startWorkout();
     await run(2000);
-    mockDetectPose.mockResolvedValue(OK(0));
+    mockDetectFrames.mockResolvedValue(OK(0));
     await run(6000);
     expect(mockReattach).not.toHaveBeenCalled();
   });
 
   it('재부착을 해도 안 풀리면 몇 번 뒤에 «연결 끊김» 으로 멈춘다', async () => {
     jest.useFakeTimers();
-    mockDetectPose.mockResolvedValue(LOST);
+    mockDetectFrames.mockResolvedValue(LOST);
     mockReattach.mockRejectedValue({ response: { status: 503 } });
     await startWorkout();
     await run(25_000);

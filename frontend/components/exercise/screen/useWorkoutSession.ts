@@ -285,7 +285,7 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
   }, [isRecording, live]);
 
   // ── 운동 중 연결 끊김 (F2, 2026-12-02 결정: 배너 + 자동 재개) ─────────────
-  // 끊긴 동안은 프레임 루프(usePoseStream)가 멈춘다(프레임을 찍어도 못 보내고, 실패가 «AI 서버 문제» 로 잘못 보인다).
+  // 끊긴 동안은 좌표 루프(usePoseFrameStream)가 멈춘다(프레임을 찍어도 못 보내고, 실패가 «AI 서버 문제» 로 잘못 보인다).
   // 연결이 돌아오면 루프가 다시 돌아 이어서 센다. 세션은 서버·AI 에 그대로 살아 있다 —
   // AI 는 유입이 1시간 없을 때까지 세션을 들고 있고(SESSION_IDLE_TTL_SEC), 백엔드는 마지막 활동 뒤
   // 10분(exercise.session.timeout.idle-minutes 기본값)이 지나야 세션을 끝낸다.

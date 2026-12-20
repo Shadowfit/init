@@ -15,7 +15,7 @@ AI(FastAPI) 한 인스턴스가 다음을 모두 처리한다:
 2. **rep 완성 시**: DTW 기반 sync_rate 계산 → Spring 으로 PoseData batch gRPC 콜백 (동기 blocking)
 3. **(TTS 작업 후 신규)**: 8종 결함 분류 (분기 1-B) → priority tie-break (분기 3-A) → 판정 이벤트 누적 (분기 2-A) → 세트 경계·세션 종료 시 gRPC `ExerciseService.ReportFeedbackBatch` 호출 (BT-SET, 분기 2.A.BT)
 
-`pose.py:42` 의 `detect_pose` 가 동기 blocking 으로 FastAPI threadpool 에서 실행됨 ([`pose.py:46-48`](../../ai-server/app/api/endpoints/pose.py) 주석 명시). 동시 N 사용자 = N 동시 추론.
+`pose.py:42` 의 `detect_pose` 가 동기 blocking 으로 FastAPI threadpool 에서 실행됨 ([`pose.py:46-48`](https://github.com/Shadowfit/init/blob/4af22995/ai-server/app/api/endpoints/pose.py) 주석 명시). 동시 N 사용자 = N 동시 추론.
 
 **질문**: 이 구성에서 어느 단계가 부하 병목이며, TTS 작업이 그 위에 얼마나 더 얹는가? 어디서 터지나?
 
@@ -235,5 +235,5 @@ TTS 와 별개로, *기존 시스템* 의 부하가 터질 시나리오는 다�
 - [`./tts-design.md`](./tts-design.md) — TTS 분기 결정 (이 문서가 §8 에서 부하 기여도 보장)
 - [`./ai-backend-coupling.md`](./ai-backend-coupling.md) — 분기 D (세션 상태 외부화), 분기 H2 (프론트 직결), 분기 A (콜백 신뢰성)
 - [`../tasks/23-ai-tasks-detail.md`](../tasks/23-ai-tasks-detail.md) — 측정 작업 신설 대상
-- [`../../ai-server/app/api/endpoints/pose.py`](../../ai-server/app/api/endpoints/pose.py) — 부하 측정 instrumentation 대상
+- [`../../ai-server/app/api/endpoints/pose.py`](https://github.com/Shadowfit/init/blob/4af22995/ai-server/app/api/endpoints/pose.py) — 부하 측정 instrumentation 대상
 - [`../../ai-server/app/core/dtw_calculator.py`](../../ai-server/app/core/dtw_calculator.py) — DTW 비용 측정 대상

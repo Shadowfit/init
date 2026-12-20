@@ -74,7 +74,7 @@ L4 로드밸런서 뒤에서는 **요청이 아니라 커넥션 단위로** 붙�
 
 | 경로 | 프로토콜 | 지금 | N대가 되면 |
 |---|---|---|---|
-| 프론트 → AI (**프레임**, 세션당 800~1,350회 [#92](https://github.com/Shadowfit/init/issues/92)) | **HTTP POST** ([`pose.py:49`](../../ai-server/app/api/endpoints/pose.py) · [`sync.py:40`](../../ai-server/app/api/endpoints/sync.py)) | 한 대로 감 | **세션 소유 인스턴스로 가야 함** |
+| 프론트 → AI (**프레임**, 세션당 800~1,350회 [#92](https://github.com/Shadowfit/init/issues/92)) | **HTTP POST** ([`pose.py:49`](https://github.com/Shadowfit/init/blob/4af22995/ai-server/app/api/endpoints/pose.py) · [`sync.py:40`](../../ai-server/app/api/endpoints/sync.py)) | 한 대로 감 | **세션 소유 인스턴스로 가야 함** |
 | Spring → AI (**제어**: Start/Stop/Reattach) | **gRPC** | 주소가 환경변수 하나 ([#285](https://github.com/Shadowfit/init/issues/285)) | **소유 인스턴스로 정확히** 가야 함 |
 | AI → Spring (콜백) | gRPC | 한 대로 감 | Spring 은 무상태 → **분배만** 되면 됨 |
 
