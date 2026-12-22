@@ -1,5 +1,5 @@
 #!/bin/bash
-# 본 측정 — 팔 A(차단 ALTER) vs 팔 B(pt-osc). 설계 §2·§4.
+# 본 측정 — 팔 A(차단 ALTER) vs 팔 B(pt-osc) [+ ARMS=ABC 면 팔 C(gh-ost), 2026-12-22]. 설계 §2·§4.
 #
 # 실행 전에 probe.sh 가 통과해 있어야 한다. 전제 확인 없이 이 스크립트만 돌리면
 # «도구가 필요 없는 상황에서 도구를 잰» 표가 나온다.
@@ -38,6 +38,21 @@ SEQ=(discard:A discard:B r1:A r2:B r3:B r4:A r5:A r6:B)
 # ⚠️ 쪼개 돌리면 버림판의 목적이 반만 남는다. 버림판은 «첫 판이 페이지 캐시·버퍼풀 상태를
 #    가장 크게 탄다» 를 흡수하는 장치인데, 버림판과 본판 사이에 컨테이너를 재시작하면
 #    본판의 r1 이 다시 «첫 판» 이 된다. 쪼갤 거면 **같은 컨테이너 가동 중에 이어서** 돌릴 것.
+# ── 팔 C 를 넣는 판 (2026-12-22 추가) ────────────────────────────────────
+#
+# ARMS=ABC 면 팔 C(gh-ost)를 넣은 배열로 바꾼다. 기본값(AB)은 위 08-12 배열 그대로 —
+# 그 판을 다시 돌릴 때 결과가 바뀌지 않게 기본값을 건드리지 않는다.
+#   버림  A B C    ← 팔당 1판 (위와 같은 이유)
+#   본판  A B C / B C A / C A B   ← 3×3 라틴 방격. 각 팔이 위치 1·2·3 에 한 번씩 선다
+#                                    (위치 합 A·B·C 모두 같다 — 위 2팔 배열보다 균형이 맞다)
+# «Claude 선택(사용자 미확정)»: 팔당 본판 3판. 이유: 08-12 와 같은 판 수.
+ARMS=${ARMS:-AB}
+case "$ARMS" in
+  AB)  ;;
+  ABC) SEQ=(discard:A discard:B discard:C r1:A r2:B r3:C r4:B r5:C r6:A r7:C r8:A r9:B) ;;
+  *)   die "ARMS 는 AB 또는 ABC 여야 한다 (받은 값 '$ARMS')" ;;
+esac
+
 if [ -n "${SWEEP_SEQ:-}" ]; then
   read -r -a SEQ <<< "$SWEEP_SEQ"
   echo "⚠️ SWEEP_SEQ 로 판 목록을 덮어썼다: ${SEQ[*]}"
@@ -86,6 +101,47 @@ run_arm_b() {  # $1 = 태그 → stdout: 소요 초. 실패 시 non-zero
   echo $((t1-t0))
 }
 
+# ── 팔 C — gh-ost (2026-12-22 추가) ──────────────────────────────────────
+#
+# 트리거 대신 binlog 를 읽어 따라잡는다. 공식 이미지가 없어 바이너리(bootstrap.sh 가 해시 고정으로
+# 설치)를 MySQL 이미지 위에 얹어, 팔 B 와 같은 자리(--network container:$CONTAINER)에서 돌린다 —
+# 도구 프로세스가 어느 네임스페이스에서 도는지가 팔마다 다르면 그것도 변수가 된다.
+#
+# --allow-on-master : 리플리카가 없는 1대 무대다(팔 B 의 --recursion-method=none 과 같은 사정).
+#                     복제 무대로 옮기면 이 옵션을 빼고 리플리카에 붙여야 한다.
+# --assume-rbr      : binlog_format 을 «확실히 하려고» 복제를 재시작하는 동작을 끈다. 1대라
+#                     재시작할 복제가 없고, 대신 아래에서 ROW 인지 직접 확인한다.
+# 청크·스로틀은 기본값 그대로 — 팔 B 도 pt-osc 기본값으로 쟀다. «기본값 대 기본값» 비교다.
+# 계정은 팔 B 와 같은 $PTOSC_USER(mysql_native_password). root(caching_sha2)로는 Go 드라이버가
+# 비-TLS 에서 공개키 조회를 요구할 수 있어, 인증 차이를 팔 간 변수로 남기지 않는다.
+GHOST_BIN=${GHOST_BIN:-/usr/local/bin/gh-ost}
+GHOST_RUN_IMAGE=${GHOST_RUN_IMAGE:-mysql:8.0}
+
+require_ghost() {
+  [ -f "$GHOST_BIN" ] || die "gh-ost 바이너리가 없다 ($GHOST_BIN) — bootstrap.sh 의 gh-ost 단계를 볼 것"
+  local fmt
+  fmt=$(DBQ "SELECT @@binlog_format;" | tr -d '[:space:]')
+  [ "$fmt" = "ROW" ] || die "binlog_format 이 ROW 가 아니다('$fmt') — gh-ost 가 따라잡지 못한다"
+}
+
+run_arm_c() {  # $1 = 태그 → stdout: 소요 초. 실패 시 non-zero
+  local tag=$1 t0 t1 rc
+  t0=$(date +%s)
+  docker run --rm --network "container:$CONTAINER" \
+    -v "$GHOST_BIN:/gh-ost:ro" --entrypoint /gh-ost "$GHOST_RUN_IMAGE" \
+      --host=127.0.0.1 --port=3306 --user="$PTOSC_USER" --password="$PTOSC_PW" \
+      --database="$DB_NAME" --table=pose_data_scale \
+      --alter="$PARTITION_SPEC" \
+      --allow-on-master --assume-rbr \
+      --initially-drop-ghost-table --initially-drop-old-table --ok-to-drop-table \
+      --verbose --execute \
+    > "$OUT/${tag}_ghost.log" 2>&1
+  rc=$?
+  t1=$(date +%s)
+  [ $rc -eq 0 ] || { echo "  ✗ gh-ost 실패 (rc=$rc) — $OUT/${tag}_ghost.log 참고" >&2; return 1; }
+  echo $((t1-t0))
+}
+
 # ── 한 판 ────────────────────────────────────────────────────────────────
 run_one() {  # $1 = round 이름, $2 = 팔(A|B)
   local round=$1 arm=$2 tag="${round}_${arm}"
@@ -100,7 +156,12 @@ run_one() {  # $1 = round 이름, $2 = 팔(A|B)
   start_writer "$arm" "$WRITER_MAX_SEC" "$WRITER_GAP_MS"
 
   echo "  [DDL] 팔 $arm 시작"
-  if [ "$arm" = "A" ]; then ddl_s=$(run_arm_a "$tag"); else ddl_s=$(run_arm_b "$tag"); fi
+  case "$arm" in
+    A) ddl_s=$(run_arm_a "$tag") ;;
+    B) ddl_s=$(run_arm_b "$tag") ;;
+    C) ddl_s=$(run_arm_c "$tag") ;;
+    *) die "모르는 팔 '$arm'" ;;
+  esac
   local ddl_rc=$?
 
   stop_writer
@@ -138,9 +199,14 @@ run_one() {  # $1 = round 이름, $2 = 팔(A|B)
 }
 
 # ── 실행 ─────────────────────────────────────────────────────────────────
-echo "=== 무중단 DDL 실측 — ${TOTAL}판 (버림 2 + 본판 6) ==="
+
+# 팔 C 가 한 판이라도 있으면 시작 전에 전제를 본다 — 시딩을 몇 번 하고 나서 죽지 않게.
+# (함수 정의 뒤여야 한다. 2026-12-22 로컬 리허설에서 정의 전에 불러 «command not found» 가 났다)
+case " ${SEQ[*]} " in *":C "*) require_ghost ;; esac
+echo "=== 무중단 DDL 실측 — ${TOTAL}판 (ARMS=$ARMS, 버림판 포함) ==="
 echo "    팔 A = ALTER ... PARTITION BY (차단)"
 echo "    팔 B = pt-online-schema-change"
+[ "$ARMS" = "ABC" ] && echo "    팔 C = gh-ost ($("$GHOST_BIN" --version 2>/dev/null || echo '버전 미상'))"
 echo "    ⚠️ 절대 소요 시간은 이 하드웨어의 값이다. «운영에서 N분» 으로 인용 금지(설계 §5)."
 echo
 
