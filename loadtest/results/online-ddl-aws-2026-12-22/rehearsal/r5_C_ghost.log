@@ -1,0 +1,124 @@
+2026-12-22 08:40:30 INFO starting gh-ost 1.1.11 (git commit: 2ed192cd39d8a5173b6ef7c4beaa746a2d3bf1aa)
+2026-12-22 08:40:30 INFO Migrating `shadowfit`.`pose_data_scale`
+2026-12-22 08:40:30 INFO inspector connection validated on 127.0.0.1:3306
+2026-12-22 08:40:30 INFO User has SUPER, REPLICATION SLAVE privileges, and has ALL privileges on `shadowfit`.*
+2026-12-22 08:40:30 INFO binary logs validated on 127.0.0.1:3306
+2026-12-22 08:40:30 INFO Inspector initiated on ca060fab52f9:3306, version 8.0.46
+2026-12-22 08:40:30 INFO Table found. Engine=InnoDB
+2026-12-22 08:40:30 INFO Estimated number of rows via EXPLAIN: 99962
+2026-12-22 08:40:30 INFO Recursively searching for replication master
+2026-12-22 08:40:30 INFO Master found to be ca060fab52f9:3306
+2026-12-22 08:40:30 INFO log_slave_updates validated on 127.0.0.1:3306
+2026-12-22 08:40:30 INFO streamer connection validated on 127.0.0.1:3306
+2026/12/22 08:40:30 INFO create BinlogSyncer config="{ServerID:99999 Flavor:mysql Host:127.0.0.1 Port:3306 User:ptosc Password: Localhost: Charset: SemiSyncEnabled:false RawModeEnabled:false TLSConfig:<nil> ParseTime:false TimestampStringLocation:UTC UseDecimal:true UseFloatWithTrailingZero:false RecvBufferSize:0 HeartbeatPeriod:0s ReadTimeout:0s MaxReconnectAttempts:0 DisableRetrySync:false VerifyChecksum:false DumpCommandFlag:0 Option:<nil> Logger:0xc00011c220 Dialer:0x7952e0 RowsEventDecodeFunc:0x882460 TableMapOptionalMetaDecodeFunc:<nil> DiscardGTIDSet:false EventCacheCount:10240 FillZeroLogPos:false PayloadDecoderConcurrency:0 SynchronousEventHandler:<nil>}"
+2026-12-22 08:40:30 INFO Connecting binlog streamer at binlog.000002:64675891
+2026/12/22 08:40:30 INFO begin to sync binlog from position position="(binlog.000002, 64675891)"
+2026/12/22 08:40:30 INFO Connected to server flavor=mysql version=8.0.46
+2026/12/22 08:40:30 INFO rotate to next binlog file=binlog.000002 position=64675891
+2026-12-22 08:40:30 INFO rotate to next log from binlog.000002:0 to binlog.000002
+2026-12-22 08:40:30 INFO applier connection validated on 127.0.0.1:3306
+2026-12-22 08:40:30 INFO applier connection validated on 127.0.0.1:3306
+2026-12-22 08:40:30 INFO will use time_zone='SYSTEM' on applier
+2026-12-22 08:40:30 INFO Examining table structure on applier
+2026-12-22 08:40:30 INFO Applier initiated on ca060fab52f9:3306, version 8.0.46
+2026-12-22 08:40:30 INFO Acquired migration lock gh-ost::shadowfit.pose_data_scale
+2026-12-22 08:40:30 INFO Dropping table `shadowfit`.`_pose_data_scale_gho`
+2026-12-22 08:40:30 INFO Table dropped
+2026-12-22 08:40:30 INFO Dropping table `shadowfit`.`_pose_data_scale_del`
+2026-12-22 08:40:30 INFO Table dropped
+2026-12-22 08:40:30 INFO Dropping table `shadowfit`.`_pose_data_scale_ghc`
+2026-12-22 08:40:30 INFO Table dropped
+2026-12-22 08:40:30 INFO Creating changelog table `shadowfit`.`_pose_data_scale_ghc`
+2026-12-22 08:40:30 INFO Changelog table created
+2026-12-22 08:40:30 INFO Creating ghost table `shadowfit`.`_pose_data_scale_gho`
+2026-12-22 08:40:30 INFO Ghost table created
+2026-12-22 08:40:30 INFO Altering ghost table `shadowfit`.`_pose_data_scale_gho`
+2026-12-22 08:40:30 INFO Ghost table altered
+2026-12-22 08:40:30 INFO Altering ghost table AUTO_INCREMENT value `shadowfit`.`_pose_data_scale_gho`
+2026-12-22 08:40:30 INFO Ghost table AUTO_INCREMENT altered
+2026-12-22 08:40:30 INFO Intercepted changelog state GhostTableMigrated
+2026-12-22 08:40:30 INFO Waiting for ghost table to be migrated. Current lag is 0s
+2026-12-22 08:40:30 INFO Handled changelog state GhostTableMigrated
+2026-12-22 08:40:30 INFO Chosen shared unique key is PRIMARY
+2026-12-22 08:40:30 INFO Shared columns are id,session_id,timestamp_sec,joint_coordinates,sync_rate,is_correct,feedback_message,created_at
+2026-12-22 08:40:30 INFO Listening on unix socket file: /tmp/gh-ost.shadowfit.pose_data_scale.sock
+2026-12-22 08:40:30 INFO Intercepted changelog state ReadMigrationRangeValues
+2026-12-22 08:40:30 INFO Handled changelog state ReadMigrationRangeValues
+2026-12-22 08:40:30 INFO Migration min values: [1,323032362d30312d30342032323a30303a3030]
+2026-12-22 08:40:30 INFO Migration max values: [131344,323032362d31322d32322031373a34303a3331]
+2026-12-22 08:40:30 INFO Waiting for first throttle metrics to be collected
+2026-12-22 08:40:30 INFO First throttle metrics collected
+# Migrating `shadowfit`.`pose_data_scale`; Ghost table is `shadowfit`.`_pose_data_scale_gho`
+# Migrating ca060fab52f9:3306; inspecting ca060fab52f9:3306; executing on ca060fab52f9
+# Migration started at Tue Dec 22 08:40:30 +0000 2026
+# chunk-size: 1000; max-lag-millis: 1500ms; dml-batch-size: 10; max-load: ; critical-load: ; nice-ratio: 0.000000
+# throttle-additional-flag-file: /tmp/gh-ost.throttle 
+# Serving on unix socket: /tmp/gh-ost.shadowfit.pose_data_scale.sock
+Copy: 0/99962 0.0%; Applied: 0; Backlog: 1/1000; Time: 0s(total), 0s(copy); streamer: binlog.000002:64682974; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: N/A
+2026-12-22 08:40:30 INFO Copy: 0/99962 0.0%; Applied: 0; Backlog: 1/1000; Time: 0s(total), 0s(copy); streamer: binlog.000002:64682974; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: N/A []
+Copy: 45995/99962 46.0%; Applied: 5; Backlog: 1/1000; Time: 1s(total), 1s(copy); streamer: binlog.000002:66832299; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1s
+2026-12-22 08:40:32 INFO Copy: 45995/99962 46.0%; Applied: 5; Backlog: 1/1000; Time: 1s(total), 1s(copy); streamer: binlog.000002:66832299; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1s []
+2026-12-22 08:40:32 INFO Row copy complete
+Copy: 100019/99962 100.1%; Applied: 10; Backlog: 0/1000; Time: 2s(total), 2s(copy); streamer: binlog.000002:69355504; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: due
+2026-12-22 08:40:33 INFO Copy: 100019/99962 100.1%; Applied: 10; Backlog: 0/1000; Time: 2s(total), 2s(copy); streamer: binlog.000002:69355504; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: due []
+Copy: 100019/100019 100.0%; Applied: 10; Backlog: 0/1000; Time: 2s(total), 2s(copy); streamer: binlog.000002:69355504; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: due
+2026-12-22 08:40:33 INFO Copy: 100019/100019 100.0%; Applied: 10; Backlog: 0/1000; Time: 2s(total), 2s(copy); streamer: binlog.000002:69355504; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: due []
+2026-12-22 08:40:33 INFO Grabbing voluntary lock: gh-ost.238.lock
+2026-12-22 08:40:33 INFO Setting LOCK timeout as 6 seconds
+2026-12-22 08:40:33 INFO Looking for magic cut-over table
+2026-12-22 08:40:33 INFO Creating magic cut-over table `shadowfit`.`_pose_data_scale_del`
+2026-12-22 08:40:33 INFO Magic cut-over table created
+2026-12-22 08:40:33 INFO Setting cut-over idle timeout as 9 seconds
+2026-12-22 08:40:33 INFO Locking `shadowfit`.`pose_data_scale`, `shadowfit`.`_pose_data_scale_del`
+2026-12-22 08:40:33 INFO Tables locked
+2026-12-22 08:40:33 INFO Session locking original & magic tables is 238
+2026-12-22 08:40:33 INFO Writing changelog state: AllEventsUpToLockProcessed:1797928833028680339
+2026-12-22 08:40:33 INFO Intercepted changelog state AllEventsUpToLockProcessed
+2026-12-22 08:40:33 INFO Handled changelog state AllEventsUpToLockProcessed
+2026-12-22 08:40:33 INFO Waiting for events up to lock
+2026-12-22 08:40:33 INFO Waiting for events up to lock: got AllEventsUpToLockProcessed:1797928833028680339
+2026-12-22 08:40:33 INFO Done waiting for events up to lock; duration=970.262211ms
+# Migrating `shadowfit`.`pose_data_scale`; Ghost table is `shadowfit`.`_pose_data_scale_gho`
+# Migrating ca060fab52f9:3306; inspecting ca060fab52f9:3306; executing on ca060fab52f9
+# Migration started at Tue Dec 22 08:40:30 +0000 2026
+# chunk-size: 1000; max-lag-millis: 1500ms; dml-batch-size: 10; max-load: ; critical-load: ; nice-ratio: 0.000000
+# throttle-additional-flag-file: /tmp/gh-ost.throttle 
+# Serving on unix socket: /tmp/gh-ost.shadowfit.pose_data_scale.sock
+2026-12-22 08:40:34 INFO Copy: 100019/100019 100.0%; Applied: 10; Backlog: 10/1000; Time: 3s(total), 2s(copy); streamer: binlog.000002:69361277; Lag: 0.01s, HeartbeatLag: 0.02s, State: migrating; ETA: due []
+Copy: 100019/100019 100.0%; Applied: 10; Backlog: 10/1000; Time: 3s(total), 2s(copy); streamer: binlog.000002:69361277; Lag: 0.01s, HeartbeatLag: 0.02s, State: migrating; ETA: due
+Copy: 100019/100019 100.0%; Applied: 10; Backlog: 0/1000; Time: 3s(total), 2s(copy); streamer: binlog.000002:69361277; Lag: 0.01s, HeartbeatLag: 0.02s, State: migrating; ETA: due
+2026-12-22 08:40:34 INFO Copy: 100019/100019 100.0%; Applied: 10; Backlog: 0/1000; Time: 3s(total), 2s(copy); streamer: binlog.000002:69361277; Lag: 0.01s, HeartbeatLag: 0.02s, State: migrating; ETA: due []
+2026-12-22 08:40:34 INFO Setting RENAME timeout as 3 seconds
+2026-12-22 08:40:34 INFO Session renaming tables is 239
+2026-12-22 08:40:34 INFO Issuing and expecting this to block: rename /* gh-ost */ table `shadowfit`.`pose_data_scale` to `shadowfit`.`_pose_data_scale_del`, `shadowfit`.`_pose_data_scale_gho` to `shadowfit`.`pose_data_scale`
+2026-12-22 08:40:34 INFO Found atomic RENAME to be blocking, as expected. Double checking the lock is still in place (though I don't strictly have to)
+2026-12-22 08:40:34 INFO Checking session lock: gh-ost.238.lock
+2026-12-22 08:40:34 INFO Connection holding lock on original table still exists
+2026-12-22 08:40:34 INFO Will now proceed to drop magic table and unlock tables
+2026-12-22 08:40:34 INFO Dropping magic cut-over table
+2026-12-22 08:40:34 INFO Session renameLockSessionId is 239
+2026-12-22 08:40:34 INFO Rename session is pending lock on the origin table !
+2026-12-22 08:40:34 INFO Releasing lock from `shadowfit`.`pose_data_scale`, `shadowfit`.`_pose_data_scale_del`
+2026-12-22 08:40:34 INFO Tables unlocked
+2026-12-22 08:40:34 INFO Reverting cut-over idle timeout to 28800 seconds
+2026-12-22 08:40:34 INFO Looking for magic cut-over table
+2026-12-22 08:40:34 INFO Tables renamed
+2026-12-22 08:40:34 INFO Lock & rename duration: 1.116983604s. During mgtr time, queries on `pose_data_scale` were blocked
+2026-12-22 08:40:34 INFO Writing changelog state: Migrated
+2026/12/22 08:40:34 INFO syncer is closing...
+2026/12/22 08:40:34 INFO kill last connection id=233
+2026/12/22 08:40:34 INFO syncer is closed
+2026-12-22 08:40:34 INFO Closed streamer connection. err=<nil>
+2026-12-22 08:40:34 INFO Dropping table `shadowfit`.`_pose_data_scale_ghc`
+2026-12-22 08:40:34 INFO Table dropped
+2026-12-22 08:40:34 INFO Dropping table `shadowfit`.`_pose_data_scale_del`
+2026-12-22 08:40:34 INFO Table dropped
+2026-12-22 08:40:34 INFO Dropping table `shadowfit`.`_pose_data_scale_ghk`
+2026-12-22 08:40:34 INFO Table dropped
+2026-12-22 08:40:34 INFO Done migrating `shadowfit`.`pose_data_scale`
+2026-12-22 08:40:34 INFO Removing socket file: /tmp/gh-ost.shadowfit.pose_data_scale.sock
+2026-12-22 08:40:34 INFO Tearing down inspector
+2026-12-22 08:40:34 INFO Tearing down applier
+# Done
+2026-12-22 08:40:34 INFO Tearing down streamer
+2026-12-22 08:40:34 INFO Tearing down throttler

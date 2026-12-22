@@ -1,0 +1,473 @@
+
+════════ 무인 측정 — ec2-20261222-083906 ════════
+  결과   : /root/init/loadtest/results/online-ddl-aws-2026-12-22
+  S3     : s3://shadowfit-measure-055447613012/shadowfit/ec2-20261222-083906
+  단계   : preflight rehearsal ddl ridealong collect
+  자동정지: 켜짐
+  S3 주기 동기화 시작 — 300초마다 → s3://shadowfit-measure-055447613012/shadowfit/ec2-20261222-083906
+
+════════ preflight ════════
+  ✅ S3 쓰기 가능 — s3://shadowfit-measure-055447613012/shadowfit/ec2-20261222-083906
+  ✅ MySQL 응답
+  ✅ percona-toolkit 이미지
+  ✅ gh-ost 1.1.11 (git commit: 2ed192cd39d8a5173b6ef7c4beaa746a2d3bf1aa)
+  디스크 여유 94GB (팔 B 는 사본을 만든다 + binlog 가 B판당 ~445MB 쌓인다)
+  WRITER_MAX_SEC=14400 (기본 5400 에서 상향됨)
+  ✅ 요금 태그 있음 — Cost Explorer 에서 이 측정만 뽑을 수 있다
+  ── 박스 보정 ──
+    박스   : 4 vCPU · 물리 2 · Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz
+    스택   : python 3.9.25 · 커밋 99a7edc0
+    cpu    : 9,322,051.0 iter/s  (0.3218s)
+    infer  : 🔴 건너뜀 — ModuleNotFoundError("No module named 'cv2'")
+    🔴 판정에 안 쓰더라도 결과 디렉터리에 남길 것 (#255 축 0)
+  축 0 기록됨 → /root/init/loadtest/results/online-ddl-aws-2026-12-22/calibration.tsv (3줄)
+  → preflight : OK (1초)
+
+════════ rehearsal ════════
+  SESSIONS=134 — 경로 점검용. 이 판의 수치는 측정값이 아니다
+=== 사전 확인 ===
+
+## [1] ALGORITHM=INPLACE, LOCK=NONE 을 던져본다 (소형 복제본)
+  거절됨 ✅ — 전제 성립 (errno=1845). 서버 메시지:
+      mysql: [Warning] Using a password on the command line interface can be insecure.
+      ERROR 1845 (0A000) at line 1: ALGORITHM=INPLACE is not supported for this operation. Try ALGORITHM=COPY.
+  → 이 메시지가 «왜 외부 도구가 필요한가» 의 1차 근거다. 결과 문서에 원문 인용할 것.
+  LOCK 절 없이도 거절됨 ✅ (errno=1845) — 사유는 INPLACE 자체다
+
+## [2] 함정 체크리스트
+  pose_data_scale 없음(시딩 전) — 이 테이블을 읽는 항목은 판정하지 않는다
+  ⏸  트리거 유무 — 시딩 후 재실행 필요
+  log_bin=1  binlog_format=ROW
+  데이터 파일 0MB · 여유 95559MB
+    시딩 전이라 예상치로 판정: 예상 2,200MB < 여유 95559MB ✅
+  ⏸  PK 구성 — 시딩 후 재실행 필요
+  실 pose_data 파티션 14개 — 대상 아님(이미 걸려 있어 같은 DDL 을 못 건다)
+
+## [3] 도구
+  percona-toolkit 이미지 있음 ✅
+  pt-osc 접속 ✅ · --alter 로 PARTITION BY 수용 ✅ (소형 14개 파티션 확인)
+    방식: 빈 새 테이블에 ALTER 를 걸고 원본을 청크 복사한다 — 원문 probe_ptosc_smoke.log
+      2026-12-22T08:39:10 Swapping tables...
+      2026-12-22T08:39:10 Swapped original and new tables OK.
+    ⚠️ 위 두 시각의 차이가 3행짜리 테이블에서의 컷오버 비용이다. 0 이 아니면
+       설계 §1 Q3(«무중단의 실제 차단 시간»)의 답이 0 이 아닐 수 있다는 신호다.
+
+  gh-ost: 본 측정 제외(설계 §9 결정). 아래는 후속 라운드 판단용 재료다.
+    binlog 전제는 충족. 남은 미검증은 **PARTITION BY 를 --alter 로 받는가**
+    → 확인 방법: 소형 테이블에 --test-on-replica 없이 --execute 를 걸어보고 거절 메시지를 본다
+
+✅ D0 전제 확인 완료 — 단 2개 항목은 **판정 안 됨**(pose_data_scale 이 없다).
+   ddl_sweep.sh 는 시딩을 스스로 하므로 진행 가능하지만, 보류 항목은 위 ⏸ 로 남는다.
+   전부 판정된 probe 기록이 필요하면 시딩 후 이 스크립트를 한 번 더 돌릴 것.
+=== 무중단 DDL 실측 — 12판 (ARMS=ABC, 버림판 포함) ===
+    팔 A = ALTER ... PARTITION BY (차단)
+    팔 B = pt-online-schema-change
+    팔 C = gh-ost (1.1.11 (git commit: 2ed192cd39d8a5173b6ef7c4beaa746a2d3bf1aa))
+    ⚠️ 절대 소요 시간은 이 하드웨어의 값이다. «운영에서 N분» 으로 인용 금지(설계 §5).
+
+
+──────── discard_A ────────
+  [시딩] 134 세션 → 100000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 2s — 100000 행 확인, flush=1 복구 확인
+  [DDL] 팔 A 시작
+  검증: 파티션 14개 · 행 100018 (시드 100000 + writer 분)
+  → DDL 2s · 시도 18건(에러 0) · 최대정지 998ms · 평시 p50 4ms
+    최대간격 1204.0000ms · 디스크피크 23MB · binlog +0MB
+  (버림판 — 표에서 제외)
+
+──────── discard_B ────────
+  [시딩] 134 세션 → 100000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 3s — 100000 행 확인, flush=1 복구 확인
+  [DDL] 팔 B 시작
+  검증: 파티션 14개 · 행 100032 (시드 100000 + writer 분)
+  → DDL 3s · 시도 32건(에러 0) · 최대정지 19ms · 평시 p50 4ms
+    최대간격 223.0000ms · 디스크피크 19MB · binlog +4MB
+  (버림판 — 표에서 제외)
+
+──────── discard_C ────────
+  [시딩] 134 세션 → 100000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 2s — 100000 행 확인, flush=1 복구 확인
+  [DDL] 팔 C 시작
+  검증: 파티션 14개 · 행 100043 (시드 100000 + writer 분)
+  → DDL 6s · 시도 43건(에러 0) · 최대정지 989ms · 평시 p50 4ms
+    최대간격 1197.0000ms · 디스크피크 24MB · binlog +4MB
+  (버림판 — 표에서 제외)
+
+──────── r1_A ────────
+  [시딩] 134 세션 → 100000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 2s — 100000 행 확인, flush=1 복구 확인
+  [DDL] 팔 A 시작
+  검증: 파티션 14개 · 행 100018 (시드 100000 + writer 분)
+  → DDL 2s · 시도 18건(에러 0) · 최대정지 925ms · 평시 p50 4ms
+    최대간격 1129.0000ms · 디스크피크 23MB · binlog +0MB
+
+──────── r2_B ────────
+  [시딩] 134 세션 → 100000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 2s — 100000 행 확인, flush=1 복구 확인
+  [DDL] 팔 B 시작
+  검증: 파티션 14개 · 행 100032 (시드 100000 + writer 분)
+  → DDL 3s · 시도 32건(에러 0) · 최대정지 93ms · 평시 p50 4ms
+    최대간격 296.0000ms · 디스크피크 19MB · binlog +4MB
+
+──────── r3_C ────────
+  [시딩] 134 세션 → 100000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 3s — 100000 행 확인, flush=1 복구 확인
+  [DDL] 팔 C 시작
+  검증: 파티션 14개 · 행 100032 (시드 100000 + writer 분)
+  → DDL 4s · 시도 32건(에러 0) · 최대정지 926ms · 평시 p50 4ms
+    최대간격 1130.0000ms · 디스크피크 33MB · binlog +4MB
+
+──────── r4_B ────────
+  [시딩] 134 세션 → 100000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 2s — 100000 행 확인, flush=1 복구 확인
+  [DDL] 팔 B 시작
+  검증: 파티션 14개 · 행 100031 (시드 100000 + writer 분)
+  → DDL 3s · 시도 31건(에러 0) · 최대정지 88ms · 평시 p50 4ms
+    최대간격 291.0000ms · 디스크피크 19MB · binlog +4MB
+
+──────── r5_C ────────
+  [시딩] 134 세션 → 100000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 2s — 100000 행 확인, flush=1 복구 확인
+  [DDL] 팔 C 시작
+  검증: 파티션 14개 · 행 100031 (시드 100000 + writer 분)
+  → DDL 4s · 시도 31건(에러 0) · 최대정지 954ms · 평시 p50 4ms
+    최대간격 1158.0000ms · 디스크피크 33MB · binlog +4MB
+
+──────── r6_A ────────
+  [시딩] 134 세션 → 100000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 3s — 100000 행 확인, flush=1 복구 확인
+  [DDL] 팔 A 시작
+  검증: 파티션 14개 · 행 100018 (시드 100000 + writer 분)
+  → DDL 1s · 시도 18건(에러 0) · 최대정지 1010ms · 평시 p50 4ms
+    최대간격 1214.0000ms · 디스크피크 23MB · binlog +0MB
+
+──────── r7_C ────────
+  [시딩] 134 세션 → 100000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 2s — 100000 행 확인, flush=1 복구 확인
+  [DDL] 팔 C 시작
+  검증: 파티션 14개 · 행 100037 (시드 100000 + writer 분)
+  → DDL 5s · 시도 37건(에러 0) · 최대정지 916ms · 평시 p50 4ms
+    최대간격 1121.0000ms · 디스크피크 19MB · binlog +4MB
+
+──────── r8_A ────────
+  [시딩] 134 세션 → 100000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 3s — 100000 행 확인, flush=1 복구 확인
+  [DDL] 팔 A 시작
+  검증: 파티션 14개 · 행 100018 (시드 100000 + writer 분)
+  → DDL 1s · 시도 18건(에러 0) · 최대정지 967ms · 평시 p50 4ms
+    최대간격 1171.0000ms · 디스크피크 23MB · binlog +0MB
+
+──────── r9_B ────────
+  [시딩] 134 세션 → 100000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 2s — 100000 행 확인, flush=1 복구 확인
+  [DDL] 팔 B 시작
+  검증: 파티션 14개 · 행 100032 (시드 100000 + writer 분)
+  → DDL 4s · 시도 32건(에러 0) · 최대정지 15ms · 평시 p50 4ms
+    최대간격 221.0000ms · 디스크피크 19MB · binlog +4MB
+
+=== 결과 (/root/init/loadtest/results/online-ddl-aws-2026-12-22/rehearsal/ddl.tsv) ===
+round	arm	ddl_s	attempts	errors	max_stall_ms	p50_ms	max_gap_ms	disk_peak_mb	binlog_mb
+r1	A	2	18	0	925	4	1129.0000	23	0
+r2	B	3	32	0	93	4	296.0000	19	4
+r3	C	4	32	0	926	4	1130.0000	33	4
+r4	B	3	31	0	88	4	291.0000	19	4
+r5	C	4	31	0	954	4	1158.0000	33	4
+r6	A	1	18	0	1010	4	1214.0000	23	0
+r7	C	5	37	0	916	4	1121.0000	19	4
+r8	A	1	18	0	967	4	1171.0000	23	0
+r9	B	4	32	0	15	4	221.0000	19	4
+
+✅ 12 판 전부 유효.
+
+────────────────────────────────────────────────────────────────
+읽는 법 (설계 §6 가설 대조)
+
+  H1  팔 A 는 DDL 전 구간 쓰기 차단
+      → max_stall_ms ≈ ddl_s×1000 이면 지지. 훨씬 작으면 **H1 반증**이고,
+        그건 «96분을 아픔이라 부른 게 틀렸다» 는 정정이 된다(설계 §6).
+  H2  팔 B 총 소요 > 팔 A          → ddl_s 비교
+  H3  팔 B 의 차단은 컷오버 순간에 국한
+      → 팔 B 의 max_stall_ms 가 작고 errors 가 0~소수면 지지.
+        이 값이 이 실험의 1차 산출물이다 — 「무중단」의 실제 값.
+  H4  팔 B 진행 중 DML 이 느려짐   → 팔 B 의 p50_ms vs 팔 A 의 p50_ms(차단 전 구간)
+  H5  팔 B 디스크 피크 ≈ 원본 2배  → disk_peak_mb 비교
+
+AWS 승격 판단 (설계 §9 결정)
+  팔 A 3판의 ddl_s 범위와 팔 B 3판의 ddl_s 범위가 **겹치면** 로컬 잡음이 팔 차이를
+  삼킨 것이다 → EC2 로 올려 재측정. 겹치지 않으면 로컬 결론을 그대로 쓴다.
+  (임의 임계값이 아니라 관측된 범위끼리의 비교다.)
+
+인용 금지
+  · 절대 소요 시간을 «운영에서 N분» 으로 (하드웨어 종속)
+  · 이 수를 «현재 pose_data 의 값» 으로 (시더 정의가 실 테이블과 어긋남, 이슈 #153)
+────────────────────────────────────────────────────────────────
+  → rehearsal : OK (128초)
+
+════════ ddl ════════
+  정판 — SESSIONS 기본값(13334 = 1,000만 행), 8판
+=== 사전 확인 ===
+
+## [1] ALGORITHM=INPLACE, LOCK=NONE 을 던져본다 (소형 복제본)
+  거절됨 ✅ — 전제 성립 (errno=1845). 서버 메시지:
+      mysql: [Warning] Using a password on the command line interface can be insecure.
+      ERROR 1845 (0A000) at line 1: ALGORITHM=INPLACE is not supported for this operation. Try ALGORITHM=COPY.
+  → 이 메시지가 «왜 외부 도구가 필요한가» 의 1차 근거다. 결과 문서에 원문 인용할 것.
+  LOCK 절 없이도 거절됨 ✅ (errno=1845) — 사유는 INPLACE 자체다
+
+## [2] 함정 체크리스트
+  pose_data_scale 있음 — 아래 표 항목을 실제로 읽는다
+  트리거 0개 ✅ (pt-osc 가 걸 자리가 비어 있다)
+  log_bin=1  binlog_format=ROW
+  데이터 파일 24MB · 여유 95430MB
+  PK = (id,created_at)  ← pt-osc 가 어느 인덱스로 청크를 나누는지 실행 로그에서 확인할 것
+  실 pose_data 파티션 14개 — 대상 아님(이미 걸려 있어 같은 DDL 을 못 건다)
+
+## [3] 도구
+  percona-toolkit 이미지 있음 ✅
+  pt-osc 접속 ✅ · --alter 로 PARTITION BY 수용 ✅ (소형 14개 파티션 확인)
+    방식: 빈 새 테이블에 ALTER 를 걸고 원본을 청크 복사한다 — 원문 probe_ptosc_smoke.log
+      2026-12-22T08:41:19 Swapping tables...
+      2026-12-22T08:41:19 Swapped original and new tables OK.
+    ⚠️ 위 두 시각의 차이가 3행짜리 테이블에서의 컷오버 비용이다. 0 이 아니면
+       설계 §1 Q3(«무중단의 실제 차단 시간»)의 답이 0 이 아닐 수 있다는 신호다.
+
+  gh-ost: 본 측정 제외(설계 §9 결정). 아래는 후속 라운드 판단용 재료다.
+    binlog 전제는 충족. 남은 미검증은 **PARTITION BY 를 --alter 로 받는가**
+    → 확인 방법: 소형 테이블에 --test-on-replica 없이 --execute 를 걸어보고 거절 메시지를 본다
+
+✅ 전제 확인 완료. ddl_sweep.sh 로 넘어가도 된다.
+=== 무중단 DDL 실측 — 12판 (ARMS=ABC, 버림판 포함) ===
+    팔 A = ALTER ... PARTITION BY (차단)
+    팔 B = pt-online-schema-change
+    팔 C = gh-ost (1.1.11 (git commit: 2ed192cd39d8a5173b6ef7c4beaa746a2d3bf1aa))
+    ⚠️ 절대 소요 시간은 이 하드웨어의 값이다. «운영에서 N분» 으로 인용 금지(설계 §5).
+
+
+──────── discard_A ────────
+  [시딩] 13334 세션 → 10000000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 116s — 10000000 행 확인, flush=1 복구 확인
+  [DDL] 팔 A 시작
+  검증: 파티션 14개 · 행 10000018 (시드 10000000 + writer 분)
+  → DDL 68s · 시도 18건(에러 0) · 최대정지 67951ms · 평시 p50 4ms
+    최대간격 68155.0000ms · 디스크피크 2376MB · binlog +0MB
+  (버림판 — 표에서 제외)
+
+──────── discard_B ────────
+  [시딩] 13334 세션 → 10000000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 118s — 10000000 행 확인, flush=1 복구 확인
+  [DDL] 팔 B 시작
+  검증: 파티션 14개 · 행 10000554 (시드 10000000 + writer 분)
+  → DDL 113s · 시도 554건(에러 0) · 최대정지 315ms · 평시 p50 4ms
+    최대간격 519.0000ms · 디스크피크 2340MB · binlog +441MB
+  (버림판 — 표에서 제외)
+
+──────── discard_C ────────
+  [시딩] 13334 세션 → 10000000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 115s — 10000000 행 확인, flush=1 복구 확인
+  [DDL] 팔 C 시작
+  검증: 파티션 14개 · 행 10000965 (시드 10000000 + writer 분)
+  → DDL 199s · 시도 965건(에러 0) · 최대정지 1117ms · 평시 p50 4ms
+    최대간격 1322.0000ms · 디스크피크 2394MB · binlog +445MB
+  (버림판 — 표에서 제외)
+
+──────── r1_A ────────
+  [시딩] 13334 세션 → 10000000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 116s — 10000000 행 확인, flush=1 복구 확인
+  [DDL] 팔 A 시작
+  검증: 파티션 14개 · 행 10000018 (시드 10000000 + writer 분)
+  → DDL 68s · 시도 18건(에러 0) · 최대정지 67121ms · 평시 p50 4ms
+    최대간격 67324.0000ms · 디스크피크 2280MB · binlog +0MB
+
+──────── r2_B ────────
+  [시딩] 13334 세션 → 10000000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 116s — 10000000 행 확인, flush=1 복구 확인
+  [DDL] 팔 B 시작
+  검증: 파티션 14개 · 행 10000558 (시드 10000000 + writer 분)
+  → DDL 114s · 시도 558건(에러 0) · 최대정지 312ms · 평시 p50 4ms
+    최대간격 516.0000ms · 디스크피크 2394MB · binlog +441MB
+
+──────── r3_C ────────
+  [시딩] 13334 세션 → 10000000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 117s — 10000000 행 확인, flush=1 복구 확인
+  [DDL] 팔 C 시작
+  검증: 파티션 14개 · 행 10000972 (시드 10000000 + writer 분)
+  → DDL 201s · 시도 972건(에러 0) · 최대정지 958ms · 평시 p50 4ms
+    최대간격 1163.0000ms · 디스크피크 2393MB · binlog +445MB
+
+──────── r4_B ────────
+  [시딩] 13334 세션 → 10000000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 117s — 10000000 행 확인, flush=1 복구 확인
+  [DDL] 팔 B 시작
+  검증: 파티션 14개 · 행 10000557 (시드 10000000 + writer 분)
+  → DDL 113s · 시도 557건(에러 0) · 최대정지 91ms · 평시 p50 4ms
+    최대간격 295.0000ms · 디스크피크 2394MB · binlog +441MB
+
+──────── r5_C ────────
+  [시딩] 13334 세션 → 10000000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 118s — 10000000 행 확인, flush=1 복구 확인
+  [DDL] 팔 C 시작
+  검증: 파티션 14개 · 행 10000968 (시드 10000000 + writer 분)
+  → DDL 200s · 시도 968건(에러 0) · 최대정지 949ms · 평시 p50 4ms
+    최대간격 1153.0000ms · 디스크피크 2394MB · binlog +445MB
+
+──────── r6_A ────────
+  [시딩] 13334 세션 → 10000000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 118s — 10000000 행 확인, flush=1 복구 확인
+  [DDL] 팔 A 시작
+  검증: 파티션 14개 · 행 10000018 (시드 10000000 + writer 분)
+  → DDL 69s · 시도 18건(에러 0) · 최대정지 68817ms · 평시 p50 4ms
+    최대간격 69021.0000ms · 디스크피크 2349MB · binlog +0MB
+
+──────── r7_C ────────
+  [시딩] 13334 세션 → 10000000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 118s — 10000000 행 확인, flush=1 복구 확인
+  [DDL] 팔 C 시작
+  검증: 파티션 14개 · 행 10000980 (시드 10000000 + writer 분)
+  → DDL 202s · 시도 980건(에러 0) · 최대정지 1090ms · 평시 p50 4ms
+    최대간격 1294.0000ms · 디스크피크 2375MB · binlog +445MB
+
+──────── r8_A ────────
+  [시딩] 13334 세션 → 10000000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 116s — 10000000 행 확인, flush=1 복구 확인
+  [DDL] 팔 A 시작
+  검증: 파티션 14개 · 행 10000018 (시드 10000000 + writer 분)
+  → DDL 68s · 시도 18건(에러 0) · 최대정지 67607ms · 평시 p50 4ms
+    최대간격 67812.0000ms · 디스크피크 2377MB · binlog +0MB
+
+──────── r9_B ────────
+  [시딩] 13334 세션 → 10000000 행 (인덱스 없이)
+Table	Op	Msg_type	Msg_text
+shadowfit.pose_data_scale	analyze	status	OK
+  [시딩] 완료 117s — 10000000 행 확인, flush=1 복구 확인
+  [DDL] 팔 B 시작
+  검증: 파티션 14개 · 행 10000560 (시드 10000000 + writer 분)
+  → DDL 114s · 시도 560건(에러 0) · 최대정지 39ms · 평시 p50 4ms
+    최대간격 247.0000ms · 디스크피크 2393MB · binlog +441MB
+
+=== 결과 (/root/init/loadtest/results/online-ddl-aws-2026-12-22/ddl/ddl.tsv) ===
+round	arm	ddl_s	attempts	errors	max_stall_ms	p50_ms	max_gap_ms	disk_peak_mb	binlog_mb
+r1	A	68	18	0	67121	4	67324.0000	2280	0
+r2	B	114	558	0	312	4	516.0000	2394	441
+r3	C	201	972	0	958	4	1163.0000	2393	445
+r4	B	113	557	0	91	4	295.0000	2394	441
+r5	C	200	968	0	949	4	1153.0000	2394	445
+r6	A	69	18	0	68817	4	69021.0000	2349	0
+r7	C	202	980	0	1090	4	1294.0000	2375	445
+r8	A	68	18	0	67607	4	67812.0000	2377	0
+r9	B	114	560	0	39	4	247.0000	2393	441
+
+✅ 12 판 전부 유효.
+
+────────────────────────────────────────────────────────────────
+읽는 법 (설계 §6 가설 대조)
+
+  H1  팔 A 는 DDL 전 구간 쓰기 차단
+      → max_stall_ms ≈ ddl_s×1000 이면 지지. 훨씬 작으면 **H1 반증**이고,
+        그건 «96분을 아픔이라 부른 게 틀렸다» 는 정정이 된다(설계 §6).
+  H2  팔 B 총 소요 > 팔 A          → ddl_s 비교
+  H3  팔 B 의 차단은 컷오버 순간에 국한
+      → 팔 B 의 max_stall_ms 가 작고 errors 가 0~소수면 지지.
+        이 값이 이 실험의 1차 산출물이다 — 「무중단」의 실제 값.
+  H4  팔 B 진행 중 DML 이 느려짐   → 팔 B 의 p50_ms vs 팔 A 의 p50_ms(차단 전 구간)
+  H5  팔 B 디스크 피크 ≈ 원본 2배  → disk_peak_mb 비교
+
+AWS 승격 판단 (설계 §9 결정)
+  팔 A 3판의 ddl_s 범위와 팔 B 3판의 ddl_s 범위가 **겹치면** 로컬 잡음이 팔 차이를
+  삼킨 것이다 → EC2 로 올려 재측정. 겹치지 않으면 로컬 결론을 그대로 쓴다.
+  (임의 임계값이 아니라 관측된 범위끼리의 비교다.)
+
+인용 금지
+  · 절대 소요 시간을 «운영에서 N분» 으로 (하드웨어 종속)
+  · 이 수를 «현재 pose_data 의 값» 으로 (시더 정의가 실 테이블과 어긋남, 이슈 #153)
+────────────────────────────────────────────────────────────────
+  → ddl : OK (3020초)
+
+════════ ridealong ════════
+  🔴 R3 미실행 — 세 테이블 중 빈 것이 있다(사유 기록). 시딩이 선행이다
+  R1·R2 수집, R3 미실행
+  → ridealong : OK (1초)
+
+════════ collect ════════
+# 측정 조건 — ec2-20261222-083906
+생성          : 2026-12-22T09:31:37+00:00
+커밋          : 99a7edc022265fca9d15de5588ed9883d4112442 (measure/ghost-arm-c)
+인스턴스 타입 : m6i.xlarge
+인스턴스 ID   : i-0d2678170d361c36e
+AZ / 리전     : ap-northeast-2c / ap-northeast-2
+vCPU / RAM    : 4 / 15GB
+커널          : 6.1.193-244.422.amzn2023.x86_64
+디스크        : 100G 여유 84G
+MySQL         : 8.0.46
+버퍼풀        : 2147483648
+WRITER_MAX_SEC: 14400
+S3 결과       : s3://shadowfit-measure-055447613012/shadowfit/ec2-20261222-083906
+
+# 단계
+phase	status	seconds	started_at
+preflight	OK	1	2026-12-22T08:39:06+00:00
+rehearsal	OK	128	2026-12-22T08:39:07+00:00
+ddl	OK	3020	2026-12-22T08:41:16+00:00
+ridealong	OK	1	2026-12-22T09:31:36+00:00
+
+⚠️ 절대 소요 시간을 «운영에서 N분» 으로 인용 금지 — 하드웨어 종속(설계 §5)
+⚠️ rehearsal/ 의 수치는 측정값이 아니다 — 경로 점검용 축소 판
+  → collect : OK (0초)
+
+════════ 최종 업로드 ════════
+  ✅ s3://shadowfit-measure-055447613012/shadowfit/ec2-20261222-083906
+
+════════ 단계 요약 ════════
+phase	status	seconds	started_at
+preflight	OK	1	2026-12-22T08:39:06+00:00
+rehearsal	OK	128	2026-12-22T08:39:07+00:00
+ddl	OK	3020	2026-12-22T08:41:16+00:00
+ridealong	OK	1	2026-12-22T09:31:36+00:00
+collect	OK	0	2026-12-22T09:31:37+00:00
+  5분 후 정지한다 (취소: pkill -f 'shutdown')
+Shutdown scheduled for Tue 2026-12-22 09:36:38 UTC, use 'shutdown -c' to cancel.

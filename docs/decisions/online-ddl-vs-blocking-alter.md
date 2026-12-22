@@ -3,7 +3,8 @@
 작성일: 2026-08-09
 상태: **✅ 본 측정 완료 (2026-08-12, EC2)** — 질문 5개 중 4개에 답. 판정·경위는 결정 로그, 원시 결과는 [`../../loadtest/results/online-ddl-aws-2026-08-12/`](../../loadtest/results/online-ddl-aws-2026-08-12/README.md).
       §9 미결정 4건은 **실행 사실로 전부 닫혔다**(2026-08-15 정리). 본 측정이 새로 연 2건은 §9-1
-      🆕 2026-12-22: 팔 C(`gh-ost`) **적용 가능 여부는 닫혔다 — 된다**(로컬 확인판, 비용은 미측정). [`../../loadtest/results/ghost-partition-probe-2026-12-22/`](../../loadtest/results/ghost-partition-probe-2026-12-22/README.md)
+      🆕 2026-12-22: 팔 C(`gh-ost`) **적용 가능 여부는 닫혔다 — 된다**(로컬 확인판). [`../../loadtest/results/ghost-partition-probe-2026-12-22/`](../../loadtest/results/ghost-partition-probe-2026-12-22/README.md)
+      🆕 2026-12-22: **팔 C 비용도 같은 무대(EC2)에서 쟀다** — 소요 1.77배(B 대비), 정지 949~1,090ms(B 39~312ms), binlog 같음. [`../../loadtest/results/online-ddl-aws-2026-12-22/`](../../loadtest/results/online-ddl-aws-2026-12-22/README.md)
 대상: DBA 신입 지원 축의 결손 3개 중 1번([[user_career_target]]). 백엔드 축에서도 «마이그레이션 운영» 시그널로 남는다.
 연관: [`../portfolio/realmysql-experiments.md §4-②(d)`](../portfolio/realmysql-experiments.md), [`../portfolio/db-deep-dive.md §D`](../portfolio/db-deep-dive.md), `loadtest/measure_partition.sh`, `loadtest/seed/seed_pose_scale.sh`, `mysql/migrations/2026-08-07-consolidate-session-member-indexes.sql`
 
@@ -183,7 +184,8 @@ AWS 로 올릴지는 §9 미결정.
 ### 9-1. 본 측정이 새로 연 것
 
 - [x] ~~**팔 C(gh-ost) 적용 가능 여부를 확인할지**~~ → ✅ **확인했다, 된다** (2026-12-22, 로컬 확인판). EC2 무대 없이 일회용 컨테이너 20만 행으로 충분했다 — 묻는 것이 비용이 아니라 수락 여부였기 때문. 🔴 결과가 예상과 반대다: 「도구마다 적용 범위가 다르다」는 **이 DDL 에 대해선 거짓**이 됐다(둘 다 된다). [결과](../../loadtest/results/ghost-partition-probe-2026-12-22/README.md)
-- [ ] 🆕 **팔 C 를 비용까지 잴지** — 정지 시간·binlog·소요를 팔 B 와 같은 무대(EC2 · 1,000만 행 · writer 동반)에서. pt-osc 의 대가였던 트리거 오버헤드(Q4 미분리)와 binlog 441MB 가 gh-ost 에서 어떻게 달라지는지가 질문이다. 다음 EC2 라운드 從 후보
+- [x] ~~🆕 **팔 C 를 비용까지 잴지**~~ → ✅ **쟀다** (2026-12-22, EC2 m6i.xlarge · 1,000만 행 · `A B C` 라틴 방격 9판 + 버림 3판, 전판 유효). gh-ost 는 소요 200~202초(B 113~114초의 1.77배), 최대 정지 949~1,090ms(B 39~312ms — 범위 안 겹침), binlog 445MB(B 441MB — 같다). 정지의 약 86%는 잠근 뒤 binlog 를 따라잡는 대기(gh-ost 자기 보고 0.96~0.97s)다. 팔 B 는 08-12 값을 재현했다. [결과](../../loadtest/results/online-ddl-aws-2026-12-22/README.md)
+- [ ] 🆕 **gh-ost 의 장점이 드러나는 무대를 잴지** — 이번 writer 는 초당 5회라 트리거 비용이 p50 에 안 보였다(세 팔 모두 4ms). 쓰기 부하를 올린 판, 리플리카에서 binlog 를 읽는 복제 무대, 청크 크기를 맞춘 판(gh-ost 고정 1,000 ↔ pt-osc 0.5초 목표)이 남았다. 이 셋 없이 「gh-ost 가 나쁘다」고 쓰지 않는다
 - [ ] **binlog 441MB 를 복제 축으로 넘길지** — pt-osc 의 대가가 디스크가 아니라 binlog 였으므로, 그 비용은 [`replication-lag-and-semisync.md`](./replication-lag-and-semisync.md)(主-P4)의 질문이 된다
 
 ---
@@ -247,3 +249,15 @@ AWS 로 올릴지는 §9 미결정.
   - 서류 교정: `career-statement-dba.md` 2곳, `one-pager.md` 1곳의 «gh-ost 적용 가능 여부부터 미검증» →
     «적용 가능 확인(로컬), 비용 미측정».
   - [결과](../../loadtest/results/ghost-partition-probe-2026-12-22/README.md)
+
+- **2026-12-22 (같은 날): 팔 C 비용 측정 — EC2 · 08-12 와 같은 무대.** rig `ddl_sweep.sh` 에 `ARMS=ABC` 를 붙여
+  (`99a7edc0`, 기본값 AB 는 08-12 배열 그대로) 버림 3판 + 3×3 라틴 방격 9판. 12판 전부 유효, 러너 0.88시간.
+  - **판정: 이 무대에서는 pt-osc 가 gh-ost 보다 모든 측정 축에서 같거나 낫다.** 소요 1.77배, 컷오버 정지
+    약 1초(B 최대 0.3초), binlog 동일. 도구 선택의 실측 근거가 «gh-ost 를 확인 안 해서» 에서 **«같은 무대에서
+    비교했고 pt-osc 가 이겼다»** 로 바뀌었다.
+  - 🔴 **가설 하나가 틀렸다** — «gh-ost 는 트리거가 없으니 binlog 가 적다». 445 ↔ 441MB 로 같다. binlog 의 정체가
+    트리거 쓰기가 아니라 **사본 복사 쓰기**였다(08-12 의 «pt-osc 의 대가는 binlog» 를 다시 읽으면, 그건 pt-osc 고유의
+    대가가 아니라 **사본을 만드는 무중단 도구 공통의 대가**다).
+  - 팔 B 가 08-12 범위를 재현(113~114초 · 39~312ms · 441MB) → 두 라운드를 나란히 놓아도 된다.
+  - 이 무대가 gh-ost 의 장점을 시험하지 않았다는 점은 §9-1 신규 항목으로 남긴다(쓰기 부하·복제·청크 크기).
+  - [결과](../../loadtest/results/online-ddl-aws-2026-12-22/README.md)
