@@ -3,6 +3,7 @@
 작성일: 2026-08-09
 상태: **✅ 본 측정 완료 (2026-08-12, EC2)** — 질문 5개 중 4개에 답. 판정·경위는 결정 로그, 원시 결과는 [`../../loadtest/results/online-ddl-aws-2026-08-12/`](../../loadtest/results/online-ddl-aws-2026-08-12/README.md).
       §9 미결정 4건은 **실행 사실로 전부 닫혔다**(2026-08-15 정리). 본 측정이 새로 연 2건은 §9-1
+      🆕 2026-12-22: 팔 C(`gh-ost`) **적용 가능 여부는 닫혔다 — 된다**(로컬 확인판, 비용은 미측정). [`../../loadtest/results/ghost-partition-probe-2026-12-22/`](../../loadtest/results/ghost-partition-probe-2026-12-22/README.md)
 대상: DBA 신입 지원 축의 결손 3개 중 1번([[user_career_target]]). 백엔드 축에서도 «마이그레이션 운영» 시그널로 남는다.
 연관: [`../portfolio/realmysql-experiments.md §4-②(d)`](../portfolio/realmysql-experiments.md), [`../portfolio/db-deep-dive.md §D`](../portfolio/db-deep-dive.md), `loadtest/measure_partition.sh`, `loadtest/seed/seed_pose_scale.sh`, `mysql/migrations/2026-08-07-consolidate-session-member-indexes.sql`
 
@@ -60,6 +61,12 @@ Q3 가 이 실험의 급소다. 「무중단 도구를 써봤다」는 누구나
 | **C** | `gh-ost` | binlog 기반. 트리거 없음 대신 row-based binlog 를 읽어 따라잡음 |
 
 **팔 C 는 실행 가능 여부부터 미검증이다.** `gh-ost` 가 `PARTITION BY` 를 alter 로 받는지, 파티션 테이블 자체에 제약이 있는지 확인하지 않았다. 못 쓰는 것으로 밝혀지면 **그것이 결과**다 — 「도구마다 적용 범위가 다르고, 이 DDL 엔 pt-osc 만 됐다」는 판정도 산출물이다. 억지로 넣어서 팔 수를 채우지 않는다.
+
+> 🆕 **2026-12-22 확인: 받는다.** `gh-ost` v1.1.11 이 같은 `PARTITION BY RANGE (UNIX_TIMESTAMP(created_at))` 를
+> 에러 없이 완주했고, 실행 중 INSERT 300건을 하나도 잃지 않았으며, 원본에 트리거를 걸지 않았다(로컬 Docker ·
+> MySQL 8.0.46 · 20만 행 · 단일 노드 `--allow-on-master`). 따라서 위 「이 DDL 엔 pt-osc 만 됐다」는 판정은
+> **성립하지 않는 쪽으로 확정**됐다 — 두 도구 모두 된다. 비용(정지·binlog·소요)은 재지 않았다.
+> [결과](../../loadtest/results/ghost-partition-probe-2026-12-22/README.md)
 
 ---
 
@@ -169,13 +176,14 @@ AWS 로 올릴지는 §9 미결정.
 > **닫은 근거는 결정이 아니라 실행 사실**이다. 새로 열린 것은 §9-1 에 따로 적는다.
 
 - [x] ~~**1단 축소 규모 1,000만 행이 적절한가**~~ → ✅ **적절했다.** 팔 간 차이가 노이즈에 안 묻혔다 — 최대 쓰기 정지가 **68,109~69,355ms ↔ 30~364ms** 로 3자릿수 배이고, 판 내 산포(A 68~70초 · B 112~114초)보다 팔 간 간격이 훨씬 크다. **무대는 정확히 10,000,000 행**이다(`_rig.sh` 가 `COUNT(*) = (SESSIONS-1)×750+250` 을 가드로 검사하고 불일치면 죽는다). ⚠️ **시딩 ~2분 추정은 여전히 미실측** — 러너 로그가 repo 에 없다
-- [x] ~~**팔 C(gh-ost) 를 포함할지**~~ → ✅ **뺐다.** 본 측정은 팔 A·B 만(`A B B A A B`). 🔴 **단 「안 되는 것으로 밝혀져서」가 아니라 「확인하지 않아서」다** — `probe.sh` 는 binlog 전제(ROW)만 봤고 `PARTITION BY` 지원 여부는 안 봤다. 즉 §2 가 산출물로 기대했던 **「이 DDL 엔 pt-osc 만 됐다」는 판정은 성립하지 않는다.** 「gh-ost 는 미검증」이 정확한 표기이고, 그대로 서류에도 적혀 있다
+- [x] ~~**팔 C(gh-ost) 를 포함할지**~~ → ✅ **뺐다.** 본 측정은 팔 A·B 만(`A B B A A B`). 🔴 **단 「안 되는 것으로 밝혀져서」가 아니라 「확인하지 않아서」다** — `probe.sh` 는 binlog 전제(ROW)만 봤고 `PARTITION BY` 지원 여부는 안 봤다. 즉 §2 가 산출물로 기대했던 **「이 DDL 엔 pt-osc 만 됐다」는 판정은 성립하지 않는다.** 「gh-ost 는 미검증」이 정확한 표기이고, 그대로 서류에도 적혀 있다. → 🆕 2026-12-22 적용 가능 확인(§9-1), 서류 문구도 「적용 가능 확인·비용 미측정」으로 교정
 - [x] ~~**AWS 로 올릴지**~~ → ✅ **올렸다** (2026-08-12, m6i.xlarge 1대, 主-P1 로 탑승). `WRITER_MAX_SEC` 걱정은 실현되지 않았다 — 로컬 팔 B 39분이 EC2 에선 **판당 1~2분**이라 상한 근처에도 안 갔다
 - [x] ~~**결과를 어디에 박을지**~~ → ✅ **둘 다 했다.** 원시·판정은 [`../../loadtest/results/online-ddl-aws-2026-08-12/`](../../loadtest/results/online-ddl-aws-2026-08-12/README.md)(관례대로 rig 와 분리), 카드는 [`realmysql-experiments.md`](../portfolio/realmysql-experiments.md) ②(d) 에 «✅ 결과» 로 이어붙였다
 
 ### 9-1. 본 측정이 새로 연 것
 
-- [ ] **팔 C(gh-ost) 적용 가능 여부를 확인할지** — 위 항목이 남긴 미검증. 확인만 하면 「도구마다 적용 범위가 다르다」가 주장에서 사실이 된다. 무대가 없으면 못 하므로 다음 EC2 라운드 從 후보
+- [x] ~~**팔 C(gh-ost) 적용 가능 여부를 확인할지**~~ → ✅ **확인했다, 된다** (2026-12-22, 로컬 확인판). EC2 무대 없이 일회용 컨테이너 20만 행으로 충분했다 — 묻는 것이 비용이 아니라 수락 여부였기 때문. 🔴 결과가 예상과 반대다: 「도구마다 적용 범위가 다르다」는 **이 DDL 에 대해선 거짓**이 됐다(둘 다 된다). [결과](../../loadtest/results/ghost-partition-probe-2026-12-22/README.md)
+- [ ] 🆕 **팔 C 를 비용까지 잴지** — 정지 시간·binlog·소요를 팔 B 와 같은 무대(EC2 · 1,000만 행 · writer 동반)에서. pt-osc 의 대가였던 트리거 오버헤드(Q4 미분리)와 binlog 441MB 가 gh-ost 에서 어떻게 달라지는지가 질문이다. 다음 EC2 라운드 從 후보
 - [ ] **binlog 441MB 를 복제 축으로 넘길지** — pt-osc 의 대가가 디스크가 아니라 binlog 였으므로, 그 비용은 [`replication-lag-and-semisync.md`](./replication-lag-and-semisync.md)(主-P4)의 질문이 된다
 
 ---
@@ -226,3 +234,16 @@ AWS 로 올릴지는 §9 미결정.
     이슈에 남긴 미검증 2건: ① 다른 라운드에도 «도구 출력 추정치를 실측치로» 옮긴 곳이 있는지
     전수 미점검, ② rig 가 `EXPECTED_ROWS`·실제 `COUNT(*)` 를 `MANIFEST` 에 **안 남겨서**
     README 를 쓸 때 무대 크기의 1차 출처가 repo 에 없다(그래서 사람이 로그 숫자를 집었다)
+
+- **2026-12-22: 팔 C(`gh-ost`) 적용 가능 여부 확인 — 된다.** 지원서의 «도구 선택 이유» 문항을 쓰다가
+  「gh-ost 를 왜 안 썼나」의 기록상 답이 «확인하지 않아서» 뿐인 것이 걸려, 수락 여부만 먼저 확인했다.
+  - 무대: 로컬 Docker 일회용 `mysql:8.0`(8.0.46, ROW binlog), `gh-ost` 공식 v1.1.11, `pose_data` 와 같은
+    키 모양(PK `(id, created_at)`, FK 없음) 20만 행, 단일 노드 `--allow-on-master`. 기존 `shadowfit-mysql` 무관.
+  - 결과: dry run 에서 사본이 파티션 정의를 달고 생성 → 본 실행 완주, 실행 중 writer INSERT **300/300 보존**,
+    원본 트리거 **0개**.
+  - 의미: §2 의 「이 DDL 엔 pt-osc 만 됐다」 가능성은 **닫혔다(거짓)**. pt-osc 를 실측 도구로 쓴 것은
+    «gh-ost 가 안 돼서» 가 아니다 — 서류에 그렇게 쓰면 안 된다.
+  - 남은 것: 비용 비교(§9-1 신규 항목). 이 판의 소요 시간은 로컬·기본 throttle 이라 인용 금지.
+  - 서류 교정: `career-statement-dba.md` 2곳, `one-pager.md` 1곳의 «gh-ost 적용 가능 여부부터 미검증» →
+    «적용 가능 확인(로컬), 비용 미측정».
+  - [결과](../../loadtest/results/ghost-partition-probe-2026-12-22/README.md)
