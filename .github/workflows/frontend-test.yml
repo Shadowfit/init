@@ -136,3 +136,32 @@ jobs:
       # 기준: .github/test-count-baseline.json. 테스트를 지우거나 조건부 테스트를 더할 때만 같은 PR 에서 고친다.
       - name: 테스트 수 검사 — jest (조용히 빠진 테스트)
         run: python3 .github/scripts/test_count_guard.py frontend-jest --jest-json frontend/jest-results.json
+
+  # 웹 번들이 실제로 만들어지는지. tsc·jest 는 react-native-web 을 거치지 않아서, 웹에서만 깨지는 의존성 조합을 못 본다 —
+  # 2026-12-22 묶음 상향이 react-native-web 을 0.22 로 올려 웹 번들이 실패했는데 위 검사는 전부 통과했다.
+  # Claude 선택(사용자 미확정): 위 잡의 한 단계가 아니라 별도 잡으로 둔다 — 함께 돌아서 PR 이 기다리는 시간이 덜 늘고,
+  #   실패했을 때 이름만 보고 웹 번들 문제인지 안다. 결과물은 버린다(배포용이 아니다).
+  web-bundle:
+    name: frontend web bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: expo export (web)
+        working-directory: frontend
+        env:
+          CI: '1'
+        run: npx expo export --platform web --output-dir "$RUNNER_TEMP/web-bundle"
