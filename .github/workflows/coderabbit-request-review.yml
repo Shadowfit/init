@@ -158,6 +158,16 @@ jobs:
               exit 0
             fi
 
+            # 한도 안내는 새 답글이 아니라 **기존 댓글을 고쳐서** 온다(2026-12-24 실측, #1166: «Review limit reached»).
+            # 그래서 id 가 아니라 고친 시각으로 찾는다. 안 그러면 [대기] 를 [무응답] 으로 잘못 부른다.
+            LIMIT=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
+              --jq "[.[] | select(.user.login == \"coderabbitai[bot]\") | select(.updated_at >= \"$MY_TIME\") | select(.body | test(\"review limit reached\"; \"i\"))] | length" || true)
+            if [ "${LIMIT:-0}" -gt 0 ] 2>/dev/null; then
+              [ -n "$RATE_LIMITED" ] || echo "⏸️ CodeRabbit 이 리뷰 한도 상태다 ($(( i * 10 ))초) — 남은 시간 동안 계속 본다."
+              RATE_LIMITED="Review limit reached (봇이 PR 의 요약 댓글에 적었다)"
+              continue
+            fi
+
             REPLY=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
               --jq "[.[] | select(.id > $MY_ID) | select(.user.login == \"coderabbitai[bot]\") | .body] | last // empty" || true)
             [ -n "$REPLY" ] || continue
