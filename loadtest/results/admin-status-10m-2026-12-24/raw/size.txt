@@ -1,0 +1,16 @@
+== 1000000
+PRIMARY	88.6406
+idx_session_starttime_member	25.5781
+idx_session_status_starttime	20.5625
+== 2500000
+PRIMARY	219.8125
+idx_session_starttime_member	64.6563
+idx_session_status_starttime	51.6406
+== 5000000
+PRIMARY	441.0000
+idx_session_starttime_member	127.7656
+idx_session_status_starttime	100.7188
+== 10000000
+PRIMARY	880.0000
+idx_session_starttime_member	257.0000
+idx_session_status_starttime	199.8438

@@ -1,0 +1,31 @@
+IN_PROGRESS	250000
+COMPLETED	500000
+FAILED	250000
+IN_PROGRESS	250000
+COMPLETED	500000
+FAILED	250000
+A	Created_tmp_disk_tables	2
+A	Handler_read_next	20019385
+A	Innodb_buffer_pool_read_ahead	0
+A	Innodb_buffer_pool_read_requests	12197558
+A	Innodb_buffer_pool_reads	1041
+-> Group aggregate: count(s.id)  (cost=200331 rows=2) (actual time=355..1404 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=100875 rows=994563) (actual time=0.0314..792 rows=1e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=200331 rows=2) (actual time=385..1388 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=100875 rows=994563) (actual time=0.0327..880 rows=1e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=200331 rows=2) (actual time=352..1431 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=100875 rows=994563) (actual time=0.0345..859 rows=1e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=200331 rows=2) (actual time=359..1325 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=100875 rows=994563) (actual time=0.0322..738 rows=1e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=200331 rows=2) (actual time=391..1598 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=100875 rows=994563) (actual time=0.0956..908 rows=1e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=200331 rows=2) (actual time=344..1360 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=100875 rows=994563) (actual time=0.0335..786 rows=1e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=200331 rows=2) (actual time=365..1402 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=100875 rows=994563) (actual time=0.0313..893 rows=1e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=200331 rows=2) (actual time=372..1403 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=100875 rows=994563) (actual time=0.0321..702 rows=1e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=200331 rows=2) (actual time=352..1361 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=100875 rows=994563) (actual time=0.0291..777 rows=1e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=200331 rows=2) (actual time=405..1571 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=100875 rows=994563) (actual time=0.0828..958 rows=1e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=200331 rows=2) (actual time=514..1803 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=100875 rows=994563) (actual time=0.0306..1026 rows=1e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=200331 rows=2) (actual time=439..1638 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=100875 rows=994563) (actual time=0.0331..1002 rows=1e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=200331 rows=2) (actual time=390..1452 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=100875 rows=994563) (actual time=0.0315..775 rows=1e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=200331 rows=2) (actual time=368..1458 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=100875 rows=994563) (actual time=0.0336..872 rows=1e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=200331 rows=2) (actual time=352..1378 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=100875 rows=994563) (actual time=0.0324..737 rows=1e+6 loops=1)\n
+B	Created_tmp_disk_tables	2
+B	Handler_read_next	35019385
+B	Innodb_buffer_pool_read_ahead	0
+B	Innodb_buffer_pool_read_requests	12450968
+B	Innodb_buffer_pool_reads	1041
