@@ -64,7 +64,17 @@
 
 api.{$SITE_DOMAIN} {
 	# encode 를 걸지 않는다: 코칭 스트림이 SSE(text/event-stream)라 압축 버퍼가 이벤트를 붙잡으면 안 된다.
-	reverse_proxy shadowfit-backend:8080
+	#
+	# 관리자 API 는 이 주소로 내보내지 않는다 — 앱은 /admin 을 부르지 않고, 관리자 웹은 admin.<도메인> 의 /api/admin 으로 간다.
+	# 여기가 열려 있으면 아래 admin. 의 IP 허용 목록이 우회된다(attack-surface-review-2026-12-09 §2).
+	# `;` 꼴: Spring 이 경로 매개변수(/admin;x/…)를 떼고 맞추므로 앞단에서도 같은 경로로 본다.
+	@admin path /admin /admin/* /admin;*
+	handle @admin {
+		respond 404
+	}
+	handle {
+		reverse_proxy shadowfit-backend:8080
+	}
 }
 
 ai.{$SITE_DOMAIN} {
@@ -80,5 +90,11 @@ ai.{$SITE_DOMAIN} {
 }
 
 admin.{$SITE_DOMAIN} {
+	# 허용 목록 — SSM 의 ADMIN_ALLOWED_IPS(CIDR 을 공백으로 구분). 비어 있으면 전체 허용이다(예전과 같다).
+	# remote_ip 는 실제 접속 주소라 X-Forwarded-For 로 속일 수 없다.
+	# Claude 선택(사용자 미확정): 기본값을 «전체 허용» 으로 둔 것 — 관리자 IP 가 정해지지 않은 채 막으면 관리자도 못 들어간다.
+	@outside not remote_ip {$ADMIN_ALLOWED_IPS:0.0.0.0/0 ::/0}
+	respond @outside 403
+
 	reverse_proxy admin-web:8090
 }

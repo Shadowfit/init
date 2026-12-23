@@ -306,6 +306,8 @@ services:
       SITE_DOMAIN: ${SITE_DOMAIN:?운영 배포에는 필수 — 공개 도메인, 도메인이 없으면 IP-하이픈.sslip.io (infra/README.md)}
       # 계정 삭제 페이지의 «메일로 요청» 주소(선택). 비우면 그 절이 빠진다 — infra/edge/site/account/delete.html.
       SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+      # 관리자 웹(admin.<도메인>)에 들어올 수 있는 IP(선택, CIDR 을 공백으로 구분). 비우면 전체 허용 — infra/edge/Caddyfile.
+      ADMIN_ALLOWED_IPS: "${ADMIN_ALLOWED_IPS:-0.0.0.0/0 ::/0}"
     volumes:
       - ./infra/edge/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./infra/edge/site:/srv/site:ro

@@ -6,6 +6,13 @@
 {
 	admin off
 	auto_https off
+
+	# 앞단 Caddy 가 넣은 X-Forwarded-For 를 이어받는다. 이게 없으면 이 Caddy 가 값을 앞단 컨테이너 주소로 덮어써서,
+	# 백엔드의 로그인 IP 한도(분당 60회)가 관리자 전체의 공용 한도가 된다(attack-surface-review-2026-12-09 §2).
+	# 사설 대역만 믿어도 되는 이유: 이 포트는 도커 네트워크와 호스트의 127.0.0.1 에만 열려 있고, 앞단은 밖에서 온 값을 버린다.
+	servers {
+		trusted_proxies static private_ranges
+	}
 }
 
 :8090 {
