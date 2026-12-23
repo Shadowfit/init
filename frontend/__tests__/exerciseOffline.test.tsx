@@ -13,7 +13,7 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react-
 
 const mockBack = jest.fn();
 const mockAlert = jest.fn();
-const mockDetectPose = jest.fn();
+const mockDetectFrames = jest.fn();
 let mockOffline = false;
 
 jest.mock('expo-router', () => {
@@ -25,19 +25,11 @@ jest.mock('expo-router', () => {
   };
 });
 
-// 폴링이 실제로 프레임을 찍을 수 있게 ref 에 takePictureAsync 를 단다.
-jest.mock('expo-camera', () => {
-  const React = require('react');
-  const { View } = require('react-native');
-  const CameraView = React.forwardRef(({ children }: { children?: React.ReactNode }, ref: any) => {
-    React.useImperativeHandle(ref, () => ({
-      takePictureAsync: () => Promise.resolve({ base64: 'frame' }),
-      getAvailablePictureSizesAsync: () => Promise.resolve([]),
-    }));
-    return <View>{children}</View>;
-  });
-  return { CameraView, useCameraPermissions: () => [{ granted: true, canAskAgain: true }, jest.fn()] };
-});
+jest.mock('expo-camera', () => ({ useCameraPermissions: () => [{ granted: true, canAskAgain: true }, jest.fn()] }));
+// 카메라는 가짜 PoseCameraView — 테스트가 프레임을 직접 흘려 넣는다(testing/poseCameraHarness.tsx).
+jest.mock('@/modules/pose-camera', () => require('@/testing/poseCameraHarness').poseCameraModule);
+jest.mock('@/lib/devicePose/choiceStore', () => require('@/testing/poseCameraHarness').choiceStoreModule);
+jest.mock('@/lib/devicePose/model', () => require('@/testing/poseCameraHarness').modelModule);
 
 jest.mock('expo-haptics', () => ({
   notificationAsync: jest.fn(() => Promise.resolve()),
@@ -58,7 +50,7 @@ jest.mock('@/utils/network', () => ({
 
 jest.mock('@/services/aiService', () => ({
   aiConfigError: null,
-  aiService: { detectPose: (...a: unknown[]) => mockDetectPose(...a) },
+  aiService: { detectPoseFrames: (...a: unknown[]) => mockDetectFrames(...a) },
 }));
 
 jest.mock('@/services/exercisesService', () => ({
@@ -73,11 +65,13 @@ jest.mock('@/services/exercisesService', () => ({
 
 import ExerciseScreen from '@/app/(tabs)/exercise';
 import { exercisesService } from '@/services/exercisesService';
+import { emitFrame, framesOk, resetHarness } from '@/testing/poseCameraHarness';
 
 beforeEach(() => {
   jest.clearAllMocks();
+  resetHarness();
   mockOffline = false;
-  mockDetectPose.mockResolvedValue({ data: { success: true, rep_count: 0 } });
+  mockDetectFrames.mockResolvedValue(framesOk());
 });
 
 afterEach(() => {
@@ -91,36 +85,36 @@ async function startWorkout() {
   return view;
 }
 
-/** 폴링 간격(330ms)을 몇 번 흘려보내고 그 사이의 약속을 비운다. */
+/** ms 동안 카메라가 ≈15fps 로 프레임을 올린다(끊겨도 카메라는 계속 돈다). */
+async function run(ms: number) {
+  for (let t = 0; t < ms; t += 67) {
+    await act(async () => {
+      emitFrame();
+      jest.advanceTimersByTime(67);
+    });
+  }
+}
+
+/** 시간만 흘린다(프레임 없음) — 30초 묻기처럼 프레임과 무관한 타이머를 볼 때. */
 async function advance(ms: number) {
   await act(async () => {
     jest.advanceTimersByTime(ms);
   });
 }
 
-/**
- * 프레임 전송이 한 번 일어날 때까지 폴링 간격씩 흘려보낸다(최대 3초). 촬영·전송이 약속 사슬이라
- * «1초 흘리면 이미 보냈다» 를 가정하면 첫 실행(변환이 느린 때)에 흔들린다.
- */
-async function advanceUntilSent() {
-  for (let i = 0; i < 10 && mockDetectPose.mock.calls.length === 0; i++) {
-    await advance(330);
-  }
-}
-
 describe('운동 중 연결 끊김', () => {
   it('끊긴 동안은 프레임을 보내지 않고, 배너가 연결 끊김을 알린다', async () => {
     jest.useFakeTimers();
     const view = await startWorkout();
-    await advanceUntilSent();
-    expect(mockDetectPose).toHaveBeenCalled(); // 연결돼 있으면 보낸다
+    await run(1000);
+    expect(mockDetectFrames).toHaveBeenCalled(); // 연결돼 있으면 보낸다
 
-    mockDetectPose.mockClear();
+    mockDetectFrames.mockClear();
     mockOffline = true;
     await view.rerender(<ExerciseScreen />);
-    await advance(2000);
+    await run(2000);
 
-    expect(mockDetectPose).not.toHaveBeenCalled();
+    expect(mockDetectFrames).not.toHaveBeenCalled();
     expect(screen.getByText('인터넷 연결이 끊겼어요')).toBeTruthy();
   });
 
@@ -128,14 +122,14 @@ describe('운동 중 연결 끊김', () => {
     jest.useFakeTimers();
     mockOffline = true;
     const view = await startWorkout();
-    await advance(2000);
-    expect(mockDetectPose).not.toHaveBeenCalled();
+    await run(2000);
+    expect(mockDetectFrames).not.toHaveBeenCalled();
 
     mockOffline = false;
     await view.rerender(<ExerciseScreen />);
-    await advanceUntilSent();
+    await run(1000);
 
-    expect(mockDetectPose).toHaveBeenCalled();
+    expect(mockDetectFrames).toHaveBeenCalled();
     expect(screen.queryByText('인터넷 연결이 끊겼어요')).toBeNull();
   });
 

@@ -103,9 +103,7 @@ def overview() -> dict:
                 (f'tomcat_threads_busy_threads{{{APP}}}', "Tomcat 바쁨"),
                 (f'tomcat_threads_config_max_threads{{{APP}}}', "Tomcat 상한"),
             ], desc="활성이 상한에 붙으면 그 다음은 대기다. Tomcat 은 server.tomcat.mbeanregistry 가 켜져 있어야 나온다(application.yml)."),
-            ts("AI 검출기 풀 · 대기열", [
-                (f"sum(shadowfit_ai_detector_pool_in_use{{{AI}}})", "검출기 사용"),
-                (f"sum(shadowfit_ai_detector_pool_capacity{{{AI}}})", "검출기 상한"),
+            ts("AI 대기열", [
                 (f"sum(shadowfit_ai_rep_send_pending{{{AI}}})", "rep 전송 대기"),
                 (f"sum(shadowfit_ai_complete_callback_pending{{{AI}}})", "완료 콜백 대기"),
                 (f"shadowfit_outbox_pending{{{APP}}}", "아웃박스 PENDING"),
@@ -129,8 +127,7 @@ def overview() -> dict:
             ts("AI → Spring 콜백 실패 (rpc × 결과)",
                [(f'sum by (rpc, outcome) (rate(shadowfit_ai_spring_callback_total{{{AI}, outcome!="ok"}}[1m]))', "{{rpc}} {{outcome}}")],
                unit="ops", desc="exhausted 는 «두 겹이 다 소진돼 유실» 이다 — 1건이라도 조사(slo-baseline.md)."),
-            ts("거절·실패 (검출기 풀 · 아웃박스)", [
-                (f"sum(rate(shadowfit_ai_detector_pool_rejected_total{{{AI}}}[1m]))", "검출기 자리 없음"),
+            ts("거절·실패 (아웃박스)", [
                 (f'sum by (outcome) (rate(shadowfit_outbox_dispatch_total{{{APP}, outcome!="sent"}}[1m]))', "아웃박스 {{outcome}}"),
             ], unit="ops"),
         ],
@@ -151,16 +148,6 @@ def ai_workers() -> dict:
             ts("상주 메모리 (RSS)", [(f"process_resident_memory_bytes{{{AI}}}", by_w)], unit="bytes",
                desc="검출기 하나가 첫 추론 뒤 약 98.7MB 를 붙인다 — 세션 수와 같이 본다."),
             ts("살아 있는 세션", [(f"shadowfit_ai_active_sessions{{{AI}}}", by_w)]),
-            row("검출기 풀 (#678) — 크기가 곧 동시 세션 상한"),
-            ts("사용 / 상한", [
-                (f"shadowfit_ai_detector_pool_in_use{{{AI}}}", "사용 " + by_w),
-                (f"shadowfit_ai_detector_pool_capacity{{{AI}}}", "상한 " + by_w),
-            ], desc="풀은 첫 세션 때 만들어진다 — 그 전에는 값이 비어 있다(NaN)."),
-            ts("자리 없어 거절", [(f"rate(shadowfit_ai_detector_pool_rejected_total{{{AI}}}[1m])", by_w)], unit="ops",
-               desc="응답은 SESSION_NOT_FOUND 로 통일돼 있어(#605 열거 방지) 이 지표로만 원인이 보인다."),
-            ts("같은 세션 생성 대기 p95",
-               [(f"histogram_quantile(0.95, sum by (le, worker) (rate(shadowfit_ai_detector_pool_build_wait_seconds_bucket{{{AI}}}[5m])))", by_w)],
-               unit="s", desc="재시도·중복 StartAnalysis 가 같은 세션의 검출기 생성을 기다린 시간(#599)."),
             row("세션 (#674)"),
             ts("세션 지속시간 p50 · p95 (결과별)", [
                 (f"histogram_quantile(0.5, sum by (le, outcome) (rate(shadowfit_ai_session_duration_seconds_bucket{{{AI}}}[30m])))", "p50 {{outcome}}"),

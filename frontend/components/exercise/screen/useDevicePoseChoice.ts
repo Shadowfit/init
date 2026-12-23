@@ -9,7 +9,7 @@ import { ensurePoseModel, type PoseModelVariant } from '@/lib/devicePose/model';
 import type { PoseErrorEvent } from '@/modules/pose-camera';
 
 type Args = {
-  /** 폰 방식을 쓸 수 있는 빌드이고 켜져 있는가(EXPO_PUBLIC_POSE_INPUT=device + 네이티브 모듈). */
+  /** 폰 방식을 쓸 수 있는 빌드인가(네이티브 모듈이 들었거나, 웹이면 브라우저가 카메라·WebAssembly 를 지원). */
   requested: boolean;
   /** 시험용으로 모델을 못박았으면(EXPO_PUBLIC_POSE_MODEL) 재지 않고 그 모델만 쓴다. */
   forced: PoseModelVariant | null;
@@ -27,14 +27,18 @@ function log(msg: string) {
 /**
  * ── 기기별 입력 방식 자동 선택 (온디바이스 설계 3단계) ─────────
  * 저장한 결과가 있으면 그대로 쓰고, 없으면 세션 전 미리보기에서 full 로 초당 장수를 재 → 모자라면 lite 로 다시 재 →
- * 그래도 모자라면 사진 방식(lib/devicePose/autoSelect.ts 의 기준). 세션 동안에도 재서, 모자라면 **다음 세션부터** 내린다.
+ * 그래도 모자라면 미지원(lib/devicePose/autoSelect.ts 의 기준). 세션 동안에도 재서, 모자라면 **다음 세션부터** 내린다.
+ * 사진 방식은 2026-12-20 걷어냈다 — 미지원이면 화면이 «이 기기는 지원하지 않아요» 를 띄운다.
  *
- * choice 가 null 이면 저장한 결과를 읽는 중이다 — 화면은 폰 방식 카메라를 띄워 둔다(사진 방식 카메라가 번쩍 떴다 바뀌지 않게).
+ * choice 가 null 이면 저장한 결과를 읽는 중이다 — 화면은 폰 방식 카메라를 띄워 둔다.
  * onPoseTick·onReady·onPoseError 는 PoseCameraView 의 같은 이름 이벤트마다 불러야 한다.
  */
 export function useDevicePoseChoice({ requested, forced, sessionActive }: Args) {
   const [state, setState] = useState<ChoiceState | null>(null);
   const [model, setModel] = useState<{ variant: PoseModelVariant; path: string } | null>(null);
+  // 모델을 못 받았다(네트워크) — 기기 탓이 아니라 미지원으로 굳히지 않고, 화면이 «다시 시도» 를 띄운다.
+  const [modelError, setModelError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
 
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -81,8 +85,8 @@ export function useDevicePoseChoice({ requested, forced, sessionActive }: Args) 
     return () => { cancelled = true; };
   }, [requested, forced]);
 
-  // 고른 모델 준비. 못 받으면(네트워크) 이번에는 사진 방식으로 — 기기 탓이 아니라 저장하지 않는다.
-  const variant: PoseModelVariant | null = state && state.choice !== 'photo' ? state.choice : null;
+  // 고른 모델 준비. 못 받으면(네트워크) modelError 를 세운다 — 기기 탓이 아니라 선택은 그대로 두고 저장하지 않는다.
+  const variant: PoseModelVariant | null = state && state.choice !== 'unsupported' ? state.choice : null;
   useEffect(() => {
     if (!variant) return;
     let cancelled = false;
@@ -91,12 +95,16 @@ export function useDevicePoseChoice({ requested, forced, sessionActive }: Args) 
       .catch((e: Error) => {
         if (cancelled) return;
         devWarn('[device pose] 모델 준비 실패:', e.message);
-        const next: ChoiceState = { choice: 'photo', settled: false, fps: null };
-        if (sessionRef.current) deferred.current = next;
-        else apply(next, `모델 준비 실패: ${e.message}`);
+        setModelError(e.message || '모델을 받지 못했습니다');
       });
     return () => { cancelled = true; };
-  }, [variant, apply]);
+  }, [variant, retryKey]);
+
+  // 오류는 «다시 시도» 를 누를 때 지운다(effect 안에서 지우면 렌더가 한 번 더 돈다 — oxlint set-state-in-effect).
+  const retryModel = useCallback(() => {
+    setModelError(null);
+    setRetryKey((k) => k + 1);
+  }, []);
 
   // 세션이 열리면 미리보기 측정을 접고 세션 측정을 시작한다. 닫히면 세션 동안 잰 속도로 판단한다.
   useEffect(() => {
@@ -130,7 +138,7 @@ export function useDevicePoseChoice({ requested, forced, sessionActive }: Args) 
 
   const onPoseTick = useCallback((tMs: number) => {
     const cur = stateRef.current;
-    if (!cur || cur.choice === 'photo' || !ready.current) return;
+    if (!cur || cur.choice === 'unsupported' || !ready.current) return;
     if (sessionRef.current) {
       session.current.push(tMs);
       return;
@@ -141,20 +149,23 @@ export function useDevicePoseChoice({ requested, forced, sessionActive }: Args) 
     if (p.spanMs >= PROBE_WINDOW_MS && p.fps != null) apply(judge(cur, p.fps), `미리보기 ${p.fps.toFixed(1)}fps`);
   }, [apply, forced]);
 
-  // 모델을 열지 못하는 기기(그래프 생성 실패)는 사진 방식으로 굳힌다. 추론 한 번 실패는 네이티브가 CPU 로 다시 만든다.
+  // 모델을 열지 못하는 기기(그래프 생성 실패)는 미지원으로 굳힌다. 추론 한 번 실패는 네이티브가 CPU 로 다시 만든다.
   const onPoseError = useCallback((e: { nativeEvent: PoseErrorEvent }) => {
     if (e.nativeEvent.code !== 'MODEL_LOAD_FAILED' || forced) return;
-    const next: ChoiceState = { choice: 'photo', settled: true, fps: null };
+    const next: ChoiceState = { choice: 'unsupported', settled: true, fps: null };
     if (sessionRef.current) deferred.current = next;
     else apply(next, `모델 열기 실패: ${e.nativeEvent.message}`);
   }, [apply, forced]);
 
   return {
     /** null = 저장한 결과를 읽는 중. */
-    choice: requested ? (state?.choice ?? null) : ('photo' as const),
+    choice: requested ? (state?.choice ?? null) : ('unsupported' as const),
     variant,
     modelPath,
-    probing: state != null && !state.settled && state.choice !== 'photo',
+    /** 모델을 못 받았으면 그 이유(네트워크). retryModel 로 다시 받는다. */
+    modelError: variant ? modelError : null,
+    retryModel,
+    probing: state != null && !state.settled && state.choice !== 'unsupported',
     onPoseTick,
     onReady,
     onPoseError,

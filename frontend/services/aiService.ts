@@ -1,7 +1,7 @@
 import axios from 'axios';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
-import type { PoseDetectRequest, PoseDetectResponse, PoseFramesRequest, PoseFramesResponse } from '@/types/pose';
+import type { PoseFramesRequest, PoseFramesResponse } from '@/types/pose';
 import { metroProxyOrigin } from './devProxy';
 
 // AI 서버(FastAPI)는 Spring(:8080)이 아니라 별도 :8000 /api/v1 로 직결한다 (분기 H2).
@@ -65,7 +65,7 @@ const aiApi = axios.create({
 });
 
 // 인증 헤더를 보내지 않는다 (B-4, 2026-12). 예전에는 앱 번들에 넣은 공개 토큰(EXPO_PUBLIC_AI_PUBLIC_TOKEN)을
-// Authorization 헤더로 붙였는데, 번들 안의 값은 누구나 꺼낼 수 있어 비밀이 아니었다. 이제 `/pose` 는
+// Authorization 헤더로 붙였는데, 번들 안의 값은 누구나 꺼낼 수 있어 비밀이 아니었다. 이제 `/pose/frames` 는
 // 요청 본문의 session_id + session_nonce(Spring 이 세션마다 발급)로만 열린다 — ai-server/app/middleware/auth.py.
 //
 // 🔴 여기에 어떤 토큰도 다시 붙이지 말 것. 특히 INTERNAL_API_TOKEN 을 붙이면 앱에서 추출한 값으로
@@ -75,20 +75,12 @@ export const aiService = {
   // 이 경로를 쓸 수 있는 상태인가. false 면 aiConfigError 에 이유가 있다.
   isConfigured: () => aiConfigError === null,
 
-  // 실시간 포즈 감지 (POST {ai}:8000/api/v1/pose)
+  // 좌표 묶음 전송 (POST {ai}:8000/api/v1/pose/frames, ADR-0014) — 유일한 프레임 경로다(사진 경로 /pose 는 2026-12-20 삭제).
+  // 폰이 찾은 관절 좌표를 최대 10장씩 보낸다. 세션은 요청 본문의 session_id + session_nonce 로 연다.
   //
-  // workerIndex: 세션 시작 응답(aiWorkerIndex)을 그대로 되돌려준다. AI를 프로세스
-  // 여러 개로 나눈 뒤(2026-08-26, GIL 병목 회피), 세션 상태가 프로세스 로컬 메모리에만
-  // 있어 앞단 nginx가 X-AI-Worker 헤더로 항상 같은 워커에 고정 라우팅해야 한다 — 안 주면
+  // workerIndex: 세션 시작 응답(aiWorkerIndex)을 그대로 되돌려준다. AI를 프로세스 여러 개로 나눈 뒤(2026-08-26, GIL 병목 회피),
+  // 세션 상태가 프로세스 로컬 메모리에만 있어 앞단 nginx가 X-AI-Worker 헤더로 항상 같은 워커에 고정 라우팅해야 한다 — 안 주면
   // nginx가 워커 0으로 기본 전달하는데, 세션이 다른 워커에서 시작됐으면 NO_LEASE로 거절된다.
-  detectPose: (data: PoseDetectRequest, workerIndex?: number | null) =>
-    aiApi.post<PoseDetectResponse>('/pose', data, {
-      headers: workerIndex != null ? { 'X-AI-Worker': String(workerIndex) } : {},
-    }),
-
-  // 좌표 묶음 전송 (POST {ai}:8000/api/v1/pose/frames, 온디바이스 설계 2단계)
-  // 사진 대신 폰이 찾은 관절 좌표를 최대 10장씩 보낸다. 세션 인증·워커 고정은 /pose 와 같다.
-  // 🔴 한 세션 안에서 /pose 와 섞어 쓰면 안 된다 — 서버가 첫 프레임의 입력 방식으로 세션을 고정하고, 다른 쪽은 «세션 없음» 으로 거절한다.
   detectPoseFrames: (data: PoseFramesRequest, workerIndex?: number | null) =>
     aiApi.post<PoseFramesResponse>('/pose/frames', data, {
       headers: workerIndex != null ? { 'X-AI-Worker': String(workerIndex) } : {},

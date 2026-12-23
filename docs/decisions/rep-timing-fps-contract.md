@@ -46,7 +46,7 @@
 | ㄱ | `timestamp_sec` 을 **클라가 `Date.now()/1000`(epoch wall-clock)** 로 보낸다 | [`exercise.tsx:180`](../../frontend/app/(tabs)/exercise.tsx) |
 | ㄴ | 같은 필드를 배치 경로는 **영상 상대 시간**으로 채운다 (`frame_idx / original_fps`) | [`video_processor.py:55`](../../ai-server/app/core/video_processor.py) |
 | ㄷ | 필드 계약서에는 **"영상 내 시간(초)"** 라고 적혀 있다 | [`models/pose.py:27-30`](../../ai-server/app/models/pose.py) |
-| ㄹ | 누락 시 fallback 은 `float(state.frame_index)` — **개수가 초 자리에 들어간다** | [`pose.py:86-88`](../../ai-server/app/api/endpoints/pose.py) |
+| ㄹ | 누락 시 fallback 은 `float(state.frame_index)` — **개수가 초 자리에 들어간다** | [`pose.py:86-88`](https://github.com/Shadowfit/init/blob/4af22995/ai-server/app/api/endpoints/pose.py) |
 | ㅁ | `frame_index` 는 visibility 미달 프레임에서도 증가한다 (분석은 스킵) | [`squat_analyzer.py:303-305`](../../ai-server/app/core/squat_analyzer.py) |
 | ㅂ | 배치 경로는 **이미 fps 로 상수를 환산한다** — `min_rep_frames = max(4, int(processed_fps * 1.2))` | [`video_processor.py:70`](../../ai-server/app/core/video_processor.py) |
 
@@ -99,7 +99,7 @@ fps 를 3 으로 고정해도 **하강 속도가 느린 사용자**는 그대로
 - 🔴 **fallback 이 조용한 오판정 경로가 된다.** `float(frame_index)` 는 프레임당 1.0 씩 늘어난다. 임계를 5.0초로 두면 6프레임째부터 무조건 초과 → **모든 rep 이 휴식으로 버려진다.** 지금은 이 값이 개수끼리 비교돼 무해하지만, ㄴ을 택하면 **이 fallback 을 먼저 제거해야 한다.**
 - 🔴 **`Date.now()` 는 단조가 아니다.** NTP 보정·사용자의 시계 변경이 세션 중에 일어나면 `t - bottom_entry_t` 가 음수가 될 수 있고, `>` 비교는 그걸 **조용히 통과시킨다.** 단조 가드가 따라온다.
 - ⚠️ **신뢰 경계 논점은 이슈가 과대평가했다.** 이슈는 ㄴ을 *"클라가 준 시각을 믿는 것"* 이라 적었는데, 클라는 이미 **랜드마크 전체**를 준다. 시각을 조작해 rep 을 늘리는 것보다 랜드마크를 조작하는 쪽이 훨씬 강력하다. 즉 ㄴ이 새로 여는 공격면은 사실상 없다. **진짜 문제는 신뢰가 아니라 단조성과 정의 여부**다.
-- ⚠️ `process_frame` 시그니처가 바뀐다(현재 timestamp 는 visibility 체크 **뒤**에 계산된다 — [`pose.py:86`](../../ai-server/app/api/endpoints/pose.py) vs [`:77`](../../ai-server/app/api/endpoints/pose.py)).
+- ⚠️ `process_frame` 시그니처가 바뀐다(현재 timestamp 는 visibility 체크 **뒤**에 계산된다 — [`pose.py:86`](https://github.com/Shadowfit/init/blob/4af22995/ai-server/app/api/endpoints/pose.py) vs [`:77`](https://github.com/Shadowfit/init/blob/4af22995/ai-server/app/api/endpoints/pose.py)).
 
 ### ㄷ. 서버가 도착 간격으로 실효 fps 추정 → 환산
 
