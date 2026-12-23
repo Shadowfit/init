@@ -5,11 +5,12 @@
  * - 리액션을 누르면 바로 숫자가 오르고, 서버가 실패하면 누르기 전으로 돌아간다
  * - 피드 조회가 실패하면 «아직 소식이 없어요» 가 아니라 다시 시도를 보이고, 누르면 다시 받는다
  * - 응원 펼치기: 응원이 3개 이상이면 2개만 보이다가 «더 보기» 로 펼친다
+ * - 출석 캘린더에서 달을 넘기면 출석만 한 번 받는다 — 피드를 다시 받지 않아 «더 보기» 로 불러온 글이 남는다
  *
  * 라우터·서버는 가짜로 대체한다. 파일 위치가 app/ 밖인 이유는 exerciseBack.test.tsx 참고.
  */
 import React from 'react';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react-native';
+import { act, render, screen, waitFor, fireEvent } from '@testing-library/react-native';
 
 const mockGetFeed = jest.fn();
 const mockAddReaction = jest.fn();
@@ -27,7 +28,14 @@ jest.mock('expo-router', () => {
 });
 // 모임 화면은 커뮤니티를 켰을 때만 열린다(components/ui/CommunityRoute.tsx) — 켠 채로 그린다.
 jest.mock('@/constants/features', () => ({ COMMUNITY_ENABLED: true }));
-jest.mock('react-native-calendars', () => ({ Calendar: () => null }));
+jest.mock('react-native-calendars', () => {
+  const { Text } = require('react-native');
+  return {
+    Calendar: ({ onMonthChange }: { onMonthChange: (d: { year: number; month: number }) => void }) => (
+      <Text onPress={() => onMonthChange({ year: 2025, month: 3 })}>달 넘기기</Text>
+    ),
+  };
+});
 jest.mock('@/utils/alert', () => ({ Alert: { alert: (...a: unknown[]) => mockAlert(...a) } }));
 jest.mock('@/utils/network', () => ({ useReloadOnReconnect: jest.fn() }));
 jest.mock('@/stores/authStore', () => ({
@@ -61,6 +69,7 @@ jest.mock('@/services/groupService', () => ({
 
 import GroupDetailScreen from '@/app/group/[id]';
 import { queryClient } from '@/lib/queryClient';
+import { groupService } from '@/services/groupService';
 
 const cheer = (memberId: number, username: string) => ({ memberId, username, message: `${username} 화이팅` });
 const FEED = {
@@ -132,4 +141,28 @@ it('피드를 못 불러오면 다시 시도를 보이고, 누르면 다시 받�
   fireEvent.press(screen.getByText('다시 시도'));
   await waitFor(() => expect(screen.getByText('오늘도 완료')).toBeTruthy());
   expect(mockGetFeed).toHaveBeenCalledTimes(2);
+});
+
+it('달을 넘기면 그 달 출석만 한 번 받고, 더 불러온 피드는 그대로 둔다', async () => {
+  const older = { ...FEED.items[1], seq: 5, payload: JSON.stringify({ username: '다온' }) };
+  mockGetFeed
+    .mockResolvedValueOnce({ data: { ...FEED, nextBeforeSeq: 10 } })
+    .mockResolvedValueOnce({ data: { items: [older], nextBeforeSeq: null } });
+  await render(<GroupDetailScreen />);
+
+  await waitFor(() => expect(screen.getByText('더 보기')).toBeTruthy());
+  fireEvent.press(screen.getByText('더 보기'));
+  await waitFor(() => expect(screen.getByText('다온')).toBeTruthy());
+  const attendance = groupService.getAttendance as jest.Mock;
+  const before = attendance.mock.calls.length;
+
+  fireEvent.press(screen.getByText('달 넘기기'));
+  await waitFor(() => expect(attendance).toHaveBeenLastCalledWith(3, 2025, 3));
+  // 다시 도는 조회가 있다면 여기서 드러나게 한 박자 기다린다.
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
+
+  expect(attendance).toHaveBeenCalledTimes(before + 1);
+  expect(groupService.getMemberStatuses).toHaveBeenCalledTimes(1);
+  expect(mockGetFeed).toHaveBeenCalledTimes(2);
+  expect(screen.getByText('다온')).toBeTruthy();
 });
