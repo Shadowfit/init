@@ -11,6 +11,7 @@
 # 6. 디스크 지표는 그대로 올린다.
 # 7. 느린 쿼리: 처음은 0(기준), 4 → 9 면 5, MySQL 재시작으로 9 → 2 면 2, 못 읽으면 그 지표만 빠진다.
 # 8. 덤프 복원 확인: 기록이 없으면 지표가 빠지고, 있으면 지난 날수(내림)를 올린다.
+# 9. 메모리: MemAvailable(MemFree 가 아니라)·쓴 스왑을 MiB 로. 스왑이 없으면 0, 못 읽거나 항목이 빠지면 0 이 아니라 지표가 빠진다.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -49,7 +50,7 @@ chmod +x "$WORK/bin/"*
 
 run() {
   : > "$WORK/aws.log"
-  FAKE_DIR="$WORK" PATH="$WORK/bin:$PATH" STATE_DIR="$WORK/state" NOW="$1" AWS_REGION=ap-northeast-2 \
+  FAKE_DIR="$WORK" PATH="$WORK/bin:$PATH" STATE_DIR="$WORK/state" MEMINFO="$WORK/meminfo" NOW="$1" AWS_REGION=ap-northeast-2 \
     bash "$SCRIPT" >/dev/null 2>"$WORK/err"
 }
 metric() { grep -o "MetricName=$1,[^ ]*" "$WORK/aws.log" | head -1 | sed -E "s/.*Value=([0-9]+).*/\1/" || true; }
@@ -122,6 +123,20 @@ echo "8. 덤프 복원 확인 시각"
 echo 4000 > "$WORK/state/restore-verified.at"
 run $((4000 + 8 * 86400 - 1)); expect RestoreVerifiedAgeDays 7 "8일 되기 1초 전은 7"
 run $((4000 + 8 * 86400));     expect RestoreVerifiedAgeDays 8 "8일이면 8"
+
+echo "9. 메모리"
+[ -z "$(metric MemAvailableMiB)" ] && [ -z "$(metric SwapUsedMiB)" ] && ok "못 읽으면 메모리 지표만 빠진다" || bad "meminfo 가 없는데 올렸다"
+printf 'MemTotal: 4000000 kB\nMemFree: 102400 kB\nMemAvailable: 819200 kB\nSwapCached: 1 kB\nSwapTotal: 0 kB\nSwapFree: 0 kB\n' > "$WORK/meminfo"
+run 800000
+expect MemAvailableMiB 800 "MemFree 가 아니라 MemAvailable"
+expect SwapUsedMiB 0 "스왑이 없으면 0"
+printf 'MemAvailable: 819200 kB\nSwapTotal: 1048576 kB\nSwapFree: 786432 kB\n' > "$WORK/meminfo"
+run 800300
+expect SwapUsedMiB 256 "전체 - 남은 것"
+printf 'SwapTotal: 0 kB\nSwapFree: 0 kB\n' > "$WORK/meminfo"
+run 800600
+[ -z "$(metric MemAvailableMiB)" ] && ok "항목이 빠지면 0 으로 올리지 않는다" || bad "MemAvailable 이 없는데 올렸다"
+expect DiskUsedPercent 17 "다른 지표는 올린다"
 
 echo
 echo "통과 $pass, 실패 $fail"
