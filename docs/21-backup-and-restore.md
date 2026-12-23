@@ -1,6 +1,6 @@
 # MySQL 백업·복구
 
-매일 DB 전체를 덤프하고, 그 사이의 변경은 5분마다 S3로 보냅니다. 서버를 잃어도 최대 약 5분의 기록만 잃도록 구성했습니다.
+매일 DB 전체를 덤프하고, 그 사이의 변경과 업로드된 사진·영상은 5분마다 S3로 보냅니다. 서버를 잃어도 최대 약 5분의 기록만 잃도록 구성했습니다.
 
 | 항목 | 현재 |
 |---|---|
@@ -19,8 +19,13 @@
 | `infra/host/db/ship-binlogs.sh` | 5분마다 binlog를 S3로 전송 |
 | `infra/host/erasure/export-erasures.sh` | 5분마다 탈퇴한 회원 목록을 S3로 전송 |
 | `scripts/backup/mysql-restore.sh` | 덤프를 복구하거나, 임시 DB에 넣어 확인 |
+| `scripts/backup/files-backup.sh` | 5분마다 새로 생기거나 바뀐 피드 사진과 기준 영상을 S3로 전송. S3에서 30일 뒤 지워지므로 15일마다 다시 전송 |
+| `scripts/backup/files-restore.sh` | 내려받은 파일 중 DB가 가리키는 것만 복구 |
+| `scripts/backup/pre-migration-backup.sh` | 새 마이그레이션이 있는 배포 직전에 덤프. 실패하면 배포를 중단 |
+| `scripts/backup/verify-latest-dump.sh` | 매주 일요일 04:30(KST)에 최신 덤프를 임시 MySQL에 넣어 운영 DB와 비교 |
 | `scripts/backup/test-backup-restore.sh` | 임시 MySQL에서 백업과 복구를 시험 |
 | `scripts/backup/test-binlog-pitr.sh` | 특정 시점 복구를 시험 |
+| `scripts/backup/test-backup-bundle.sh` | 파일 백업·복구, 배포 직전 백업, 주간 확인을 시험 |
 
 배포할 때 `deploy.sh`가 systemd 타이머를 설치합니다. 덤프는 매일 03:10(KST)에 만듭니다. 서버는 S3에 쓰기만 할 수 있습니다. 서버가 해킹되어도 백업을 읽거나 지우지 못하게 하기 위해서입니다. 복구할 때는 담당자가 자신의 AWS 권한으로 파일을 내려받습니다.
 
@@ -45,11 +50,18 @@ journalctl -u shadowfit-backup
 sudo systemctl start shadowfit-backup.service   # 지금 백업
 ```
 
-백업이 26시간 동안 성공하지 못하면 Discord로 알람이 옵니다.
+백업이 26시간 동안 성공하지 못하면 Discord로 알람이 옵니다. 파일 전송은 30분, 주간 확인은 8일 동안 성공하지 못하면 알람이 옵니다.
 
 ## 복구할 수 있는지 확인하기
 
-백업 파일이 있어도 복구할 수 없다면 소용이 없습니다. 한 달에 한 번 최신 덤프를 임시 DB에 넣어 확인합니다. 운영 DB는 바뀌지 않습니다.
+백업 파일이 있어도 복구할 수 없다면 소용이 없습니다. 매주 `shadowfit-restore-verify.timer`가 최신 덤프를 임시 MySQL에 넣어 Flyway 버전, 테이블, 회원 수를 운영 DB와 비교합니다. 2026-12-23에 만들었고 운영에서 실행한 기록은 아직 없습니다. 서버는 S3를 읽을 수 없어, S3에서 내려받는 과정은 확인하지 못합니다.
+
+```bash
+journalctl -u shadowfit-restore-verify                  # 결과 보기
+sudo systemctl start shadowfit-restore-verify.service   # 지금 확인
+```
+
+직접 확인할 때는 다음 명령을 씁니다. 운영 DB는 바뀌지 않습니다.
 
 ```bash
 LATEST=$(ls -1 /var/backups/shadowfit/shadowfit-*.sql.gz | sort | tail -1)
@@ -82,10 +94,18 @@ LATEST=$(ls -1 /var/backups/shadowfit/shadowfit-*.sql.gz | sort | tail -1)
    ```
 
 5. **결과를 확인합니다.** 행 수, Flyway 버전, 되살아난 탈퇴 회원 수를 봅니다.
-6. **백엔드를 켭니다.** GitHub Actions에서 «Deploy — prod 호스트»를 태그 없이 실행합니다. 이전에 쓰던 이미지 버전과 인증서는 S3에서 가져옵니다. 백엔드가 시작되면서 되살아난 탈퇴 회원을 다시 삭제합니다. 로그의 «되살아난 탈퇴 회원 재삭제» 숫자가 5번과 같은지 확인합니다.
-7. **사용자에게 알립니다.** 마지막 전송 이후 최대 5분의 기록이 사라졌다고 안내합니다. binlog를 받지 못했다면 마지막 덤프 이후의 기록이 사라집니다.
+6. **사진과 영상을 복구합니다.** 백엔드를 켜기 전에 합니다. 자신의 AWS 권한으로 내려받아 서버로 옮긴 뒤 실행합니다. 새 서버에 스크립트가 아직 없으면 `releases/<번들>/scripts/backup/`에 있는 것을 씁니다.
 
-덤프가 V44보다 오래됐다면 `member_erasures` 테이블이 없습니다. 이때는 6번에서 백엔드를 켠 뒤 `mysql-restore.sh --erasures member_erasures.tsv --into shadowfit`을 실행하고 백엔드를 다시 시작합니다.
+   ```bash
+   aws s3 sync <BACKUP_S3_URI>/files/ ./files/
+   /opt/shadowfit/backup/files-restore.sh ./files
+   ```
+
+   S3에는 탈퇴한 회원과 삭제한 글의 사진이 최대 37일 남아 있습니다. 폴더를 통째로 복사하지 말고, DB가 가리키는 파일만 복구하는 이 스크립트를 씁니다. 덤프 이후에 탈퇴한 회원의 사진은 7번에서 회원과 함께 다시 삭제됩니다.
+7. **백엔드를 켭니다.** GitHub Actions에서 «Deploy — prod 호스트»를 태그 없이 실행합니다. 이전에 쓰던 이미지 버전과 인증서는 S3에서 가져옵니다. 백엔드가 시작되면서 되살아난 탈퇴 회원을 다시 삭제합니다. 로그의 «되살아난 탈퇴 회원 재삭제» 숫자가 5번과 같은지 확인합니다.
+8. **사용자에게 알립니다.** 마지막 전송 이후 최대 5분의 기록이 사라졌다고 안내합니다. binlog를 받지 못했다면 마지막 덤프 이후의 기록이 사라집니다.
+
+덤프가 V44보다 오래됐다면 `member_erasures` 테이블이 없습니다. 이때는 7번에서 백엔드를 켠 뒤 `mysql-restore.sh --erasures member_erasures.tsv --into shadowfit`을 실행하고 백엔드를 다시 시작합니다.
 
 ### 실수로 데이터를 지웠을 때
 
@@ -128,6 +148,7 @@ EC2와 데이터 디스크를 모두 삭제하고 S3 백업, Terraform, SSM에 �
 
 ```bash
 bash scripts/backup/test-backup-restore.sh   # Docker 필요, 약 2분
+bash scripts/backup/test-backup-bundle.sh    # Docker 필요
 ```
 
 한글, 이모지, 파일 데이터, 파티션, 트리거가 그대로 복구되는지와 덮어쓰기 방지, 보관 개수, 잘못된 입력을 확인합니다. 백업 스크립트를 바꾸면 CI에서도 실행합니다. 실제 S3 전송은 이 시험에 포함되지 않습니다.
