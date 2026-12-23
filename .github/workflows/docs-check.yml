@@ -57,3 +57,6 @@ jobs:
         run: python .github/scripts/test_upkeep_report.py
       - name: 불안정 시험 기록 스크립트 시험
         run: python .github/scripts/test_flaky_rerun.py
+
+      - name: 로그 개인정보 검사 스크립트 시험
+        run: python .github/scripts/test_log_pii_check.py

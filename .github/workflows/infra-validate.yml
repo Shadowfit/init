@@ -88,6 +88,8 @@ jobs:
       # MySQL 느린 쿼리 기록 회전(하루 1번, 3일 보관) — 임시 폴더와 가짜 docker 로 돈다.
       - name: 느린 쿼리 기록 회전
         run: bash infra/host/db/test-rotate-slowlog.sh
+      - name: 쿼리 주간 보고
+        run: python infra/host/db/test_slow_query_report.py -v
       # 바인드 마운트 설정 파일을 내용 해시 경로에 두는 것(배포마다 MySQL 이 재생성되던 것) — 임시 폴더로 돈다.
       - name: 설정 파일 고정 경로(pin-conf)
         run: bash infra/host/conf/test-pin-conf.sh

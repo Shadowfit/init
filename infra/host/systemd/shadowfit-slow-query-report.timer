@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly ShadowFit query report
+
+[Timer]
+# 호스트는 UTC 다. 월 00:00 UTC = 월 09:00 KST(Claude 선택, 사용자 미확정).
+OnCalendar=Mon *-*-* 00:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -65,7 +65,7 @@
 
 앱 에러 추적(Sentry)은 코드가 있지만 DSN 이 없어 꺼져 있다(A8) — 계정을 만드는 사람의 결정이 필요해 이 표에서 뺐다.
 
-> **1-7·1-12 — 2026-12-23 코드만(apply 전).** `infra/terraform/visibility.tf`: 알람 전달 Lambda 의 `Errors` 를 **Lambda 를 거치지 않는 이메일**로 알리고(`alert_fallback_email` 을 줘야 생긴다), 대시보드 한 장을 만든다. 같은 파일에 §1-20 ERROR 급증 알람(JSON 전환 전이라 글자로 찾는다, 임계 10줄/5분은 잰 값이 아니다)과 §1-23 저장 쿼리 3개. **사람이 할 것:** `terraform apply`, 구독 확인 메일 누르기. 월 1회 시험 알람은 아직 없다.
+> **1-7·1-12 — 2026-12-23 코드만(apply 전).** `infra/terraform/visibility.tf`: 알람 전달 Lambda 의 `Errors` 를 **Lambda 를 거치지 않는 이메일**로 알리고(`alert_fallback_email` 을 줘야 생긴다), 대시보드 한 장을 만든다. 같은 파일에 §1-20 ERROR 급증 알람(임계 10줄/5분은 잰 값이 아니다)과 §1-23 저장 쿼리 3개. **사람이 할 것:** `terraform apply`, 구독 확인 메일 누르기. 월 1회 시험 알람은 아직 없다.
 >
 > **이미지 취약점 — 2026-12-23 적용.** CD 의 Trivy 는 새로 올릴 때만 돌아서, `image-scan-weekly.yml` 이 올라가 있는 세 이미지를 매주 다시 검사하고 CRITICAL 이 있으면 이슈로 남긴다.
 >
@@ -103,6 +103,10 @@
 | 🔶 | 1-22. 관리자 행동 기록 보관과 정기 점검 | 관리자 조치(검수 숨김·삭제, outbox 재전송)는 **일반 로그 줄로만** 남고 보관은 14일이다(`ops.tf`, «장애 조사 창으로 잡은 임의값»). 개인정보 안전성 확보조치 기준은 개인정보처리시스템 **접속기록을 1년 이상(민감정보를 다루면 2년) 보관하고 정기 점검**하게 한다. 건강 정보(`HEALTH_INFO`)를 다루니 해당될 가능성이 크다 | 지표 필터·구독으로 관리자 조치 줄만 골라 **장기 보관 그룹 또는 S3(수명 주기 규칙)** 로 보내고, 월 1회 요약을 자동으로 만든다. G3 «관리자 감사 로그» 와 같은 갈래. **정확한 의무 범위는 처리방침 법률 검토(A1)에서 확인** |
 | 🔶 | 1-23. 자주 쓰는 조사 쿼리 저장 | 장애 때 Logs Insights 쿼리를 그때그때 짠다 | «`cid` 로 한 요청 따라가기», «최근 1시간 ERROR 상위», «특정 세션 흐름» 을 Terraform(`aws_cloudwatch_query_definition`)으로 저장하고 §1-12 대응 문서에서 링크 |
 | ⚪ | 1-24. 로그 유실 | 로그 드라이버가 `non-blocking`·버퍼 4MB 라 CloudWatch 가 막히면 **로그를 조용히 버린다**(compose 주석). 앱을 멈추지 않으려는 맞는 선택이다 | 장애 순간의 로그가 빠질 수 있다는 것만 대응 문서에 적어 둔다. 지금 규모에서는 측정까지만 |
+
+> **1-19·1-21 — 2026-12-23 구현(운영 배포 전).** 백엔드는 `prod` 프로파일에서만 Spring Boot 의 구조화 로그(logstash 형식, `logback-spring.xml`), ai-server 는 `LOG_FORMAT=json`(`docker-compose.prod.yml`)일 때 같은 필드 이름의 한 줄 JSON 을 낸다(`app/observability/json_logging.py`, uvicorn 로그 포함). 개발·시험은 글자 형식 그대로다. MySQL·nginx·`entrypoint.sh` 의 줄은 JSON 이 아니다.
+> §1-20 알람은 글자 필터와 JSON 필터가 같은 지표에 더하므로 배포와 `terraform apply` 의 순서가 상관없다.
+> 개인정보 검사는 `.github/scripts/log_pii_check.py` 가 백엔드 시험이 찍은 로그에서 이메일·JWT 를 찾으면 실패시킨다. 관리자 조치 로그 3곳에서 이메일을 뺐다 — 누가 했는지는 로그의 `actor`(member_id)로 남고, 검수·재전송은 DB 에도 남는다. **한계:** 시험이 지나간 백엔드 로그만 본다. nonce 와 ai-server 로그는 안 보고, CloudWatch 데이터 보호 정책도 걸지 않았다.
 
 ### 1-E. 의존성 — 보안 경고·업데이트 PR·잠금
 
@@ -282,6 +286,8 @@ tasks/38 12-07 점검에 «가입 → 첫 운동 → 7일 재방문을 못 본�
 ### 4-6. 🟢 느린 쿼리 주간 보고
 
 slow query log 설정이 없다(`docker-compose.prod.yml` `command`, `mysql/my.cnf`). 운영에서 무엇이 느린지 알 방법이 없다. performance_schema 는 기본으로 켜져 있으니 **매주 `events_statements_summary_by_digest` 상위 10개**(총 시간·평균·실행 횟수)와 **안 쓰는 인덱스**(`sys.schema_unused_indexes`)를 뽑아 이슈나 Discord 로 보낸다. 그동안의 인덱스 실험(관리자 목록, 커버링 인덱스 등)을 운영 데이터로 다시 확인하는 셈이다. 쿼리 원문에 개인정보가 섞이지 않게 digest(정규화된 문장)만 쓴다.
+
+> **2026-12-23 구현(운영 배포 전).** `infra/host/db/slow_query_report.py` 가 매주 월 09:00 KST 에 총 시간 상위 10개 문장(값이 지워진 digest)과 안 쓰인 인덱스를 알람과 같은 길(SNS → Lambda → Discord)로 보낸다. 보낸 뒤 쿼리 통계를 비워 주마다 새로 센다. **사람이 할 것:** `terraform apply`(호스트 역할에 그 토픽 하나의 `sns:Publish`) — 안 하면 전송이 실패하고, 통계는 비우지 않는다.
 
 ### 4-7. 🟢 위험한 마이그레이션 자동 검사
 

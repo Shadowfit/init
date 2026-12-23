@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly ShadowFit top queries and unused indexes to Discord
+# docs/decisions/slow-query-log.md
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/opt/shadowfit/host.env
+ExecStart=/usr/bin/python3 /opt/shadowfit/db/slow_query_report.py

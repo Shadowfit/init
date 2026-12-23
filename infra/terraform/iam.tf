@@ -80,6 +80,13 @@ data "aws_iam_policy_document" "host" {
     resources = ["${aws_cloudwatch_log_group.containers.arn}:*"]
   }
 
+  # 쿼리 주간 보고(infra/host/db/slow_query_report.py) → 알람과 같은 토픽 → Discord. 이 토픽 하나에 발행만 한다.
+  statement {
+    sid       = "PublishWeeklyReport"
+    actions   = ["sns:Publish"]
+    resources = [aws_sns_topic.alerts.arn]
+  }
+
   # outbox FAILED 지표 발행(infra/host/alarm). PutMetricData 는 리소스 단위 제한이 없어서 네임스페이스로 좁힌다.
   statement {
     sid       = "PublishAppMetrics"

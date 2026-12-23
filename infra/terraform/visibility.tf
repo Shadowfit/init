@@ -45,12 +45,27 @@ resource "aws_cloudwatch_metric_alarm" "alert_forwarder_errors" {
 }
 
 # ── 2) ERROR 급증 ──────────────────────────────────────────────────────────────
-# 따로 알람이 없는 새로운 종류의 장애를 잡는 가장 넓은 그물. JSON 로그 전환(§1-19) 전이라 글자로 찾는다:
-#   백엔드 « ERROR » (logback %5p) · ai-server·MySQL «[ERROR]». 로그 형식을 바꾸면 여기도 바꾼다.
+# 따로 알람이 없는 새로운 종류의 장애를 잡는 가장 넓은 그물. 필터 둘이 같은 지표 LogErrors 에 더한다:
+#   글자 — MySQL «[ERROR]», 그리고 JSON 전환(§1-19) 배포 전의 백엔드 « ERROR »·ai-server «[ERROR]»
+#   JSON — 백엔드·ai-server 의 level 필드. JSON 줄은 «"level":"ERROR"» 라 위 글자 필터에 겹쳐 걸리지 않는다.
+# 둘 다 두므로 배포와 apply 의 순서는 상관없다.
 resource "aws_cloudwatch_log_metric_filter" "log_errors" {
   name           = "${var.name}-log-errors"
   log_group_name = aws_cloudwatch_log_group.containers.name
   pattern        = "?\" ERROR \" ?\"[ERROR]\""
+
+  metric_transformation {
+    name          = "LogErrors"
+    namespace     = "ShadowFit"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_log_metric_filter" "log_errors_json" {
+  name           = "${var.name}-log-errors-json"
+  log_group_name = aws_cloudwatch_log_group.containers.name
+  pattern        = "{ $.level = \"ERROR\" || $.level = \"CRITICAL\" }"
 
   metric_transformation {
     name          = "LogErrors"
@@ -121,7 +136,7 @@ resource "aws_cloudwatch_dashboard" "overview" {
 # ── 4) 저장 쿼리 ───────────────────────────────────────────────────────────────
 locals {
   saved_queries = {
-    "최근 ERROR"      = "fields @timestamp, @logStream, @message | filter @message like / ERROR |\\[ERROR\\]/ | sort @timestamp desc | limit 100"
+    "최근 ERROR"      = "fields @timestamp, @logStream, @message | filter level in ['ERROR', 'CRITICAL'] or @message like / ERROR |\\[ERROR\\]/ | sort @timestamp desc | limit 100"
     "cid 로 요청 따라가기" = "fields @timestamp, @logStream, @message | filter @message like 'cid값' | sort @timestamp asc | limit 500"
     "컨테이너별 로그 양"    = "stats count(*) as lines by @logStream, bin(5m) | sort lines desc | limit 100"
   }

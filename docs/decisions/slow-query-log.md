@@ -32,6 +32,9 @@
 `publish-host-metrics.sh`(5분)가 `SHOW GLOBAL STATUS LIKE 'Slow_queries'` 의 증가분을 올린다. 처음은 기준만(0), MySQL 이 다시 떠 카운터가 줄면 지금 값을 증가분으로 본다.
 **알람은 걸지 않았다** — 정상 값을 아직 모른다(사용자 0명). 사용자가 생기고 한두 주 값을 본 뒤 정한다.
 
+**주간 보고(2026-12-23)**: `slow_query_report.py` 가 매주 월요일 총 시간 상위 문장과 안 쓰인 인덱스를 Discord 로 보낸다. slow.log 가 아니라
+`performance_schema` 의 digest(값이 지워진 문장)를 읽으므로 아래 개인정보 문제가 없다. 지금 보려면 호스트에서 `python3 /opt/shadowfit/db/slow_query_report.py --dry-run`.
+
 ## 3. 문장 — 3일만 둔다
 
 slow.log 에는 쿼리 문장이 그대로 남고, JDBC 가 값을 문장에 넣어 보내므로(**Connector/J 기본 — 클라이언트 쪽 prepared statement**) 이메일 같은 값이 찍힐 수 있다.
