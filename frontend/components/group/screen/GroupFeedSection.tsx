@@ -1,5 +1,5 @@
 import { View, Text, TouchableOpacity, ActivityIndicator, Image } from 'react-native';
-import { ChevronUp, Dumbbell, UserPlus } from 'lucide-react-native';
+import { ChevronUp, Dumbbell, UserPlus } from '@/components/ui/icons';
 import { COLORS, SPACING } from '@/constants/Colors';
 import ReactionBar from '@/components/social/ReactionBar';
 import LoadError from '@/components/ui/LoadError';

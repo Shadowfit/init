@@ -6,12 +6,14 @@
  * - 마이페이지에서 소리 안내를 끄면 말하지 않는다
  * - 운동을 끝내면 하던 말을 멈춘다
  *
+ * 응답은 좌표 경로(/pose/frames)의 사건(events)이다 — cueForEvent 가 사진 경로 시절 응답 모양으로 바꿔 같은 규칙을 쓴다.
+ *
  * 카메라·라우터·서버는 가짜로 대체한다. 파일 위치가 app/ 밖인 이유는 exerciseBack.test.tsx 참고.
  */
 import React from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react-native';
 
-const mockDetectPose = jest.fn();
+const mockDetectFrames = jest.fn();
 const mockSpeak = jest.fn();
 const mockStopSpeaking = jest.fn();
 const mockGetTts = jest.fn();
@@ -25,19 +27,11 @@ jest.mock('expo-router', () => {
   };
 });
 
-// 폴링이 실제로 프레임을 찍을 수 있게 ref 에 takePictureAsync 를 단다.
-jest.mock('expo-camera', () => {
-  const React = require('react');
-  const { View } = require('react-native');
-  const CameraView = React.forwardRef(({ children }: { children?: React.ReactNode }, ref: any) => {
-    React.useImperativeHandle(ref, () => ({
-      takePictureAsync: () => Promise.resolve({ base64: 'frame' }),
-      getAvailablePictureSizesAsync: () => Promise.resolve([]),
-    }));
-    return <View>{children}</View>;
-  });
-  return { CameraView, useCameraPermissions: () => [{ granted: true, canAskAgain: true }, jest.fn()] };
-});
+jest.mock('expo-camera', () => ({ useCameraPermissions: () => [{ granted: true, canAskAgain: true }, jest.fn()] }));
+// 카메라는 가짜 PoseCameraView — 테스트가 프레임을 직접 흘려 넣는다(testing/poseCameraHarness.tsx).
+jest.mock('@/modules/pose-camera', () => require('@/testing/poseCameraHarness').poseCameraModule);
+jest.mock('@/lib/devicePose/choiceStore', () => require('@/testing/poseCameraHarness').choiceStoreModule);
+jest.mock('@/lib/devicePose/model', () => require('@/testing/poseCameraHarness').modelModule);
 
 jest.mock('expo-haptics', () => ({
   notificationAsync: jest.fn(() => Promise.resolve()),
@@ -65,7 +59,7 @@ jest.mock('@/services/preferenceService', () => ({
 
 jest.mock('@/services/aiService', () => ({
   aiConfigError: null,
-  aiService: { detectPose: (...a: unknown[]) => mockDetectPose(...a) },
+  aiService: { detectPoseFrames: (...a: unknown[]) => mockDetectFrames(...a) },
 }));
 
 jest.mock('@/services/exercisesService', () => ({
@@ -80,10 +74,12 @@ jest.mock('@/services/exercisesService', () => ({
 
 import ExerciseScreen from '@/app/(tabs)/exercise';
 import { queryClient } from '@/lib/queryClient';
+import { emitFrame, framesOk, resetHarness } from '@/testing/poseCameraHarness';
 
 beforeEach(() => {
   jest.clearAllMocks();
   queryClient.clear();
+  resetHarness();
   mockGetTts.mockResolvedValue({ data: { ttsEnabled: true, ttsSpeed: 1.3 } });
 });
 
@@ -98,39 +94,56 @@ async function startWorkout() {
   return view;
 }
 
-async function advance(ms: number) {
-  await act(async () => {
-    jest.advanceTimersByTime(ms);
-  });
+/** ms 동안 카메라가 ≈15fps 로 프레임을 올린다. */
+async function run(ms: number) {
+  for (let t = 0; t < ms; t += 67) {
+    await act(async () => {
+      emitFrame();
+      jest.advanceTimersByTime(67);
+    });
+  }
 }
 
-/** 응답이 한 번 처리될 때까지 폴링 간격씩 흘려보낸다(최대 3초). */
-async function advanceUntilSent() {
-  for (let i = 0; i < 10 && mockDetectPose.mock.calls.length === 0; i++) {
-    await advance(330);
-  }
-  await advance(0);
+/** 응답이 한 번 처리될 때까지 프레임을 흘려보낸다(최대 3초). */
+async function runUntilSent() {
+  for (let i = 0; i < 45 && mockDetectFrames.mock.calls.length === 0; i++) await run(67);
+  await run(67);
 }
 
 describe('운동 중 음성 안내', () => {
   it('rep 인정이면 «N회» 를 마이페이지의 음성 속도로 말한다', async () => {
     jest.useFakeTimers();
-    mockDetectPose.mockResolvedValue({
-      data: { success: true, rep_count: 3, rep_completed: true, message: '스쿼트 깊이를 확인하고 1회 기록했어요.' },
-    });
+    mockDetectFrames.mockResolvedValueOnce(framesOk({
+      rep_count: 3,
+      events: [{ t_ms: 100, type: 'REP_COMPLETED', rep_count: 3, message: '스쿼트 깊이를 확인하고 1회 기록했어요.' }],
+    })).mockResolvedValue(framesOk({ rep_count: 3 }));
     await startWorkout();
-    await advanceUntilSent();
+    await runUntilSent();
 
     expect(mockSpeak).toHaveBeenCalledWith('3회', 1.3);
+  });
+
+  it('얕은 회차가 이어지면 «조금 더 앉아보세요» 는 첫 회에만, 깊게 앉았다 다시 얕아지면 또 말한다(#256)', async () => {
+    jest.useFakeTimers();
+    const rep = (n: number, deeper: boolean) => (
+      { t_ms: n * 100, type: 'REP_COMPLETED' as const, rep_count: n, message: 'x', go_deeper: deeper });
+    mockDetectFrames.mockResolvedValueOnce(framesOk({
+      rep_count: 4, events: [rep(1, true), rep(2, true), rep(3, false), rep(4, true)],
+    })).mockResolvedValue(framesOk({ rep_count: 4 }));
+    await startWorkout();
+    await runUntilSent();
+
+    expect(mockSpeak.mock.calls.map(([text]) => text))
+      .toEqual(['1회. 조금 더 앉아보세요', '2회', '3회', '4회. 조금 더 앉아보세요']);
   });
 
   it('미인정이면 AI 가 보낸 이유를 말하고, 같은 이유는 4초 안에 되풀이하지 않는다', async () => {
     jest.useFakeTimers();
     const reason = '이번 동작에서 충분히 내려간 장면을 확인하지 못했어요.';
-    mockDetectPose.mockResolvedValue({ data: { success: true, rep_count: 0, rep_completed: false, message: reason } });
+    mockDetectFrames.mockResolvedValue(framesOk({ events: [{ t_ms: 100, type: 'COACHING', message: reason }] }));
     await startWorkout();
-    await advanceUntilSent();
-    await advance(1500); // 같은 응답이 몇 번 더 온다
+    await runUntilSent();
+    await run(1500); // 같은 응답이 몇 번 더 온다
 
     const said = mockSpeak.mock.calls.filter(([text]) => text === reason);
     expect(said).toHaveLength(1);
@@ -139,16 +152,16 @@ describe('운동 중 음성 안내', () => {
   it('마이페이지에서 소리 안내를 끄면 말하지 않는다', async () => {
     jest.useFakeTimers();
     mockGetTts.mockResolvedValue({ data: { ttsEnabled: false, ttsSpeed: 1.0 } });
-    mockDetectPose.mockResolvedValue({ data: { success: true, rep_count: 1, rep_completed: true, message: 'ok' } });
+    mockDetectFrames.mockResolvedValue(framesOk({ rep_count: 1, events: [{ t_ms: 100, type: 'REP_COMPLETED', rep_count: 1, message: 'ok' }] }));
     await startWorkout();
-    await advanceUntilSent();
+    await runUntilSent();
 
     expect(mockGetTts).toHaveBeenCalled();
     expect(mockSpeak).not.toHaveBeenCalled();
   });
 
   it('운동을 끝내면 하던 말을 멈춘다', async () => {
-    mockDetectPose.mockReturnValue(new Promise(() => {}));
+    mockDetectFrames.mockReturnValue(new Promise(() => {}));
     await startWorkout();
     mockStopSpeaking.mockClear();
 

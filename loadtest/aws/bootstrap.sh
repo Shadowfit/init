@@ -781,6 +781,26 @@ done
 step "percona-toolkit 이미지"
 docker pull -q percona/percona-toolkit || die "percona-toolkit pull 실패"
 
+# 팔 C(gh-ost) — 2026-12-22 추가. 공식 이미지가 없어 릴리스 바이너리를 받는다.
+#   버전과 해시를 고정한다: 판끼리 도구 버전이 다르면 팔 C 의 수치가 비교되지 않는다.
+#   해시는 릴리스의 SHA256SUMS 와 대조한 값이다(2026-12-22 확인).
+#   «Claude 선택(사용자 미확정)»: v1.1.11 = 2026-12-22 기준 최신 GA. 이유: 로컬 확인판과 같은 버전.
+if [ "$ROLE" = "db" ]; then
+  GHOST_VERSION=${GHOST_VERSION:-v1.1.11}
+  GHOST_SHA256=${GHOST_SHA256:-d1b001f8468a74a7cca3006abb9b1d99af93de3978efe30ef3178c60bf6d2b4c}
+  step "gh-ost $GHOST_VERSION (팔 C)"
+  _gt=$(mktemp -d)
+  curl -fsSL -o "$_gt/gh-ost.tar.gz" \
+    "https://github.com/github/gh-ost/releases/download/$GHOST_VERSION/gh-ost-linux-amd64.tar.gz" \
+    || die "gh-ost 다운로드 실패"
+  echo "$GHOST_SHA256  $_gt/gh-ost.tar.gz" | sha256sum -c --quiet - \
+    || die "gh-ost 해시 불일치 — 받은 파일을 쓰지 않는다"
+  tar -xzf "$_gt/gh-ost.tar.gz" -C "$_gt" gh-ost || die "gh-ost 압축 해제 실패"
+  install -m 0755 "$_gt/gh-ost" /usr/local/bin/gh-ost || die "gh-ost 설치 실패"
+  rm -rf "$_gt"
+  echo "  $(/usr/local/bin/gh-ost --version)"
+fi
+
 # 🔴 XtraBackup 은 **여기가 유일하게 «양쪽 박스» 를 거치는 지점**이다 (#368).
 #    P3(백업)은 1대라 rig 이 스스로 받아 넘겼는데(`backup-restore-2026-08-13/probe.sh:105`),
 #    P4(복제)는 2대다 — 소스에서 사본을 뜨고 **리플리카에서 그 사본을 붓는다**

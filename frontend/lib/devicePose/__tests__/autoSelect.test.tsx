@@ -43,7 +43,7 @@ describe('FpsMeter — 프레임 시각으로 초당 장수', () => {
   });
 });
 
-describe('judge — full → lite → 사진 방식', () => {
+describe('judge — full → lite → 미지원', () => {
   it('full 이 기준을 넘으면 full 로 굳힌다', () => {
     expect(judge(INITIAL_CHOICE, FULL_MIN_FPS)).toEqual({ choice: 'full', settled: true, fps: FULL_MIN_FPS });
   });
@@ -52,23 +52,23 @@ describe('judge — full → lite → 사진 방식', () => {
     expect(judge(INITIAL_CHOICE, FULL_MIN_FPS - 1)).toMatchObject({ choice: 'lite', settled: false });
   });
 
-  it('lite 가 기준을 넘으면 lite, 모자라면 사진 방식으로 굳힌다', () => {
+  it('lite 가 기준을 넘으면 lite, 모자라면 미지원으로 굳힌다', () => {
     const lite = { choice: 'lite' as const, settled: false, fps: null };
     expect(judge(lite, LITE_MIN_FPS)).toMatchObject({ choice: 'lite', settled: true });
-    expect(judge(lite, LITE_MIN_FPS - 0.1)).toMatchObject({ choice: 'photo', settled: true });
+    expect(judge(lite, LITE_MIN_FPS - 0.1)).toMatchObject({ choice: 'unsupported', settled: true });
   });
 
   it('굳힌 full 도 세션에서 모자라면 다음 세션부터 lite 로 내린다', () => {
     expect(judge({ choice: 'full', settled: true, fps: 14 }, 6)).toMatchObject({ choice: 'lite', settled: false });
   });
 
-  it('사진 방식은 더 내릴 곳이 없다', () => {
-    const photo = { choice: 'photo' as const, settled: true, fps: 2 };
-    expect(judge(photo, 0.5)).toBe(photo);
+  it('미지원은 더 내릴 곳이 없다', () => {
+    const unsupported = { choice: 'unsupported' as const, settled: true, fps: 1 };
+    expect(judge(unsupported, 0.5)).toBe(unsupported);
   });
 
-  it('기준: 폰 방식 바닥(lite)은 0단계에서 충분했던 2fps 보다 높고, full 기준은 그보다 높다', () => {
-    expect(LITE_MIN_FPS).toBeGreaterThan(2);
+  it('기준: 폰 방식 바닥(lite)은 0단계에서 횟수가 맞기 시작한 2fps 이고, full 기준은 그보다 높다', () => {
+    expect(LITE_MIN_FPS).toBe(2);
     expect(FULL_MIN_FPS).toBeGreaterThan(LITE_MIN_FPS);
   });
 });

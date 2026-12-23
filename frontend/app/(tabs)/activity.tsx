@@ -10,7 +10,7 @@ import {
   Timer,
   Flame,
   type LucideIcon,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import { reportService } from '@/services/reportService';
 import LoadError from '@/components/ui/LoadError';

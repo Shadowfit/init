@@ -11,7 +11,7 @@ import {
 import { Alert } from '@/utils/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
-import { ChevronLeft, LogOut } from 'lucide-react-native';
+import { ChevronLeft, LogOut } from '@/components/ui/icons';
 import { COLORS, SPACING } from '@/constants/Colors';
 import FriendStatusList from '@/components/social/FriendStatusList';
 import CheerModal from '@/components/social/CheerModal';
@@ -71,6 +71,9 @@ function GroupDetailScreen() {
   const now = new Date();
   const [viewYear, setViewYear] = useState(now.getFullYear());
   const [viewMonth, setViewMonth] = useState(now.getMonth() + 1);
+  // loadAll 이 «지금 보고 있는 달» 을 읽는 자리. state 를 의존성에 넣으면 달을 넘길 때마다 loadAll 이 새로 만들어져
+  // 포커스 조회가 다시 돌고, 출석을 두 번 받는 데다 피드가 첫 페이지로 돌아간다(«더 보기» 로 펼친 글이 사라진다).
+  const viewRef = useRef({ year: viewYear, month: viewMonth });
 
   // 출석 캘린더 조회 실패 — 예전에는 로그만 남겨 빈 달력(«아무도 운동 안 함»)과 구분이 안 됐다(문서 38 F2).
   const [attendanceError, setAttendanceError] = useState(false);
@@ -120,9 +123,9 @@ function GroupDetailScreen() {
         }
       })
       .finally(() => setLoading(false));
-    loadAttendance(viewYear, viewMonth);
+    loadAttendance(viewRef.current.year, viewRef.current.month);
     loadFeed(null, true);
-  }, [groupId, loadAttendance, loadFeed, viewYear, viewMonth, router]);
+  }, [groupId, loadAttendance, loadFeed, router]);
 
   useFocusEffect(useCallback(() => { loadAll(); }, [loadAll]));
 
@@ -268,6 +271,7 @@ function GroupDetailScreen() {
           viewMonth={viewMonth}
           fallbackMemberCount={activeMembers.length}
           onMonthChange={(year, month) => {
+            viewRef.current = { year, month };
             setViewYear(year);
             setViewMonth(month);
             loadAttendance(year, month);

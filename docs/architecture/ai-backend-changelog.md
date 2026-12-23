@@ -1,5 +1,23 @@
 # Spring ↔ FastAPI 결합 변경 이력
 
+## 2026-12-20 — 사진 경로(`POST /pose`)와 세션별 검출기 풀 삭제
+
+관절 인식을 앱으로 옮긴 ADR-0014 의 마무리. 앱은 이미 좌표 경로(`POST /pose/frames`, 2026-12-10)를 기본으로 썼고, 사진 경로는
+좌표 경로를 못 쓰는 기기용 대체 경로였다. 사용자 결정(2026-12-20): 사진 경로를 걷어내고, 느린 기기는 lite 모델 2fps 까지 쓰고 그
+미만이면 «지원하지 않는 기기» 로 안내한다.
+
+- **AI**: `app/api/endpoints/pose.py`(사진 핸들러)·`PoseRequest`·`PoseResponse`·세션별 검출기 풀(`DetectorPool`·`lease_detector`·
+  `release_unused_seat`·풀 지표 `shadowfit_ai_detector_pool_*`)·사진 경로 도착 간격 상한(`accept_frame`)·측정 팔(`RESPONSE_MODE`·
+  `POSE_NULL_HANDLER`·`POSE_ALLOW_STATELESS`)·`POSE_DETECTOR_POOL_SIZE` 삭제. 공용 뒷처리(`finish_rep`·`_owns_session`·미인정 기록·
+  피드백 재전송)는 `frame_common.py` 로 옮겼다. 정답지 추출용 `get_detector()` 는 남는다.
+- **Spring 이 보는 차이**: `StartAnalysis` 가 `RESOURCE_EXHAUSTED`(풀 소진)로 abort 하지 않고, `ReattachAnalysis` 가 «동시 세션 상한»
+  `success=false` 를 내지 않는다. 그 밖의 RPC·proto·nonce·워커 라우팅은 그대로다. `AnalyzeRequest.input_source` 는 계속 받지만
+  이제 자리 잡기를 가르지 않는다(로그에만 남는다).
+- **인증**: `/api/v1/pose` 가 세션 경로 목록에서 빠졌다 — 그 주소로 오는 요청은 내부 토큰 없이는 401.
+- **운영 설정**: compose 의 `POSE_DETECTOR_POOL_SIZE`·`RESPONSE_MODE`·`POSE_NULL_HANDLER` 를 뺐다. `AI_MEM_LIMIT` 은 «옆 컨테이너를
+  굶기지 않는 상한» 으로 남기고, 테라폼의 옛 풀 공식은 재측정 전까지 그대로 둔다(지금은 과대 추정). nginx-ai `client_max_body_size 21m`
+  도 내부 경로 본문 상한을 안 재서 그대로 뒀다.
+
 ## 2026-11-23 — 세션 ↔ AI 워커 배정을 «매번 계산» 에서 «시작 때 기록» 으로
 
 재부착·중단·폰에 내려가는 `aiWorkerIndex` 가 전부 `sessionId % N` 을 **그때그때 다시 계산**하던 것을, 세션 시작 때 한 번 정해

@@ -1,0 +1,15 @@
+== 1) 8.0.46 기동
+ERROR 1045 (28000): Access denied for user 'root'@'localhost' (using password: YES)
+== 2) 정상 종료 후 8.4.13 으로 같은 볼륨
+Unable to find image 'mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378' locally
+Digest: sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+8.4 기동 실패
+-- 로그(경고·오류·업그레이드)
+2026-12-12T08:06:41.847092Z 1 [System] [MY-011090] [Server] Data dictionary upgrading from version '80023' to '80300'.
+2026-12-12T08:06:45.618900Z 1 [System] [MY-013413] [Server] Data dictionary upgrade from version '80023' to '80300' completed.
+2026-12-12T08:07:35.439113Z 4 [System] [MY-013381] [Server] Server upgrade from '80046' to '80413' started.
+2026-12-12T08:09:44.226454Z 4 [System] [MY-013381] [Server] Server upgrade from '80046' to '80413' completed.
+2026-12-12T08:09:47.270312Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.
+2026-12-12T08:09:47.318268Z 0 [Warning] [MY-011810] [Server] Insecure configuration for --pid-file: Location '/var/run/mysqld' in the path is accessible to all OS users. Consider choosing a different directory.
+2026-12-12T08:09:47.331118Z 0 [ERROR] [MY-000068] [Server] unknown option '--skip-character-set-client-handshake'.
+2026-12-12T08:09:47.337765Z 0 [ERROR] [MY-010119] [Server] Aborting

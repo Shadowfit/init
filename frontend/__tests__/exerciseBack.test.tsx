@@ -25,13 +25,11 @@ jest.mock('expo-router', () => {
   };
 });
 
-jest.mock('expo-camera', () => {
-  const { View } = require('react-native');
-  return {
-    CameraView: ({ children }: { children?: React.ReactNode }) => <View>{children}</View>,
-    useCameraPermissions: () => [{ granted: true, canAskAgain: true }, jest.fn()],
-  };
-});
+jest.mock('expo-camera', () => ({ useCameraPermissions: () => [{ granted: true, canAskAgain: true }, jest.fn()] }));
+// 카메라는 가짜 PoseCameraView(testing/poseCameraHarness.tsx) — 네이티브 모듈이 없으면 화면이 «미지원» 안내를 띄운다.
+jest.mock('@/modules/pose-camera', () => require('@/testing/poseCameraHarness').poseCameraModule);
+jest.mock('@/lib/devicePose/choiceStore', () => require('@/testing/poseCameraHarness').choiceStoreModule);
+jest.mock('@/lib/devicePose/model', () => require('@/testing/poseCameraHarness').modelModule);
 
 jest.mock('expo-haptics', () => ({
   notificationAsync: jest.fn(() => Promise.resolve()),
@@ -56,7 +54,7 @@ jest.mock('@/lib/motion/recorder', () => ({
 jest.mock('@/services/aiService', () => ({
   aiConfigError: null,
   // 프레임 전송은 끝나지 않는 약속으로 둔다 — 이 테스트의 관심사가 아니다.
-  aiService: { detectPose: jest.fn(() => new Promise(() => {})) },
+  aiService: { detectPoseFrames: jest.fn(() => new Promise(() => {})) },
 }));
 
 const mockStartSession = jest.fn();

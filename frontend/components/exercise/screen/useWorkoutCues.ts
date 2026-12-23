@@ -29,7 +29,7 @@ type Args = {
  * 마이페이지의 «소리 안내»(서버 ttsEnabled)가 꺼져 있으면 둘 다 내지 않는다. 진동·화면 문구는 그대로다.
  * 음성 속도는 서버 ttsSpeed.
  *
- * 돌려주는 beep·say 는 렌더마다 같은 함수다 — 프레임 루프(usePoseStream)의 effect 의존성에 넣어도 루프가 다시 시작되지 않는다.
+ * 돌려주는 beep·say 는 렌더마다 같은 함수다 — 좌표 루프(usePoseFrameStream)의 effect 의존성에 넣어도 루프가 다시 시작되지 않는다.
  */
 export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, readinessTone, feedbackTemplatesRef }: Args) {
   const user = useAuthStore((s) => s.user);
@@ -37,6 +37,8 @@ export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, rea
   const speechRateRef = useRef(1.0);
   const beepGateRef = useRef(createBeepGate());
   const speechGateRef = useRef(createSpeechGate());
+  // 직전 인정 회차가 얕았는가(#256) — 얕은 회차가 이어지면 첫 회에만 말한다.
+  const prevRepShallowRef = useRef(false);
   const prevToneRef = useRef<ReadinessTone | null>(null);
 
   // 플레이어를 미리 만들어 둔다(울릴 때 만들면 첫 소리가 늦다). 화면을 떠나면 하던 말도 멈춘다.
@@ -76,7 +78,12 @@ export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, rea
 
   // AI 응답 한 건 → 말할 것이 있으면 말한다(같은 안내는 4초 안에 되풀이하지 않는다).
   const say = useCallback((r: Parameters<typeof speechForResponse>[0]) => {
-    const cue = speechForResponse(r, feedbackTemplatesRef.current, FEEDBACK_TYPE_LABEL);
+    // «조금 더 앉아보세요» 를 매 회 들으면 잔소리가 된다 — 얕은 회차가 이어지면 첫 회에만 붙이고, 깊게 앉았다가 다시
+    // 얕아지면 또 말한다. 화면 토스트에는 매번 나온다. «Claude 선택(사용자 미확정)»
+    const repeated = prevRepShallowRef.current;
+    if (r.rep_completed === true) prevRepShallowRef.current = r.go_deeper === true;
+    const cue = speechForResponse(
+      repeated ? { ...r, go_deeper: false } : r, feedbackTemplatesRef.current, FEEDBACK_TYPE_LABEL);
     if (!cue) return;
     const decision = decideSpeech(speechGateRef.current, cue.key, Date.now(), beepEnabledRef.current);
     speechGateRef.current = decision.gate;
@@ -89,6 +96,7 @@ export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, rea
     if (isRecording) {
       beepGateRef.current = createBeepGate();
       speechGateRef.current = createSpeechGate();
+      prevRepShallowRef.current = false;
       prevToneRef.current = null;
     } else {
       stopSpeaking();

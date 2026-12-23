@@ -18,6 +18,9 @@ console.log('speechForResponse — 응답 → 말할 것');
 test('rep 인정 + 횟수 → «N회»', () =>
   assert.deepEqual(speechForResponse({ message: '스쿼트 깊이를 확인하고 1회 기록했어요.', rep_completed: true, rep_count: 3 }, [], LABELS),
     { key: 'rep:3', text: '3회' }));
+test('얕은 rep 인정 → 횟수 뒤에 «조금 더 앉아보세요»(#256)', () =>
+  assert.deepEqual(speechForResponse({ message: '자세 보정 필요', rep_completed: true, rep_count: 3, go_deeper: true }, [], LABELS),
+    { key: 'rep:3', text: '3회. 조금 더 앉아보세요' }));
 test('rep 인정인데 횟수가 없으면 AI 문구 그대로', () =>
   assert.equal(speechForResponse({ message: '좋아요', rep_completed: true }, [], LABELS).text, '좋아요'));
 test('rep 인정인데 횟수 0 이면 AI 문구(«0회» 를 말하지 않는다)', () =>

@@ -30,21 +30,8 @@ export interface SquatProgress {
   guidance: string;
 }
 
-// 실시간 포즈 감지 요청
-export interface PoseDetectRequest {
-  image: string; // base64 인코딩 프레임
-  exercise_type: string; // 'squat' | 'lunge' | 'plank' ... (AI는 squat 구현)
-  session_id: number;
-  // 세션 소유권 비밀값 (이슈 #187). 세션 시작 응답의 sessionNonce 를 그대로 싣는다.
-  // 없거나 틀리면 AI 가 프레임을 버리는데, 응답은 «세션 없음» 과 같은 모양이라
-  // 클라에서는 «세션이 죽었다» 로 보인다 — 그게 의도다(살아있는 세션 열거를 막는다).
-  session_nonce: string;
-  // timestamp_sec 은 제거했다 (이슈 #156). 프레임 시각은 서버가 도착 시각으로 만든다 —
-  // 여기서 보내던 Date.now()/1000 은 epoch 라 「세션 시작 기준 경과 초」가 아니었고,
-  // 변환 없이 리포트까지 흘러 시각 표시가 무의미해졌다. AI 는 이 필드가 와도 읽지 않는다.
-}
-
-// 실시간 포즈 감지 응답
+// 프레임 판정 응답의 «화면 반응» 모양 — 사진 경로(/pose, 2026-12-20 삭제)의 응답이었고, 지금은 /pose/frames 응답의 사건을
+// lib/devicePose/events.ts cueForEvent 가 이 모양으로 바꿔 소리·음성·진동 규칙(utils/beep·speech)에 넘긴다.
 // AI 는 완료/깊이 미확인 스쿼트 안내를 message 로 보낸다. feedback_type 은 현재
 // PoseResponse 에 없으므로 향후 구조화 유형을 추가할 때까지 optional 호환 필드다.
 // 프레임이 판정에 못 들어간 사유 (이슈 #267). AI PoseSkipReason 과 1:1 이다.
@@ -93,12 +80,14 @@ export interface PoseDetectResponse {
   lunge?: LungeProgress | null;
   squat?: SquatProgress | null;
   feedback_type?: AiFeedbackType | null;
+  // 인정된 회차가 얕았다(#256) — 음성은 «3회. 조금 더 앉아보세요» 로 말한다(utils/speech).
+  go_deeper?: boolean;
   angles?: number[] | null;
   message?: string | null;
 }
 
 // ── 좌표 입력(/pose/frames, 온디바이스 설계 2단계) ──
-// 폰이 MediaPipe 로 찾은 관절을 묶어 보낸다. 판정(횟수·싱크로율·리포트)은 서버가 사진 경로와 똑같이 한다.
+// 폰이 MediaPipe 로 찾은 관절을 묶어 보낸다. 판정(횟수·싱크로율·리포트)은 서버가 한다.
 
 /** 33 × [x, y, z, visibility]. 위가 위인 원본 이미지 기준 0~1, 전면 카메라도 반전 안 함. */
 export type DeviceLandmarkTuple = [number, number, number, number];
@@ -129,6 +118,8 @@ export interface FrameEvent {
   sync_rate?: number | null;
   reason?: RejectReason | null;
   message?: string | null;
+  /** REP_COMPLETED 전용(스쿼트) — 세긴 했지만 얕았다(#256). 구버전 서버는 없음. */
+  go_deeper?: boolean;
 }
 
 export interface PoseFramesResponse {

@@ -3,6 +3,8 @@
 작성일: 2026-08-09
 상태: **✅ 본 측정 완료 (2026-08-12, EC2)** — 질문 5개 중 4개에 답. 판정·경위는 결정 로그, 원시 결과는 [`../../loadtest/results/online-ddl-aws-2026-08-12/`](../../loadtest/results/online-ddl-aws-2026-08-12/README.md).
       §9 미결정 4건은 **실행 사실로 전부 닫혔다**(2026-08-15 정리). 본 측정이 새로 연 2건은 §9-1
+      🆕 2026-12-22: 팔 C(`gh-ost`) **적용 가능 여부는 닫혔다 — 된다**(로컬 확인판). [`../../loadtest/results/ghost-partition-probe-2026-12-22/`](../../loadtest/results/ghost-partition-probe-2026-12-22/README.md)
+      🆕 2026-12-22: **팔 C 비용도 같은 무대(EC2)에서 쟀다** — 소요 1.77배(B 대비), 정지 949~1,090ms(B 39~312ms), binlog 같음. [`../../loadtest/results/online-ddl-aws-2026-12-22/`](../../loadtest/results/online-ddl-aws-2026-12-22/README.md)
 대상: DBA 신입 지원 축의 결손 3개 중 1번([[user_career_target]]). 백엔드 축에서도 «마이그레이션 운영» 시그널로 남는다.
 연관: [`../portfolio/realmysql-experiments.md §4-②(d)`](../portfolio/realmysql-experiments.md), [`../portfolio/db-deep-dive.md §D`](../portfolio/db-deep-dive.md), `loadtest/measure_partition.sh`, `loadtest/seed/seed_pose_scale.sh`, `mysql/migrations/2026-08-07-consolidate-session-member-indexes.sql`
 
@@ -60,6 +62,12 @@ Q3 가 이 실험의 급소다. 「무중단 도구를 써봤다」는 누구나
 | **C** | `gh-ost` | binlog 기반. 트리거 없음 대신 row-based binlog 를 읽어 따라잡음 |
 
 **팔 C 는 실행 가능 여부부터 미검증이다.** `gh-ost` 가 `PARTITION BY` 를 alter 로 받는지, 파티션 테이블 자체에 제약이 있는지 확인하지 않았다. 못 쓰는 것으로 밝혀지면 **그것이 결과**다 — 「도구마다 적용 범위가 다르고, 이 DDL 엔 pt-osc 만 됐다」는 판정도 산출물이다. 억지로 넣어서 팔 수를 채우지 않는다.
+
+> 🆕 **2026-12-22 확인: 받는다.** `gh-ost` v1.1.11 이 같은 `PARTITION BY RANGE (UNIX_TIMESTAMP(created_at))` 를
+> 에러 없이 완주했고, 실행 중 INSERT 300건을 하나도 잃지 않았으며, 원본에 트리거를 걸지 않았다(로컬 Docker ·
+> MySQL 8.0.46 · 20만 행 · 단일 노드 `--allow-on-master`). 따라서 위 「이 DDL 엔 pt-osc 만 됐다」는 판정은
+> **성립하지 않는 쪽으로 확정**됐다 — 두 도구 모두 된다. 비용(정지·binlog·소요)은 재지 않았다.
+> [결과](../../loadtest/results/ghost-partition-probe-2026-12-22/README.md)
 
 ---
 
@@ -169,13 +177,15 @@ AWS 로 올릴지는 §9 미결정.
 > **닫은 근거는 결정이 아니라 실행 사실**이다. 새로 열린 것은 §9-1 에 따로 적는다.
 
 - [x] ~~**1단 축소 규모 1,000만 행이 적절한가**~~ → ✅ **적절했다.** 팔 간 차이가 노이즈에 안 묻혔다 — 최대 쓰기 정지가 **68,109~69,355ms ↔ 30~364ms** 로 3자릿수 배이고, 판 내 산포(A 68~70초 · B 112~114초)보다 팔 간 간격이 훨씬 크다. **무대는 정확히 10,000,000 행**이다(`_rig.sh` 가 `COUNT(*) = (SESSIONS-1)×750+250` 을 가드로 검사하고 불일치면 죽는다). ⚠️ **시딩 ~2분 추정은 여전히 미실측** — 러너 로그가 repo 에 없다
-- [x] ~~**팔 C(gh-ost) 를 포함할지**~~ → ✅ **뺐다.** 본 측정은 팔 A·B 만(`A B B A A B`). 🔴 **단 「안 되는 것으로 밝혀져서」가 아니라 「확인하지 않아서」다** — `probe.sh` 는 binlog 전제(ROW)만 봤고 `PARTITION BY` 지원 여부는 안 봤다. 즉 §2 가 산출물로 기대했던 **「이 DDL 엔 pt-osc 만 됐다」는 판정은 성립하지 않는다.** 「gh-ost 는 미검증」이 정확한 표기이고, 그대로 서류에도 적혀 있다
+- [x] ~~**팔 C(gh-ost) 를 포함할지**~~ → ✅ **뺐다.** 본 측정은 팔 A·B 만(`A B B A A B`). 🔴 **단 「안 되는 것으로 밝혀져서」가 아니라 「확인하지 않아서」다** — `probe.sh` 는 binlog 전제(ROW)만 봤고 `PARTITION BY` 지원 여부는 안 봤다. 즉 §2 가 산출물로 기대했던 **「이 DDL 엔 pt-osc 만 됐다」는 판정은 성립하지 않는다.** 「gh-ost 는 미검증」이 정확한 표기이고, 그대로 서류에도 적혀 있다. → 🆕 2026-12-22 적용 가능 확인(§9-1), 서류 문구도 「적용 가능 확인·비용 미측정」으로 교정
 - [x] ~~**AWS 로 올릴지**~~ → ✅ **올렸다** (2026-08-12, m6i.xlarge 1대, 主-P1 로 탑승). `WRITER_MAX_SEC` 걱정은 실현되지 않았다 — 로컬 팔 B 39분이 EC2 에선 **판당 1~2분**이라 상한 근처에도 안 갔다
 - [x] ~~**결과를 어디에 박을지**~~ → ✅ **둘 다 했다.** 원시·판정은 [`../../loadtest/results/online-ddl-aws-2026-08-12/`](../../loadtest/results/online-ddl-aws-2026-08-12/README.md)(관례대로 rig 와 분리), 카드는 [`realmysql-experiments.md`](../portfolio/realmysql-experiments.md) ②(d) 에 «✅ 결과» 로 이어붙였다
 
 ### 9-1. 본 측정이 새로 연 것
 
-- [ ] **팔 C(gh-ost) 적용 가능 여부를 확인할지** — 위 항목이 남긴 미검증. 확인만 하면 「도구마다 적용 범위가 다르다」가 주장에서 사실이 된다. 무대가 없으면 못 하므로 다음 EC2 라운드 從 후보
+- [x] ~~**팔 C(gh-ost) 적용 가능 여부를 확인할지**~~ → ✅ **확인했다, 된다** (2026-12-22, 로컬 확인판). EC2 무대 없이 일회용 컨테이너 20만 행으로 충분했다 — 묻는 것이 비용이 아니라 수락 여부였기 때문. 🔴 결과가 예상과 반대다: 「도구마다 적용 범위가 다르다」는 **이 DDL 에 대해선 거짓**이 됐다(둘 다 된다). [결과](../../loadtest/results/ghost-partition-probe-2026-12-22/README.md)
+- [x] ~~🆕 **팔 C 를 비용까지 잴지**~~ → ✅ **쟀다** (2026-12-22, EC2 m6i.xlarge · 1,000만 행 · `A B C` 라틴 방격 9판 + 버림 3판, 전판 유효). gh-ost 는 소요 200~202초(B 113~114초의 1.77배), 최대 정지 949~1,090ms(B 39~312ms — 범위 안 겹침), binlog 445MB(B 441MB — 같다). 정지의 약 86%는 잠근 뒤 binlog 를 따라잡는 대기(gh-ost 자기 보고 0.96~0.97s)다. 팔 B 는 08-12 값을 재현했다. [결과](../../loadtest/results/online-ddl-aws-2026-12-22/README.md)
+- [ ] 🆕 **gh-ost 의 장점이 드러나는 무대를 잴지** — 이번 writer 는 초당 5회라 트리거 비용이 p50 에 안 보였다(세 팔 모두 4ms). 쓰기 부하를 올린 판, 리플리카에서 binlog 를 읽는 복제 무대, 청크 크기를 맞춘 판(gh-ost 고정 1,000 ↔ pt-osc 0.5초 목표)이 남았다. 이 셋 없이 「gh-ost 가 나쁘다」고 쓰지 않는다
 - [ ] **binlog 441MB 를 복제 축으로 넘길지** — pt-osc 의 대가가 디스크가 아니라 binlog 였으므로, 그 비용은 [`replication-lag-and-semisync.md`](./replication-lag-and-semisync.md)(主-P4)의 질문이 된다
 
 ---
@@ -226,3 +236,28 @@ AWS 로 올릴지는 §9 미결정.
     이슈에 남긴 미검증 2건: ① 다른 라운드에도 «도구 출력 추정치를 실측치로» 옮긴 곳이 있는지
     전수 미점검, ② rig 가 `EXPECTED_ROWS`·실제 `COUNT(*)` 를 `MANIFEST` 에 **안 남겨서**
     README 를 쓸 때 무대 크기의 1차 출처가 repo 에 없다(그래서 사람이 로그 숫자를 집었다)
+
+- **2026-12-22: 팔 C(`gh-ost`) 적용 가능 여부 확인 — 된다.** 지원서의 «도구 선택 이유» 문항을 쓰다가
+  「gh-ost 를 왜 안 썼나」의 기록상 답이 «확인하지 않아서» 뿐인 것이 걸려, 수락 여부만 먼저 확인했다.
+  - 무대: 로컬 Docker 일회용 `mysql:8.0`(8.0.46, ROW binlog), `gh-ost` 공식 v1.1.11, `pose_data` 와 같은
+    키 모양(PK `(id, created_at)`, FK 없음) 20만 행, 단일 노드 `--allow-on-master`. 기존 `shadowfit-mysql` 무관.
+  - 결과: dry run 에서 사본이 파티션 정의를 달고 생성 → 본 실행 완주, 실행 중 writer INSERT **300/300 보존**,
+    원본 트리거 **0개**.
+  - 의미: §2 의 「이 DDL 엔 pt-osc 만 됐다」 가능성은 **닫혔다(거짓)**. pt-osc 를 실측 도구로 쓴 것은
+    «gh-ost 가 안 돼서» 가 아니다 — 서류에 그렇게 쓰면 안 된다.
+  - 남은 것: 비용 비교(§9-1 신규 항목). 이 판의 소요 시간은 로컬·기본 throttle 이라 인용 금지.
+  - 서류 교정: `career-statement-dba.md` 2곳, `one-pager.md` 1곳의 «gh-ost 적용 가능 여부부터 미검증» →
+    «적용 가능 확인(로컬), 비용 미측정».
+  - [결과](../../loadtest/results/ghost-partition-probe-2026-12-22/README.md)
+
+- **2026-12-22 (같은 날): 팔 C 비용 측정 — EC2 · 08-12 와 같은 무대.** rig `ddl_sweep.sh` 에 `ARMS=ABC` 를 붙여
+  (`99a7edc0`, 기본값 AB 는 08-12 배열 그대로) 버림 3판 + 3×3 라틴 방격 9판. 12판 전부 유효, 러너 0.88시간.
+  - **판정: 이 무대에서는 pt-osc 가 gh-ost 보다 모든 측정 축에서 같거나 낫다.** 소요 1.77배, 컷오버 정지
+    약 1초(B 최대 0.3초), binlog 동일. 도구 선택의 실측 근거가 «gh-ost 를 확인 안 해서» 에서 **«같은 무대에서
+    비교했고 pt-osc 가 이겼다»** 로 바뀌었다.
+  - 🔴 **가설 하나가 틀렸다** — «gh-ost 는 트리거가 없으니 binlog 가 적다». 445 ↔ 441MB 로 같다. binlog 의 정체가
+    트리거 쓰기가 아니라 **사본 복사 쓰기**였다(08-12 의 «pt-osc 의 대가는 binlog» 를 다시 읽으면, 그건 pt-osc 고유의
+    대가가 아니라 **사본을 만드는 무중단 도구 공통의 대가**다).
+  - 팔 B 가 08-12 범위를 재현(113~114초 · 39~312ms · 441MB) → 두 라운드를 나란히 놓아도 된다.
+  - 이 무대가 gh-ost 의 장점을 시험하지 않았다는 점은 §9-1 신규 항목으로 남긴다(쓰기 부하·복제·청크 크기).
+  - [결과](../../loadtest/results/online-ddl-aws-2026-12-22/README.md)

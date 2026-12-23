@@ -2,7 +2,7 @@
 // 화면 파일이 600줄을 넘어 나눴다(2026-12-09). 동작(재발급·그룹장 넘기기 등)은 화면이 넘겨준다.
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { Calendar, type DateData } from 'react-native-calendars';
-import { Share2, RefreshCw, Crown, UserPlus } from 'lucide-react-native';
+import { Share2, RefreshCw, Crown, UserPlus } from '@/components/ui/icons';
 import { COLORS } from '@/constants/Colors';
 import type { GroupAttendanceCalendar, GroupDetail } from '@/types/social';
 import { attendanceStyle } from './groupText';

@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router';
 import { Platform, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Home, BarChart3, CirclePlay, Users, User, type LucideIcon } from 'lucide-react-native';
+import { Home, BarChart3, CirclePlay, Users, User, type LucideIcon } from '@/components/ui/icons';
 import { COLORS } from '@/constants/Colors';
 import { COMMUNITY_ENABLED } from '@/constants/features';
 

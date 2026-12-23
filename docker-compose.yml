@@ -4,7 +4,7 @@ services:
 
   mysql:
     # 운영(docker-compose.prod.yml)과 같은 버전 — 거기 주석 참고(§4-5)
-    image: mysql:8.0.46@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+    image: mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
     container_name: shadowfit-mysql
     restart: unless-stopped
     environment:
@@ -34,7 +34,6 @@ services:
     command: >
       --character-set-server=utf8mb4
       --collation-server=utf8mb4_unicode_ci
-      --skip-character-set-client-handshake
       --innodb-buffer-pool-size=2G
       --innodb-sort-buffer-size=64M
     # CPU 상대 우선순위 — 절대 캡이 아니라 기본값(1024) 대비 가중치다(#212). 호스트가
@@ -211,15 +210,15 @@ services:
       - "8585"
       - "8586"
       - "8587"
-    # 메모리 한도 — «검출기를 세션별로 갖는» 구조(#164 ㄴ 안)의 «분모» 다.
+    # 메모리 한도 — 옆 컨테이너를 굶기지 않는 상한(#212).
     #
-    # 한도가 없으면 AI 가 세션 수만큼 무한정 커지고, 호스트가 바닥나면 커널 OOM killer 가
+    # 한도가 없으면 AI 가 무한정 커질 수 있고, 호스트가 바닥나면 커널 OOM killer 가
     # «가장 큰» 프로세스를 죽인다 — 보통 MySQL(buffer_pool 2G)이다. 원인과 증상이 다른
     # 컨테이너에서 나타나 진단이 제일 어려운 형태가 된다. 한도를 걸면 AI 만 죽는다.
     #
-    # 그리고 이 값이 «동시 세션 상한» 의 근거가 된다. 상한 공식은 x86 EC2 실측 적합
-    # 708MiB + 106.74MiB × 세션(#229·2026-09-02, `docs/decisions/detector-pool-ceiling-formula.md`)
-    # 이므로 여기서 «계산» 할 수 있고, 그래야 코드에 근거 없는 숫자를 안 박는다.
+    # (예전에는 이 값이 세션별 검출기 풀(#164)의 «분모» 라 동시 세션 상한이 여기서 나왔다 — 708MiB + 106.74MiB × 세션,
+    #  `docs/decisions/detector-pool-ceiling-formula.md`. 그 풀은 사진 경로와 함께 2026-12-20 걷어냈다. 아래 값들은 그
+    #  시절 공식으로 잡은 것이라 지금은 넉넉하다 — 재측정 전까지 그대로 둔다.)
     #
     # 기본값이 로컬 기준인 이유: 실패 방향이 안전하다. 작은 기본을 큰 박스에 쓰면 «세션이
     # 덜 받아짐»(돌긴 한다)이고, 큰 기본을 작은 박스에 쓰면 «안 뜸»이다.
@@ -269,7 +268,7 @@ services:
       # loadtest/results/pose-frames-capacity-aws-2026-12-16
       MALLOC_ARENA_MAX: "2"
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?INTERNAL_API_TOKEN 미설정 — AI gRPC 가 안 뜬다 (.env.example 참고)}
-      # (옛 AI_PUBLIC_TOKEN 은 없앴다 — B-4. 앱 → AI /pose 는 세션 nonce 로, 그 밖의 AI HTTP 는 위 내부 토큰으로 연다.)
+      # (옛 AI_PUBLIC_TOKEN 은 없앴다 — B-4. 앱 → AI /pose/frames 는 세션 nonce 로, 그 밖의 AI HTTP 는 위 내부 토큰으로 연다.)
       POSE_MODEL_COMPLEXITY: 1
       # 워커 프로세스 수 — entrypoint.sh 가 이 값으로 몇 개를 띄우고 포트를 어떻게 나눌지 정한다.
       # 위 shadowfit-backend 의 AI_CHANNEL_POOL_SIZE 와 같은 소스(${AI_WORKER_COUNT})를 쓴다.
@@ -282,11 +281,6 @@ services:
       FRAME_PATH_SAMPLES: ${FRAME_PATH_SAMPLES:-4096}
       GIL_SWITCH_INTERVAL: ${GIL_SWITCH_INTERVAL:-0}
       GIL_PROBE_INTERVAL: ${GIL_PROBE_INTERVAL:-0}
-      RESPONSE_MODE: ${RESPONSE_MODE:-model}
-      POSE_NULL_HANDLER: ${POSE_NULL_HANDLER:-false}
-      # POSE_DETECTOR_POOL_SIZE 는 일부러 안 넘긴다 — 기본값 0 이면 config.py 가 cgroup
-      # 메모리 한도에서 상한을 유도한다(mediapipe_detector.py:170-179). 여기서 숫자를
-      # 강제하면 그 자동유도가 죽는다.
     healthcheck:
       # 워커 0(8000)만 보던 것을 AI_WORKER_COUNT 만큼 전부 확인하도록 확장 (#580).
       # 워커가 안 죽고 행(hang)에 걸린 경우 이전에는 워커 0만 응답하면 계속 healthy 였다.
@@ -328,7 +322,7 @@ services:
   # 그래프를 보려고 켠 것이 그래프를 못 믿게 만드는 상황을 만들지 않는다.
 
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     container_name: shadowfit-prometheus
     profiles: ["obs"]
     restart: unless-stopped
