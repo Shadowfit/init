@@ -141,8 +141,7 @@ jobs:
             docker-compose.prod.yml \
             mysql/my.cnf \
             nginx-ai/default.conf \
-            scripts/backup/mysql-backup.sh \
-            scripts/backup/mysql-restore.sh \
+            scripts/backup \
             infra/host/deploy.sh \
             infra/edge/Caddyfile \
             infra/edge/site \

@@ -163,6 +163,10 @@ terraform apply        # 다시 올릴 때
 `mysqldump --single-transaction` 덤프를 떠서 호스트 `/var/backups/shadowfit` 에 14개 보관하고, **백업 버킷**(`terraform output backup_bucket`)에도 올린다.
 호스트 역할은 버킷에 **쓰기만** 되고 읽기·삭제는 안 된다. 복구는 사람이 자기 AWS 자격으로 내려받아 한다.
 
+함께 도는 것(2026-12-23 구현, `docs/21-backup-and-restore.md`):
+피드 사진·기준 영상 반출(5분, `shadowfit-files-backup`) · 최신 덤프 복원 확인(매주, `shadowfit-restore-verify`) · 새 마이그레이션이 있는 배포 직전의 덤프(`deploy.sh`).
+알람 `files-backup-missing`·`restore-verify-stale` 은 `terraform apply` 를 해야 생긴다. **배포를 먼저, apply 를 나중에** — 반대로 하면 지표가 없어 `files-backup-missing` 이 바로 울린다.
+
 - 확인: SSM 세션에서 `systemctl list-timers shadowfit-backup.timer`, `journalctl -u shadowfit-backup`
 - 수동 실행: `sudo systemctl start shadowfit-backup.service`
 - ⚠️ **S3 전송 경로는 아직 실제로 돌려 보지 못했다.** 스크립트 머리말도 같은 말을 한다. 첫 배포 직후 수동 실행해서 버킷에 파일이 생기는지 본다.

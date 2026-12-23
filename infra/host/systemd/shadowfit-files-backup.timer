@@ -1,0 +1,11 @@
+[Unit]
+Description=Every 5 minutes: ship ShadowFit feed photos and reference videos to S3
+
+[Timer]
+# 5분 — binlog 반출과 같게(Claude 선택, 사용자 미확정 — 근거는 files-backup.sh). 새 파일이 없으면 올리지 않는다.
+OnBootSec=4min
+OnUnitActiveSec=5min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

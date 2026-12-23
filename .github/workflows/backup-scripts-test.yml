@@ -43,3 +43,6 @@ jobs:
       # binlog 반출 → 시각 지정 복구(PITR) 왕복 — 실제 MySQL, 가짜 aws(로컬 폴더).
       - name: binlog 반출·시각 지정 복구
         run: bash scripts/backup/test-binlog-pitr.sh
+      # DB 밖 파일 반출·되돌리기, 마이그레이션 직전 백업, 덤프 복원 확인 — 실제 MySQL, 가짜 aws.
+      - name: 파일 백업·마이그레이션 직전 백업·복원 확인
+        run: bash scripts/backup/test-backup-bundle.sh

@@ -19,6 +19,11 @@
 | `scripts/backup/mysql-backup.sh` | `shadowfit-mysql` 컨테이너를 `mysqldump --single-transaction` 으로 떠서 `.sql.gz` 로 저장. 끝까지 갔는지·압축이 멀쩡한지·너무 작지 않은지 검사하고, 보관 개수를 넘는 옛 파일을 지운다 |
 | `scripts/backup/mysql-restore.sh` | 덤프를 되살린다. **기본은 확인 모드**(임시 DB 에 부어 테이블·행 수를 보여 주고 지움). `--into <db>` 는 실제 복구 |
 | `scripts/backup/test-backup-restore.sh` | 일회용 MySQL 컨테이너로 위 둘을 왕복 시험(40건). CI(`backup-scripts-test.yml`)가 이 파일이 바뀔 때 돌린다 |
+| `scripts/backup/files-backup.sh` | DB 밖 파일(피드 사진·기준 영상)을 5분마다 S3 `<BACKUP_S3_URI>/files/` 로. 새로 생기거나 바뀐 것만, 살아 있는 파일은 15일마다 다시(버킷이 30일 뒤 지우므로) |
+| `scripts/backup/files-restore.sh` | 받아 온 파일을 호스트 폴더로 되돌린다 — **DB 가 가리키는 것만** |
+| `scripts/backup/pre-migration-backup.sh` | `deploy.sh` 가 부른다. 배포할 이미지에 새 마이그레이션이 있으면 먼저 덤프. 실패하면 배포를 멈춘다 |
+| `scripts/backup/verify-latest-dump.sh` | 매주(일 04:30 KST) 최신 덤프를 일회용 MySQL 에 부어 운영과 대조. 8일째 성공이 없으면 알람 |
+| `scripts/backup/test-backup-bundle.sh` | 위 넷의 시험(실제 MySQL, 가짜 aws). 같은 CI 에서 돈다 |
 
 비밀번호는 호스트 명령행·환경에 올리지 않는다 — 컨테이너 안의 `MYSQL_ROOT_PASSWORD` 를 컨테이너 안에서만 쓴다.
 
@@ -63,7 +68,12 @@
 2. 해당 버킷에 `s3:PutObject` 가 허용되는가(복구용으로 `s3:GetObject`·`ListBucket` 도 필요하다)
 3. 종료 코드가 `0` 이고 버킷에 파일이 실제로 올라왔는가
 
-## 복구를 «확인»한다 (월 1회 권장)
+## 복구를 «확인»한다 (매주 자동 + 손으로)
+
+매주 `shadowfit-restore-verify.timer` 가 최신 덤프를 일회용 MySQL 에 부어 본다(2026-12-23 구현, 운영에서 돈 기록은 아직 없다). 결과: `journalctl -u shadowfit-restore-verify`,
+지금 돌리기: `systemctl start shadowfit-restore-verify.service`. **S3 사본을 내려받는 경로는 안 본다** — 호스트는 버킷을 읽지 못한다. 그건 아래 훈련의 몫이다.
+
+손으로 하려면:
 
 ```bash
 # 가장 최근 덤프를 임시 DB 에 부어 보고 지운다 — 운영 DB 는 건드리지 않는다
@@ -93,6 +103,10 @@ LATEST=$(ls -1 /var/backups/shadowfit/shadowfit-*.sql.gz | sort | tail -1)
    이때는 운영 DB 를 덮지 말고 다른 DB(`--into shadowfit_pitr`)에 되살려 필요한 행만 옮긴다.
    덤프가 V44 전이라 `member_erasures` 표가 없다고 나오면, 6번(백엔드 기동) 뒤에 `mysql-restore.sh --erasures member_erasures.tsv --into shadowfit` 를 한 번 더. 그다음 백엔드를 한 번 재시작한다
    (기동 때 재삭제가 돈다 — 재시작하지 않으면 매일 04:40 실행까지 기다린다).
+4-1. **파일을 되돌린다 — 백엔드를 올리기 전에.** 자기 자격으로 `aws s3 sync <BACKUP_S3_URI>/files/ ./files/` 를 받아 호스트로 옮기고
+   `/opt/shadowfit/backup/files-restore.sh ./files`(새 호스트에 아직 없으면 `releases/<번들>/scripts/backup/` 의 것). DB 가 가리키는 사진·영상만 되돌린다.
+   S3 에는 탈퇴 회원·지운 글의 사진이 최대 37일 남아 있으므로 **폴더를 통째로 복사하지 않는다.** 덤프 뒤에 탈퇴한 회원의 사진은 여기서 돌아왔다가
+   6번 기동 때 회원과 함께 다시 지워진다.
 5. 출력의 행 수·Flyway 버전·«되살아난 탈퇴 회원 N명» 을 확인한다.
 6. 백엔드를 올린다 — Actions «Deploy — prod 호스트» 를 **태그 없이** Run workflow. 태그는 배포 버킷의 `state/state.env` 사본에서,
    인증서는 `caddy/` 사본에서 이어받는다. 덤프 시점보다 새 마이그레이션이 있으면 기동 로그에서 Flyway 가 올리는 것을 확인한다.
