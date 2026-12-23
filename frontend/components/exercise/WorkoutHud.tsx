@@ -1,0 +1,181 @@
+import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
+import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
+import { FEEDBACK_TYPE_LABEL } from '@/types/feedback';
+import type { AiFeedbackType, LungeProgress } from '@/types/pose';
+import { TONE_COLOR, type Readiness } from './ReadinessBanner';
+import type { CoachingNotice } from './screen/useLiveAnalysis';
+
+export interface WorkoutMessage {
+  title: string;
+  detail?: string;
+  color: string;
+}
+
+/**
+ * 운동 중 상단에 띄울 안내 **하나**를 고른다. 떨어져서 보는 화면이라 여러 개를 작게 띄우지 않는다.
+ *
+ * 순서: 측정이 멈춘 상태(끊김·안 보임) > 자세 교정(4초) > 준비 단계 > 동작 안내.
+ * 멈춤이 먼저인 이유: 횟수가 안 올라가는 동안에는 교정보다 «왜 안 세는지» 를 알아야 한다.
+ */
+export function selectWorkoutMessage(
+  readiness: Readiness,
+  coachingNotice: CoachingNotice | null,
+  lastFeedback: AiFeedbackType | null,
+): WorkoutMessage {
+  const color = TONE_COLOR[readiness.tone];
+  if (readiness.tone === 'error' || readiness.tone === 'warn') {
+    return { title: readiness.title, detail: readiness.detail, color };
+  }
+  if (coachingNotice) {
+    return { title: coachingNotice.message, color: coachingNotice.success ? COLORS.success : COLORS.warning };
+  }
+  if (lastFeedback) {
+    return { title: FEEDBACK_TYPE_LABEL[lastFeedback] ?? lastFeedback, color: COLORS.warning };
+  }
+  // 움직이는 중에는 «운동 중» 이라는 제목보다 지금 할 동작이 필요하다.
+  if (readiness.tone === 'active') return { title: readiness.detail || readiness.title, color };
+  return { title: readiness.title, detail: readiness.detail, color };
+}
+
+export function WorkoutMessageCard({ message }: { message: WorkoutMessage }) {
+  return (
+    <View style={[styles.message, { borderColor: message.color }]} accessibilityLiveRegion="polite" testID="workout-message">
+      <Text style={[styles.messageTitle, { color: message.color }]} lineBreakStrategyIOS="hangul-word" maxFontSizeMultiplier={1.2}>{message.title}</Text>
+      {!!message.detail && <Text style={styles.messageDetail} lineBreakStrategyIOS="hangul-word" maxFontSizeMultiplier={1.2}>{message.detail}</Text>}
+    </View>
+  );
+}
+
+const COUNT_MAX_FONT = 104;
+
+/**
+ * 횟수 글자 크기 — 화면 폭과 자릿수로 정한다. 숫자가 잘리면 100 이 «1» 로 읽힌다.
+ * adjustsFontSizeToFit 만 믿지 않는 이유: 웹에는 없어서 실제로 잘렸다(네이티브에서는 안전망으로 같이 둔다).
+ */
+export function countFontSize(repCount: number, screenWidth: number): number {
+  // 바깥 여백 32 + 안쪽 여백 32 + 종료 버튼 72 + 칸 사이 24 + 싱크로율 칸 약 92
+  const room = screenWidth - 252;
+  // 굵은 숫자 한 자의 폭은 글자 크기의 약 0.6
+  return Math.max(28, Math.min(COUNT_MAX_FONT, Math.floor(room / (String(repCount).length * 0.6))));
+}
+
+interface WorkoutPanelProps {
+  repCount: number;
+  rejectedCount: number;
+  /** 방금 횟수가 올라갔다(1.2초) — 숫자판을 초록으로 바꿔 멀리서도 «인식됐다» 를 알게 한다 */
+  justCounted: boolean;
+  isLunge: boolean;
+  lunge: LungeProgress | null;
+  /** 0 은 «아직 측정 전» */
+  syncRate: number;
+  syncColor: string;
+  busy: boolean;
+  onStop: () => void;
+}
+
+/** 운동 중 하단 숫자판 — 횟수(크게) · 싱크로율(런지는 좌우 횟수) · 종료 버튼 */
+export function WorkoutPanel({ repCount, rejectedCount, justCounted, isLunge, lunge, syncRate, syncColor, busy, onStop }: WorkoutPanelProps) {
+  const { width } = useWindowDimensions();
+  const countSize = countFontSize(repCount, width);
+  return (
+    <View style={[styles.panel, justCounted && styles.panelCounted]} testID="workout-panel">
+      <View style={styles.row}>
+        <View style={styles.count} accessible accessibilityLabel={`인정 횟수 ${repCount}회`}>
+          <Text
+            style={[styles.countValue, { fontSize: countSize }, justCounted && styles.onCounted]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={1}
+          >
+            {repCount}
+          </Text>
+        </View>
+
+        <View style={styles.side}>
+          {isLunge ? (
+            <>
+              <Text style={styles.sideText} maxFontSizeMultiplier={1.2}>왼쪽 {lunge?.left_reps ?? 0}</Text>
+              <Text style={styles.sideText} maxFontSizeMultiplier={1.2}>오른쪽 {lunge?.right_reps ?? 0}</Text>
+            </>
+          ) : (
+            <>
+              <Text style={styles.sideLabel} maxFontSizeMultiplier={1.2}>싱크로율</Text>
+              {syncRate > 0
+                ? <Text style={[styles.sync, { color: justCounted ? COLORS.white : syncColor }]} maxFontSizeMultiplier={1}>{syncRate}%</Text>
+                : <Text style={styles.sideText} maxFontSizeMultiplier={1.2}>측정 전</Text>}
+            </>
+          )}
+          {rejectedCount > 0 && (
+            <Text style={[styles.rejected, justCounted && styles.onCounted]} maxFontSizeMultiplier={1.2}>미인정 {rejectedCount}</Text>
+          )}
+        </View>
+
+        <TouchableOpacity
+          style={[styles.stop, busy && { opacity: 0.6 }]}
+          onPress={onStop}
+          disabled={busy}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="운동 종료"
+          accessibilityState={{ disabled: busy }}
+          testID="exercise-record-button"
+        >
+          <View style={styles.stopDot} />
+        </TouchableOpacity>
+      </View>
+      {isLunge && !!lunge?.unassigned_reps && (
+        <Text style={styles.note}>이전 {lunge.unassigned_reps}회는 좌우 정보 없이 복원되었습니다.</Text>
+      )}
+    </View>
+  );
+}
+
+// 글자 크기는 «폰을 세워 두고 2~3m 떨어져서» 를 가정했다. Claude 선택(사용자 미확정) — 실기기에서 거리별로 재지 않았다.
+const styles = StyleSheet.create({
+  message: {
+    marginHorizontal: SPACING.lg,
+    marginTop: SPACING.md,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.lg,
+    borderRadius: RADIUS.lg,
+    borderWidth: 3,
+    backgroundColor: 'rgba(0,0,0,0.78)',
+    gap: SPACING.xs,
+  },
+  messageTitle: { fontSize: 26, lineHeight: 34, fontWeight: '800', textAlign: 'center' },
+  messageDetail: { fontSize: 18, lineHeight: 25, fontWeight: '600', color: COLORS.text, textAlign: 'center' },
+
+  panel: {
+    position: 'absolute',
+    left: SPACING.lg,
+    right: SPACING.lg,
+    bottom: SPACING.lg,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.sm,
+    borderRadius: RADIUS.xl,
+    backgroundColor: 'rgba(0,0,0,0.78)',
+  },
+  // 흰 글자와 대비가 나도록 COLORS.success 보다 어두운 초록
+  panelCounted: { backgroundColor: '#1B6E2B' },
+  onCounted: { color: COLORS.white },
+  row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
+  count: { flex: 1 },
+  countValue: { lineHeight: 116, fontWeight: '900', color: COLORS.primary },
+  side: { alignItems: 'center', gap: 2 },
+  sideLabel: { fontSize: FONT_SIZE.md, fontWeight: '600', color: COLORS.white },
+  sideText: { fontSize: FONT_SIZE.xl, fontWeight: '700', color: COLORS.white },
+  sync: { fontSize: 36, lineHeight: 42, fontWeight: '900' },
+  rejected: { fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.warning },
+  stop: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    borderWidth: 4,
+    borderColor: COLORS.white,
+    backgroundColor: COLORS.error,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  stopDot: { width: 26, height: 26, borderRadius: 5, backgroundColor: COLORS.white },
+  note: { fontSize: FONT_SIZE.sm, color: COLORS.white, textAlign: 'center', paddingBottom: SPACING.xs },
+});

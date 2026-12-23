@@ -7,19 +7,8 @@ export const styles = StyleSheet.create({
   exerciseChoice: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: 1, borderColor: 'transparent' },
   exerciseSelected: { borderColor: COLORS.primary },
   exerciseChoiceText: { color: COLORS.text, fontWeight: '700' },
-  repFlash: {
-    position: 'absolute',
-    top: '38%',
-    alignSelf: 'center',
-    paddingHorizontal: 28,
-    paddingVertical: 14,
-    borderRadius: 24,
-    backgroundColor: 'rgba(76,175,80,0.92)',
-  },
-  repFlashText: { color: '#fff', fontSize: 40, fontWeight: '900' },
   lungePanel: { margin: 20, padding: 16, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.75)', gap: 8 },
   lungeTitle: { color: COLORS.primary, fontSize: 17, fontWeight: '700' },
-  lungeSides: { color: COLORS.text, fontSize: 20, fontWeight: '700' },
   container: { flex: 1, backgroundColor: COLORS.black },
   center: {
     flex: 1,
@@ -76,87 +65,6 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
 
-  // 동작 유사도 참고 정보
-  syncGauge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    marginHorizontal: SPACING.lg,
-    marginTop: SPACING.lg,
-    borderRadius: RADIUS.sm,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    gap: SPACING.sm,
-  },
-  syncLabel: { color: COLORS.textSecondary, fontSize: FONT_SIZE.xs },
-  syncBarBg: { flex: 1, height: 6, backgroundColor: COLORS.surfaceLight, borderRadius: 3, overflow: 'hidden' },
-  syncBarFill: { height: 6, borderRadius: 3 },
-  syncValue: {
-    fontSize: FONT_SIZE.md,
-    fontWeight: '800',
-    color: COLORS.text,
-    minWidth: 40,
-    textAlign: 'right',
-  },
-
-  // 자세 결함 토스트
-  feedbackToast: {
-    position: 'absolute',
-    top: 130,
-    left: 0,
-    right: 0,
-    marginHorizontal: 32,
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
-    backgroundColor: 'rgba(0,0,0,0.72)',
-    borderRadius: RADIUS.full,
-    borderWidth: 1,
-    borderColor: COLORS.warning,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.sm,
-  },
-  feedbackToastSuccess: {
-    borderColor: COLORS.success,
-  },
-  feedbackToastText: {
-    color: COLORS.text,
-    fontSize: FONT_SIZE.md,
-    fontWeight: '700',
-  },
-
-  // 운동 횟수 카운터
-  repCounter: {
-    position: 'absolute',
-    top: '40%',
-    right: SPACING.xxl,
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
-    borderRadius: RADIUS.lg,
-    minWidth: 72,
-  },
-  repValue: {
-    fontSize: 40,
-    fontWeight: '900',
-    color: COLORS.primary,
-    lineHeight: 44,
-  },
-  repLabel: {
-    fontSize: FONT_SIZE.xs,
-    color: COLORS.textSecondary,
-    fontWeight: '600',
-  },
-  rejectedLabel: {
-    marginTop: 4,
-    fontSize: FONT_SIZE.xs,
-    color: COLORS.warning,
-    fontWeight: '800',
-  },
-
   // Bottom overlay
   bottomOverlay: {
     position: 'absolute',
@@ -183,17 +91,11 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  recordBtnActive: { borderColor: COLORS.error },
   recordDot: {
     width: 56,
     height: 56,
     borderRadius: 28,
     backgroundColor: COLORS.error,
-  },
-  recordDotActive: {
-    width: 28,
-    height: 28,
-    borderRadius: 6,
   },
 
   refVideoBtn: {
