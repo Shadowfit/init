@@ -195,7 +195,7 @@ try {
   await waitText('키가 어떻게 되시나요?');
   await shot('onboarding-2-height');
   await clickText('다음 >', { exact: true });
-  await waitText('목표 몸무게가 어떻게 되시나요?');
+  await waitText('현재 몸무게가 어떻게 되시나요?');
   await shot('onboarding-3-weight');
   await clickText('다음 >', { exact: true });
   await waitText('어떤 트레이너 스타일을 원하시나요?');
