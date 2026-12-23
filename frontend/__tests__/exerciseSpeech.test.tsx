@@ -123,6 +123,20 @@ describe('운동 중 음성 안내', () => {
     expect(mockSpeak).toHaveBeenCalledWith('3회', 1.3);
   });
 
+  it('얕은 회차가 이어지면 «조금 더 앉아보세요» 는 첫 회에만, 깊게 앉았다 다시 얕아지면 또 말한다(#256)', async () => {
+    jest.useFakeTimers();
+    const rep = (n: number, deeper: boolean) => (
+      { t_ms: n * 100, type: 'REP_COMPLETED' as const, rep_count: n, message: 'x', go_deeper: deeper });
+    mockDetectFrames.mockResolvedValueOnce(framesOk({
+      rep_count: 4, events: [rep(1, true), rep(2, true), rep(3, false), rep(4, true)],
+    })).mockResolvedValue(framesOk({ rep_count: 4 }));
+    await startWorkout();
+    await runUntilSent();
+
+    expect(mockSpeak.mock.calls.map(([text]) => text))
+      .toEqual(['1회. 조금 더 앉아보세요', '2회', '3회', '4회. 조금 더 앉아보세요']);
+  });
+
   it('미인정이면 AI 가 보낸 이유를 말하고, 같은 이유는 4초 안에 되풀이하지 않는다', async () => {
     jest.useFakeTimers();
     const reason = '이번 동작에서 충분히 내려간 장면을 확인하지 못했어요.';

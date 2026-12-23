@@ -7,6 +7,7 @@
  *
  * 무엇을 말하나 (AI `/pose` 응답 한 건 기준):
  *   rep 인정        «3회»                    — AI 문구(«스쿼트 깊이를 확인하고 1회 기록했어요.»)는 매 회 듣기엔 길다
+ *   얕은 rep 인정   «3회. 조금 더 앉아보세요» — 싱크로율이 깎인 가장 큰 이유가 깊이일 때(AI go_deeper, #256)
  *   rep 미인정      AI 문구 그대로            — «왜 안 셌는지» 가 핵심이라 줄이지 않는다
  *   자세 결함 cue   피드백 템플릿 문장         — 세션 시작 때 받은 GET /exercises/{id}/feedback-templates.
  *                                             템플릿이 없으면 화면 라벨(FEEDBACK_TYPE_LABEL)로 대신한다
@@ -18,6 +19,9 @@ export interface SpeechCue {
   key: string;
   text: string;
 }
+
+/** 얕게 앉은 회차에 덧붙이는 말(#256). 화면 토스트(lib/devicePose/events.ts)도 같은 문구를 쓴다. */
+export const GO_DEEPER_TEXT = '조금 더 앉아보세요';
 
 /** 같은 키를 다시 말하기까지의 최소 간격(ms). 유스케이스 B-04 ④ «같은 cue 4초 내 반복 시 발화 억제». */
 export const SPEECH_COOLDOWN_MS = 4000;
@@ -53,6 +57,7 @@ export interface SpeechResponse {
   rep_completed?: boolean | null;
   rep_count?: number | null;
   feedback_type?: string | null;
+  go_deeper?: boolean | null;
 }
 
 export interface SpeechTemplate {
@@ -73,7 +78,10 @@ export function speechForResponse(
   if (message) {
     if (r.rep_completed === true) {
       // 횟수를 모르면 AI 문구로 대신한다. 키에 횟수를 넣어 «3회» 다음 «4회» 가 쿨다운에 막히지 않게 한다.
-      if (r.rep_count != null && r.rep_count > 0) return { key: `rep:${r.rep_count}`, text: `${r.rep_count}회` };
+      if (r.rep_count != null && r.rep_count > 0) {
+        const count = `${r.rep_count}회`;
+        return { key: `rep:${r.rep_count}`, text: r.go_deeper ? `${count}. ${GO_DEEPER_TEXT}` : count };
+      }
       return { key: `msg:${message}`, text: message };
     }
     return { key: `msg:${message}`, text: message };

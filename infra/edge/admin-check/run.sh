@@ -1,0 +1,46 @@
+#!/bin/sh
+# 관리자 입구 확인. 하나라도 기대와 다르면 1 로 끝난다.
+# 수정 전 설정과 비교: EDGE_CADDYFILE=<파일> ADMIN_CADDYFILE=<파일> sh infra/edge/admin-check/run.sh
+cd "$(dirname "$0")" || exit 1
+P=admin-check
+FAIL=0
+trap 'docker compose -p $P down -v >/dev/null 2>&1' EXIT
+up() { docker compose -p $P up -d --force-recreate >/dev/null 2>&1 || exit 1; sleep 3; }
+# stdin: «이름|URL|응답에 있어야 할 글자» 줄들. 요청은 컨테이너 안에서 한꺼번에 보낸다(exec 를 줄마다 하면 느리다).
+check() {
+  docker compose -p $P exec -T client sh -c '
+    fail=0
+    while IFS="|" read -r name url want; do
+      out=$(wget -q -S -O - --no-check-certificate --header "X-Forwarded-For: 10.0.0.1" "$url" 2>&1 </dev/null)
+      if printf "%s" "$out" | grep -qF -- "$want"; then echo "OK   $name"
+      else echo "FAIL $name — 기대: $want / 받음: $(printf "%s" "$out" | grep -E "HTTP/|path=" | tr -s "\r\n " " ")"; fail=1; fi
+    done
+    exit $fail' || FAIL=1
+}
+A=https://api.check.internal
+W=https://admin.check.internal
+
+up
+check <<EOF
+api. 일반 경로는 통과|$A/member/login|path=/member/login
+api. /admin 차단|$A/admin| 404
+api. /admin/members 차단|$A/admin/members| 404
+api. 대소문자 섞기 차단|$A/ADMIN/members| 404
+api. 퍼센트 인코딩 차단|$A/%61dmin/members| 404
+api. 겹친 빗금 차단|$A//admin/members| 404
+api. 점 경로 차단|$A/x/../admin/members| 404
+api. 경로 매개변수 차단|$A/admin;x=1/members| 404
+api. 비슷한 이름은 통과|$A/administrator|path=/administrator
+admin. 관리자 API 는 통과|$W/api/admin/members|path=/admin/members
+admin. 백엔드가 클라 주소를 받음|$W/api/member/login|xff=203.0.113.10
+EOF
+ADMIN_ALLOWED_IPS="198.51.100.7/32 198.51.100.8/32"; export ADMIN_ALLOWED_IPS; up
+check <<EOF
+허용 목록 밖은 403(XFF 위조 포함)|$W/api/admin/members| 403
+허용 목록은 api. 에 영향 없음|$A/member/login|path=/member/login
+EOF
+ADMIN_ALLOWED_IPS="198.51.100.7/32 203.0.113.10/32"; up
+check <<EOF
+허용 목록 안은 통과|$W/api/admin/members|path=/admin/members
+EOF
+exit $FAIL

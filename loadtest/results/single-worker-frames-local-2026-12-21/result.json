@@ -1,0 +1,161 @@
+{
+  "args": {
+    "role": "run",
+    "sessions": "10,20,30,40,50,60",
+    "duration": "60.0",
+    "warmup": "10.0",
+    "idle": "15.0",
+    "settle": "5.0",
+    "procs": "2",
+    "http_port": "18000",
+    "grpc_port": "18585",
+    "spring_port": "16565",
+    "fixture": "E:\\init-wt-nophoto\\frontend\\lib\\motion\\fixtures\\squat_normal_01.json",
+    "out": "loadtest\\results\\single-worker-frames-local-2026-12-21\\result.json",
+    "ids": "",
+    "pid_file": "None"
+  },
+  "host": {
+    "cpu_count": 4,
+    "platform": "win32"
+  },
+  "levels": [
+    {
+      "sessions": 0,
+      "ai_cpu_cores": 0.0,
+      "ai_rss_mib": 216.36328125
+    },
+    {
+      "sessions": 10,
+      "ai_cpu_cores": 0.282,
+      "ai_rss_mib": 232,
+      "p50_ms": 22.3,
+      "p95_ms": 58.9,
+      "p99_ms": 74.9,
+      "max_ms": 103.1,
+      "batches": 1818,
+      "batches_per_s": 30.3,
+      "expected_batches_per_s": 30.3,
+      "loadgen_cpu_cores_each": [
+        0.18,
+        0.17
+      ],
+      "ok": 1818,
+      "http_err": 0,
+      "rejected_batch": 0,
+      "accepted": 9090,
+      "reps": 228,
+      "skipped": {}
+    },
+    {
+      "sessions": 20,
+      "ai_cpu_cores": 0.415,
+      "ai_rss_mib": 256,
+      "p50_ms": 29.1,
+      "p95_ms": 87.3,
+      "p99_ms": 126.1,
+      "max_ms": 204.9,
+      "batches": 3636,
+      "batches_per_s": 60.6,
+      "expected_batches_per_s": 60.6,
+      "loadgen_cpu_cores_each": [
+        0.25,
+        0.34
+      ],
+      "ok": 3636,
+      "http_err": 0,
+      "rejected_batch": 0,
+      "accepted": 18180,
+      "reps": 460,
+      "skipped": {}
+    },
+    {
+      "sessions": 30,
+      "ai_cpu_cores": 0.662,
+      "ai_rss_mib": 269,
+      "p50_ms": 48.1,
+      "p95_ms": 140.5,
+      "p99_ms": 187.9,
+      "max_ms": 286.1,
+      "batches": 5452,
+      "batches_per_s": 90.9,
+      "expected_batches_per_s": 90.9,
+      "loadgen_cpu_cores_each": [
+        0.44,
+        0.43
+      ],
+      "ok": 5452,
+      "http_err": 0,
+      "rejected_batch": 0,
+      "accepted": 27260,
+      "reps": 688,
+      "skipped": {}
+    },
+    {
+      "sessions": 40,
+      "ai_cpu_cores": 0.875,
+      "ai_rss_mib": 280,
+      "p50_ms": 254.1,
+      "p95_ms": 731.9,
+      "p99_ms": 1096.4,
+      "max_ms": 2007.9,
+      "batches": 7014,
+      "batches_per_s": 116.9,
+      "expected_batches_per_s": 121.2,
+      "loadgen_cpu_cores_each": [
+        0.82,
+        0.8
+      ],
+      "ok": 7014,
+      "http_err": 0,
+      "rejected_batch": 0,
+      "accepted": 35070,
+      "reps": 883,
+      "skipped": {}
+    },
+    {
+      "sessions": 50,
+      "ai_cpu_cores": 0.852,
+      "ai_rss_mib": 285,
+      "p50_ms": 357.5,
+      "p95_ms": 1113.0,
+      "p99_ms": 1646.5,
+      "max_ms": 3231.2,
+      "batches": 6390,
+      "batches_per_s": 106.5,
+      "expected_batches_per_s": 151.5,
+      "loadgen_cpu_cores_each": [
+        0.95,
+        0.96
+      ],
+      "ok": 6390,
+      "http_err": 0,
+      "rejected_batch": 0,
+      "accepted": 31950,
+      "reps": 803,
+      "skipped": {}
+    },
+    {
+      "sessions": 60,
+      "ai_cpu_cores": 0.783,
+      "ai_rss_mib": 290,
+      "p50_ms": 467.7,
+      "p95_ms": 1514.4,
+      "p99_ms": 2189.5,
+      "max_ms": 4234.2,
+      "batches": 5875,
+      "batches_per_s": 97.9,
+      "expected_batches_per_s": 181.8,
+      "loadgen_cpu_cores_each": [
+        0.99,
+        0.99
+      ],
+      "ok": 5875,
+      "http_err": 0,
+      "rejected_batch": 0,
+      "accepted": 29375,
+      "reps": 734,
+      "skipped": {}
+    }
+  ]
+}

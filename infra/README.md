@@ -121,6 +121,8 @@ aws ssm put-parameter --type String --name /shadowfit/prod/SITE_DOMAIN --value "
 aws ssm put-parameter --type String --overwrite --name /shadowfit/prod/CORS_ALLOWED_ORIGINS --value "https://admin.<SITE_DOMAIN>"
 # 선택 — 계정 삭제 페이지의 «메일로 요청» 주소. 없으면 그 절이 빠진다(비밀번호를 잊은 사용자가 요청할 길이 없어진다).
 aws ssm put-parameter --type String --name /shadowfit/prod/SUPPORT_EMAIL --value "<문의 메일>"
+# (선택) 관리자 웹에 들어올 수 있는 IP. CIDR 을 공백으로 구분한다. 없으면 전체 허용
+aws ssm put-parameter --type String --name /shadowfit/prod/ADMIN_ALLOWED_IPS --value "<내 IP>/32"
 ```
 
 ## 롤백
