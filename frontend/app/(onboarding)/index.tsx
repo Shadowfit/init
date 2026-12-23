@@ -227,6 +227,8 @@ function StepLevel({
 
       {LEVELS.map((level) => (
         <TouchableOpacity
+          accessibilityRole="radio"
+          accessibilityState={{ checked: data.workoutLevel === level.key }}
           key={level.key}
           style={[
             styles.optionCard,
@@ -274,6 +276,7 @@ function StepHeight({
       </Text>
 
       <Slider
+        accessibilityLabel="키(cm)"
         style={styles.slider}
         minimumValue={100}
         maximumValue={220}
@@ -330,6 +333,7 @@ function StepWeight({
       </Text>
 
       <Slider
+        accessibilityLabel="목표 몸무게(kg)"
         style={styles.slider}
         minimumValue={30}
         maximumValue={150}
@@ -376,6 +380,8 @@ function StepPersona({
         const isActive = data.persona === p.key;
         return (
           <TouchableOpacity
+            accessibilityRole="radio"
+            accessibilityState={{ checked: isActive }}
             key={p.key}
             style={[styles.optionCard, isActive && styles.optionCardActive]}
             onPress={() => setData({ ...data, persona: p.key })}

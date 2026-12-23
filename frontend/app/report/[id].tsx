@@ -266,6 +266,7 @@ export default function ReportScreen() {
 
         {/* 기록 삭제 — 눈에 덜 띄게 맨 아래. 되돌릴 수 없는 동작이라 확인창을 거친다 */}
         <TouchableOpacity
+          accessibilityState={{ disabled: deleting, busy: deleting }}
           style={styles.deleteBtn}
           onPress={handleDelete}
           disabled={deleting}

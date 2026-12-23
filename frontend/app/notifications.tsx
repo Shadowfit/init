@@ -144,6 +144,7 @@ function NotificationsScreen() {
           const isCheer = n.type === 'CHEER';
           return (
             <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.card, !n.read && styles.cardUnread]}
               onPress={() => handlePress(n)}
               activeOpacity={0.8}
@@ -165,7 +166,7 @@ function NotificationsScreen() {
                 </View>
                 <Text style={[styles.message, isCheer && styles.messageCheer]}>{bodyText(n)}</Text>
               </View>
-              {!n.read && <View style={styles.dot} />}
+              {!n.read && <View style={styles.dot} accessibilityLabel="읽지 않음" />}
             </TouchableOpacity>
           );
         }}

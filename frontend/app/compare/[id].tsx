@@ -153,7 +153,7 @@ export default function CompareScreen() {
         {payload && (
           <View style={styles.card}>
             <View style={styles.controlRow}>
-              <TouchableOpacity accessibilityLabel={playing ? '일시정지' : '재생'} onPress={togglePlay} style={styles.playBtn}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={playing ? '일시정지' : '재생'} onPress={togglePlay} style={styles.playBtn}>
                 {playing ? <Pause size={20} color={COLORS.primaryText} /> : <Play size={20} color={COLORS.primaryText} />}
               </TouchableOpacity>
               <View style={{ flex: 1 }}>
@@ -268,7 +268,7 @@ export default function CompareScreen() {
 function Header({ onBack }: { onBack: () => void }) {
   return (
     <View style={styles.header}>
-      <TouchableOpacity accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.backButton}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.backButton}>
         <ChevronLeft size={22} color={COLORS.text} />
       </TouchableOpacity>
       <Text style={styles.title}>3D 동작 비교</Text>

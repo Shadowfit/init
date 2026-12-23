@@ -89,6 +89,7 @@ export default function LoginScreen() {
               <View style={styles.devGrid}>
                 {DEV_ROUTES.map(({ label, Icon, path }) => (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     key={path}
                     style={styles.devBtn}
                     onPress={() => router.push(path as any)}
@@ -310,6 +311,9 @@ function SignupForm() {
       <View style={styles.sexRow}>
         {SEX_OPTIONS.map((opt) => (
           <TouchableOpacity
+            accessibilityRole="radio"
+            accessibilityLabel={`성별 ${opt.label}`}
+            accessibilityState={{ checked: sex === opt.key }}
             key={opt.key}
             style={[styles.sexChip, sex === opt.key && styles.sexChipActive]}
             onPress={() => setSex(opt.key)}

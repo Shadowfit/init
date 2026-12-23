@@ -38,6 +38,10 @@ export default function Button({
 
   return (
     <TouchableOpacity
+      accessibilityRole="button"
+      // 로딩 중에는 글자가 빙글이로 바뀐다 — 이름을 따로 주지 않으면 이름 없는 버튼이 된다.
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       style={[
         styles.base,
         styles[`size_${size}`],

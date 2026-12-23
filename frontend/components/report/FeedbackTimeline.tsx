@@ -86,7 +86,7 @@ export default function FeedbackTimeline({ sessionId, totalCount, hasScore }: Pr
             </View>
           ))}
           {hidden > 0 && (
-            <TouchableOpacity style={styles.more} onPress={() => setShowAll(true)} activeOpacity={0.8}>
+            <TouchableOpacity accessibilityRole="button" style={styles.more} onPress={() => setShowAll(true)} activeOpacity={0.8}>
               <Text style={styles.moreText}>나머지 {hidden}개 더 보기</Text>
             </TouchableOpacity>
           )}

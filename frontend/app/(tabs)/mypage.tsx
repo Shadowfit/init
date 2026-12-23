@@ -206,6 +206,8 @@ export default function MyPageScreen() {
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>페르소나 설정</Text>
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="내 정보 수정"
             onPress={() => router.push('/(onboarding)?edit=1' as any)}
             style={styles.editBtnRow}
           >
@@ -325,6 +327,7 @@ export default function MyPageScreen() {
           </View>
 
           <TouchableOpacity
+            accessibilityRole="button"
             style={styles.menuItem}
             activeOpacity={0.7}
             onPress={() => router.push('/board/notice' as any)}
@@ -337,6 +340,7 @@ export default function MyPageScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
+            accessibilityRole="button"
             style={styles.menuItem}
             activeOpacity={0.7}
             onPress={() => router.push('/board/qna' as any)}
@@ -352,13 +356,13 @@ export default function MyPageScreen() {
         )}
 
         {/* 로그아웃 */}
-        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.7}>
+        <TouchableOpacity accessibilityRole="button" style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.7}>
           <LogOut size={16} color={COLORS.textSecondary} strokeWidth={2} />
           <Text style={styles.logoutText}>로그아웃</Text>
         </TouchableOpacity>
 
         {/* 회원 탈퇴 — 로그아웃보다 눈에 덜 띄게, 하지만 앱 안에서 찾을 수 있게 */}
-        <TouchableOpacity style={styles.deleteBtn} onPress={handleDeleteAccount} activeOpacity={0.7}>
+        <TouchableOpacity accessibilityRole="button" style={styles.deleteBtn} onPress={handleDeleteAccount} activeOpacity={0.7}>
           <Text style={styles.deleteText}>회원 탈퇴</Text>
         </TouchableOpacity>
 

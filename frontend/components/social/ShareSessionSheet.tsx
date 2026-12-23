@@ -158,6 +158,8 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
                   const isOn = selected.has(g.id);
                   return (
                     <TouchableOpacity
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: isOn || isShared, disabled: isShared }}
                       key={g.id}
                       style={[styles.groupRow, isOn && styles.groupRowOn, isShared && styles.groupRowDone]}
                       onPress={() => toggle(g.id)}
@@ -189,7 +191,7 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
                   </TouchableOpacity>
                 </View>
               ) : (
-                <TouchableOpacity style={styles.photoBtn} onPress={pickPhoto} activeOpacity={0.8}>
+                <TouchableOpacity accessibilityRole="button" style={styles.photoBtn} onPress={pickPhoto} activeOpacity={0.8}>
                   <ImagePlus size={22} color={COLORS.primary} strokeWidth={2} />
                   <Text style={styles.photoText}>사진 추가</Text>
                 </TouchableOpacity>

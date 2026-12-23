@@ -86,6 +86,7 @@ function QnABody() {
 
   const renderItem = ({ item }: { item: QnAItem }) => (
     <TouchableOpacity
+      accessibilityRole="button"
       style={styles.card}
       activeOpacity={0.7}
       onPress={() => setSelectedItem(item)}
@@ -167,6 +168,7 @@ function QnABody() {
             )}
 
             <TouchableOpacity
+              accessibilityRole="button"
               style={styles.modalClose}
               onPress={() => setSelectedItem(null)}
             >
@@ -182,6 +184,7 @@ function QnABody() {
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>질문 작성</Text>
             <TextInput
+              accessibilityLabel="제목"
               style={styles.input}
               placeholder="제목"
               placeholderTextColor={COLORS.textPlaceholder}
@@ -189,6 +192,7 @@ function QnABody() {
               onChangeText={setNewTitle}
             />
             <TextInput
+              accessibilityLabel="내용"
               style={[styles.input, styles.inputMultiline]}
               placeholder="내용"
               placeholderTextColor={COLORS.textPlaceholder}
@@ -201,6 +205,8 @@ function QnABody() {
 
             {/* 비밀글 토글 */}
             <TouchableOpacity
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: isSecret }}
               style={styles.secretToggle}
               onPress={() => setIsSecret(!isSecret)}
               activeOpacity={0.7}
@@ -222,6 +228,7 @@ function QnABody() {
 
             <View style={styles.modalActions}>
               <TouchableOpacity
+                accessibilityRole="button"
                 style={styles.cancelBtn}
                 onPress={() => {
                   setModalVisible(false);
@@ -232,7 +239,7 @@ function QnABody() {
               >
                 <Text style={styles.cancelBtnText}>취소</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.submitBtn} onPress={handleAdd}>
+              <TouchableOpacity accessibilityRole="button" style={styles.submitBtn} onPress={handleAdd}>
                 <Text style={styles.submitBtnText}>등록</Text>
               </TouchableOpacity>
             </View>
