@@ -50,12 +50,13 @@
 # ─────────────────────────────────────────────────────────────────────────
 name: Request CodeRabbit review
 
-# pull_request 가 아니라 pull_request_target 인 이유:
-# 포크에서 온 PR 과 dependabot 이 연 PR 은 GITHUB_TOKEN 이 읽기 전용이라 코멘트를 못 단다.
-# 이 잡은 PR 코드를 체크아웃하지 않으므로(=신뢰 못 할 코드를 실행하지 않으므로)
-# pull_request_target 을 써도 안전하다.
+# pull_request_target 이 아니라 pull_request 인 이유 (2026-12-24):
+# GitHub 이 공개 저장소의 pull_request_target 을 기본 정책으로 막는다. 이 잡은 2026-12-03 부터
+# 시작도 못 하고 201번 실패했다(startup_failure). 정책을 푸는 대신 막히지 않는 이벤트를 쓴다.
+#   https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target
+# 대가: 포크 PR 과 dependabot PR 에는 시크릿이 안 온다. 둘 다 잡의 if 에서 건너뛴다.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, ready_for_review]
 
 # 모든 호출이 개인 토큰으로 나가므로 GITHUB_TOKEN 에는 아무 권한도 주지 않는다.
@@ -69,6 +70,9 @@ concurrency:
 
 jobs:
   request-review:
+    # 포크 PR 에는 토큰이 없어 [토큰] 오류로 빨갛게만 된다. 리뷰가 필요하면 손으로 코멘트를 단다.
+    # 봇 PR 도 토큰이 없다 — ⓪(토큰 확인)이 ②(봇 건너뛰기)보다 먼저라 여기서 같이 거른다.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type != 'Bot'
     runs-on: ubuntu-latest
     steps:
       - name: Comment @coderabbitai review
