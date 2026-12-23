@@ -1,0 +1,64 @@
+name: 롤백 호환 검사
+
+# 배포가 실패하면 이미지만 되돌아가고 DB 스키마는 남는다(§1-15). 새 마이그레이션이 든 PR 에서 «main 의 코드 + 이 PR 의 스키마» 로
+# 실 MySQL 시험을 돌려, 롤백했을 때 옛 코드가 도는지 본다. 이유와 예외 표시는 스크립트 머리말에 있다.
+
+on:
+  pull_request:
+    paths:
+      - 'backend/src/main/resources/db/migration/**'
+      - '.github/scripts/rollback_compat.py'
+      - '.github/scripts/test_rollback_compat.py'
+      - '.github/workflows/rollback-compat.yml'
+
+concurrency:
+  group: rollback-compat-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: 옛 코드 + 새 스키마
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: head
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.base_ref }}
+          path: base
+
+      - name: 검사 스크립트 시험
+        run: python3 head/.github/scripts/test_rollback_compat.py
+
+      - name: main 코드에 이 PR 의 마이그레이션을 얹는다
+        id: prep
+        run: |
+          tests=$(python3 head/.github/scripts/rollback_compat.py --base-dir base --head-dir head)
+          echo "tests=$tests" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 21
+        if: steps.prep.outputs.tests != ''
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Gradle
+        if: steps.prep.outputs.tests != ''
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: 옛 코드의 실 MySQL 시험
+        if: steps.prep.outputs.tests != ''
+        working-directory: base
+        env:
+          TESTS: ${{ steps.prep.outputs.tests }}
+        run: |
+          # shellcheck disable=SC2086  # «--tests 이름» 여러 개로 나뉘어야 한다
+          if ! ./gradlew :backend:test $TESTS; then
+            echo "::error title=롤백하면 깨진다::main 의 코드가 이 PR 의 스키마 위에서 실패했다. 열·표를 지우거나 이름을 바꾸는 것은 «안 쓰게 한 배포» 다음 PR 로 나눈다. 의도한 것이면 마이그레이션에 «-- rollback-check: ok <이유>»."
+            exit 1
+          fi

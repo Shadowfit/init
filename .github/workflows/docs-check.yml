@@ -26,6 +26,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # 새로 넣은 줄만 보려면 main 과의 공통 조상이 필요하다
 
       - uses: actions/setup-python@v7
         with:
@@ -37,6 +39,13 @@ jobs:
         # 새 decisions 문서는 docs/decisions/README.md 에 한 줄 추가한다.
         run: python .github/scripts/docs_link_check.py
 
+      # 새로 넣은 줄만 본다(§6-16·§6-17) — 파일 끝을 넘는 «파일:줄» 은 실패, 레포에 없는 [[메모]] 링크는 경고.
+      - name: 새로 넣은 코드 줄 번호·[[ ]] 링크
+        if: github.event_name != 'push'
+        run: |
+          python .github/scripts/test_docs_refs_check.py
+          python .github/scripts/docs_refs_check.py --base origin/main
+
       # 앱은 응답의 code 로 분기한다 — ErrorCode.java 에 코드를 더하고 docs/17-error-codes.md 를 잊으면 실패한다(§2-10).
       - name: 에러 코드 enum 과 문서 대조
         run: |
@@ -46,3 +55,5 @@ jobs:
       # 월간 점검(monthly-upkeep.yml)의 스크립트 — 버전 표기가 바뀌어 못 읽게 되면 한 달 뒤가 아니라 그 PR 에서 안다.
       - name: 월간 점검 스크립트 시험
         run: python .github/scripts/test_upkeep_report.py
+      - name: 불안정 시험 기록 스크립트 시험
+        run: python .github/scripts/test_flaky_rerun.py

@@ -50,6 +50,7 @@ PASS = {"success", "skipped", "neutral"}
 
 # 머지 큐에서 다시 돌릴 워크플로(파일 이름). 각 파일에 `workflow_dispatch:` 트리거가 있어야 한다.
 QUEUE_WORKFLOWS = [
+    "admin-web-test.yml",
     "ai-server-test.yml",
     "app-e2e.yml",
     "backend-test.yml",

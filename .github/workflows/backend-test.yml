@@ -135,3 +135,10 @@ jobs:
             backend/build/reports/jacoco/test
           retention-days: 7
           if-no-files-found: ignore
+
+      # 실패가 코드 탓인지 불안정한 시험 탓인지 기록한다(§6-10). 잡은 이미 실패했고 여기서 통과해도 실패로 남는다.
+      # 보고서를 올린 뒤에 둔다 — 다시 돌리면 첫 결과 파일을 덮어쓴다.
+      - name: 실패한 시험 다시 돌려 보기 (기록만)
+        if: failure()
+        timeout-minutes: 6
+        run: python3 .github/scripts/flaky_rerun.py --results backend/build/test-results/test
