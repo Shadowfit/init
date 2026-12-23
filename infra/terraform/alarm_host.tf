@@ -5,6 +5,8 @@
 #   3) 디스크                   ShadowFit/DiskUsedPercent (호스트 타이머, infra/host/alarm/publish-host-metrics.sh)
 #   4) 백업                     ShadowFit/BackupSucceeded 가 26시간째 없음 (shadowfit-backup.service 의 ExecStartPost)
 #   4-1) binlog 반출            ShadowFit/BinlogShipped 가 30분째 없음 (shadowfit-binlog-ship.service 의 ExecStartPost)
+#   4-2) DB 밖 파일 반출        ShadowFit/FilesBackupSucceeded 가 30분째 없음 (shadowfit-files-backup.service 의 ExecStartPost)
+#   4-3) 덤프 복원 확인         ShadowFit/RestoreVerifiedAgeDays 가 8 이상 (verify-latest-dump.sh, 매주)
 #
 # 왜 밖에서 보나: 호스트 안의 타이머는 호스트가 죽으면 같이 죽는다. 그 경우 «데이터 없음» 알람이 늦게(15~20분)
 # 울릴 뿐이고, 인증서 만료·보안 그룹·Caddy 설정처럼 «서버는 멀쩡한데 밖에서 안 닿는» 장애는 아예 못 본다.
@@ -179,6 +181,41 @@ resource "aws_cloudwatch_metric_alarm" "binlog_ship_missing" {
   threshold           = 1
   comparison_operator = "LessThanThreshold"
   treat_missing_data  = "breaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn]
+}
+
+# ── 4-2) DB 밖 파일(피드 사진·기준 영상) 반출 ──────────────────────────────────────
+# binlog 반출과 같은 5분 주기·30분 창(Claude 선택, 사용자 미확정 — 근거는 scripts/backup/files-backup.sh).
+resource "aws_cloudwatch_metric_alarm" "files_backup_missing" {
+  alarm_name          = "${var.name}-files-backup-missing"
+  alarm_description   = "피드 사진·기준 영상 반출이 30분째 성공하지 않았다 — 지금 호스트를 잃으면 새 사진을 되살릴 수 없다. 확인: journalctl -u shadowfit-files-backup"
+  namespace           = "ShadowFit"
+  metric_name         = "FilesBackupSucceeded"
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 6
+  datapoints_to_alarm = 6
+  threshold           = 1
+  comparison_operator = "LessThanThreshold"
+  treat_missing_data  = "breaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn]
+}
+
+# ── 4-3) 덤프 복원 확인(매주) ────────────────────────────────────────────────────
+# 8일 = 주기 7일 + 하루(Claude 선택, 사용자 미확정). 지표가 없는 창은 판단하지 않는다 — 호스트가 꺼진 것은 다른 알람이 맡는다.
+resource "aws_cloudwatch_metric_alarm" "restore_verify_stale" {
+  alarm_name          = "${var.name}-restore-verify-stale"
+  alarm_description   = "최근 덤프가 되살려지는 것을 8일째 확인하지 못했다 — 백업이 못 쓰는 파일일 수 있다. 확인: journalctl -u shadowfit-restore-verify · 다시: systemctl start shadowfit-restore-verify.service"
+  namespace           = "ShadowFit"
+  metric_name         = "RestoreVerifiedAgeDays"
+  statistic           = "Maximum"
+  period              = 3600
+  evaluation_periods  = 1
+  threshold           = 8
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "missing"
   alarm_actions       = [aws_sns_topic.alerts.arn]
   ok_actions          = [aws_sns_topic.alerts.arn]
 }

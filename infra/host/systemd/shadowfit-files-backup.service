@@ -1,0 +1,13 @@
+[Unit]
+Description=Ship ShadowFit files outside the DB (feed photos, reference videos) to S3
+# 데이터 볼륨이 안 붙었으면 폴더가 없어 스크립트가 스스로 실패한다.
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# BACKUP_S3_URI·AWS_REGION·*_HOST_DIR 은 host.env 에 있다
+EnvironmentFile=/opt/shadowfit/host.env
+ExecStart=/opt/shadowfit/backup/files-backup.sh
+# 끝까지 성공했을 때만 «성공 1» — 알람은 «성공이 30분째 없음» 에 건다(infra/terraform/alarm_host.tf files_backup_missing).
+ExecStartPost=/usr/bin/aws cloudwatch put-metric-data --region ${AWS_REGION} --namespace ShadowFit --metric-name FilesBackupSucceeded --value 1 --unit Count

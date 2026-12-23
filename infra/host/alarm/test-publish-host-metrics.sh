@@ -10,6 +10,7 @@
 # 5. docker 가 실패하면 재시작 지표만 빠지고 디스크·OOM 은 올린다.
 # 6. 디스크 지표는 그대로 올린다.
 # 7. 느린 쿼리: 처음은 0(기준), 4 → 9 면 5, MySQL 재시작으로 9 → 2 면 2, 못 읽으면 그 지표만 빠진다.
+# 8. 덤프 복원 확인: 기록이 없으면 지표가 빠지고, 있으면 지난 날수(내림)를 올린다.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -115,6 +116,12 @@ expect SlowQueries 2 "MySQL 이 다시 떠 줄었으면 지금 값"
 rm -f "$WORK/slow"; run 3700
 [ -z "$(metric SlowQueries)" ] && ok "못 읽으면 느린 쿼리 지표만 빠진다" || bad "못 읽었는데 SlowQueries 를 올렸다"
 expect DiskUsedPercent 17 "다른 지표는 올린다"
+
+echo "8. 덤프 복원 확인 시각"
+[ -z "$(metric RestoreVerifiedAgeDays)" ] && ok "기록이 없으면 지표만 빠진다" || bad "기록이 없는데 올렸다"
+echo 4000 > "$WORK/state/restore-verified.at"
+run $((4000 + 8 * 86400 - 1)); expect RestoreVerifiedAgeDays 7 "8일 되기 1초 전은 7"
+run $((4000 + 8 * 86400));     expect RestoreVerifiedAgeDays 8 "8일이면 8"
 
 echo
 echo "통과 $pass, 실패 $fail"
