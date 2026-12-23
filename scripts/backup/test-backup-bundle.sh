@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # files-backup.sh · files-restore.sh · pre-migration-backup.sh · verify-latest-dump.sh 시험.
-#   bash scripts/backup/test-backup-bundle.sh      필요한 것: docker(mysql:8.0)·python. 끝나면 컨테이너·이미지·임시 폴더를 지운다.
+#   bash scripts/backup/test-backup-bundle.sh      필요한 것: docker(mysql:8.4.13)·python. 끝나면 컨테이너·이미지·임시 폴더를 지운다.
 # 실제 MySQL 과 가짜 aws(로컬 폴더에 복사)로 돈다. 보지 못하는 것: 실제 S3 권한·수명 주기, systemd 타이머.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
@@ -17,7 +17,7 @@ q() { docker exec -i "$C" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -ur
 PY="$(command -v python3 || true)"; "${PY:-false}" -c '' 2>/dev/null || PY="$(command -v python)"
 
 # MySQL 은 뒤에서 뜨게 두고, 그동안 DB 가 필요 없는 파일 반출부터 본다
-docker run -d --name "$C" -e MYSQL_ROOT_PASSWORD=testpw -e MYSQL_DATABASE=shadowfit mysql:8.0 >/dev/null
+docker run -d --name "$C" -e MYSQL_ROOT_PASSWORD=testpw -e MYSQL_DATABASE=shadowfit mysql:8.4.13 >/dev/null
 
 mkdir -p "$WORK/bin" "$WORK/s3" "$WORK/photos" "$WORK/videos/7"
 cat > "$WORK/bin/aws" <<'EOT'
@@ -98,7 +98,7 @@ with zipfile.ZipFile(sys.argv[1], "w") as z:
     z.writestr("BOOT-INF/classes/application.yml", "")
     for n in sys.argv[2:]: z.writestr("BOOT-INF/classes/db/migration/" + n, "select 1;")
 PYEOF
-  printf 'FROM mysql:8.0\nCOPY app.jar /app/app.jar\n' > "$WORK/img/Dockerfile"
+  printf 'FROM mysql:8.4.13\nCOPY app.jar /app/app.jar\n' > "$WORK/img/Dockerfile"
   (cd "$WORK/img" && docker build -q -t "$IMG:$tag" . >/dev/null)
 }
 image same V1__baseline.sql V2__two.sql; image new V1__baseline.sql V2__two.sql V3__three.sql V10__ten.sql; image empty
