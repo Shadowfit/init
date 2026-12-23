@@ -27,7 +27,8 @@
 # **백엔드를 먼저 멈출 것** — 붓는 동안 쓰기가 들어오면 덤프 시점과 섞인다.
 #
 # 환경변수: MYSQL_CONTAINER (기본 shadowfit-mysql) · SOURCE_DATABASE (binlog 안의 DB 이름, 기본 shadowfit)
-#           MYSQLBINLOG_IMAGE (기본: MySQL 컨테이너 이미지의 -debian 판 — 처음이면 내려받는다)
+#           MYSQLBINLOG_IMAGE (mysqlbinlog 가 들어 있는 이미지. 비우면 MySQL 컨테이너와 같은 이미지에 공식 클라이언트 패키지를
+#           깔아 쓴다 — repo.mysql.com 에 닿아야 한다)
 # 종료 코드: 0 성공 · 1 실패
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
@@ -191,23 +192,31 @@ fi
 # binlog 재생 — 덤프 시점 뒤의 변경. 운영 DB 이름(binlog 안의 이름)을 대상 DB 로 바꿔 그 DB 의 것만 재생한다.
 if [ -n "$BINLOGS" ]; then
   SRC_DB="${SOURCE_DATABASE:-shadowfit}"
-  # 운영 이미지(mysql:8.0.x, Oracle Linux 판)에는 mysqlbinlog 가 없다(2026-12-17 운영·CI 에서 확인). 같은 버전의 공식 debian 판에는
-  # 있어서, 그 이미지를 일회용으로 띄워 읽고 결과를 운영 컨테이너의 mysql 로 붓는다.
+  # 운영 이미지(Oracle Linux 판)에는 mysqlbinlog 가 없다(2026-12-17 운영·CI 에서 확인). 예전에는 같은 버전의 -debian 판을 띄웠는데
+  # 8.4 에는 그 이미지가 없다(2026-12-23 확인). 그래서 운영과 같은 이미지를 일회용으로 띄워, 서버와 같은 버전의 공식 패키지
+  # (mysql-community-client, 약 3.5MB)를 이미지에 든 MySQL 키로 서명 확인한 뒤 깔아 쓴다. 표준 출력에는 mysqlbinlog 것만 나간다.
   img="${MYSQLBINLOG_IMAGE:-}"
+  reader=(mysqlbinlog)
   if [ -z "$img" ]; then
-    base="$(docker inspect -f '{{.Config.Image}}' "$CONTAINER")"
-    case "$base" in
-      mysql:*) img="${base%-oracle}-debian";;
-      *) die "MySQL 이미지($base)에서 mysqlbinlog 이미지를 정하지 못했다 — MYSQLBINLOG_IMAGE 로 지정할 것";;
-    esac
+    img="$(docker inspect -f '{{.Config.Image}}' "$CONTAINER")"
+    # shellcheck disable=SC2016 # 컨테이너 안에서 펼친다
+    reader=(bash -c 'set -euo pipefail
+      { v="$(mysqld --version | sed -n -E "s/.*Ver ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p")"
+        el="$(sed -n -E "s/^VERSION_ID=\"?([0-9]+).*/\1/p" /etc/os-release)"
+        a="$(uname -m)"
+        curl -fsS --retry 3 --max-time 120 -o /tmp/c.rpm "https://repo.mysql.com/yum/mysql-${v%.*}-community/el/$el/$a/mysql-community-client-$v-1.el$el.$a.rpm"
+        rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-mysql*
+        rpm -K /tmp/c.rpm | grep -q "signatures OK"
+        rpm -i --nodeps --force /tmp/c.rpm; } >&2 || { echo "mysqlbinlog 를 준비하지 못했다(이미지에 curl·rpm 이 없거나 repo.mysql.com 에 못 닿는다) — MYSQLBINLOG_IMAGE 로 지정할 것" >&2; exit 1; }
+      exec mysqlbinlog "$@"' mysqlbinlog)
   fi
   abs="$(cd "$BINLOGS" && pwd)"
   args=(--start-position="$START_POS" --database="$TARGET")
   [ "$SRC_DB" = "$TARGET" ] || args+=(--rewrite-db="$SRC_DB->$TARGET")
   [ -z "$UNTIL" ] || args+=(--stop-datetime="$UNTIL")
   start="$(date +%s)"
-  log "binlog 재생: ${#LOGS[@]}개, mysqlbinlog 는 $img"
-  docker run --rm -v "$abs:/binlogs:ro" -w /binlogs --entrypoint mysqlbinlog "$img" "${args[@]}" "${LOGS[@]}" \
+  log "binlog 재생: ${#LOGS[@]}개, mysqlbinlog 는 $img 에서"
+  docker run --rm -v "$abs:/binlogs:ro" -w /binlogs --entrypoint "${reader[0]}" "$img" "${reader[@]:1}" "${args[@]}" "${LOGS[@]}" \
     | mysql_exec || die "binlog 재생 중 실패했다 — 대상 DB 가 덤프와 binlog 사이 어딘가다"
   log "binlog 재생 완료: ${#LOGS[@]}개(${LOGS[0]}:$START_POS → ${LOGS[${#LOGS[@]}-1]})${UNTIL:+, $UNTIL 직전까지}, $(( $(date +%s) - start ))초"
 fi

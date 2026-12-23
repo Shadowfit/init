@@ -13,7 +13,7 @@ import {
   Flame,
   Share2,
   Box,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import { COLORS, SPACING } from '@/constants/Colors';
 import { Alert } from '@/utils/alert';
 import Button from '@/components/ui/Button';

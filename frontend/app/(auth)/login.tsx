@@ -34,7 +34,7 @@ import {
   Megaphone,
   HelpCircle,
   type LucideIcon,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 
 const DEV_ROUTES: { label: string; Icon: LucideIcon; path: string }[] = [
   { label: '홈', Icon: Home, path: '/(tabs)' },

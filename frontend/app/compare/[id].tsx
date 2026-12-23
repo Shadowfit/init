@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronLeft, Pause, Play } from 'lucide-react-native';
+import { ChevronLeft, Pause, Play } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
 import MotionCompareView from '@/components/compare/MotionCompareView';
 import TimelineBar, { SEGMENT_COLOR } from '@/components/compare/TimelineBar';

@@ -13,7 +13,7 @@ import {
   ChevronRight,
   Bell,
   type LucideIcon,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import { COLORS } from '@/constants/Colors';
 import { devWarn } from '@/utils/devLog';
 import FriendStatusList from '@/components/social/FriendStatusList';

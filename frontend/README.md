@@ -78,7 +78,7 @@ npx expo start
 ![TanStack Query](https://img.shields.io/badge/TANSTACK_QUERY-FF4154?style=flat-square&logo=reactquery&logoColor=white)
 ![Axios](https://img.shields.io/badge/AXIOS-5A29E4?style=flat-square&logo=axios&logoColor=white)
 
-**Device 기능**: expo-camera, expo-audio(효과음), expo-speech(음성 안내), expo-haptics, expo-secure-store, react-native-chart-kit, react-native-calendars
+**Device 기능**: expo-camera, expo-audio(효과음), expo-speech(음성 안내), expo-haptics, expo-secure-store, react-native-calendars
 
 ---
 

@@ -22,7 +22,7 @@ import {
   Apple,
   HeartPulse,
   type LucideIcon,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import Button from '@/components/ui/Button';
 import Checkbox from '@/components/ui/Checkbox';

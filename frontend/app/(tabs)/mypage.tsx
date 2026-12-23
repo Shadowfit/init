@@ -24,7 +24,7 @@ import {
   ShieldAlert,
   FileText,
   type LucideIcon,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import { useAuthStore } from '@/stores/authStore';
 import { queryClient, queryKeys, STALE } from '@/lib/queryClient';

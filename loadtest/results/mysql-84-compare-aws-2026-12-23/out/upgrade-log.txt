@@ -1,0 +1,18 @@
+2026-12-24 00:11:22+09:00 [Note] [Entrypoint]: Entrypoint script for MySQL Server 8.4.13.1-1.el9 started.
+2026-12-24 00:11:22+09:00 [Note] [Entrypoint]: Switching to dedicated user 'mysql'
+2026-12-24 00:11:22+09:00 [Note] [Entrypoint]: Entrypoint script for MySQL Server 8.4.13.1-1.el9 started.
+'/var/lib/mysql/mysql.sock' -> '/var/run/mysqld/mysqld.sock'
+2026-12-23T15:11:22.866184Z 0 [System] [MY-015015] [Server] MySQL Server - start.
+2026-12-23T15:11:23.082608Z 0 [System] [MY-010116] [Server] /usr/sbin/mysqld (mysqld 8.4.13) starting as process 1
+2026-12-23T15:11:23.082613Z 0 [System] [MY-015150] [Server] Server version with update: '8.4.13.1'
+2026-12-23T15:11:23.087890Z 1 [System] [MY-013576] [InnoDB] InnoDB initialization has started.
+2026-12-23T15:11:23.508151Z 1 [System] [MY-013577] [InnoDB] InnoDB initialization has ended.
+2026-12-23T15:11:23.527085Z 1 [System] [MY-011090] [Server] Data dictionary upgrading from version '80023' to '80300'.
+2026-12-23T15:11:23.855450Z 1 [System] [MY-013413] [Server] Data dictionary upgrade from version '80023' to '80300' completed.
+2026-12-23T15:11:25.704826Z 4 [System] [MY-013381] [Server] Server upgrade from '80046' to '80413' started.
+2026-12-23T15:11:33.228248Z 4 [System] [MY-013381] [Server] Server upgrade from '80046' to '80413' completed.
+2026-12-23T15:11:37.645623Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.
+2026-12-23T15:11:37.645655Z 0 [System] [MY-013602] [Server] Channel mysql_main configured to support TLS. Encrypted connections are now supported for this channel.
+2026-12-23T15:11:37.649682Z 0 [Warning] [MY-011810] [Server] Insecure configuration for --pid-file: Location '/var/run/mysqld' in the path is accessible to all OS users. Consider choosing a different directory.
+2026-12-23T15:11:37.658293Z 0 [System] [MY-011323] [Server] X Plugin ready for connections. Bind-address: '::' port: 33060, socket: /var/run/mysqld/mysqlx.sock
+2026-12-23T15:11:37.658394Z 0 [System] [MY-010931] [Server] /usr/sbin/mysqld: ready for connections. Version: '8.4.13'  socket: '/var/run/mysqld/mysqld.sock'  port: 3306  MySQL Community Server - GPL.

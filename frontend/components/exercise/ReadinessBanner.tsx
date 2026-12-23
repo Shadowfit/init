@@ -89,7 +89,7 @@ export function deriveReadiness(i: ReadinessInput): Readiness {
   }
 }
 
-const TONE_COLOR: Record<ReadinessTone, string> = {
+export const TONE_COLOR: Record<ReadinessTone, string> = {
   idle: 'rgba(255,255,255,0.35)',
   wait: COLORS.primary,
   warn: COLORS.warning,

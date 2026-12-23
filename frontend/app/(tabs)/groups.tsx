@@ -14,7 +14,7 @@ import {
 import { Alert } from '@/utils/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { Users, Plus, KeyRound, ChevronRight, Mail, X } from 'lucide-react-native';
+import { Users, Plus, KeyRound, ChevronRight, Mail, X } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import Button from '@/components/ui/Button';
 import LoadError from '@/components/ui/LoadError';

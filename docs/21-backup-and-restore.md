@@ -1,138 +1,154 @@
-# MySQL 백업·복구 (소규모 베타용)
+# MySQL 백업·복구
 
-`scripts/backup/` 의 스크립트 둘로 **하루 한 번 논리 백업**을 뜨고, **되살려지는지 확인**한다. 소규모 베타(데이터가 작고 호스트 한 대)를 가정한 최소선이다.
+매일 DB 전체를 덤프하고, 그 사이의 변경과 업로드된 사진·영상은 5분마다 S3로 보냅니다. 서버를 잃어도 최대 약 5분의 기록만 잃도록 구성했습니다.
 
-> **이 문서가 약속하는 것과 못 하는 것**
->
-> | | |
-> |---|---|
-> | ✅ 잃는 선 | **최대 약 5분** — 덤프(하루 1번) 뒤의 변경은 binlog 반출(5분마다)로 잇는다. 2026-12-17 부터. 반출이 멈추면 알람(`binlog-ship-missing`) |
-> | ✅ 백업이 쓸 수 있는지 | 확인 모드로 임시 DB 에 부어 본다 — 파일이 있다는 것과 쓸 수 있다는 것은 다르다 |
-> | ✅ 사고 직전 시각 복구(PITR) | `mysql-restore.sh --binlogs <dir> --until '<시각>'` — 잘못 지운 시각 직전까지. 2026-12-17 이후 덤프부터(덤프에 binlog 위치가 있어야 한다) — [`decisions/binlog-shipping.md`](./decisions/binlog-shipping.md) |
-> | ❌ 호스트를 잃었을 때 | 백업이 같은 호스트에만 있으면 같이 사라진다. 밖으로 복사해야 한다(아래 «호스트 밖으로») |
-> | ✅ 복구 **시간**(RTO) | **호스트를 통째로 잃은 뒤 6분 16초**(2026-12-05 실측, 아래 «복구 훈련 기록»). 단 DB 가 사실상 비어 있을 때다(33KB) — 데이터가 커지면 «부음» 단계가 늘어난다. 논리 덤프는 물리 백업보다 약 7배 느리다 |
-
-## 파일
-
-| 파일 | 하는 일 |
+| 항목 | 현재 |
 |---|---|
-| `scripts/backup/mysql-backup.sh` | `shadowfit-mysql` 컨테이너를 `mysqldump --single-transaction` 으로 떠서 `.sql.gz` 로 저장. 끝까지 갔는지·압축이 멀쩡한지·너무 작지 않은지 검사하고, 보관 개수를 넘는 옛 파일을 지운다 |
-| `scripts/backup/mysql-restore.sh` | 덤프를 되살린다. **기본은 확인 모드**(임시 DB 에 부어 테이블·행 수를 보여 주고 지움). `--into <db>` 는 실제 복구 |
-| `scripts/backup/test-backup-restore.sh` | 일회용 MySQL 컨테이너로 위 둘을 왕복 시험(40건). CI(`backup-scripts-test.yml`)가 이 파일이 바뀔 때 돌린다 |
+| 잃을 수 있는 데이터(RPO) | 최대 약 5분. binlog 전송이 30분 동안 멈추면 알람 |
+| 복구에 걸리는 시간(RTO) | 서버를 통째로 잃었을 때 6분 16초(2026-12-05 훈련, DB 덤프 33KB) |
+| 특정 시점으로 복구 | 가능. 2026-12-17 이후 덤프부터 |
+| 보관 | 서버에 최근 14개, S3에도 저장 |
 
-비밀번호는 호스트 명령행·환경에 올리지 않는다 — 컨테이너 안의 `MYSQL_ROOT_PASSWORD` 를 컨테이너 안에서만 쓴다.
+훈련 당시 DB는 거의 비어 있었습니다. 데이터가 늘면 덤프를 넣는 시간이 길어집니다. 큰 DB로 측정했을 때 이 방식은 물리 백업보다 약 7배 느렸습니다([측정 결과](./decisions/backup-restore-rto-rpo.md)).
 
-## 설정
+## 구성
 
-호스트(EC2)에서 하루 한 번. 예: root 의 crontab(`sudo crontab -e`)
+| 스크립트 | 하는 일 |
+|---|---|
+| `scripts/backup/mysql-backup.sh` | 덤프를 만들고 압축 상태와 크기를 확인한 뒤 S3로 전송. 오래된 파일 삭제 |
+| `infra/host/db/ship-binlogs.sh` | 5분마다 binlog를 S3로 전송 |
+| `infra/host/erasure/export-erasures.sh` | 5분마다 탈퇴한 회원 목록을 S3로 전송 |
+| `scripts/backup/mysql-restore.sh` | 덤프를 복구하거나, 임시 DB에 넣어 확인 |
+| `scripts/backup/files-backup.sh` | 5분마다 새로 생기거나 바뀐 피드 사진과 기준 영상을 S3로 전송. S3에서 30일 뒤 지워지므로 15일마다 다시 전송 |
+| `scripts/backup/files-restore.sh` | 내려받은 파일 중 DB가 가리키는 것만 복구 |
+| `scripts/backup/pre-migration-backup.sh` | 새 마이그레이션이 있는 배포 직전에 덤프. 실패하면 배포를 중단 |
+| `scripts/backup/verify-latest-dump.sh` | 매주 일요일 04:30(KST)에 최신 덤프를 임시 MySQL에 넣어 운영 DB와 비교 |
+| `scripts/backup/test-backup-restore.sh` | 임시 MySQL에서 백업과 복구를 시험 |
+| `scripts/backup/test-binlog-pitr.sh` | 특정 시점 복구를 시험 |
+| `scripts/backup/test-backup-bundle.sh` | 파일 백업·복구, 배포 직전 백업, 주간 확인을 시험 |
 
-```cron
-# 매일 03:10 — 오래된 것은 14개까지 보관(기본값)
-10 3 * * * BACKUP_DIR=/var/backups/shadowfit /opt/shadowfit/scripts/backup/mysql-backup.sh >> /var/log/shadowfit-backup.log 2>&1
-```
+배포할 때 `deploy.sh`가 systemd 타이머를 설치합니다. 덤프는 매일 03:10(KST)에 만듭니다. 서버는 S3에 쓰기만 할 수 있습니다. 서버가 해킹되어도 백업을 읽거나 지우지 못하게 하기 위해서입니다. 복구할 때는 담당자가 자신의 AWS 권한으로 파일을 내려받습니다.
 
-| 환경변수 | 기본 | 뜻 |
+### 설정
+
+| 환경 변수 | 기본값 | 내용 |
 |---|---|---|
-| `MYSQL_CONTAINER` | `shadowfit-mysql` | 덤프할 컨테이너 |
-| `MYSQL_DATABASE` | `shadowfit` | 덤프할 DB |
-| `BACKUP_DIR` | `/var/backups/shadowfit` | 보관 위치 |
-| `BACKUP_KEEP` | `14` | 최신 N 개만 남김 |
-| `BACKUP_S3_URI` | (없음) | 예: `s3://버킷/shadowfit` — 설정하면 백업 직후 복사한다 |
-| `BACKUP_MIN_BYTES` | `1024` | 이보다 작으면 실패로 본다(빈 DB 를 뜬 경우) |
+| `MYSQL_CONTAINER` | `shadowfit-mysql` | 백업할 컨테이너 |
+| `MYSQL_DATABASE` | `shadowfit` | 백업할 DB |
+| `BACKUP_DIR` | `/var/backups/shadowfit` | 서버에서 저장할 위치 |
+| `BACKUP_KEEP` | `14` | 보관할 개수 |
+| `BACKUP_S3_URI` | 없음 | S3 주소. 비어 있으면 전송하지 않음 |
+| `BACKUP_MIN_BYTES` | `1024` | 이보다 작으면 실패로 처리 |
 
-종료 코드: `0` 성공 · `1` 실패 · `2` 이미 실행 중 · `3` 로컬은 성공했으나 S3 전송 실패.
+`mysql-backup.sh`의 종료 코드는 `0` 성공, `1` 실패, `2` 이미 실행 중, `3` S3 전송 실패입니다. `3`이면 서버에는 백업이 남아 있습니다.
 
-**실패를 알아채는 방법은 이 스크립트에 없다.** 위 cron 은 로그만 남긴다. 최소한 `/var/log/shadowfit-backup.log` 의 마지막 줄과 `ls -l /var/backups/shadowfit` 의 날짜를 주 1회 눈으로 볼 것. 외부 알림(백업이 안 돌면 알려 주는 서비스)을 붙이는 것은 별도 일이다.
-
-**디스크:** 보관 개수 × 덤프 크기만큼 쓴다. `pose_data` 가 가장 빨리 커지는 표다. 처음 몇 주는 덤프 크기를 보면서 `BACKUP_KEEP` 와 디스크를 정할 것.
-
-## 호스트 밖으로 (S3)
-
-`BACKUP_S3_URI` 를 설정하면 백업 직후 `aws s3 cp` 로 복사한다.
-
-**실제 AWS 로 확인한 것 (2026-11-21)**
-
-| | 결과 |
-|---|---|
-| 실패 경로 | ✅ 진짜 aws CLI·진짜 S3 에 요청이 가서 `PutObject` 가 `AccessDenied` 로 거절됐고, 스크립트는 **종료 코드 3**으로 끝났으며 **로컬 백업은 남았다** |
-| 성공 경로 | ⬜ **못 했다.** 그때 쓴 자격 증명(`shadowfit-loadtest-temp`)이 읽기만 되고 쓰기는 안 돼서(`s3:PutObject` 불허) 올라가는 것까지 보지 못했다 |
-| Windows 주의 | `aws.exe` 는 Git Bash 식 경로(`/c/Users/…`)를 못 읽는다(`path does not exist`). 운영 호스트는 리눅스라 해당 없고, 윈도에서 시험할 때만 `BACKUP_DIR=C:/Users/…` 로 줄 것 |
-
-**성공 경로는 아직 미확인이다.** 쓰기가 되는 자격 증명(인스턴스 역할 권장)으로 첫 운영 실행 때 확인할 것:
-1. 호스트에 aws CLI 가 있고 자격 증명이 있는가(인스턴스 역할 권장 — 키를 파일로 두지 않는다)
-2. 해당 버킷에 `s3:PutObject` 가 허용되는가(복구용으로 `s3:GetObject`·`ListBucket` 도 필요하다)
-3. 종료 코드가 `0` 이고 버킷에 파일이 실제로 올라왔는가
-
-## 복구를 «확인»한다 (월 1회 권장)
+### 상태 확인
 
 ```bash
-# 가장 최근 덤프를 임시 DB 에 부어 보고 지운다 — 운영 DB 는 건드리지 않는다
-LATEST=$(ls -1 /var/backups/shadowfit/shadowfit-*.sql.gz | sort | tail -1)
-/opt/shadowfit/scripts/backup/mysql-restore.sh "$LATEST"
+systemctl list-timers 'shadowfit-*'
+journalctl -u shadowfit-backup
+sudo systemctl start shadowfit-backup.service   # 지금 백업
 ```
 
-출력에서 볼 것: ① `부음 완료: N초` — **이 값이 논리 복구 시간의 하한이다.** 적어 둘 것 ② 테이블 수와 행 수가 운영과 비슷한가 ③ `마지막 Flyway 마이그레이션` 이 현재 배포 버전과 맞는가 ④ 마지막 줄 `확인 완료`.
+백업이 26시간 동안 성공하지 못하면 Discord로 알람이 옵니다. 파일 전송은 30분, 주간 확인은 8일 동안 성공하지 못하면 알람이 옵니다.
 
-| 날짜 | 덤프 크기 | 부음 시간(초) | 행 합계 | 비고 |
-|---|---|---|---|---|
-| 2026-12-05 | 32,999B | 2 | 112 | 운영 호스트, S3 사본(일회용 presigned URL)으로. 전체 5.8초. Flyway V42 일치 |
+## 복구할 수 있는지 확인하기
+
+백업 파일이 있어도 복구할 수 없다면 소용이 없습니다. 매주 `shadowfit-restore-verify.timer`가 최신 덤프를 임시 MySQL에 넣어 Flyway 버전, 테이블, 회원 수를 운영 DB와 비교합니다. 2026-12-23에 만들었고 운영에서 실행한 기록은 아직 없습니다. 서버는 S3를 읽을 수 없어, S3에서 내려받는 과정은 확인하지 못합니다.
+
+```bash
+journalctl -u shadowfit-restore-verify                  # 결과 보기
+sudo systemctl start shadowfit-restore-verify.service   # 지금 확인
+```
+
+직접 확인할 때는 다음 명령을 씁니다. 운영 DB는 바뀌지 않습니다.
+
+```bash
+LATEST=$(ls -1 /var/backups/shadowfit/shadowfit-*.sql.gz | sort | tail -1)
+/opt/shadowfit/backup/mysql-restore.sh "$LATEST"
+```
+
+다음 내용을 봅니다.
+
+- 덤프를 넣는 데 걸린 시간
+- 테이블과 행 수가 운영 DB와 비슷한지
+- 마지막 Flyway 버전이 현재 배포한 버전과 맞는지
+- 마지막 줄에 `확인 완료`가 나오는지
+
+| 날짜 | 덤프 크기 | 넣는 시간 | 행 수 | 비고 |
+|---|---:|---:|---:|---|
+| 2026-12-05 | 32,999B | 2초 | 112 | S3에서 내려받은 덤프. 전체 5.8초, Flyway V42 일치 |
 
 ## 실제 복구 (호스트를 잃었을 때)
 
-새 호스트에서 운영 compose 를 올리고 MySQL 만 뜬 상태에서 한다. **백엔드는 아직 올리지 않는다** — 복구 중에 쓰기가 들어오면 덤프 시점과 섞인다.
+새 서버를 만든 뒤 아래 순서로 진행합니다. 복구 중에 새 데이터가 들어오면 섞이므로 백엔드는 마지막에 켭니다.
 
-1. MySQL 만 올린다: 호스트에서 `deploy.sh --mysql-only <번들 키>` (번들은 배포 버킷 `bundles/` 의 최신). 태그·인증서·타이머를 건드리지 않고,
-   백업 타이머도 켜지 않는다(빈 DB 를 «최신 백업» 으로 올리지 않게). 손으로 하려면 `docker compose up -d mysql`.
-2. S3(또는 보관해 둔 곳)에서 가장 최근 덤프를 내려받는다.
-3. S3 의 파기 기록 `<BACKUP_S3_URI>/erasures/member_erasures.tsv` 도 내려받는다 — 덤프 뒤에 탈퇴한 회원을 다시 지우는 데 쓴다
-   ([`decisions/erasure-survives-restore.md`](./decisions/erasure-survives-restore.md)). **빠뜨리면 탈퇴한 회원이 되살아난다.**
-3-1. S3 의 binlog 도 받는다: `aws s3 sync <BACKUP_S3_URI>/binlog/<옛 서버 uuid>/ ./binlogs/` — uuid 폴더가 여럿이면
-   덤프 시각 뒤에 파일이 있는 폴더(옛 호스트의 것)다. 덤프 머리말의 `SOURCE_LOG_FILE` 이 그 폴더에 있어야 한다.
-4. `mysql-restore.sh <덤프> --into shadowfit --binlogs ./binlogs --erasures member_erasures.tsv` — 빈 DB 면 `--force` 없이 된다.
-   덤프 뒤 마지막 반출(최대 5분 전)까지 재생한다. 사람 실수(잘못된 DELETE 등)를 되돌릴 때는 `--until 'YYYY-MM-DD HH:MM:SS'`(KST) 로 그 직전에서 멈춘다 —
-   이때는 운영 DB 를 덮지 말고 다른 DB(`--into shadowfit_pitr`)에 되살려 필요한 행만 옮긴다.
-   덤프가 V44 전이라 `member_erasures` 표가 없다고 나오면, 6번(백엔드 기동) 뒤에 `mysql-restore.sh --erasures member_erasures.tsv --into shadowfit` 를 한 번 더. 그다음 백엔드를 한 번 재시작한다
-   (기동 때 재삭제가 돈다 — 재시작하지 않으면 매일 04:40 실행까지 기다린다).
-5. 출력의 행 수·Flyway 버전·«되살아난 탈퇴 회원 N명» 을 확인한다.
-6. 백엔드를 올린다 — Actions «Deploy — prod 호스트» 를 **태그 없이** Run workflow. 태그는 배포 버킷의 `state/state.env` 사본에서,
-   인증서는 `caddy/` 사본에서 이어받는다. 덤프 시점보다 새 마이그레이션이 있으면 기동 로그에서 Flyway 가 올리는 것을 확인한다.
-   기동 로그에 «되살아난 탈퇴 회원 재삭제 — N/N명» 이 4번의 수와 같은지 본다(ErasureReplayService).
-7. 사용자에게 «마지막 반출 이후(최대 약 5분)의 기록은 사라졌다» 를 알린다. binlog 를 못 받았으면 «마지막 백업 이후» 다.
+1. **MySQL만 실행합니다.** 배포 버킷의 최신 번들로 `deploy.sh --mysql-only <번들 키>`를 실행합니다.
+2. **최신 덤프를 내려받습니다.**
+3. **탈퇴한 회원 목록을 내려받습니다.** S3의 `erasures/member_erasures.tsv`입니다. 이 파일이 없으면 덤프 이후에 탈퇴한 회원이 되살아납니다([설계](./decisions/erasure-survives-restore.md)).
+4. **binlog를 내려받고 복구합니다.** 덤프에 적힌 `SOURCE_LOG_FILE`이 들어 있는 폴더를 고릅니다.
+
+   ```bash
+   aws s3 sync <BACKUP_S3_URI>/binlog/<이전 서버 uuid>/ ./binlogs/
+   mysql-restore.sh <덤프> --into shadowfit --binlogs ./binlogs --erasures member_erasures.tsv
+   ```
+
+5. **결과를 확인합니다.** 행 수, Flyway 버전, 되살아난 탈퇴 회원 수를 봅니다.
+6. **사진과 영상을 복구합니다.** 백엔드를 켜기 전에 합니다. 자신의 AWS 권한으로 내려받아 서버로 옮긴 뒤 실행합니다. 새 서버에 스크립트가 아직 없으면 `releases/<번들>/scripts/backup/`에 있는 것을 씁니다.
+
+   ```bash
+   aws s3 sync <BACKUP_S3_URI>/files/ ./files/
+   /opt/shadowfit/backup/files-restore.sh ./files
+   ```
+
+   S3에는 탈퇴한 회원과 삭제한 글의 사진이 최대 37일 남아 있습니다. 폴더를 통째로 복사하지 말고, DB가 가리키는 파일만 복구하는 이 스크립트를 씁니다. 덤프 이후에 탈퇴한 회원의 사진은 7번에서 회원과 함께 다시 삭제됩니다.
+7. **백엔드를 켭니다.** GitHub Actions에서 «Deploy — prod 호스트»를 태그 없이 실행합니다. 이전에 쓰던 이미지 버전과 인증서는 S3에서 가져옵니다. 백엔드가 시작되면서 되살아난 탈퇴 회원을 다시 삭제합니다. 로그의 «되살아난 탈퇴 회원 재삭제» 숫자가 5번과 같은지 확인합니다.
+8. **사용자에게 알립니다.** 마지막 전송 이후 최대 5분의 기록이 사라졌다고 안내합니다. binlog를 받지 못했다면 마지막 덤프 이후의 기록이 사라집니다.
+
+덤프가 V44보다 오래됐다면 `member_erasures` 테이블이 없습니다. 이때는 7번에서 백엔드를 켠 뒤 `mysql-restore.sh --erasures member_erasures.tsv --into shadowfit`을 실행하고 백엔드를 다시 시작합니다.
+
+### 실수로 데이터를 지웠을 때
+
+운영 DB를 덮어쓰지 않습니다. 다른 DB에 지우기 직전 상태를 만들고 필요한 행만 옮깁니다. 시각은 KST로 적습니다.
+
+```bash
+mysql-restore.sh <덤프> --into shadowfit_pitr --binlogs ./binlogs --until '2026-12-20 14:30:00'
+```
+
+자세한 내용은 [binlog 전송 설계](./decisions/binlog-shipping.md)에 있습니다.
 
 ## 복구 훈련 기록 — 호스트 통째 유실 (2026-12-05)
 
-**시나리오**: 인스턴스와 데이터 EBS 를 둘 다 잃었다. 남은 것은 S3 백업·Terraform(state 는 S3)·SSM 시크릿뿐.
-**방법**: `terraform apply -replace=aws_instance.app -replace=aws_ebs_volume.data` 로 실제로 지우고 새로 만들었다.
-복구된 데이터와 «새 호스트에서 Flyway 가 다시 만든 데이터» 를 구분하려고, 직전에 운영 DB 에 표식 테이블(`drill_marker`)을 넣고 백업을 떴다.
+EC2와 데이터 디스크를 모두 삭제하고 S3 백업, Terraform, SSM에 저장한 값만으로 서비스를 복구했습니다. 백업한 데이터가 실제로 돌아왔는지 확인하려고 삭제하기 전에 표시용 테이블을 넣어 두었습니다.
 
-| 단계 | 끝난 시각(경과) | 걸린 시간 |
-|---|---|---|
-| 0. 교체 시작 (`terraform apply`) | 0초 | |
-| 1. 인스턴스·데이터 볼륨·연결 교체, 고정 IP 재연결 | 101초 | 101초 |
-| 2. 새 호스트 SSM 연결·부트스트랩(Docker·볼륨 포맷·마운트) | 159초 | 58초 |
-| 3. 배포(`deploy.sh`, 이미지 태그 수동 지정) — 이미지 pull·기동·인증서 재발급 | 309초 | 150초 |
-| 4. 백엔드 정지 → S3 덤프로 `--into shadowfit --force` → 표식 행 확인 → 백엔드 기동·healthy | 약 360초 | 약 50초(부음 3초) |
-| 5. 밖에서 `https://api.`·`ai.…/health` 200 | **376초** | |
+| 단계 | 누적 시간 | 걸린 시간 |
+|---|---:|---:|
+| 서버와 디스크를 새로 만들고 고정 IP 연결 | 101초 | 101초 |
+| Docker 설치와 디스크 준비 | 159초 | 58초 |
+| 이미지를 받아 서비스 실행, 인증서 발급 | 309초 | 150초 |
+| 백엔드를 멈추고 덤프 복구 후 다시 실행 | 약 360초 | 약 50초(덤프 넣기 3초) |
+| 외부에서 접속 확인 | **376초** | |
 
-- **RTO 6분 16초**(사람의 «교체하자» 결정부터. 장애 감지 시간은 빠져 있다).
-- **감지**: `*-api-down`·`*-ai-down` 알람이 서비스가 끊긴 뒤 약 3.5~4분에 Discord 로 왔다 → 감지까지 넣으면 약 10분.
-- **RPO**: 이번엔 직전 수동 백업이라 약 1분. 평소에는 **최대 하루**(백업 주기).
-- 확인: 표식 행 존재, 행 합계 113(표식 1 포함), Flyway V42 «up to date», 컨테이너 5개 healthy. 끝난 뒤 표식 테이블은 지웠다.
+- 서버를 교체하기로 결정한 시점부터 6분 16초가 걸렸습니다. 장애 알람은 서비스가 끊긴 뒤 약 3분 30초~4분에 왔으므로, 감지 시간까지 더하면 약 10분입니다.
+- 표시용 테이블을 포함한 113행이 모두 복구됐습니다.
+- 당시에는 binlog 전송을 도입하기 전이라, 평소였다면 최대 하루의 기록을 잃을 수 있었습니다.
 
-**훈련에서 드러난 것 → 고친 것** (2026-12-05, 코드만. ⚠️ 다음 훈련에서 실제로 확인할 것)
-1. ~~새 호스트의 첫 배포에 이미지 태그를 사람이 넣어야 한다~~ → `deploy.sh` 가 성공할 때마다 `state.env` 를 배포 버킷 `state/` 에 올리고, 로컬에 없으면 거기서 읽는다.
-2. ~~인스턴스 ID 가 바뀌어 `DEPLOY_INSTANCE_ID` 를 손으로 고쳤다~~ → 워크플로가 태그(`Name`·`Project`)로 인스턴스를 찾는다. 못 찾으면 변수로 물러선다.
-3. ~~«MySQL 만 먼저» 가 `deploy.sh` 로 안 된다~~ → `deploy.sh --mysql-only` (위 1단계).
-4. ~~인증서가 데이터 볼륨과 같이 사라져 다시 받았다~~ → 배포 성공 때마다 `/mnt/shadowfit/caddy` 를 배포 버킷 `caddy/` 에 올리고, 새 호스트에 없으면 내려받는다.
-   사본이 오래돼 만료됐으면 Caddy 가 그때 새로 받는다(해 없음). 갱신분은 다음 배포 때 올라간다.
+훈련에서 직접 입력하거나 수정해야 했던 부분은 자동화했습니다.
 
-권한(`infra/terraform/iam.tf`): 호스트 역할에 배포 버킷 `state/*`·`caddy/*` 읽기·쓰기와 `caddy/` 목록, 배포 역할에 `ec2:DescribeInstances`.
-**`terraform apply` 전에는** 사본 저장이 «⚠️ 실패» 로그만 남기고(배포는 성공), 인스턴스 조회는 `DEPLOY_INSTANCE_ID` 로 물러선다.
+| 문제 | 개선 |
+|---|---|
+| 배포할 이미지 버전을 직접 입력 | 배포할 때마다 버전을 S3에 저장하고 새 서버에서 불러옴 |
+| 바뀐 서버 ID를 직접 수정 | 태그로 서버를 찾음 |
+| MySQL만 먼저 켤 수 없음 | `deploy.sh --mysql-only` 추가 |
+| 인증서를 다시 발급 | 인증서를 S3에 저장하고 새 서버에서 불러옴 |
+
+개선한 절차로 다시 훈련해 보지는 않았습니다.
 
 ## 시험
 
 ```bash
-bash scripts/backup/test-backup-restore.sh   # docker 필요. 약 2분
+bash scripts/backup/test-backup-restore.sh   # Docker 필요, 약 2분
+bash scripts/backup/test-backup-bundle.sh    # Docker 필요
 ```
 
-한글·이모지·BLOB·파티션 테이블·트리거·함수가 왕복 뒤에 그대로인지, 덮어쓰기 보호·보관 개수·잠금·잘못된 입력을 본다. **S3 경로와, 같은 초에 두 번 도는 경우(같은 파일 이름을 덮어쓴다 — 하루 한 번이면 일어나지 않는다)는 시험하지 않는다.**
+한글, 이모지, 파일 데이터, 파티션, 트리거가 그대로 복구되는지와 덮어쓰기 방지, 보관 개수, 잘못된 입력을 확인합니다. 백업 스크립트를 바꾸면 CI에서도 실행합니다. 실제 S3 전송은 이 시험에 포함되지 않습니다.

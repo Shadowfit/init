@@ -6,8 +6,7 @@ interface StartSessionRequest {
   exerciseId: number;
   // 스쿼트 깊이 모드(FULL/HALF, 2026-09-21). 스쿼트가 아니거나 생략하면 백엔드가 FULL로 취급.
   depthMode?: SquatDepthMode;
-  // 입력 방식(2026-12-17). DEVICE 면 AI 가 세션 시작 때 검출기 자리를 잡지 않는다 — 좌표 세션은 서버 검출기를 안 쓰는데,
-  // 자리부터 잡으면 시작이 몰릴 때 «동시 세션 상한» 으로 거절됐다. 생략하면 백엔드가 SERVER(사진 방식)로 취급.
+  // 입력 방식(2026-12-17). 앱은 늘 DEVICE 를 보낸다. SERVER(사진 방식)는 2026-12-20 에 없어졌고, AI 는 이 값을 로그에만 남긴다.
   inputSource?: 'DEVICE' | 'SERVER';
 }
 

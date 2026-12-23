@@ -3,20 +3,19 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Platform, Linking } from 'react-native';
 import { useCameraPermissions } from 'expo-camera';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { FEEDBACK_TYPE_LABEL } from '@/types/feedback';
 import ReadinessBanner, { deriveReadiness } from '@/components/exercise/ReadinessBanner';
+import { WorkoutMessageCard, WorkoutPanel, selectWorkoutMessage } from '@/components/exercise/WorkoutHud';
 import MannequinDemo from '@/components/exercise/MannequinDemo';
 import { syncColor as syncColorOf } from '@/constants/sync';
 import {
   Camera as CameraIcon,
   ChevronLeft,
   Grid3x3,
-  Zap,
   ChevronUp,
   ChevronDown,
   Box,
   X,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import { COLORS, SPACING } from '@/constants/Colors';
 import Button from '@/components/ui/Button';
 import { styles } from '@/components/exercise/screen/styles';
@@ -220,142 +219,110 @@ export default function ExerciseScreen() {
           </View>
         )}
 
-        {/* 종목 선택과 측정 상태 */}
-        <View style={styles.exercisePicker}>
-          {([{ id: 1, name: '스쿼트' }, { id: 2, name: '전방 런지' }]).map((exercise) => (
-            <TouchableOpacity
-              key={exercise.id}
-              accessibilityRole="button"
-              accessibilityState={{ selected: exerciseId === exercise.id, disabled: isRecording || busy }}
-              disabled={isRecording || busy}
-              onPress={() => { setExerciseId(exercise.id); live.actions.setLunge(null); live.actions.setCameraFailed(false); }}
-              style={[styles.exerciseChoice, exerciseId === exercise.id && styles.exerciseSelected]}
-            >
-              <Text style={styles.exerciseChoiceText}>{exercise.name}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-        {/* 지금 뭘 해야 하는지 — 몸이 보이는지, 준비 자세를 인식했는지, 운동 중인지 */}
-        <ReadinessBanner readiness={readiness} />
-        {isLunge ? (
-          <View style={styles.lungePanel}>
-            <Text style={styles.lungeTitle}>전방 런지 · 횟수 측정</Text>
-            {isRecording && <Text style={styles.lungeSides}>{lunge ? `왼쪽 ${lunge.left_reps}회 · 오른쪽 ${lunge.right_reps}회` : '좌우 횟수 확인 중...'}</Text>}
-            {!!lunge?.unassigned_reps && <Text style={styles.guideRow}>이전 {lunge.unassigned_reps}회는 좌우 정보 없이 복원되었습니다.</Text>}
-            <Text style={styles.guideRow}>운동이 끝나면 깊이·상체·보폭 점수를 리포트에서 확인할 수 있어요.</Text>
-          </View>
+        {isRecording ? (
+          // 운동 중 — 떨어져서 보는 화면이다. 안내 하나와 숫자만 크게 남기고 종목 선택·촬영 가이드는 숨긴다.
+          <>
+            <WorkoutMessageCard message={selectWorkoutMessage(readiness, coachingNotice, lastFeedback)} />
+            <WorkoutPanel
+              repCount={repCount}
+              rejectedCount={rejectedCount}
+              justCounted={repFlash != null}
+              isLunge={isLunge}
+              lunge={lunge}
+              syncRate={syncRate}
+              syncColor={liveSyncColor}
+              busy={busy}
+              onStop={handleToggleRecord}
+            />
+          </>
         ) : (
-        <View style={styles.syncGauge}>
-          {/* 색: 정석(≥ good) 라임 · 교정 필요(≥ warn) 주황 · 위험 빨강 — 기준은 종목별 관리자 설정 */}
-          <Zap size={14} color={isRecording && syncRate > 0 ? liveSyncColor : COLORS.textMuted} strokeWidth={2}
-            fill={isRecording && syncRate > 0 ? liveSyncColor : 'transparent'} />
-          <Text style={styles.syncLabel}>싱크로율</Text>
-          <View style={styles.syncBarBg}>
-            {isRecording && syncRate > 0 && (
-              <View style={[styles.syncBarFill, { width: `${Math.min(100, syncRate)}%`, backgroundColor: liveSyncColor }]} />
+          <>
+            {/* 종목 선택과 측정 상태 */}
+            <View style={styles.exercisePicker}>
+              {([{ id: 1, name: '스쿼트' }, { id: 2, name: '전방 런지' }]).map((exercise) => (
+                <TouchableOpacity
+                  key={exercise.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: exerciseId === exercise.id, disabled: busy }}
+                  disabled={busy}
+                  onPress={() => { setExerciseId(exercise.id); live.actions.setLunge(null); live.actions.setCameraFailed(false); }}
+                  style={[styles.exerciseChoice, exerciseId === exercise.id && styles.exerciseSelected]}
+                >
+                  <Text style={styles.exerciseChoiceText}>{exercise.name}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            {/* 지금 뭘 해야 하는지 — 폰을 세워 두고 시작 버튼을 누르기 */}
+            <ReadinessBanner readiness={readiness} />
+            {isLunge && (
+              <View style={styles.lungePanel}>
+                <Text style={styles.lungeTitle}>전방 런지 · 횟수 측정</Text>
+                <Text style={styles.guideRow}>운동이 끝나면 깊이·상체·보폭 점수를 리포트에서 확인할 수 있어요.</Text>
+              </View>
             )}
-          </View>
-          <Text style={[styles.syncValue, isRecording && syncRate > 0 && { color: liveSyncColor }]}>
-            {isRecording && syncRate > 0 ? `${syncRate}%` : '측정 전'}
-          </Text>
-        </View>
-        )}
 
-        {/* 자세 결함 토스트 (AI feedback_type 응답) */}
-        {(coachingNotice || lastFeedback) && (
-          <View style={[styles.feedbackToast, coachingNotice?.success && styles.feedbackToastSuccess]}>
-            <Zap size={14} color={coachingNotice?.success ? COLORS.success : COLORS.warning}
-              strokeWidth={2} fill={coachingNotice?.success ? COLORS.success : COLORS.warning} />
-            <Text style={styles.feedbackToastText}>
-              {coachingNotice?.message ?? (lastFeedback ? FEEDBACK_TYPE_LABEL[lastFeedback] ?? lastFeedback : '')}
-            </Text>
-          </View>
-        )}
+            {/* 촬영 가이드 (접기/펴기) */}
+            <TouchableOpacity
+              style={styles.guideToggle}
+              onPress={() => setGuideOpen(!guideOpen)}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.guideToggleText}>촬영 가이드</Text>
+              {guideOpen ? (
+                <ChevronUp size={14} color={COLORS.textSecondary} strokeWidth={2} />
+              ) : (
+                <ChevronDown size={14} color={COLORS.textSecondary} strokeWidth={2} />
+              )}
+            </TouchableOpacity>
+            {guideOpen && (
+              <View style={styles.guidePanel}>
+                <Text style={styles.guideRow}>{isLunge ? '📐  완전한 측면(옆)에 카메라 고정 · 양쪽 무릎과 발끝이 보여야 합니다' : '📐  정면 기준 45° 위치에 카메라 고정'}</Text>
+                {isLunge && <Text style={styles.guideRow}>🦵  다리를 앞뒤로 벌린 자세에서 무릎을 굽혔다 펴주세요</Text>}
+                <Text style={styles.guideRow}>🧍  머리부터 발목까지 여백을 두고 촬영</Text>
+                <Text style={styles.guideRow}>⏱️  시작과 종료 때 똑바로 선 자세를 2초 유지</Text>
+                <Text style={styles.guideRow}>💡  밝은 조명, 단색 배경 권장</Text>
+                <Text style={styles.guideRow}>🚫  무릎을 가리는 랙·기구와 여러 사람 환경은 피해주세요</Text>
+              </View>
+            )}
 
-        {/* AI가 완료 동작으로 판정한 횟수 */}
-        <View style={styles.repCounter}>
-          <Text style={styles.repValue}>{repCount}</Text>
-          <Text style={styles.repLabel}>인정 횟수</Text>
-          {rejectedCount > 0 && (
-            <Text style={styles.rejectedLabel}>미인정 {rejectedCount}</Text>
-          )}
-        </View>
+            {/* 3D 목각인형 시범 */}
+            {demoOpen && (
+              <View style={styles.demoPanel}>
+                <View style={styles.demoHeader}>
+                  <Text style={styles.demoTitle}>{isLunge ? '전방 런지' : '스쿼트'} 3D 시범</Text>
+                  <TouchableOpacity onPress={() => setDemoOpen(false)} style={styles.demoClose} accessibilityLabel="시범 닫기">
+                    <X size={18} color={COLORS.text} strokeWidth={2} />
+                  </TouchableOpacity>
+                </View>
+                <MannequinDemo exercise={isLunge ? 'lunge' : 'squat'} />
+              </View>
+            )}
 
-        {/* 촬영 가이드 (접기/펴기) */}
-        <TouchableOpacity
-          style={styles.guideToggle}
-          onPress={() => setGuideOpen(!guideOpen)}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.guideToggleText}>촬영 가이드</Text>
-          {guideOpen ? (
-            <ChevronUp size={14} color={COLORS.textSecondary} strokeWidth={2} />
-          ) : (
-            <ChevronDown size={14} color={COLORS.textSecondary} strokeWidth={2} />
-          )}
-        </TouchableOpacity>
-        {guideOpen && (
-          <View style={styles.guidePanel}>
-            <Text style={styles.guideRow}>{isLunge ? '📐  완전한 측면(옆)에 카메라 고정 · 양쪽 무릎과 발끝이 보여야 합니다' : '📐  정면 기준 45° 위치에 카메라 고정'}</Text>
-            {isLunge && <Text style={styles.guideRow}>🦵  다리를 앞뒤로 벌린 자세에서 무릎을 굽혔다 펴주세요</Text>}
-            <Text style={styles.guideRow}>🧍  머리부터 발목까지 여백을 두고 촬영</Text>
-            <Text style={styles.guideRow}>⏱️  시작과 종료 때 똑바로 선 자세를 2초 유지</Text>
-            <Text style={styles.guideRow}>💡  밝은 조명, 단색 배경 권장</Text>
-            <Text style={styles.guideRow}>🚫  무릎을 가리는 랙·기구와 여러 사람 환경은 피해주세요</Text>
-          </View>
-        )}
+            {/* 하단: 3D 시범 + 운동 시작 버튼 */}
+            <View style={styles.bottomOverlay}>
+              <View style={styles.bottomCenter}>
+                <Text style={styles.recordHint}>버튼을 눌러 운동을 시작하세요</Text>
+                <TouchableOpacity
+                  style={[styles.recordBtn, busy && { opacity: 0.6 }]}
+                  onPress={handleToggleRecord}
+                  disabled={busy}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel="운동 시작"
+                  testID="exercise-record-button"
+                >
+                  <View style={styles.recordDot} />
+                </TouchableOpacity>
+              </View>
 
-        {/* 횟수가 인식된 순간 «✓ N회» */}
-        {repFlash != null && (
-          <View pointerEvents="none" style={styles.repFlash}>
-            <Text style={styles.repFlashText}>✓ {repFlash}회</Text>
-          </View>
-        )}
-
-        {/* 3D 목각인형 시범 */}
-        {demoOpen && !isRecording && (
-          <View style={styles.demoPanel}>
-            <View style={styles.demoHeader}>
-              <Text style={styles.demoTitle}>{isLunge ? '전방 런지' : '스쿼트'} 3D 시범</Text>
-              <TouchableOpacity onPress={() => setDemoOpen(false)} style={styles.demoClose} accessibilityLabel="시범 닫기">
-                <X size={18} color={COLORS.text} strokeWidth={2} />
+              {/* 3D 시범 열기 */}
+              <TouchableOpacity style={styles.refVideoBtn} activeOpacity={0.7} onPress={() => setDemoOpen((open) => !open)}>
+                <Box size={18} color={COLORS.primary} strokeWidth={2} />
+                <Text style={styles.refVideoText}>3D 시범</Text>
               </TouchableOpacity>
             </View>
-            <MannequinDemo exercise={isLunge ? 'lunge' : 'squat'} />
-          </View>
+          </>
         )}
-
-        {/* 하단: 3D 시범 + 운동 시작/종료 버튼 */}
-        <View style={styles.bottomOverlay}>
-          <View style={styles.bottomCenter}>
-            <Text style={styles.recordHint}>
-              {isRecording ? '운동 중... 끝나면 버튼을 눌러 종료하세요' : '버튼을 눌러 운동을 시작하세요'}
-            </Text>
-            <TouchableOpacity
-              style={[
-                styles.recordBtn,
-                isRecording && styles.recordBtnActive,
-                busy && { opacity: 0.6 },
-              ]}
-              onPress={handleToggleRecord}
-              disabled={busy}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel={isRecording ? '운동 종료' : '운동 시작'}
-              testID="exercise-record-button"
-            >
-              <View
-                style={[styles.recordDot, isRecording && styles.recordDotActive]}
-              />
-            </TouchableOpacity>
-          </View>
-
-          {/* 3D 시범 열기 */}
-          {!isRecording && <TouchableOpacity style={styles.refVideoBtn} activeOpacity={0.7} onPress={() => setDemoOpen((open) => !open)}>
-            <Box size={18} color={COLORS.primary} strokeWidth={2} />
-            <Text style={styles.refVideoText}>3D 시범</Text>
-          </TouchableOpacity>}
-        </View>
     </>
   );
 

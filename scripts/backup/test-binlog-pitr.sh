@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # binlog 반출(infra/host/db/ship-binlogs.sh) + 시각 지정 복구(mysql-restore.sh --binlogs --until) 왕복 시험.
-#   bash scripts/backup/test-binlog-pitr.sh      필요한 것: docker(mysql:8.0). 끝나면 컨테이너·임시 폴더를 지운다.
+#   bash scripts/backup/test-binlog-pitr.sh      필요한 것: docker(mysql:8.4.13)·repo.mysql.com 연결. 다른 버전은 TEST_MYSQL_IMAGE=mysql:8.0.46. 끝나면 컨테이너·임시 폴더를 지운다.
 #
 # 시나리오: 행 3개 → 덤프 → 행 2개 더 → [시각 T] → 실수로 전부 DELETE → 1개 INSERT → 반출.
 #   --until T 로 되살리면 5행(덤프 뒤 변경까지 살고 사고 직전), --until 없이면 사고 뒤 끝까지(1행).
@@ -52,7 +52,7 @@ ship() {
 }
 
 echo "일회용 MySQL 기동..."
-docker run -d --name "$C" -e MYSQL_ROOT_PASSWORD=testpw -e MYSQL_DATABASE=shadowfit mysql:8.0 >/dev/null
+docker run -d --name "$C" -e MYSQL_ROOT_PASSWORD=testpw -e MYSQL_DATABASE=shadowfit "${TEST_MYSQL_IMAGE:-mysql:8.4.13}" >/dev/null
 for _ in $(seq 1 90); do docker logs "$C" 2>&1 | grep -q "port: 3306  MySQL Community Server" && break; sleep 2; done
 for _ in $(seq 1 30); do q -e "select 1" >/dev/null 2>&1 && break; sleep 1; done
 
@@ -71,12 +71,13 @@ ship || bad "반출 실패: $(cat "$WORK/ship.out")"
 uuid="$(sed -n 's/^server-uuid=//p' "$WORK/data/auto.cnf")"
 n1="$(ls "$WORK/s3/bk/mysql/binlog/$uuid" | wc -l | tr -d ' ')"
 [ "$n1" -ge 1 ] && ok "닫힌 binlog ${n1}개를 서버 uuid 폴더에 올렸다" || bad "올린 것이 없다: $(cat "$WORK/ship.out")"
-active="$(q -e "SHOW MASTER STATUS" | awk '{print $1}')"
+active_log() { { q -e "SHOW BINARY LOG STATUS" 2>/dev/null || q -e "SHOW MASTER STATUS"; } | awk '{print $1}'; }
+active="$(active_log)"
 [ ! -f "$WORK/s3/bk/mysql/binlog/$uuid/$active" ] && ok "지금 쓰는 파일($active)은 올리지 않는다" || bad "열린 파일을 올렸다"
 
 echo "2. 쓰기 없이 다시 — 닫지도 올리지도 않는다"
 ship || bad "반출 실패"
-[ "$(q -e "SHOW MASTER STATUS" | awk '{print $1}')" = "$active" ] && ok "빈 파일을 만들지 않는다" || bad "쓰기가 없는데 FLUSH 했다"
+[ "$(active_log)" = "$active" ] && ok "빈 파일을 만들지 않는다" || bad "쓰기가 없는데 FLUSH 했다"
 [ ! -s "$WORK/aws.log" ] && ok "다시 올리지 않는다" || bad "이미 올린 것을 또 올렸다: $(cat "$WORK/aws.log")"
 
 echo "3. 덤프 뒤 변경 → 사고 → 반출"

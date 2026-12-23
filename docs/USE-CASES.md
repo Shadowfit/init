@@ -1,17 +1,17 @@
-# ShadowFit 유스케이스 → [`usecase/`](./usecase/README.md)
+# 유스케이스 번호 대조표
 
-2026-09-23 에 이 문서를 두 곳으로 나눠 옮겼다. 유스케이스는 이제 `docs/usecase/` 에만 있다.
+유스케이스 문서는 2026-09-23에 [`docs/usecase/`](./usecase/README.md)로 옮겼습니다. 이전 이슈와 문서에 적힌 번호는 아래 표에서 새 번호로 바꿔 찾습니다.
 
-| 무엇 | 어디 |
+| 내용 | 문서 |
 |---|---|
-| 유스케이스 목록 · 상태(앱 / 백엔드 두 축) · 앱 흐름 · 그림 | [`usecase/README.md`](./usecase/README.md) — 정본은 [`usecase/catalog.mjs`](./usecase/catalog.mjs), README 와 그림은 `node docs/usecase/build.mjs` 가 생성 |
-| 백엔드 흐름 상세 · 설계 판단 W-01~W-41 «왜» 3단 · 알려진 결함 | [`usecase/design-rationale.md`](./usecase/design-rationale.md) |
+| 유스케이스 목록, 앱·백엔드 구현 상태, 앱 흐름, 그림 | [`usecase/README.md`](./usecase/README.md). 내용을 고칠 때는 [`usecase/catalog.mjs`](./usecase/catalog.mjs)를 수정하고 `node docs/usecase/build.mjs`를 실행 |
+| 백엔드 처리 과정, 설계 이유(W-01~W-41), 알려진 문제 | [`usecase/design-rationale.md`](./usecase/design-rationale.md) |
 
-번호는 3자 회의(2026-09-21) 통합본의 A~S 체계다. 이 문서의 옛 판 번호는 아래 표로 찾는다.
+지금 쓰는 A~S 번호는 2026-09-21 팀 회의에서 정했습니다.
 
-## 09-23 판(PR #792) · 09-20 판 번호 → 통합 번호
+## 9월 20일·23일 문서의 번호
 
-두 판은 번호가 같다. 달라진 것만 적는다 — 나머지(A-01~03 · A-05 · A-06 · B-01~B-04 · C-* · D-* · E-01~E-09 · F-01 · F-02 · G-01 · G-03 · G-05 · G-06 · H-01 · S-01 · S-04)는 그대로다.
+번호가 바뀐 항목만 적었습니다. 나머지(A-01~03 · A-05 · A-06 · B-01~B-04 · C-* · D-* · E-01~E-09 · F-01 · F-02 · G-01 · G-03 · G-05 · G-06 · H-01 · S-01 · S-04)는 그대로입니다.
 
 | 옛 | 새 | 옛 | 새 |
 |---|---|---|---|
@@ -23,15 +23,15 @@
 | B-09 종목 목록 | B-07 | G-04 기준 동작 — YouTube URL | G-03 (YouTube 경로) |
 | S-02 파티션 관리 · S-03 고아 감시 | S-03 | G-07 대시보드 통계 | G-06 |
 
-이슈 #793 · #798~#802 가 가리키는 «USE-CASES.md §6» 은 [`design-rationale.md` §4](./usecase/design-rationale.md#4-알려진-결함-근거-조사-중-드러난-것) 다.
+이슈 #793, #798~#802에 적힌 «USE-CASES.md §6»은 [`design-rationale.md` §4](./usecase/design-rationale.md#4-알려진-결함-근거-조사-중-드러난-것)로 옮겼습니다.
 
-## 07-22 판 번호 → 통합 번호
+## 7월 22일 문서의 번호
 
 | 옛 | 새 | 옛 | 새 |
 |---|---|---|---|
 | UC-01 회원가입 | A-01 | UC-11 임계값 변경 | G-05 |
 | UC-02 로그인 / 로그아웃 | A-02 | UC-12 회원 탈퇴 | A-07 (+ 개별 세션 삭제 B-10) |
-| UC-03 온보딩 | A-03 | UC-13 운동 타이머 | 화면 기능이라 목록에서 뺐다 (B-01 화면 안) |
+| UC-03 온보딩 | A-03 | UC-13 운동 타이머 | B-01 화면에 포함돼 목록에서 뺌 |
 | UC-04 기준 동작 영상 등록 | G-03 | UC-14 카테고리 관리 | G-01 |
 | UC-05 운동 세션 | B-01 | UC-15 운동 영상 관리 | G-01 · G-04 |
 | UC-05E 세션 타임아웃 | B-03 | UC-16 AI 리포트 | C-04 (+ S-02) |
@@ -41,4 +41,7 @@
 | UC-09 일일 메모 | C-05 | UC-20 세트 자동 구분 | B-06 |
 | UC-10 TTS 설정 | A-05 | | |
 
-옛 본문은 git 기록에 있다 — 07-22 판 `git show a6cd8017:docs/USE-CASES.md`, 09-23 판 `git show 427b66ca:docs/USE-CASES.md`.
+이전 문서는 git 기록에서 볼 수 있습니다.
+
+- 7월 22일: `git show a6cd8017:docs/USE-CASES.md`
+- 9월 23일: `git show 427b66ca:docs/USE-CASES.md`

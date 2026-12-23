@@ -40,7 +40,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "운동 자세를 분석하기 위해 카메라를 사용합니다. 대부분의 기기에서는 휴대폰 안에서 분석해 관절 위치만 서버로 보내고, 성능이 부족한 기기에서는 화면을 서버로 보내 분석합니다. 영상은 보관하지 않습니다.",
+          "cameraPermission": "운동 자세를 분석하기 위해 카메라를 사용합니다. 카메라 화면은 기기 안에서만 처리하고, 기기가 찾은 관절 위치만 서버로 보내 분석합니다.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }

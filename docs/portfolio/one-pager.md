@@ -1,126 +1,204 @@
-# ShadowFit — 한 장
+# ShadowFit 성능 측정 요약
 
-> 이 문서가 **정본**이다. 아래 수치는 전부 조건과 근거 링크를 달고 있고, 자세한 과정은
-> 링크된 문서에 있다. **읽는 문서는 이거 하나면 된다.**
->
-> 작성 2026-08-10 · 종료 조건 E2([`../decisions/project-destination-and-exit-criteria.md`](../decisions/project-destination-and-exit-criteria.md))의 대상 문서
+자세 데이터 1억 행을 저장하고 조회하면서 느려지는 지점을 찾아 고친 기록입니다. 백엔드와 DBA 직무에서 볼 내용을 한 문서에 정리했습니다.
 
----
+- 표에는 결과를 짧게 적고, 측정 조건은 표 아래에 적었습니다. 수치를 인용할 때는 조건도 함께 봐 주세요.
+- 모두 합성 데이터로 측정했습니다. 실제 사용자 트래픽을 받아 본 적은 없습니다.
+- DB 측정은 MySQL 8.0에서 했습니다. 지금 서비스는 MySQL 8.4를 씁니다.
 
-## 프로젝트
-
-실시간 스쿼트 자세 분석 앱. 카메라 프레임을 AI 서버(FastAPI·MediaPipe)가 분석하고,
-**백엔드(Spring)가 초당 수십 행의 자세 데이터를 적재하고 세션 종료 시 리포트로 만든다.**
-
-- **본인 담당**: 백엔드 전체 — 적재·조회 경로, gRPC 결합, 신뢰성, 관측성, DB 설계·튜닝
-- **본인 담당 아님**: 자세 분석 알고리즘(MediaPipe·DTW)은 팀 내 AI 담당
-- **스택**: Spring Boot 3.5.16 / Java 21 · MySQL 8.0 · gRPC · Flyway · Docker · Prometheus·Grafana(측정 오염을 막으려 `profiles: ["obs"]` 로 분리 — 기본 구동은 3개)
-- **규모 전제**: DAU 1,000 가정 · `pose_data` 1억 행 합성 시딩 — **실제로 만든 것은 더미 JSON 11GB**(행수·payload 디커플링). 실제 2.3KB JSON 이면 **230GB**(1억 × 2.3KB 단순 곱)라 로컬에 못 올린다
-  - **산식**: 1억 × 2.3KB = 230GB, **JSON 바이트만** 센 값이다(테이블은 다른 컬럼과 페이지 오버헤드로 더 크다). **실측 교차검증**: AWS `pose_data_real_scale`(진짜 JSON)에서 375만 행의 JSON 합이 8.19GB → 1억 행 환산 **≈218GB** 로 정합 ([§3](./realmysql-experiments.md))
-  - 📌 실제로 **1억 행 real-JSON 테이블은 AWS 에서 만들어 봤다**(`pose_data_real_scale`, m6i.xlarge + EBS 700GB). 로컬에 못 올릴 뿐이다
+> 2026-08-10 작성, 2026-12-23 갱신. 포트폴리오 수치는 이 문서를 기준으로 합니다([작성 기준](../decisions/project-destination-and-exit-criteria.md)).
 
 ---
 
-# ① 백엔드(Spring) 버전
+## 프로젝트와 담당 업무
 
-## 한 줄
+ShadowFit은 스마트폰 카메라로 스쿼트 자세를 분석하는 앱입니다. 앱이 관절 좌표를 보내면 AI 서버가 자세를 분석하고, 백엔드가 결과를 저장해 운동이 끝난 뒤 리포트를 만듭니다.
 
-> **순진한 적재·조회가 대용량에서 깨지는 지점을 측정으로 찾아 고치고, 고친 근거를 조건까지 적어 남긴 백엔드.**
-
-## 핵심 3
-
-| 무엇을 고쳤나 | 결과 | **조건** | 근거 |
-|---|---|---|---|
-| **JSON over-fetch** — 리포트 계산에 안 쓰는 2.3KB JSON까지 로드 | payload **−98.7%**, warm 쿼리 **8배** | 2026-06-02, warm, 750행/세션, 로컬 412만 행, **3컬럼 시절 프로젝션**(현재 4컬럼, **재검증 안 함**). AWS 1억 행 재검증 29~41배. ⚠️ **정상 리포트 조회는 이 쿼리를 안 부른다** — precompute 잡과 폴백에서만 돈다(코드 판독, 미측정). 사용자 체감 지연이 아니라 잡 자원 절감 | [§②b · 조건](./realmysql-experiments.md#projection-98-7) |
-| **TTL 삭제** — 만료 데이터를 DELETE로 지움 | `DROP PARTITION`이 DELETE 대비 **625배** | 2026-06-03 로컬, `pose_data_scale` 1억 행 **더미 JSON**, `created_at` 월별 14파티션. DELETE 8,301,450행 = 18.6분 ↔ DROP 7,560,000행 = 1.8초. ⚠️ **두 팔의 행수가 다르다** — 행당 정규화하면 **570배**. ⚠️ DROP 1.8초도 O(1) 이 아니라 대부분 **~910MB 파일 삭제 I/O**(로컬 디스크). AWS real-JSON 축소 재검증(2026-07-15, 52.5만 행) **421배**. **조회 pruning 이득은 0**(별도 실측으로 반증) | [§②d · 조건](./realmysql-experiments.md#drop-partition-625x) |
-| **쓰기 천장** — 「커넥션 풀이 병목」 가설 | 다세션 천장 **649 RPS**(⚠️ **«100세션» 조건 · `uk_pose_event` 이전 스키마**), `pool=5`는 plateau의 **69%**, 10부터 평탄 | 2026-08-09 EC2 4차. **단일 핫세션 페이로드에선 이 절벽이 안 보인다** — 그 조건에선 천장이 fsync였고(231.6→803.1, 3.47배) 풀이 가려졌다. ✅ **2026-08-18 P5**: 그 «100세션» 은 잰 값이 아니었고, 실제 **plateau 는 10세션에서 붙는다**(266→1,013 RPS, 그 위로 평탄). 기제는 락 대기 **29,999 → 40** | [§5-1(9)](../decisions/pose-ingest-downsampling.md) |
-
-## 그 외 실측
-
-| 항목 | 결과 | 조건 | 근거 |
-|---|---|---|---|
-| 배치 INSERT (`JdbcTemplate.batchUpdate`) | 처리량 **+99%**(23.5 → 46.7 RPS), p99 **−37%**(7,549 → 4,784ms) | 2026-05-31 로컬, ghz ramp 5→100 step 210초, **warmup 60초 폐기 후 세션 801 리셋**(같은 절차끼리만 비교). JPA `saveAll`은 IDENTITY PK 때문에 Hibernate 배치가 원천 차단됨을 확인 후 우회. ⚠️ 에러 100건은 서버 결함이 아니라 ghz `-z` 종료 시 잘린 in-flight(§7.7 로 규명) | [§②a](./realmysql-experiments.md) · [`load-test §7.6` · 조건](../decisions/load-test-strategy.md#batch-insert-99) |
-| 다운샘플 R≈5 (대표 프레임 추출) | 요청 처리량 **4.11배**(222.3 → 913.7 RPS), p99 **9.5배**(3,776 → 396ms), 저장 행 **5배↓** | ✅ **2026-08-18 다세션 재측정 (P2)** — EC2 2대, 레벨 20세션, ABBA 8판, `pose-data.downsample-window` 1↔5. 🔴 **옛 값 「1.7배」는 단일 핫세션**(`batch.json`, session 801) 조건이었고 — fsync 3.47배를 1.03배로 만든 바로 그 조건 — 다세션에서는 **2.4배 더 크다**. ⚠️ 저장 처리량(rows/s)으로 보면 방향이 **뒤집힌다**(4,568 ↔ 5,557): R=1 은 «느린» 것이 아니라 «행을 5배 많이 넣는» 것이다 | [`P2-downsample-multisession`](../../loadtest/results/session-spread-aws-2026-08-17/P2-downsample-multisession.md) · «옛 값 1.7배» 의 조건 [`pool-cliff §3`](../../loadtest/results/pool-cliff-2026-08-08/README.md) · [`pose-ingest-downsampling.md`](../decisions/pose-ingest-downsampling.md) |
-| 인덱스 유무 대조 | 약 **9,000배** | 2026-07-20 로컬 재측정, 412.5만 행, **실제 2.1KB JSON**, `SET profiling`(wall-clock 오염 배제). 인덱스 ~3.0ms ↔ `IGNORE INDEX` 풀스캔 ~27.1초. 더미 JSON이면 **660배**로 과소평가된다(행이 커지면 풀스캔이 밟는 페이지가 늘어 배수가 증폭). ⚠️ 과거의 «7,000배» 는 다른 실험 수치를 짜깁기한 추정이라 **폐기된 값**이다 | [§②① · 조건](./realmysql-experiments.md#index-9000x) · ⚠️ **rig 없음**(2026-07-20 ad-hoc) |
-| offset → keyset 페이지네이션 | 최대 **489,868배** | 2026-06-03 로컬, 1억 행 **더미 JSON**(측정 시점 9,750만), warm 3회째, **`EXPLAIN ANALYZE`**(DB 내부 타이밍). 깊이 5,000만에서 offset 25,963ms ↔ keyset 0.053ms. offset 은 깊이에 O(N)(rows 스캔량 = OFFSET+20), keyset 은 평탄. ⚠️ **cold 여도 선형이 유지된다** → 병목은 디스크가 아니라 행 스캔·폐기(CPU). AWS 1억 행 real-JSON 재검증(2026-07-16)에서는 같은 깊이 offset 941.2초로 **더미보다 36배 악화** — 다만 그 판의 keyset 절대값(54~56ms)은 SSH+`docker exec` 왕복(~50ms)이 바닥에 깔린 값이라 액면가로 안 쓴다 | [§②c · 조건](./realmysql-experiments.md#keyset-489868x) · rig `loadtest/measure_pagination.sh` |
-| 무중단 스키마 변경 — 차단 비용 | `ALTER ... PARTITION BY` = **96분**(5,767초) 차단 | 2026-06-03 로컬, `pose_data_scale` 1억 행 **더미 JSON**, in-place `ALTER` 가 실제로는 copy-to-tmp 풀 리빌드(~24,700행/초, 그동안 테이블 락). `ALGORITHM=INPLACE`는 서버가 거절(errno 1845, "Try ALGORITHM=COPY") — `LOCK` 절을 빼도 같은 1845 라 거절 사유는 INPLACE 자체다. ⚠️ 절대 시간은 하드웨어 종속이라 「운영에서 96분」으로 인용 금지 | [`online-ddl-vs-blocking-alter.md`](../decisions/online-ddl-vs-blocking-alter.md) · [조건](./realmysql-experiments.md#drop-partition-625x) · [rig](../../loadtest/results/online-ddl-2026-08-09/README.md) |
-| 무중단 스키마 변경 — pt-osc 대조 ⭐ | 쓰기 정지 **최소 187배 단축**(68.1~69.4초 → 0.03~0.364초). 대가는 DDL **1.64배**(69 → 113초) + **binlog 441MB**(차단 ALTER 는 0MB). 디스크 최대치는 **두 팔이 같다** | 2026-08-12 EC2 m6i.xlarge, `pose_data_scale` **1,000만 행**, 버림 2판 + 본판 6판(`A B B A A B` 위치 상쇄), errors 0. ⚠️ **위 96분과 다른 규모·다른 기계** — 배수는 같은 라운드 안에서만 유효하고, 절대 시간은 하드웨어 종속이라 인용 금지 | [결과](../../loadtest/results/online-ddl-aws-2026-08-12/README.md) · [`online-ddl-vs-blocking-alter.md`](../decisions/online-ddl-vs-blocking-alter.md) |
-| 백업/복구 — RTO ⭐ | 논리 백업(`mysqldump`)에서 **복구 약 21분**(1,282~1,304초). 백업 자체는 **거의 안 멈춘다** — 쓰기 최대 정지 **42~126ms** | 2026-08-13 EC2 m6i.xlarge, gp3 200GB(125MB/s), `pose_data_scale` **1억 행**, 팔당 버림판 1 + 본판 3, errors 0. 판정이 서는 이유는 **양성 대조군**이다 — 명백히 잠그는 팔 C 가 같은 rig 에서 2,692ms 로 잡혔다. ⚠️ 절대 시간은 하드웨어 종속이라 「운영에서 N분」 인용 금지. **물리 백업(XtraBackup)은 복구 약 174초 — 논리 대비 약 7배 빠르다**(2026-08-14 교정 측정. 초판의 «143배» 는 계측 결함이라 철회 — `cp` 가 xfs reflink 로 extent 만 공유해 **복사가 없었다**, [#210](https://github.com/Shadowfit/init/issues/210)) | [결과](../../loadtest/results/backup-restore-aws-2026-08-13/README.md) · [교정](../../loadtest/results/restore-reflink-2026-08-14/README.md) · [`backup-restore-rto-rpo.md`](../decisions/backup-restore-rto-rpo.md) |
-| 백업/복구 — RPO | **PITR 로 「사고 직전」까지** 복원(대량 DELETE 재생 안 됨). 상한은 binlog 보존 **30일** | 같은 라운드. `gtid_mode=OFF` → **포지션 기반**(파일명 + 오프셋). ⚠️ binlog 가 datadir 과 **같은 디스크**다 — 디스크를 통째로 잃으면 같이 잃는다 | [결과 §5](../../loadtest/results/backup-restore-aws-2026-08-13/README.md) |
-| 동시성 결함 — 검출기가 세션이 아니라 **스레드**에 붙어 있었다 | 검출률 **~30% → 95.6%** | 2026-08-11, 4세션·3fps·개발 장비. 실사용 페이스에서 프레임의 44~78%가 «직전에 다른 세션을 본 스레드»에 배정돼 트래킹이 깨졌다. ⚠️ **«바쁠수록 안전하고 한가할수록 위험»** — 포화 상태에선 충돌 0~2.6%로, 원 이슈의 추측과 반대. ⚠️ 합성 프레임 | [#164](https://github.com/Shadowfit/init/issues/164) |
-| AI 추론 용량 재측정 | 프레임당 **103.4ms → 17.6ms**, 물리 코어당 **16.4세션** | 2026-08-11 `c7i.2xlarge`(Xeon 8488C) 베어메탈. **«DAU 1,000에 5~10배 부족»은 개발 장비(i3-6100) 탓이었다.** ⚠️ 상한이지 권장치가 아니다 | [`ai-recalibrate`](../../loadtest/results/ai-recalibrate-2026-08-11/) |
-
-## 설계·신뢰성
-
-- **아웃박스 + 멱등 수신** — 세션 종료 통보를 at-least-once로. 전달 의미론을 문서와 코드에서 일치시킴
-- **낙관적 락 + 3회 재시도** — AI 콜백과 타임아웃 스케줄러가 같은 세션을 경쟁. 충돌을 지표로 집계
-- **gRPC deadline + 서킷브레이커** — 단 `INVALID_ARGUMENT`(요청이 틀림)는 건강 신호가 아니므로 서킷 집계에서 제외
-- **precompute-on-write** — 리포트 조회 때마다 하던 `pose_data` 재스캔을 세션 종료 시 1회로
-- **파티션 TTL 자동화** — 만료 파티션 DROP + 미래 파티션 선확보. `pfuture MAXVALUE`로 적재 실패 자체를 구조적으로 차단
-- **자원 상한을 «실측에서 유도»한다** — 동시 세션 상한을 숫자로 박지 않고 `(컨테이너 메모리 한도 − 기본 RSS) ÷ 검출기 1개 98.7MB`([실측](../../loadtest/results/detector-memory-2026-08-11/))로 계산한다. 환경(로컬/EC2)이 바뀌어도 코드가 안 바뀌고, **근거 없는 기준값이 코드에 안 들어간다.** 한도도 설정도 없으면 기동을 거부한다
-- **관측성** — correlation id 5단계 전파 + 커스텀 지표 **9종**(코드 확인: [`SessionMetrics.java`](../../backend/src/main/java/com/shadowfit/global/observability/SessionMetrics.java) — 상태전이·낙관락충돌·배치행수·AI중단결과·아웃박스 3종·고아행 2종) + Prometheus·Grafana
-- **실시간 트레이너 모니터링(SSE)** — 위험 자세 반복 시 트레이너가 세션 종료 전에 실시간 관찰. gRPC-Web/WebSocket/WebFlux 검토 후 기존 Spring MVC 스택 위 `SseEmitter` 채택(단방향 1:1엔 WebSocket이 과함). 연결 생명주기·30초 하트비트(좀비 정리)·배정 관계 기반 권한 검증까지 구현·측정 완료(2026-08-30, PR #622, [문서](../decisions/trainer-live-monitoring.md)). 캐파시티 실측: N=500 동시 연결까지 heartbeat 틱이 30초 예산의 19%(최대 5.7초), 단 틱 스프레드는 N에 거의 선형 — [결과](../../loadtest/results/trainer-sse-capacity-2026-08-30/README.md)
-
-## 정직하게 적는 한계
-
-- **실트래픽 0.** 전부 합성이다. 「부하 테스트 기반 검증」이지 운영 경험이 아니다
-- **절대 성능치 인용 불가.** 로컬은 2물리코어에 MySQL·백엔드·부하기가 동거한다. **델타와 메커니즘만** 신뢰한다
-- **값 분포는 균일하다.** 단일 템플릿 복제라 카디널리티가 가짜 → 선택도·옵티마이저 실험은 **의도적으로 안 했다**
-- **MySQL을 고른 건 기술 우위가 아니다.** 「이 워크로드가 MySQL에 유리하다」는 근거 3개를 자체 실측으로 **전부 반증**했다. greenfield였다면 PostgreSQL을 골랐을 것이고, 지금 유지하는 실제 이유는 **전환 비용과 1인 운영 여력** 둘이다 ([`mysql-vs-postgresql.md`](../decisions/mysql-vs-postgresql.md))
-
----
-
-# ② DBA 버전
-
-같은 자산이다. **부르는 이름만 다르다.**
-
-## 한 줄
-
-> **1억 행 테이블 하나의 적재·조회·보존·스키마 변경을 전 구간 측정하고, 판단 근거를 조건까지 남긴 기록.**
-
-## 직무별 매핑
-
-> 수치의 **조건은 ①표와 같다**(같은 실측을 다르게 부르는 것이므로). 여기서 처음 나오는 값에는 조건을 직접 단다.
-
-| DBA 업무 | 이 프로젝트에서 | 결과 | 근거 |
-|---|---|---|---|
-| **쿼리 튜닝** | JSON over-fetch 제거(꺼내 보내는 비용) | payload −98.7% (조건: ①표) | [§②b · 조건](./realmysql-experiments.md#projection-98-7) |
-| **인덱스 설계·검증** | `EXPLAIN`으로 이미 최적임을 확인 후 **가설 폐기**, `IGNORE INDEX` 강제 풀스캔과 직접 대조 | 약 9,000배 (조건: ①표) | [§②① · 조건](./realmysql-experiments.md#index-9000x) · ⚠️ **rig 없음**(2026-07-20 ad-hoc) |
-| **보존정책 운영** | 월별 RANGE 파티션 + 자동 DROP/선확보 스케줄러 | DELETE 대비 625배 (조건: ①표) | [§②d · 조건](./realmysql-experiments.md#drop-partition-625x) |
-| **용량 산정** | 커넥션 풀 사이징 EC2 4차 실측 · **자원 상한을 실측 상수에서 유도**(메모리 한도 ÷ 98.7MB) | plateau 시작점 = 10 · 코어당 16.4세션 (조건: ①표) | [§5-1(9)](../decisions/pose-ingest-downsampling.md) · [`ai-recalibrate`](../../loadtest/results/ai-recalibrate-2026-08-11/) |
-| **내구성 트레이드오프** | fsync 완화 시 3.47배 — **채택하지 않음** | 원인(핫세션 직렬화)을 페이로드 분산으로 없애자 완화 없이 220→649 RPS(2.9배)가 나와, 데이터 안전을 파는 대안은 불필요. ⚠️ **3.47배는 단일 핫세션 조건의 값**이고 다세션에선 1.03배로 사라진다 | [`ceiling-fsync`](../../loadtest/results/ceiling-fsync-2026-08-08/) · [#166](https://github.com/Shadowfit/init/issues/166) |
-| **대용량 데이터 이관** | 1억 행 시딩 파이프라인 가속 | 48분 → 16분. **조건**: 2026-06-03 로컬, 1억 행(133,334세션 × 750행) 더미 JSON 시딩, **세션 범위 3분할 동시 INSERT** 레버 하나만의 몫. 같은 작업의 다른 레버 셋(버퍼풀 128MB→2GB — 기본값은 64행/s, 2GB는 1만행/s · 인덱스 후행 빌드 375만 청크 3.4분→2분 · `innodb_sort_buffer_size` 1M→64M)은 **별도로 잰 것이고 이 배수에 안 들어 있다** | [§3 · 조건](./realmysql-experiments.md#seed-48-16) · rig [`seed/README.md`](../../loadtest/seed/README.md) |
-| **스키마 변경 운영** | 차단 ALTER를 pt-osc와 대조 — **무중단이 무엇을 사고 무엇을 파는지** | 쓰기 정지 **최소 187배 단축**, 대가는 DDL 1.64배 + binlog 441MB. 디스크는 두 팔이 동일 (조건: ①표) | [결과](../../loadtest/results/online-ddl-aws-2026-08-12/README.md) · [`online-ddl-vs-blocking-alter.md`](../decisions/online-ddl-vs-blocking-alter.md) |
-| **백업·복구 운영** | 논리·물리 백업을 같은 rig 에서 대조하고 **PITR 로 사고 직전까지 되돌림** | 복구 약 21분(논리) · **약 2.9분(물리, 약 7배)** · 백업 중 쓰기 정지 42~126ms · RPO 는 사고 직전, 상한 binlog 30일 (조건: ①표) | [결과](../../loadtest/results/backup-restore-aws-2026-08-13/README.md) · [교정](../../loadtest/results/restore-reflink-2026-08-14/README.md) · [`backup-restore-rto-rpo.md`](../decisions/backup-restore-rto-rpo.md) |
-| **잠금·격리수준** | `performance_schema.data_locks`로 락 실물 관찰, MVCC/SERIALIZABLE 대조 | 재현 rig 보유. ⚠️ **락 «비용» 은 이 환경에서 못 쟀다** — 판 간 변동이 재려던 효과보다 커서 앞선 −35.3% 도 기각했다 | rig [`measure_lock.sh`](../../loadtest/measure_lock.sh) · [`measure_mvcc.sh`](../../loadtest/measure_mvcc.sh) · [#87](https://github.com/Shadowfit/init/issues/87) |
-
-## 방법론
-
-- **반증 조건을 먼저 쓴다.** 가설과 함께 「무엇이 나오면 틀린 것인가」를 측정 전에 적는다
-- **결론이 뒤집히면 뒤집힌 채로 남긴다.** 쓰기 천장은 4차까지 재측정하며 결론이 세 번 바뀌었고, 그 과정이 그대로 문서에 있다
-- **수치에는 조건을 단다.** 「3.47배」를 인용한 13곳에 조건을 소급 표기한 커밋이 있다(`0d68b52`) — 값이 틀린 게 아니라 조건이 안 적혀 있었다
-- **측정 장치의 오염을 의심한다.** wall-clock 왕복 오버헤드가 sub-100ms 측정을 삼킨 전례를 찾아 `SET profiling`으로 우회했다
-
-## 아직 비어 있는 것 (숨기지 않는다)
-
-| 축 | 상태 |
+| 항목 | 내용 |
 |---|---|
-| ~~무중단 스키마 변경~~ | ✅ **채워짐 (2026-08-12)** — pt-osc 대조 6판 실측. `gh-ost` 도 같은 무대에서 비교(2026-12-22, EC2): 소요 1.77배·정지 약 1초·binlog 같음 → 이 무대에선 pt-osc 우세. 남은 미검증: 쓰기 부하·복제 무대에서의 gh-ost, 트리거 오버헤드의 크기 |
-| ~~백업/복구 (RTO·RPO)~~ | ✅ **채워짐 (2026-08-13)** — 1억 행에서 논리·물리 대조 9판 + PITR. 남은 미검증 2개: **물리 백업의 복구 시간이 캐시를 쟀다**([#201](https://github.com/Shadowfit/init/issues/201)), **real-JSON 축소 대조 1판 미실시**([#202](https://github.com/Shadowfit/init/issues/202) — 설계에서 확정됐던 규모의 후반부 — 실제 JSON 은 행을 키워 논리 백업의 불리함이 더미로는 과소평가된다(off-page 가 아니라 행이 커져서 — #822)) |
-| ~~복제~~ | ✅ **채워짐 (2026-08-22)** — EC2 `c7i.2xlarge` 2대(같은 AZ) · 1,000만 행 · 10판. 리플리카 지연 약 60초, 반동기의 대가는 처리량 −5.9%(단일 핫세션 −10.3%). ⚠️ 앱 경로가 아닌 SQL writer 부하이고 같은 AZ 한 곳이다 ([결과](../../loadtest/results/replication-aws-2026-08-22/README.md)). 남은 미검증: 장애 시 자동 전환(HA) — 구성해 본 적 없다 |
+| 팀 | 3명 |
+| 담당 | 백엔드 전체. 자세 데이터 저장·조회, AI 서버와 gRPC 연동, 장애 처리, 모니터링, DB 설계와 튜닝 |
+| 담당하지 않은 부분 | 자세 분석 알고리즘(MediaPipe·DTW). AI 담당 팀원이 개발 |
+| 기술 | Java 21 · Spring Boot 3.5 · MySQL · Flyway · gRPC · Docker · Prometheus · Grafana |
+| 데이터 규모 | 하루 사용자 1,000명을 가정하고 `pose_data`에 1억 행 생성 |
+
+로컬에서는 JSON 컬럼을 빈 값으로 채워 1억 행을 11GB로 만들었습니다. 실제 크기인 2.3KB JSON을 넣으면 JSON만 약 230GB라 로컬 디스크에 담을 수 없었습니다. 실제 크기의 1억 행은 AWS(m6i.xlarge, EBS 700GB)에서 만들었습니다([데이터 생성 방법](./realmysql-experiments.md)).
 
 ---
 
-## 근거 문서
+## 백엔드: 대표 개선 3가지
 
-| 문서 | 무엇이 있나 |
+| 문제 | 개선 결과 | 기록 |
+|---|---|---|
+| 리포트를 만들 때 쓰지 않는 JSON까지 조회 | 전송량 **98.7% 감소**, 쿼리 **8배** 빨라짐 | [조건](./realmysql-experiments.md#projection-98-7) |
+| 오래된 데이터를 `DELETE`로 지우면 오래 걸림 | 약 800만 행 삭제 **18.6분 → 1.8초** | [조건](./realmysql-experiments.md#drop-partition-625x) |
+| 요청이 한 세션에 몰리면 쓰기 처리량이 늘지 않음 | 세션을 10개로 나누자 초당 **267건 → 1,013건** | [결과](../../loadtest/results/session-spread-aws-2026-08-17/README.md) |
+
+### 1. 리포트 조회에서 필요 없는 JSON 제외
+
+리포트 계산에는 관절 좌표 JSON(행당 2.3KB)이 필요하지 않은데도 함께 읽고 있었습니다. 필요한 컬럼만 조회하도록 바꿨습니다.
+
+- **측정 조건**: 2026-06-02, 로컬 412만 행, 세션당 750행, 데이터가 메모리에 올라온 상태. AWS 1억 행에서 다시 쟀을 때는 29~41배 빨라졌습니다.
+- **적용 범위**: 사용자가 리포트를 열 때마다 실행되는 쿼리는 아닙니다. 세션 종료 후 리포트를 미리 계산할 때와, 계산해 둔 결과가 없을 때 실행됩니다. 따라서 화면이 8배 빨라졌다는 뜻은 아닙니다.
+- **다시 재지 않은 것**: 컬럼 3개를 조회하던 때의 결과입니다. 지금은 8개를 조회합니다(관절 좌표 JSON은 여전히 제외).
+
+### 2. 파티션 삭제로 오래된 데이터 정리
+
+`pose_data`를 월별 파티션으로 나누고, 보존 기간이 지난 달은 `DROP PARTITION`으로 지웁니다. 만료된 파티션 삭제와 다음 달 파티션 생성은 스케줄러가 처리합니다.
+
+- **측정 조건**: 2026-06-03, 로컬 1억 행, 빈 JSON, 파티션 14개. `DELETE`는 8,301,450행, `DROP`은 7,560,000행을 지웠습니다.
+- **배수**: 전체 시간은 625배, 지운 행 수를 맞춰 계산하면 570배 차이입니다. 실제 크기의 JSON 52.5만 행으로 AWS에서 다시 쟀을 때는 421배였습니다.
+- **남는 비용**: 1.8초는 대부분 약 910MB 파일을 지우는 시간입니다. 데이터가 커지면 `DROP`도 더 오래 걸립니다.
+- **효과가 없었던 것**: 파티션을 나눠도 조회는 빨라지지 않았습니다.
+
+### 3. 쓰기 처리량을 막던 원인 확인
+
+처음에는 커넥션 풀이 부족하다고 생각했지만, 실제 원인은 행 락 대기였습니다. 부하 테스트가 모든 요청을 한 세션에 보내면서 같은 행의 락을 기다렸습니다.
+
+- **세션 수에 따른 차이**: 요청이 한 세션에 몰리면 30,000건 중 29,999건이 락을 기다렸고, 10개 세션으로 나누면 40건으로 줄었습니다. 세션을 10개보다 늘려도 처리량은 거의 늘지 않았습니다(2026-08-18, EC2 2대).
+- **커넥션 풀**: 풀 크기 10부터는 처리량이 늘지 않았습니다. 5로 줄이면 최대 처리량의 69%까지 떨어졌습니다. 이 비교는 2026-08-09에 이전 스키마에서 했고, 당시 최대 처리량은 초당 649건이었습니다([기록](../decisions/pose-ingest-downsampling.md)).
+- **`fsync` 완화를 적용하지 않은 이유**: 한 세션에 요청을 몰았을 때는 `fsync`를 줄이면 3.47배 빨라졌습니다(초당 231.6 → 803.1건). 여러 세션으로 나누면 차이가 1.03배뿐이어서, 데이터 유실 위험을 감수할 이유가 없었습니다([측정](../../loadtest/results/ceiling-fsync-2026-08-08/) · [#166](https://github.com/Shadowfit/init/issues/166)).
+
+---
+
+## 그 밖의 측정 결과
+
+| 항목 | 결과 | 환경 | 기록 |
+|---|---|---|---|
+| 배치 INSERT | 처리량 **2배**(초당 23.5 → 46.7건) | 로컬 | [조건](../decisions/load-test-strategy.md#batch-insert-99) |
+| 5프레임 중 1개만 저장 | 초당 요청 **222 → 914건** | EC2 2대 · 20세션 | [결과](../../loadtest/results/session-spread-aws-2026-08-17/P2-downsample-multisession.md) |
+| 인덱스 유무 비교 | **3ms ↔ 27초** | 로컬 · 412만 행 | [조건](./realmysql-experiments.md#index-9000x) |
+| keyset 페이지네이션 | 5,000만 번째 행 조회 **26초 → 0.05ms** | 로컬 · 1억 행 | [조건](./realmysql-experiments.md#keyset-489868x) |
+| 온라인 스키마 변경 | 쓰기가 멈추는 시간 **69초 → 0.36초** | EC2 · 1,000만 행 | [결과](../../loadtest/results/online-ddl-aws-2026-08-12/README.md) |
+| 백업 복구 | 논리 백업 **약 21분**, 물리 백업 **174초** | EC2 · 1억 행 | [논리](../../loadtest/results/backup-restore-aws-2026-08-13/README.md) · [물리](../../loadtest/results/restore-reflink-2026-08-14/README.md) |
+| 복제 | 복제 지연 **약 60초**, 반동기 복제 시 처리량 **5.9% 감소** | EC2 2대 · 1,000만 행 | [결과](../../loadtest/results/replication-aws-2026-08-22/README.md) |
+| 동시 세션 | **135개까지 p95 0.2초 이내**, 200개에서 포화 | EC2 c7i.xlarge · AI 워커 3개 | [결과](../../loadtest/results/pose-frames-capacity-xlarge-ceiling-2026-12-17/README.md) |
+
+### 배치 INSERT
+
+JPA `saveAll`은 PK가 `IDENTITY` 방식이면 INSERT를 묶어서 보내지 못합니다. `JdbcTemplate.batchUpdate`로 바꿔 처리량을 99% 높였고, p99는 7,549ms에서 4,784ms로 37% 줄었습니다.
+
+- **측정 조건**: 2026-05-31, 로컬. 동시 요청을 5에서 100까지 210초 동안 늘렸고, 처음 60초는 결과에서 뺐습니다.
+- **에러 100건**: 부하 도구 `ghz`가 종료되면서 처리 중이던 요청이 끊긴 것입니다. 서버 오류는 아니었습니다.
+
+### 저장량 축소
+
+5프레임마다 대표 프레임 하나만 저장해 저장량을 5분의 1로 줄였습니다. 요청 처리량은 4.11배로 늘었고, p99는 3,776ms에서 396ms로 줄었습니다.
+
+- **측정 조건**: 2026-08-18, EC2 2대, 20세션, 순서를 바꿔 가며 8회 측정했습니다.
+- **함께 볼 수치**: 초당 저장한 행 수는 5,557행에서 4,568행으로 줄었습니다. DB가 빨라진 것이 아니라 요청 하나가 저장하는 양이 줄어든 결과입니다.
+- **이전 수치 정정**: 처음에는 1.7배로 기록했습니다. 모든 요청을 한 세션에 보낸 결과여서 다시 측정했습니다([당시 기록](../../loadtest/results/pool-cliff-2026-08-08/README.md) · [설계](../decisions/pose-ingest-downsampling.md)).
+
+### 인덱스 유무 비교
+
+기존 인덱스가 적절한지 `EXPLAIN`으로 먼저 확인했고, 더 고칠 점은 없었습니다. 그다음 `IGNORE INDEX`로 인덱스를 쓰지 않게 해 효과를 쟀습니다. 약 9,000배 차이가 났습니다.
+
+- **측정 조건**: 2026-07-20, 로컬 412.5만 행, 실제 크기인 2.1KB JSON. 빈 JSON으로 재면 660배로 작게 나옵니다.
+- **재현**: 직접 실행한 쿼리로 측정해서 재현용 스크립트가 없습니다.
+
+### keyset 페이지네이션
+
+`OFFSET`은 앞의 행을 모두 읽고 버리기 때문에 뒤 페이지로 갈수록 느려집니다. 마지막으로 읽은 키부터 조회하는 keyset 방식은 어느 페이지에서나 속도가 비슷했습니다.
+
+- **측정 조건**: 2026-06-03, 로컬, 측정 시점 9,750만 행, 빈 JSON. `EXPLAIN ANALYZE`로 DB 내부 시간만 쟀습니다. `OFFSET`은 25,963ms, keyset은 0.053ms로 489,868배 차이입니다. 측정 스크립트는 `loadtest/measure_pagination.sh`입니다.
+- **AWS 결과**: 실제 크기의 JSON 1억 행에서는 `OFFSET`이 941.2초 걸렸습니다. keyset은 54~56ms였지만 대부분 SSH 접속에 걸린 시간이라 비교에 쓰지 않았습니다.
+
+### 온라인 스키마 변경
+
+테이블에 파티션을 적용할 때 일반 `ALTER`는 작업이 끝날 때까지 쓰기를 막습니다. pt-online-schema-change(pt-osc)를 쓰면 쓰기가 멈추는 시간이 68.1~69.4초에서 0.03~0.364초로 줄었습니다. 가장 불리한 값끼리 비교해도 187배 짧습니다.
+
+- **대가**: 전체 작업 시간은 69초에서 113초로 1.64배 늘었고, binlog가 441MB 더 쌓였습니다. 디스크 사용량은 비슷했습니다.
+- **측정 조건**: 2026-08-12, EC2 m6i.xlarge, 1,000만 행. 순서를 바꿔 가며 6회 측정했고 쓰기 오류는 없었습니다.
+- **gh-ost 비교**: 2026-12-22에 같은 환경에서 쟀습니다. gh-ost는 pt-osc보다 1.77배 오래 걸렸고 쓰기가 약 1초 멈췄습니다. binlog 양은 비슷했습니다. 쓰기 부하가 크거나 복제를 쓰는 환경에서는 비교하지 못했습니다([결과](../../loadtest/results/online-ddl-aws-2026-12-22/README.md)).
+- **1억 행에서 일반 `ALTER`**: 로컬에서 96분(5,767초) 동안 쓰기가 막혔습니다. MySQL이 `ALGORITHM=INPLACE`를 지원하지 않아 테이블 전체를 복사했습니다. 장비와 행 수가 달라 위 결과와 직접 비교할 수 없습니다([기록](../decisions/online-ddl-vs-blocking-alter.md) · [측정 방법](../../loadtest/results/online-ddl-2026-08-09/README.md)).
+
+### 백업과 복구
+
+1억 행을 `mysqldump`(논리 백업)와 XtraBackup(물리 백업)으로 각각 복구했습니다. 물리 백업이 약 7배 빨랐습니다.
+
+- **측정 조건**: 2026-08-13~14, EC2 m6i.xlarge, gp3 200GB(125MB/s), 방식별로 3회씩 측정했습니다.
+- **백업 중 영향**: `mysqldump`를 실행하는 동안 쓰기는 최대 42~126ms 멈췄습니다.
+- **물리 백업 수치 정정**: 처음에는 복구가 9초로 나와 143배 빠르다고 기록했습니다. 파일 시스템(XFS)이 실제 복사를 건너뛴 결과여서 다시 측정했습니다([#210](https://github.com/Shadowfit/init/issues/210)).
+- **실제 크기 JSON**: 75만 행으로 1회 측정했을 때 논리 백업 복구 시간은 행당 9배로 늘었습니다. 1억 행이 모두 실제 크기라면 21분보다 오래 걸립니다([#202](https://github.com/Shadowfit/init/issues/202)).
+- **시점 복구**: 대량 `DELETE`가 실행되기 직전 상태로 되돌리는 것까지 확인했습니다. 지금은 binlog를 5분마다 S3로 보내므로, 서버를 잃어도 최대 약 5분의 데이터만 잃습니다([백업·복구 절차](../21-backup-and-restore.md) · [설계](../decisions/backup-restore-rto-rpo.md)).
+
+### 복제
+
+초당 약 5만 행을 쓰는 동안 복제본이 원본보다 약 60초 늦었습니다. 반동기 복제를 켜면 처리량이 5.9% 줄었고, 요청이 한 세션에 몰리면 10.3% 줄었습니다.
+
+- **측정 조건**: 2026-08-22, EC2 c7i.2xlarge 2대, 같은 가용 영역, 10회 측정. 애플리케이션을 거치지 않고 SQL로 직접 부하를 줬습니다.
+- **해 보지 않은 것**: 장애가 났을 때 복제본으로 자동 전환하는 구성은 만들어 본 적이 없습니다.
+
+### 동시 세션
+
+AI 워커 3개로 135세션까지 p95 0.18초로 처리했고, 200세션에서는 0.6초로 늘었습니다. Python GIL 때문에 워커 하나가 CPU 코어를 하나밖에 쓰지 못해 AI 워커가 먼저 한계에 닿았습니다.
+
+- **측정 조건**: 2026-12-17, EC2 c7i.xlarge, 세션마다 초당 15프레임의 관절 좌표를 90초 동안 보냈습니다.
+- **이전 구조의 결과**: 서버가 사진에서 관절을 찾던 때에는 CPU 코어당 16.4세션이 한계였습니다. 2026-08-11 측정이며, 지금은 앱이 관절을 찾습니다([기록](../../loadtest/results/ai-recalibrate-2026-08-11/)).
+
+---
+
+## 장애와 동시성 처리
+
+- **세션 종료 알림**: 세션 변경과 알림을 한 트랜잭션에 저장하고, 전송에 실패하면 다시 보냅니다. 같은 알림을 두 번 받아도 AI 서버는 한 번만 처리합니다.
+- **동시 수정**: AI 완료 결과와 타임아웃 처리가 같은 세션을 동시에 바꿀 수 있습니다. 낙관적 락으로 충돌을 감지해 최대 3번까지 시도하고, 충돌 횟수를 지표로 남깁니다.
+- **AI 서버 장애**: gRPC 호출에 제한 시간과 서킷 브레이커를 적용했습니다. 요청 값이 잘못된 `INVALID_ARGUMENT`는 AI 서버 장애가 아니므로 실패 횟수에서 뺍니다.
+- **리포트 계산**: 리포트를 열 때마다 `pose_data`를 다시 읽지 않도록, 세션이 끝날 때 한 번 계산해 저장합니다.
+- **저장 실패 방지**: 다음 달 파티션을 미리 만들고, 만들지 못했을 때도 데이터가 들어갈 마지막 파티션(`pfuture`)을 둡니다.
+- **세션 간 관절 추적 섞임**: MediaPipe 검출기를 스레드마다 하나씩 두어, 여러 명이 동시에 운동하면 다른 사람의 추적 정보가 섞였습니다. 세션마다 검출기를 따로 둬 검출률을 약 30%에서 95.6%로 높였습니다. 2026-08-11에 개발 장비에서 합성 프레임으로 4세션을 측정했습니다. 관절 추출을 앱으로 옮긴 뒤에는 이 코드를 쓰지 않습니다([#164](https://github.com/Shadowfit/init/issues/164)).
+- **모니터링**: 요청 ID로 서비스 간 로그를 이어 보고, 세션·outbox·스케줄러 상태를 직접 만든 지표 19개로 확인합니다([코드](../../backend/src/main/java/com/shadowfit/global/observability/SessionMetrics.java)).
+- **트레이너 실시간 모니터링**: 담당 회원의 자세를 운동 중에 볼 수 있도록 SSE로 구현했습니다. 서버에서 화면으로만 보내면 되므로 WebSocket은 쓰지 않았습니다. 동시 연결 500개에서 연결 확인 신호를 모두 보내는 데 최대 5.7초가 걸렸고, 전송 주기는 30초입니다([설계](../decisions/trainer-live-monitoring.md) · [측정](../../loadtest/results/trainer-sse-capacity-2026-08-30/README.md)).
+
+---
+
+## DBA: 업무별 경험
+
+백엔드에서 측정한 결과를 DBA 업무에 맞춰 다시 정리했습니다. 조건은 위에 적은 내용과 같습니다.
+
+| 업무 | 한 일 | 결과 |
+|---|---|---|
+| 쿼리 튜닝 | 필요 없는 JSON 컬럼을 조회에서 제외 | 전송량 98.7% 감소 |
+| 인덱스 검증 | 실행 계획을 확인하고 인덱스를 뺀 경우와 비교 | 3ms ↔ 27초 |
+| 데이터 보존 | 월별 파티션과 자동 삭제 스케줄러 구성 | 약 800만 행 삭제 18.6분 → 1.8초 |
+| 스키마 변경 | 일반 `ALTER`, pt-osc, gh-ost 비교 | 쓰기가 멈추는 시간 69초 → 0.36초 |
+| 백업·복구 | 논리·물리 백업 비교, 사고 직전 시점으로 복구 | 약 21분 ↔ 174초 |
+| 복제 | 비동기·반동기 복제 비교 | 반동기 적용 시 처리량 5.9% 감소 |
+| 용량 산정 | 커넥션 풀 크기별 처리량 측정 | 풀 크기 10부터 처리량이 늘지 않음 |
+| 내구성 설정 | `fsync` 완화 효과 측정 후 적용하지 않음 | 여러 세션에서는 1.03배 차이뿐 |
+| 대용량 데이터 생성 | 세션 범위를 셋으로 나눠 동시에 INSERT | 1억 행 48분 → 16분 ([조건](./realmysql-experiments.md#seed-48-16) · [스크립트](../../loadtest/seed/README.md)) |
+| 락과 격리 수준 | `performance_schema.data_locks`로 락을 확인하고 MVCC와 SERIALIZABLE 비교 | 동작은 재현([락](../../loadtest/measure_lock.sh) · [MVCC](../../loadtest/measure_mvcc.sh)). 락 비용은 측정할 때마다 차이가 커서 결론을 내리지 못함 |
+
+1억 행 생성 시간은 2026-06-03에 로컬에서 빈 JSON으로 쟀습니다. 48분에서 16분으로 줄어든 것은 INSERT를 나눠 실행한 효과만 계산한 값입니다. 버퍼 풀 확대와 인덱스 생성 순서 변경의 효과는 따로 측정했습니다.
+
+---
+
+## 측정할 때 지킨 기준
+
+- **틀렸다고 판단할 기준을 먼저 적었습니다.** 어떤 결과가 나오면 가설을 버릴지 측정 전에 정했습니다.
+- **결론이 바뀌면 바뀐 과정도 남겼습니다.** 쓰기 처리량은 네 번 측정하는 동안 결론이 세 번 바뀌었습니다.
+- **수치마다 조건을 적었습니다.** `fsync` 3.47배가 한 세션에서만 나온 값임을 확인한 뒤, 이 수치를 인용한 13곳에 조건을 추가했습니다.
+- **측정 도구도 의심했습니다.** 100ms보다 짧은 쿼리에서는 접속 시간이 결과를 가려, DB 내부 시간을 따로 쟀습니다.
+
+---
+
+## 한계
+
+- **운영 경험이 아닙니다.** 합성 데이터로 부하를 준 결과이며, 실제 사용자 트래픽은 없었습니다.
+- **측정 시간은 장비에 따라 달라집니다.** 로컬에서는 물리 코어 2개로 MySQL, 백엔드, 부하 도구를 함께 실행했습니다. 걸린 시간보다 전후 차이와 원인을 봐 주세요.
+- **데이터 값이 실제처럼 다양하지 않습니다.** 같은 데이터를 복제해 만들었기 때문에, 값의 분포가 중요한 옵티마이저 실험은 하지 않았습니다.
+- **MySQL이 이 서비스에 가장 유리해서 고른 것은 아닙니다.** MySQL이 유리하다고 생각한 근거 3가지를 직접 재 보니 모두 맞지 않았습니다. 새로 시작한다면 PostgreSQL을 고르겠지만, 옮기는 비용과 혼자 운영하는 상황을 고려해 MySQL을 계속 씁니다([비교](../decisions/mysql-vs-postgresql.md)).
+
+---
+
+## 더 읽을 문서
+
+| 문서 | 내용 |
 |---|---|
-| [`realmysql-experiments.md`](./realmysql-experiments.md) | 실험 전체 카드 (인덱스·projection·파티션·락·MVCC) |
-| [`db-deep-dive.md`](./db-deep-dive.md) | 읽기/쓰기 경로 심층 분석 |
-| [`problem-solving-log.md`](./problem-solving-log.md) | 문제 → 판단 → 결과 로그 |
-| [`interview-qa-kandl.md`](./interview-qa-kandl.md) | 예상 질문과 답 |
-| [`failure-modes.md`](./failure-modes.md) | 실패 모드 정리 |
-| [`../decisions/architecture-review-2026-08-11.md`](../decisions/architecture-review-2026-08-11.md) | **«설계에서 아쉬운 점은?»의 답** — 결함 9건·재조립 방향·축별 점수 |
-| [`../decisions/mysql-vs-postgresql.md`](../decisions/mysql-vs-postgresql.md) | 엔진 선택 — 왜 MySQL이고, greenfield면 왜 PG인가 |
-| [`../tasks/32-deferred-items.md`](../tasks/32-deferred-items.md) | **안 한 것과 그 이유** — 각 항목의 «열 조건»까지 |
-| [`../decisions/`](../decisions/) | 설계 분기점별 트레이드오프 문서 (40+) |
+| [DB 실험 기록](./realmysql-experiments.md) | 인덱스, 파티션, 락, MVCC 실험과 조건 |
+| [DB 심층 분석](./db-deep-dive.md) | 데이터를 읽고 쓰는 과정 |
+| [문제 해결 기록](./problem-solving-log.md) | 문제, 판단, 결과 |
+| [장애 유형 정리](./failure-modes.md) | 생길 수 있는 장애와 영향 범위 |
+| [예상 질문과 답변](./interview-qa-kandl.md) | 면접 준비 자료 |
+| [설계 검토](../decisions/architecture-review-2026-08-11.md) | 설계에서 아쉬운 점 9가지와 개선 방향 |
+| [미룬 일](../tasks/32-deferred-items.md) | 하지 않은 일과 그 이유, 다시 시작할 조건 |
+| [결정 문서](../decisions/) | 설계할 때 비교한 대안 |

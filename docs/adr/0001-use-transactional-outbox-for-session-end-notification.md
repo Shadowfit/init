@@ -1,4 +1,4 @@
-# ADR-0001: 세션 종료 통보에 트랜잭셔널 아웃박스 패턴 채택
+# ADR-0001: 세션 종료 알림에 트랜잭셔널 아웃박스를 쓴다
 
 작성일: 2026-07-29
 상태: Accepted
@@ -6,22 +6,38 @@
 
 ## Context
 
-`SessionService.endSession`은 한 논리 작업으로 두 시스템에 쓴다 — MySQL(`exercise_sessions.end_time`, `@Transactional` 커밋으로 원자적)과 FastAPI(`StopAnalysis` gRPC 통보, 원자성 없음)다. 이 통보가 유실되는 경로가 둘 있었다 — gRPC 호출 실패(`onError`에 로그만 남기고 끝)와 서킷브레이커 OPEN 시 송신 자체를 스킵하는 경로. AI 서버는 `StopAnalysis`를 받아야만 `CompleteAnalysis`를 촉발하므로, 통보 하나가 새면 세션이 `IN_PROGRESS`로 방치되다 타임아웃 스케줄러가 30분 뒤 `FAILED`로 걷어가고, 사용자가 실제로 한 운동의 결과(reps·sync)가 영구 소실된다. 수신측은 이미 멱등(`applyComplete`가 first-write-wins)이라 송신 쪽 신뢰성만 보강하면 완결된다.
+세션을 종료할 때 Spring은 MySQL에 종료 시각을 저장하고 AI 서버에 gRPC `StopAnalysis`를 보낸다. 두 작업은 한 트랜잭션으로 묶을 수 없어, DB에는 저장됐는데 알림만 실패하는 경우가 있었다. gRPC 호출이 실패하면 로그만 남겼고, 서킷브레이커가 열려 있으면 아예 보내지 않았다.
+
+AI 서버는 `StopAnalysis`를 받아야 결과를 보낸다. 알림이 빠지면 세션이 `IN_PROGRESS`로 남았다가 30분 뒤 타임아웃으로 `FAILED`가 되고, 사용자가 운동한 횟수와 점수가 사라졌다.
 
 ## Decision
 
-**순수 트랜잭셔널 아웃박스(대안 A) + 폴링 발행기**를 채택한다. `endSession`의 트랜잭션 안에서 `outbox_events` 행을 INSERT하고(afterCommit 직접호출은 제거), 별도 `@Scheduled` 발행기가 `PENDING`을 폴링해 `StopAnalysis`를 동기(blocking stub + deadline)로 송신한다. 결과는 셋으로 분류한다 — 성공(`SENT`), 재시도 대상(gRPC 실패·서킷 OPEN 스킵 모두 `PENDING` 유지 + 지수 백오프), 터미널 실패(`success=false` → 재시도 없이 `FAILED`). 다중 인스턴스 확장을 겨냥해 `SELECT ... FOR UPDATE SKIP LOCKED` + `PROCESSING` 상태 + `lock_expires_at` 리스 + 소유권 조건(CAS) 갱신을 1차부터 포함했다. correlation id를 행에 저장해 시간·프로세스 경계를 넘는 추적을 확보했다.
+세션 종료와 보낼 메시지를 **한 트랜잭션에 저장**한다. 별도 스케줄러가 `outbox_events`를 읽어 `StopAnalysis`를 보낸다.
+
+- 성공하면 `SENT`로 바꾼다.
+- gRPC 오류나 열린 서킷브레이커 때문에 보내지 못하면 `PENDING`으로 두고 간격을 늘려 가며 다시 보낸다.
+- AI 서버가 `success=false`로 거절하면 다시 보내지 않고 `FAILED`로 남긴다.
+
+서버가 여러 대로 늘어도 같은 메시지를 동시에 보내지 않도록 `SELECT ... FOR UPDATE SKIP LOCKED`, `PROCESSING` 상태, 잠금 만료 시각을 처음부터 넣었다. 요청 번호(correlation id)도 함께 저장해 나중에 보낸 메시지를 원래 요청과 연결한다.
 
 ## Consequences
 
-- 얻는 것: at-least-once 송신 + 기존 멱등 수신 = 통보 전달의 effectively-exactly-once. 서킷 OPEN 구간에서도 통보가 버려지지 않고 보류된다. `docker pause`(네트워크 단절)·서킷 OPEN 두 시나리오에서 유실 0·`COMPLETED` 회수를 실측 확인했다(2026-07-29).
-- 감수하는 것: **AI 프로세스 자체가 재시작하면(상태가 in-memory) outbox로도 분석 결과는 회수되지 않는다** — 이건 outbox의 결함이 아니라 명시적 범위 밖이며, `docker restart` 시나리오에서 재시도 0회로 터미널 `FAILED`로 종결되는 것을 의도된 동작으로 실측 확인했다. 테이블 1개(`outbox_events`) + 발행기 1개가 늘고, 폴링 간격(1초)만큼 통보가 지연된다. `SENT` 행 정리는 소량 반복 DELETE를 채택했고(파편화 실측 완료, 누적 없음 확인) `FAILED` 행은 조사 가치 때문에 길게 보존한다.
-- 다음에 영향받는 결정: 다중 인스턴스로 갈 때 발행기끼리는 SKIP LOCKED로 자연히 분산되지만, `SessionTimeoutScheduler` 등 다른 스케줄러 3개의 중복 tick 문제(T3)는 ShedLock이 필요한 별개 카드로 분리해뒀다 — 아직 미착수.
+- 알림을 한 번 이상 보내고, 받는 쪽은 같은 완료 결과를 한 번만 반영한다. 2026-07-29에 네트워크 단절(`docker pause`)과 서킷브레이커가 열린 상황을 만들어 시험했고, 두 경우 모두 유실 없이 `COMPLETED`로 끝났다.
+- AI 프로세스가 다시 시작되면 분석 결과는 되살릴 수 없다. 상태가 메모리에만 있기 때문이다. `docker restart`로 시험했을 때 재시도 없이 `FAILED`로 끝나는 것을 확인했다.
+- 테이블과 스케줄러가 하나씩 늘고, 알림이 최대 1초 늦어진다.
+- 보낸 메시지는 조금씩 나눠 지우고, 실패한 메시지는 원인을 확인할 수 있게 더 오래 보관한다.
+- 다른 스케줄러 3개가 서버마다 중복 실행되는 문제는 ShedLock이 필요한 별도 작업으로 남겼다.
 
 ## Alternatives considered
 
-- B(동기 재시도) — 재시도 중 인스턴스가 죽으면 "보낼 일"이 메모리에서 증발한다. 서킷 OPEN 구간은 재시도해도 계속 거부라 애초에 못 푼다.
-- C(상태기반 리컨실리에이션) — 이 프로젝트의 실제 스키마로는 기존 컬럼만으로 판별 가능해 *기술적으로는* 충분했지만, 이벤트 타입이 하나만 늘어도 도메인 쿼리를 다시 짜야 하고 "outbox"만큼 채점되는 패턴명이 아니다. 확장 옵션으로만 문서에 남기고 구현은 보류.
-- D(메시지 브로커, Kafka/SQS) — dual-write 문제를 안 푼다. "DB commit + 브로커 enqueue"가 여전히 두 시스템이고, 이 프로젝트는 소비자가 FastAPI 단일이라 브로커 자리를 gRPC 직접 호출이 대신한다.
-- E(2PC/XA) — FastAPI/gRPC가 XA 참여자가 아니고 blocking·코디네이터 SPOF·운영 복잡도로 기각.
-- F(현행 유지) — 타임아웃 스케줄러가 orphan을 수렴은 시키지만 "포기 처리"일 뿐 결과를 회수하지 못한다. 정직한 baseline으로만 남긴다.
+- **요청 안에서 바로 재시도** — 재시도하는 동안 서버가 종료되면 보낼 메시지도 사라진다. 서킷브레이커가 열려 있으면 재시도도 모두 거절된다.
+- **세션 상태를 주기적으로 비교** — 기존 컬럼만으로도 누락을 찾을 수는 있지만, 메시지 종류가 늘 때마다 조회 조건을 새로 만들어야 한다.
+- **Kafka·SQS** — DB 저장과 브로커 전송이 여전히 별개라 같은 문제가 남는다. 받는 서버도 AI 서버 하나뿐이다.
+- **2PC/XA** — gRPC와 FastAPI가 분산 트랜잭션에 참여할 수 없다.
+- **기존 방식 유지** — 타임아웃이 세션을 정리해 주지만 운동 결과는 되찾을 수 없다.
+
+## 이후 변경
+
+- ShedLock은 2026년 12월에 적용했다(`V38`).
+- `FAILED`로 남은 메시지는 관리자 웹에서 확인하고 다시 보낼 수 있다(`V39`).
+- 같은 테이블로 회원 데이터 삭제, 푸시 알림, 주간 총평 생성도 처리한다.
