@@ -2667,6 +2667,12 @@ export interface components {
         EventCheerDto: {
             /**
              * Format: int64
+             * @description 응원 id — 신고(POST /reports, CHEER)의 targetId
+             * @example 41
+             */
+            id: number;
+            /**
+             * Format: int64
              * @description 응원한 회원 id
              * @example 3
              */
@@ -3108,6 +3114,11 @@ export interface components {
              * @description 그룹 id
              */
             groupId: number;
+            /**
+             * Format: int64
+             * @description 글 id — 신고(POST /reports, FEED_POST)의 targetId. seq 와 다르다(그룹마다 1부터 센다)
+             */
+            id: number;
             /**
              * Format: date-time
              * @description 발생 시각

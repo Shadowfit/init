@@ -110,6 +110,16 @@ export function useGroupFeed(groupId: number) {
     ]);
   };
 
+  // 신고·차단 뒤 화면에서 바로 뺀다. 서버도 다음 조회부터 같은 것을 빼 준다(문서 40 R2·R3) — 첫 페이지로 다시 받으면
+  // «더 보기» 로 펼친 글이 사라져서 여기서 거른다.
+  const removePost = (id: number) => setFeed((prev) => prev.filter((f) => f.id !== id));
+  const removeCheer = (id: number) =>
+    setFeed((prev) => prev.map((f) => ({ ...f, cheers: f.cheers.filter((c) => c.id !== id) })));
+  const removeMember = (memberId: number) =>
+    setFeed((prev) => prev
+      .filter((f) => f.senderId !== memberId)
+      .map((f) => ({ ...f, cheers: f.cheers.filter((c) => c.memberId !== memberId) })));
+
   const toggleExpanded = (seq: number) => setExpanded((prev) => {
     const next = new Set(prev);
     if (next.has(seq)) next.delete(seq); else next.add(seq);
@@ -120,6 +130,7 @@ export function useGroupFeed(groupId: number) {
     feed, nextBeforeSeq, feedLoading, feedError, loadFeed, retryFeed,
     cheerTarget, setCheerTarget, cheerSending, sendCheer, removeMyCheer,
     reactionBusy, toggleReaction,
+    removePost, removeCheer, removeMember,
     expanded, toggleExpanded,
   };
 }

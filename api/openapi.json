@@ -1281,6 +1281,12 @@
       "EventCheerDto" : {
         "description" : "피드 글 응원 한 줄",
         "properties" : {
+          "id" : {
+            "description" : "응원 id — 신고(POST /reports, CHEER)의 targetId",
+            "example" : 41,
+            "format" : "int64",
+            "type" : "integer"
+          },
           "memberId" : {
             "description" : "응원한 회원 id",
             "example" : 3,
@@ -1298,7 +1304,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "memberId", "message", "username" ],
+        "required" : [ "id", "memberId", "message", "username" ],
         "type" : "object"
       },
       "EventCheerRequestDto" : {
@@ -1959,6 +1965,11 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "id" : {
+            "description" : "글 id — 신고(POST /reports, FEED_POST)의 targetId. seq 와 다르다(그룹마다 1부터 센다)",
+            "format" : "int64",
+            "type" : "integer"
+          },
           "occurredAt" : {
             "description" : "발생 시각",
             "format" : "date-time",
@@ -1987,7 +1998,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "cheers", "groupId", "occurredAt", "payload", "reactionSummary", "senderId", "seq", "type" ],
+        "required" : [ "cheers", "groupId", "id", "occurredAt", "payload", "reactionSummary", "senderId", "seq", "type" ],
         "type" : "object"
       },
       "JoinGroupRequestDto" : {

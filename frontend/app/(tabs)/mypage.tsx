@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Slider from '@react-native-community/slider';
 import { useRouter, useFocusEffect } from 'expo-router';
 import {
+  Ban,
   ChevronLeft,
   ChevronRight,
   Dumbbell,
@@ -34,6 +35,7 @@ import { memberService } from '@/services/memberService';
 import { preferenceService } from '@/services/preferenceService';
 import type { OnboardingResponse } from '@/types/user';
 import type { TtsPreference } from '@/types/preference';
+import { COMMUNITY_ENABLED } from '@/constants/features';
 import { openSupportEmail } from '@/utils/support';
 import { openLegalDocument } from '@/utils/legalLinks';
 import { showHealthNotice } from '@/lib/healthNotice';
@@ -298,9 +300,11 @@ export default function MyPageScreen() {
         {([
           { Icon: Mail, label: '문의하기', onPress: () => { void openSupportEmail(); } },
           { Icon: ShieldAlert, label: '건강 관련 안내', onPress: showHealthNotice },
+          // 차단은 커뮤니티 안에서만 생긴다 — 커뮤니티를 끈 빌드에는 보이지 않는다.
+          ...(COMMUNITY_ENABLED ? [{ Icon: Ban, label: '차단한 사용자', onPress: () => router.push('/blocked' as any) }] : []),
           { Icon: FileText, label: '이용약관', onPress: () => { void openLegalDocument('terms'); } },
           { Icon: FileText, label: '개인정보 처리방침', onPress: () => { void openLegalDocument('privacy'); } },
-        ] as const).map(({ Icon, label, onPress }) => (
+        ]).map(({ Icon, label, onPress }) => (
           <TouchableOpacity
             key={label}
             style={styles.menuItem}

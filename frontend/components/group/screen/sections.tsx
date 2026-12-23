@@ -47,24 +47,27 @@ export function GroupInfoCard({ detail, memberCount, isOwner, onShare, onRegener
   );
 }
 
-/** 모임 멤버 줄 — 그룹장은 다른 멤버 사진을 눌러 그룹장을 넘긴다. 끝에 «초대» */
-export function MemberRow({ members, meId, isOwner, onTransfer, onInvite }: {
-  members: Member[]; meId: number | undefined; isOwner: boolean;
-  onTransfer: (memberId: number, username: string) => void; onInvite: () => void;
+/** 모임 멤버 줄 — 다른 멤버를 누르면 메뉴(신고·차단, 그룹장이면 그룹장 넘기기). 끝에 «초대» */
+export function MemberRow({ members, meId, blockedIds, onPressMember, onInvite }: {
+  members: Member[]; meId: number | undefined;
+  /** 내가 차단한 사람 — 이름 아래 «차단함» 을 붙인다(멤버 목록에서는 빠지지 않는다, 문서 40 R3) */
+  blockedIds: Set<number>;
+  onPressMember: (memberId: number, username: string) => void; onInvite: () => void;
 }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.memberRow}>
       {members.map((m) => {
-        const canTransfer = isOwner && m.memberId !== meId;
+        const isMe = m.memberId === meId;
+        const blocked = blockedIds.has(m.memberId);
         return (
           <TouchableOpacity
-            accessibilityRole={canTransfer ? 'button' : 'text'}
-            accessibilityLabel={`${m.username}${m.memberId === meId ? ' (나)' : ''}${m.role === 'OWNER' ? ', 그룹장' : ''}`}
-            accessibilityHint={canTransfer ? '누르면 그룹장을 넘길 수 있어요' : undefined}
+            accessibilityRole={isMe ? 'text' : 'button'}
+            accessibilityLabel={`${m.username}${isMe ? ' (나)' : ''}${m.role === 'OWNER' ? ', 그룹장' : ''}${blocked ? ', 차단함' : ''}`}
+            accessibilityHint={isMe ? undefined : '누르면 멤버 메뉴를 열어요'}
             key={m.memberId}
             style={styles.memberChip}
-            onPress={() => onTransfer(m.memberId, m.username)}
-            disabled={!canTransfer}
+            onPress={() => onPressMember(m.memberId, m.username)}
+            disabled={isMe}
             activeOpacity={0.7}
           >
             <View style={styles.memberAvatar}>
@@ -74,8 +77,9 @@ export function MemberRow({ members, meId, isOwner, onTransfer, onInvite }: {
               )}
             </View>
             <Text style={styles.memberName} numberOfLines={1}>
-              {m.username}{m.memberId === meId ? ' (나)' : ''}
+              {m.username}{isMe ? ' (나)' : ''}
             </Text>
+            {blocked && <Text style={styles.memberBlocked}>차단함</Text>}
           </TouchableOpacity>
         );
       })}

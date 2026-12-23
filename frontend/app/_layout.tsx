@@ -102,6 +102,7 @@ function RootLayoutNav() {
         <Stack.Screen name="report/[id]" />
         <Stack.Screen name="group/[id]" />
         <Stack.Screen name="notifications" />
+        <Stack.Screen name="blocked" />
         <Stack.Screen name="compare/[id]" />
         <Stack.Screen name="board/notice" />
         <Stack.Screen name="board/qna" />
