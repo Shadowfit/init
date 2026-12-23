@@ -1,7 +1,7 @@
 import type { DeviceFrame, DeviceLandmarkTuple, FrameEvent, PoseDetectResponse } from '@/types/pose';
 
 /**
- * `/pose/frames` 응답의 사건 하나를, 사진 경로(`/pose`) 응답과 같은 모양으로 바꾼다.
+ * `/pose/frames` 응답의 사건 하나를, 사진 경로(`/pose`, 2026-12-20 삭제) 시절 응답과 같은 모양(PoseDetectResponse)으로 바꾼다.
  * 소리(beepKindForResponse)·음성(speechForResponse)·진동 규칙을 두 경로가 그대로 같이 쓰게 하려는 것이다.
  */
 export function cueForEvent(ev: FrameEvent): PoseDetectResponse {
@@ -16,7 +16,7 @@ export function cueForEvent(ev: FrameEvent): PoseDetectResponse {
         message: ev.message?.trim() || (ev.rep_count != null ? `${ev.rep_count}회` : null),
       };
     case 'REJECTED':
-      // 사진 경로와 같다 — 미인정 자체는 진동만, 안내 문구는 같은 프레임의 COACHING 사건이 싣는다.
+      // 사진 경로 시절과 같다 — 미인정 자체는 진동만, 안내 문구는 같은 프레임의 COACHING 사건이 싣는다.
       return { success: true, rep_count: ev.rep_count ?? null, rejected_reason: ev.reason ?? null };
     case 'COACHING':
       return { success: true, message: ev.message ?? null };

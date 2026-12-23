@@ -1,0 +1,15 @@
+# D0 — 무대 (2026-12-18T10:00:52Z)
+DB1=172.31.53.100 TRIALS=B A B A B A B PRE_S=15 PART_S=40 POST_S=90 DRAIN_CAP_S=180
+단절: 리플리카 박스 iptables — INPUT -p tcp -s 172.31.53.100 --sport 3306 -j DROP / OUTPUT -p tcp -d 172.31.53.100 --dport 3306 -j DROP
+source   version                            8.0.46
+source   server_id                          1
+source   gtid_mode                          ON
+source   binlog_format                      ROW
+source   sync_binlog                        1
+source   innodb_flush_log_at_trx_commit     1
+source   admin_port                         33062
+replica  version                            8.0.46
+replica  server_id                          2
+replica  gtid_mode                          ON
+replica  read_only                          1
+replica  replica_net_timeout                60

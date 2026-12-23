@@ -1,8 +1,7 @@
-import { devWarn } from '@/utils/devLog';
 import { useIsOffline } from '@/utils/network';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Platform, Linking } from 'react-native';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useCameraPermissions } from 'expo-camera';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { FEEDBACK_TYPE_LABEL } from '@/types/feedback';
 import ReadinessBanner, { deriveReadiness } from '@/components/exercise/ReadinessBanner';
@@ -24,27 +23,27 @@ import { styles } from '@/components/exercise/screen/styles';
 import { useLiveAnalysis } from '@/components/exercise/screen/useLiveAnalysis';
 import { useWorkoutSession } from '@/components/exercise/screen/useWorkoutSession';
 import { useWorkoutCues } from '@/components/exercise/screen/useWorkoutCues';
-import { usePoseStream } from '@/components/exercise/screen/usePoseStream';
 import { usePoseFrameStream } from '@/components/exercise/screen/usePoseFrameStream';
 import { useDevicePoseChoice } from '@/components/exercise/screen/useDevicePoseChoice';
 import { useKeepScreenOn } from '@/components/exercise/screen/useKeepScreenOn';
 import { PoseCameraView, isPoseCameraAvailable, type PoseErrorEvent, type PoseFrameEvent } from '@/modules/pose-camera';
 import type { PoseModelVariant } from '@/lib/devicePose/model';
 
-// 좌표 입력(온디바이스 설계 2단계) — 폰이 관절을 찾아 좌표만 보낸다. 실기기 검증 전이라 기본은 사진 경로이고,
-// EXPO_PUBLIC_POSE_INPUT=device 이면서 네이티브 모듈이 든 빌드에서만 켜진다. 모델은 full 이 기본(서버와 같다).
-const DEVICE_POSE_REQUESTED = process.env.EXPO_PUBLIC_POSE_INPUT === 'device' && isPoseCameraAvailable();
+// 좌표 입력(ADR-0014) — 폰(웹은 브라우저)이 관절을 찾아 좌표만 보낸다. 유일한 입력 방식이다: 서버가 사진에서 관절을 찾던
+// 사진 경로는 2026-12-20 걷어냈다. 네이티브 모듈이 없는 빌드(Expo Go)나 카메라·WebAssembly 가 없는 브라우저는 «미지원» 안내다.
+const DEVICE_POSE_AVAILABLE = isPoseCameraAvailable();
 // 시험용으로 모델을 못박는다 — 비워 두면 기기마다 재서 고른다(useDevicePoseChoice).
 const FORCED_POSE_MODEL: PoseModelVariant | null =
   process.env.EXPO_PUBLIC_POSE_MODEL === 'lite' || process.env.EXPO_PUBLIC_POSE_MODEL === 'full' ? process.env.EXPO_PUBLIC_POSE_MODEL : null;
 const DEVICE_TARGET_FPS = 15;
 
 /**
- * 운동 화면 — 카메라로 자세를 찍어 AI 가 횟수·싱크로율을 판정한다.
+ * 운동 화면 — 폰이 카메라로 관절을 찾아 좌표를 보내고, AI 가 횟수·싱크로율을 판정한다.
  *
  * 2026-12-09 에 1,100줄이 넘던 이 파일을 나눴다. 동작은 그대로다. 이 파일에는 화면 조립(종목 선택·카메라·오버레이)만 남는다.
  * - components/exercise/screen/useWorkoutSession.ts — 세션 시작·종료, 이어하기, 뒤로가기, 전경/배경·포커스, 연결 끊김 안내
- * - components/exercise/screen/usePoseStream.ts      — 프레임 촬영 → AI 전송 → 응답 반영 루프
+ * - components/exercise/screen/usePoseFrameStream.ts — 좌표 묶음 → AI 전송 → 응답 반영 (사진 루프 usePoseStream 은 2026-12-20 삭제)
+ * - components/exercise/screen/useDevicePoseChoice.ts — 기기 속도로 full → lite → 미지원 고르기
  * - components/exercise/screen/useLiveAnalysis.ts    — AI 응답으로 바뀌는 화면 상태(횟수·싱크로율·배너 입력·토스트)
  * - components/exercise/screen/useWorkoutCues.ts     — 효과음·음성·진동 안내
  * - components/exercise/screen/styles.ts             — 스타일
@@ -55,12 +54,6 @@ export default function ExerciseScreen() {
   // 운동 종목 — 라우트 param 우선, 기본 1(스쿼트). 추후 종목 선택 UI 추가 시 정리.
   const [exerciseId, setExerciseId] = useState(params.exerciseId === '2' ? 2 : 1);
   const isLunge = exerciseId === 2;
-  const [cameraError, setCameraError] = useState<string | null>(null);
-  const [cameraRetryKey, setCameraRetryKey] = useState(0);
-  // 분석용 촬영 해상도(안드로이드). 지정하지 않으면 폰이 12MP(4000x3000) 원본을 찍는다 —
-  // 2026-10-06 실기기에서 프레임 간격이 1.3~2초(≈0.5fps)로 늘어져 횟수를 못 셌다. 같은 사진을
-  // 960px 로 줄여도 MediaPipe 관절 가시성은 유지(오히려 12MP 에서 검출 실패하던 프레임도 검출됨)된다.
-  const [pictureSize, setPictureSize] = useState<string | undefined>(undefined);
 
   const [permission, requestPermission] = useCameraPermissions();
   const [guideOpen, setGuideOpen] = useState(false);
@@ -68,8 +61,6 @@ export default function ExerciseScreen() {
   const [demoOpen, setDemoOpen] = useState(false);
   // 자세 맞출 때 쓰는 3x3 격자 안내선 — 카메라 화면에 겹쳐 그리기만 한다(분석 입력에는 영향 없다)
   const [gridOn, setGridOn] = useState(false);
-  // 카메라 ref (takePictureAsync 호출용)
-  const cameraRef = useRef<CameraView | null>(null);
 
   const offline = useIsOffline();
   const live = useLiveAnalysis();
@@ -94,34 +85,6 @@ export default function ExerciseScreen() {
     }
   }, [params.exerciseId, isRecording, busy, sessionId, live.actions]);
 
-  // 카메라가 준비되면 분석에 충분한 가장 작은 4:3 촬영 크기를 고른다(긴 변 1024px 이상).
-  // 비율을 맞추는 이유: pictureSize 를 주면 ratio 설정이 무시돼, 미리보기와 다른 비율을 고르면
-  // 사진이 미리보기와 다른 영역으로 잘린다. getAvailablePictureSizesAsync 는 안드로이드 전용이라
-  // iOS 는 건드리지 않는다(기존 동작 유지). 실패해도 운동은 기존처럼 원본 해상도로 진행한다.
-  const handleCameraReady = async () => {
-    if (Platform.OS !== 'android') return;
-    try {
-      const sizes = (await cameraRef.current?.getAvailablePictureSizesAsync()) ?? [];
-      const candidates = sizes
-        .map((label) => {
-          const [w, h] = label.split('x').map(Number);
-          return { label, w, h };
-        })
-        .filter((s) => s.w > 0 && s.h > 0 && Math.abs(s.w / s.h - 4 / 3) < 0.02 && Math.max(s.w, s.h) >= 1024)
-        .sort((a, b) => a.w * a.h - b.w * b.h);
-      if (__DEV__) {
-        // eslint-disable-next-line no-console
-        console.log('[camera] pictureSize 선택:', candidates[0]?.label ?? '없음(원본 유지)', '/ 후보:', sizes.join(','));
-      }
-      if (candidates[0]) setPictureSize(candidates[0].label);
-    } catch (e) {
-      if (__DEV__) {
-        // eslint-disable-next-line no-console
-        devWarn('[camera] pictureSize 조회 실패 — 원본 해상도 유지:', (e as Error).message);
-      }
-    }
-  };
-
   const readiness = deriveReadiness({ isRecording, isLunge, gotResponse, aiError, offline, cameraFailed, lastSkip, visibilityCause, squat, lunge });
   const liveSyncColor = syncColorOf(syncRate, thresholds);
 
@@ -133,20 +96,20 @@ export default function ExerciseScreen() {
 
   // 입력 방식은 세션 하나 안에서 바뀌면 안 된다 — 서버가 첫 프레임으로 세션의 입력 방식을 고정하고, 다른 쪽은 «세션 없음» 으로
   // 거절한다. 그래서 세션이 열린 순간의 방식·모델을 붙잡아 두고, 세션이 끝나야 다시 고른다. 고르는 건 기기 자동 선택(3단계):
-  // 미리보기로 속도를 재 full → lite → 사진 방식. 읽는 중(choice null)에는 폰 방식 카메라를 띄워 둔다.
-  const devicePose = useDevicePoseChoice({ requested: DEVICE_POSE_REQUESTED, forced: FORCED_POSE_MODEL, sessionActive: sessionId != null });
-  const deviceNow = { device: DEVICE_POSE_REQUESTED && devicePose.choice !== 'photo', variant: devicePose.variant ?? 'full' };
+  // 미리보기로 속도를 재 full → lite → 미지원. 읽는 중(choice null)에는 카메라를 띄워 둔다.
+  const devicePose = useDevicePoseChoice({ requested: DEVICE_POSE_AVAILABLE, forced: FORCED_POSE_MODEL, sessionActive: sessionId != null });
+  // device 는 늘 true 다 — 시작 요청에 inputSource: DEVICE 로 실려, AI 가 이 세션에 사진용 자리를 잡지 않던 시절의 계약을 그대로 쓴다.
+  const deviceNow = { device: true, variant: devicePose.variant ?? 'full' };
   const frozenInput = useRef<typeof deviceNow | null>(null);
   startInputRef.current = deviceNow;
   if (sessionId == null) frozenInput.current = null;
   // 새로 시작한 세션이면 시작 요청에 실은 값을 쓴다(서버에 밝힌 방식과 같아야 한다). 이어하기는 지금 값.
   else if (frozenInput.current == null) frozenInput.current = session.takeStartedInput() ?? deviceNow;
-  const useDevice = (frozenInput.current ?? deviceNow).device;
   const deviceVariant = (frozenInput.current ?? deviceNow).variant;
   const isForegroundAndFocused = session.isForeground && session.isScreenFocused;
 
   const deviceStream = usePoseFrameStream({
-    enabled: useDevice, modelVariant: deviceVariant, exerciseId, busy, isRecording,
+    enabled: devicePose.choice !== 'unsupported', modelVariant: deviceVariant, exerciseId, busy, isRecording,
     setIsRecording: session.setIsRecording,
     sessionId, sessionNonce: session.sessionNonce, aiWorkerIndex: session.aiWorkerIndex,
     isForeground: session.isForeground, isScreenFocused: session.isScreenFocused, offline,
@@ -165,15 +128,6 @@ export default function ExerciseScreen() {
     onStreamError(e);
   }, [onChoiceError, onStreamError]);
 
-  usePoseStream({
-    disabled: useDevice,
-    cameraRef, exerciseId, busy, isRecording,
-    setIsRecording: session.setIsRecording,
-    sessionId, sessionNonce: session.sessionNonce, aiWorkerIndex: session.aiWorkerIndex,
-    isForeground: session.isForeground, isScreenFocused: session.isScreenFocused, offline,
-    live: live.actions, beep, say, relink: session.relink,
-  });
-
   // 카메라 권한 없을 때
   if (!permission) {
     return (
@@ -191,7 +145,7 @@ export default function ExerciseScreen() {
         <Text style={styles.permDesc}>
           {permission.canAskAgain
             ? '실시간 자세 분석을 위해 카메라 접근을 허용해주세요.\n\n'
-              + '운동 중 카메라 화면은 자세 분석을 위해 서버로 전송돼요. 분석에만 쓰이고 화면은 보관하지 않으며, 자세 좌표만 기록돼요.'
+              + '카메라 화면은 기기 안에서만 처리돼 서버로 전송되지 않아요. 기기가 찾은 자세 좌표만 분석을 위해 서버로 보내고 기록해요.'
             : '카메라 권한이 꺼져 있어요. 설정에서 카메라를 허용한 뒤 돌아와 주세요.'}
         </Text>
         <Button
@@ -205,7 +159,24 @@ export default function ExerciseScreen() {
     );
   }
 
-  // 카메라 위에 겹치는 화면(격자·배너·버튼). 두 카메라 뷰가 같이 쓴다.
+  // 이 기기에서는 관절 찾기를 못 돌린다(네이티브 모듈 없음·모델 열기 실패·lite 로도 2fps 미만). 진행 중 세션이 있으면
+  // 그 세션은 끝까지 카메라를 띄운다 — 미지원 판단은 세션이 끝난 뒤에 적용되기 때문이다(useDevicePoseChoice).
+  if (devicePose.choice === 'unsupported' && sessionId == null) {
+    return (
+      <View style={styles.center} testID="exercise-unsupported-device">
+        <CameraIcon size={48} color={COLORS.textMuted} strokeWidth={1.75} />
+        <Text style={styles.permTitle}>이 기기에서는 운동 분석을 지원하지 않아요</Text>
+        <Text style={styles.permDesc}>
+          {Platform.OS === 'web'
+            ? '이 브라우저에서는 카메라로 자세를 찾을 수 없어요. 최신 Chrome·Edge·Safari 에서 다시 열어 주세요.'
+            : '이 기기에서는 자세 인식이 너무 느려 횟수를 정확히 셀 수 없어요. 다른 기기에서 이용해 주세요.'}
+        </Text>
+        <Button title="뒤로" onPress={handleBack} style={{ marginTop: SPACING.xl }} />
+      </View>
+    );
+  }
+
+  // 카메라 위에 겹치는 화면(격자·배너·버튼).
   const cameraOverlay = (
     <>
         {gridOn && (
@@ -239,21 +210,13 @@ export default function ExerciseScreen() {
           </View>
         </View>
 
-        {cameraError && (
-          <View style={styles.cameraErrorPanel}>
+        {devicePose.modelError && (
+          <View style={styles.cameraErrorPanel} testID="exercise-model-error">
             <CameraIcon size={32} color={COLORS.textMuted} strokeWidth={1.75} />
-            <Text style={styles.permTitle}>카메라를 열 수 없습니다</Text>
-            <Text style={styles.permDesc}>
-              {Platform.OS === 'web'
-                ? '브라우저의 카메라 권한과 연결된 카메라를 확인해주세요.'
-                : '기기의 카메라 권한과 연결 상태를 확인해주세요.'}
-            </Text>
-            {__DEV__ && <Text style={styles.permDesc}>{cameraError}</Text>}
-            <Button
-              title="다시 시도"
-              onPress={() => { setCameraError(null); setCameraRetryKey((key) => key + 1); }}
-              style={{ marginTop: SPACING.lg }}
-            />
+            <Text style={styles.permTitle}>자세 인식 모델을 받지 못했어요</Text>
+            <Text style={styles.permDesc}>인터넷 연결을 확인한 뒤 다시 시도해 주세요.</Text>
+            {__DEV__ && <Text style={styles.permDesc}>{devicePose.modelError}</Text>}
+            <Button title="다시 시도" onPress={devicePose.retryModel} style={{ marginTop: SPACING.lg }} />
           </View>
         )}
 
@@ -398,8 +361,7 @@ export default function ExerciseScreen() {
 
   return (
     <View style={styles.container}>
-      {/* 카메라 뷰 — 좌표 입력이면 폰이 관절을 찾는 PoseCameraView, 아니면 사진 경로의 CameraView */}
-      {useDevice ? (
+      {/* 카메라 뷰 — 폰(웹은 브라우저)이 관절을 찾는 PoseCameraView */}
         <View style={styles.camera}>
           <PoseCameraView
             style={StyleSheet.absoluteFill}
@@ -414,22 +376,6 @@ export default function ExerciseScreen() {
           />
           {cameraOverlay}
         </View>
-      ) : (
-      <CameraView
-        key={cameraRetryKey}
-        ref={cameraRef}
-        style={styles.camera}
-        facing="front"
-        // 운동 중 ~3fps 로 takePictureAsync 를 계속 부르는데, 기본값(true)이면 매 촬영마다 셔터
-        // 애니메이션(화면 번쩍임)이 재생된다. 분석용 프레임 캡처라 끈다(2026-10-06).
-        animateShutter={false}
-        pictureSize={pictureSize}
-        onCameraReady={handleCameraReady}
-        onMountError={(error) => setCameraError(error.message || '카메라 연결에 실패했습니다.')}
-      >
-        {cameraOverlay}
-      </CameraView>
-      )}
     </View>
   );
 }

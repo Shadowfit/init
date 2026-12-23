@@ -20,7 +20,7 @@
 
 | 항목 | 값 | 근거 |
 |---|---|---|
-| JSON 모양 | `[{index, x, y, z, visibility} × 33]`, 행당 ≈2.3KB(행 안 저장 — off-page 아님, #822) | [`pose.py:53`](../../ai-server/app/api/endpoints/pose.py) `_landmarks_to_json` · realmysql §4 ④ |
+| JSON 모양 | `[{index, x, y, z, visibility} × 33]`, 행당 ≈2.3KB(행 안 저장 — off-page 아님, #822) | [`pose.py:53`](https://github.com/Shadowfit/init/blob/4af22995/ai-server/app/api/endpoints/pose.py) `_landmarks_to_json` · realmysql §4 ④ |
 | 무릎 3점 | LEFT 23·25·27 / RIGHT 24·26·28 (hip·knee·ankle) | [`constants.py:12-17`](../../ai-server/app/utils/constants.py) |
 | 이미 컬럼으로 빼둔 스칼라 | `sync_rate`(rep 단위 상수) · `smoothed_knee_angle`(좌우 평균 무릎각을 3프레임 평활, **3D**) · `rep_number` | V1 DDL 주석 · [`squat_analyzer.py:148-158`](../../ai-server/app/core/squat_analyzer.py) |
 | 저장 밀도 | R=5 윈도우당 `sync_rate` 최저 프레임 1개만 저장 — **원본 밀도 복구 불가** | pose-ingest-downsampling.md §7 |

@@ -45,9 +45,9 @@ type SendTarget = { sessionId: number; sessionNonce: string; aiWorkerIndex: numb
 
 /**
  * ── 좌표 묶음 전송 (온디바이스 설계 2단계) ─────────────────────
- * usePoseStream(사진 경로)의 짝이다. 카메라 뷰(PoseCameraView)가 프레임마다 올리는 관절 좌표를 받아
+ * 유일한 프레임 경로다(사진 루프 usePoseStream 은 2026-12-20 삭제). 카메라 뷰(PoseCameraView)가 프레임마다 올리는 관절 좌표를 받아
  * 한 사람을 고르고(selectTarget), 묶어서(FrameBatcher) `/pose/frames` 로 보낸 뒤, 응답의 사건을 순서대로 재생한다.
- * 화면 상태·소리·음성·진동 규칙은 사진 경로와 같다(cueForEvent 가 같은 모양으로 바꾼다).
+ * 화면 상태·소리·음성·진동 규칙은 사진 경로 시절과 같다(cueForEvent 가 그때 응답 모양으로 바꿔 규칙을 그대로 쓴다).
  *
  * 돌려주는 onPose·onPoseError 를 PoseCameraView 에 그대로 넘긴다.
  */

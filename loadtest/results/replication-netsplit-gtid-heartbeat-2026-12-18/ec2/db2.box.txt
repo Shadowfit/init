@@ -1,0 +1,7 @@
+instance_type=t3.medium
+2
+               total        used        free      shared  buff/cache   available
+Mem:            3834         794        1282           0        1756        2781
+Swap:              0           0           0
+6.12.120-145.219.amzn2023.x86_64
+Docker version 25.0.14, build 0bab007

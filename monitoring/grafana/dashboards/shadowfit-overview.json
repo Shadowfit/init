@@ -226,7 +226,7 @@
     },
     {
       "type": "timeseries",
-      "title": "AI 검출기 풀 · 대기열",
+      "title": "AI 대기열",
       "description": "검출기 사용이 상한에 붙으면 새 세션은 «세션 없음» 으로 거절된다(#678). 대기열 셋은 Spring 이 느릴 때 오른다.",
       "datasource": {
         "type": "prometheus",
@@ -250,26 +250,16 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(shadowfit_ai_detector_pool_in_use{job=\"shadowfit-ai\"})",
-          "legendFormat": "검출기 사용"
-        },
-        {
-          "refId": "B",
-          "expr": "sum(shadowfit_ai_detector_pool_capacity{job=\"shadowfit-ai\"})",
-          "legendFormat": "검출기 상한"
-        },
-        {
-          "refId": "C",
           "expr": "sum(shadowfit_ai_rep_send_pending{job=\"shadowfit-ai\"})",
           "legendFormat": "rep 전송 대기"
         },
         {
-          "refId": "D",
+          "refId": "B",
           "expr": "sum(shadowfit_ai_complete_callback_pending{job=\"shadowfit-ai\"})",
           "legendFormat": "완료 콜백 대기"
         },
         {
-          "refId": "E",
+          "refId": "C",
           "expr": "shadowfit_outbox_pending{application=\"shadowfit\"}",
           "legendFormat": "아웃박스 PENDING"
         }
@@ -474,7 +464,7 @@
     },
     {
       "type": "timeseries",
-      "title": "거절·실패 (검출기 풀 · 아웃박스)",
+      "title": "거절·실패 (아웃박스)",
       "description": "",
       "datasource": {
         "type": "prometheus",
@@ -498,11 +488,6 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(shadowfit_ai_detector_pool_rejected_total{job=\"shadowfit-ai\"}[1m]))",
-          "legendFormat": "검출기 자리 없음"
-        },
-        {
-          "refId": "B",
           "expr": "sum by (outcome) (rate(shadowfit_outbox_dispatch_total{application=\"shadowfit\", outcome!=\"sent\"}[1m]))",
           "legendFormat": "아웃박스 {{outcome}}"
         }

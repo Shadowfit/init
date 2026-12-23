@@ -7,7 +7,7 @@ export type CoachingNotice = { message: string; success: boolean };
 /**
  * 운동 중 AI 응답으로 바뀌는 화면 상태 — 횟수·싱크로율·준비 배너 입력·토스트.
  *
- * 값은 프레임 루프(usePoseStream)가 쓰고 화면이 읽는다. 세션 시작·이어하기·종료(useWorkoutSession)도
+ * 값은 좌표 루프(usePoseFrameStream)가 쓰고 화면이 읽는다. 세션 시작·이어하기·종료(useWorkoutSession)도
  * 일부를 바꾼다. 그래서 바꾸는 함수들을 {@link LiveAnalysisActions} 한 묶음으로 내보낸다 — useMemo 로
  * 고정돼 있어 effect 의존성에 넣어도 effect 가 다시 돌지 않는다.
  */

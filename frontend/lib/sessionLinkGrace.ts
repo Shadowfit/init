@@ -1,5 +1,5 @@
 /**
- * «세션 없음» 을 몇 초 기다리고, 안 풀리면 재부착을 불러 보는 판정 — 프레임 경로 둘(usePoseStream·usePoseFrameStream)이 같이 쓴다.
+ * «세션 없음» 을 몇 초 기다리고, 안 풀리면 재부착을 불러 보는 판정 — 좌표 경로(usePoseFrameStream)가 쓴다.
  *
  * 왜: 세션 시작(`POST /exercises/sessions`)은 응답을 먼저 돌려주고, AI 에 «분석 시작»(gRPC StartAnalysis)은 커밋 뒤
  * 비동기로 보낸다(ExerciseAnalysisService.startAnalysis → afterCommit → @Async). 앱의 첫 프레임이 그보다 먼저 닿으면 AI 는

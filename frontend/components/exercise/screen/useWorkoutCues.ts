@@ -29,7 +29,7 @@ type Args = {
  * 마이페이지의 «소리 안내»(서버 ttsEnabled)가 꺼져 있으면 둘 다 내지 않는다. 진동·화면 문구는 그대로다.
  * 음성 속도는 서버 ttsSpeed.
  *
- * 돌려주는 beep·say 는 렌더마다 같은 함수다 — 프레임 루프(usePoseStream)의 effect 의존성에 넣어도 루프가 다시 시작되지 않는다.
+ * 돌려주는 beep·say 는 렌더마다 같은 함수다 — 좌표 루프(usePoseFrameStream)의 effect 의존성에 넣어도 루프가 다시 시작되지 않는다.
  */
 export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, readinessTone, feedbackTemplatesRef }: Args) {
   const user = useAuthStore((s) => s.user);

@@ -92,7 +92,7 @@ soak와 같은 채널을 그대로 쓴다 — 새 반증조건 표를 만들지 
 
 코드를 확인하니 `POST /exercises/sessions`(세션 시작)는 AI 채널 풀에 세션을 **등록**만 한다
 (`StartAnalysis` gRPC, 검출기 상태 초기화). **실제 메모리·CPU 압박은 그 다음** — 클라가 계속
-`POST /pose`(AI 서버 직행, [`ai-server/app/api/endpoints/pose.py`](../../ai-server/app/api/endpoints/pose.py))로
+`POST /pose`(AI 서버 직행, [`ai-server/app/api/endpoints/pose.py`](https://github.com/Shadowfit/init/blob/4af22995/ai-server/app/api/endpoints/pose.py))로
 base64 프레임을 보내야 `lease_detector`가 세션별 MediaPipe 검출기 상태를 들고 추론을 돈다.
 
 **이 실험은 세션 시작(등록)까지만 하고 프레임 스트리밍은 안 한다** — 2026-08-28 사용자가

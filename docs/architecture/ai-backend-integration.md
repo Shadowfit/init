@@ -1,5 +1,14 @@
 # AI ↔ Backend 결합 현황
 
+## 2026-12-20 추가: 사진 경로(`POST /pose`)와 세션별 검출기 풀 삭제
+
+관절은 폰(웹은 브라우저)이 MediaPipe 로 찾아 `POST /api/v1/pose/frames` 로 묶어 보내고, AI 는 그 좌표로 판정만 한다(ADR-0014).
+사진을 서버로 보내 AI 가 MediaPipe 를 돌리던 대체 경로 `POST /pose` 와 그 경로용 세션별 검출기 풀(#164)을 걷어냈다.
+Spring 쪽 영향은 하나다 — **`StartAnalysis`·`ReattachAnalysis` 가 더는 «풀 소진»(`RESOURCE_EXHAUSTED` / `success=false`
+«동시 세션 상한») 으로 거절하지 않는다.** proto·nonce·워커 라우팅(`X-AI-Worker`)·rep 전송·완료 콜백은 그대로다.
+rep 완성 뒷처리는 `ai-server/app/api/endpoints/frame_common.py`(`finish_rep`)로 옮겼다. 앱이 실시간 분석을 못 돌리는 기기는
+«지원하지 않는 기기» 안내를 띄운다(lite 모델 2fps 미만 — 사용자 결정 2026-12-20).
+
 ## 2026-09-17 추가: 스쿼트 반복 판정 통일
 
 스쿼트(`exercise_id=1`)는 논문에서 제시한 무릎·고관절 단계와 초 단위 확인을 결합한
@@ -17,7 +26,7 @@ DB NULL로 변환한다(V22). SSE 점수는 nullable, 상세 리포트는 `score
 좌우 횟수는 살아 있는 AI 세션에서 유지되며 프로세스 재시작 이전 기록은 좌우 미상으로 표시한다.
 근거·단계·배포 순서는 [전방 런지 구현 문서](../decisions/lunge-repetition-counting.md)를 참조한다.
 
-마지막 업데이트: **2026-10-20** (두 갈래 병합 — 09-17 스쿼트 판정 통일·전방 런지 추가 + 09-23 §6 아웃박스 — 송신 예외도 재시도 상한 안으로, #759. 그 전: 09-06 §3-2 RPC별 stub 종류 정정 — 대규모 반영은 2026-08-08, §0 참조)
+마지막 업데이트: **2026-12-20** (사진 경로·검출기 풀 삭제 — 맨 위 단락. 그 전: 2026-10-20 두 갈래 병합 — 09-17 스쿼트 판정 통일·전방 런지 추가 + 09-23 §6 아웃박스 — 송신 예외도 재시도 상한 안으로, #759. 그 전: 09-06 §3-2 RPC별 stub 종류 정정 — 대규모 반영은 2026-08-08, §0 참조)
 범위: `ai-server/` (Python, FastAPI + gRPC) ↔ `backend/` (Spring Boot, Java/Kotlin)
 목적: 현재 어떻게 결합돼 있는지 사실만 정리한 스냅샷. 트레이드오프·대안 비교는 [`docs/decisions/ai-backend-coupling.md`](../decisions/ai-backend-coupling.md) 참조.
 
@@ -111,7 +120,7 @@ Docker 네트워크는 `shadowfit-net` 브리지 한 개. 외부 노출은 backe
 | `StartAnalysis` | Spring → AI | `ExerciseAnalysisService.sendAnalysisRequestToFastApi` | `ExerciseServicer.StartAnalysis` | 세션 시작 + 기준 좌표 전달 |
 | **`ReattachAnalysis`** 🆕 | Spring → AI | `ExerciseAnalysisService.reattachSession` | `ExerciseServicer.ReattachAnalysis` | **이미 `IN_PROGRESS` 인 세션의 AI 상태를 DB 값으로 되살린다.** 2026-07-31 신설(#59 2단계) |
 | `StopAnalysis` | Spring → AI | **아웃박스 발행기**(`OutboxPublisher`) ← `ExerciseAnalysisService.stopAnalysis` 가 이벤트만 적재 | `ExerciseServicer.StopAnalysis` | 사용자 중단 신호. **호출자가 바뀌었다** — §4 중단 |
-| `SavePoseDataBatch` | AI → Spring | `spring_client.report_pose_data_batch` (트리거: rep 완성 시) | `ExerciseGrpcService.savePoseDataBatch` | rep 단위 실시간 포즈 데이터 저장. **프론트가 `POST /pose` 를 프레임마다 호출해야 동작** |
+| `SavePoseDataBatch` | AI → Spring | `spring_client.report_pose_data_batch` (트리거: rep 완성 시) | `ExerciseGrpcService.savePoseDataBatch` | rep 단위 실시간 포즈 데이터 저장. **프론트가 `POST /pose/frames` 로 좌표를 보내야 동작** |
 | **`SaveRejectedAttempt`** 🆕 | AI → Spring | `spring_client.send_rejected_attempt` (트리거: 미인정 시도 — 내려갔다 올라왔지만 1회로 인정되지 않음) | `ExerciseGrpcService`(미인정 시도 저장) | **미인정 시도 1건 요약**(사유·싱크로율·가장 깊은 순간의 무릎·체간·시각·좌표)을 `exercise_rejected_attempts`(V35)에 멱등 저장(세션·번호 유일). 횟수엔 안 들어가고 리포트 점수·회차 막대에만 들어간다. 2026-10-21 — `SavePoseDataBatch` 플래그가 아니라 별도 RPC 인 이유는 [changelog 2026-10-21 (3)](./ai-backend-changelog.md) |
 | `CompleteAnalysis` | AI → Spring | `spring_client.report_complete_analysis` | `ExerciseGrpcService.completeAnalysis` | 세션 종료 + 최종 통계 전달 (핵심 콜백) |
 | **`ReportFeedbackBatch`** ⚠️ | AI → Spring | **없음 — 아무도 안 부른다** | `ExerciseGrpcService.reportFeedbackBatch` → `FeedbackLogService` | TTS 피드백 발화 이벤트 batch 저장. **수신부만 있는 반쪽 경로**(§3-1) |
@@ -135,7 +144,7 @@ Docker 네트워크는 `shadowfit-net` 브리지 한 개. 외부 노출은 backe
 
 | RPC | stub | 근거 | 왜 |
 |---|---|---|---|
-| `StartAnalysis` | **비동기** (`StreamObserver`) | `ExerciseAnalysisService.java:214-224,407` | 성공/실패와 무관하게 클라 행동이 같다 — 프론트는 어차피 `/pose` 프레임 전송을 시작한다. 실패는 별도 경로로 보상한다: 서킷 OPEN·gRPC 에러 시 `markAsFailedIfStillInProgress`가 세션을 즉시 `FAILED`로 되돌려 사용자를 풀어준다(`:400,435`) |
+| `StartAnalysis` | **비동기** (`StreamObserver`) | `ExerciseAnalysisService.java:214-224,407` | 성공/실패와 무관하게 클라 행동이 같다 — 프론트는 어차피 `/pose/frames` 좌표 전송을 시작한다. 실패는 별도 경로로 보상한다: 서킷 OPEN·gRPC 에러 시 `markAsFailedIfStillInProgress`가 세션을 즉시 `FAILED`로 되돌려 사용자를 풀어준다(`:400,435`) |
 | `ReattachAnalysis` | **동기** (blocking stub) | `ExerciseAnalysisService.java:456-460` 주석 | 응답 자체가 분기 조건이다 — "이어할 수 있는지"에 따라 클라가 프레임을 보낼지 새로 시작할지 정하므로 fire-and-forget이 성립하지 않는다 |
 | `StopAnalysis` | **동기** (blocking stub — 2026-07-29 아웃박스 도입 시 async 스텁에서 전환) | [`../decisions/outbox-reliable-messaging.md`](../decisions/outbox-reliable-messaging.md) §4-2-1 | `OutboxPublisher`가 SENT/RETRY/FAILED 3분류를 판단하려면 결과를 반환값으로 받아야 한다. 발행기는 `@Scheduled` 전용 스레드라 블로킹돼도 요청 처리량에 영향이 없다 |
 
@@ -196,10 +205,10 @@ Spring 쪽 트랜잭션 경계(`ReferenceVideoService`): 서킷 확인 → 파�
 6. AI: `ExerciseServicer.StartAnalysis` 수신 → 메모리 `SessionState` 생성 (thread-safe dict)
 
 ### 진행 중
-- 프론트가 카메라 프레임을 base64 로 인코딩해 **`POST /pose` (FastAPI HTTP) 에 프레임 단위로 전송**
-- AI: `StreamingSquatAnalyzer.process_frame` 가 rep 감지 (`app/api/endpoints/pose.py:77`)
-- rep 1회 완성 시 → `spring_client.report_pose_data_batch` 호출 → gRPC `SavePoseDataBatch` → Spring `pose_data` 테이블에 영속화 (`pose.py:116`)
-- 프론트가 `/pose` 를 호출하지 않으면 `pose_data` 테이블은 빈 채로 남음. 프론트 책임.
+- 프론트(폰·브라우저)가 MediaPipe 로 관절 좌표를 찾아 **`POST /pose/frames` (FastAPI HTTP) 에 묶음(5장 또는 330ms)으로 전송** (2026-12-20 부터 유일한 경로. 그 전에는 카메라 프레임을 base64 로 보내는 `POST /pose` 가 대체 경로로 있었다)
+- AI: 분석기(`StreamingSquatAnalyzer`·런지)의 `process_frame` 가 촬영 시각(t_ms) 기준으로 rep 감지 (`app/api/endpoints/pose_frames.py`)
+- rep 1회 완성 시 → `spring_client.report_pose_data_batch` 호출 → gRPC `SavePoseDataBatch` → Spring `pose_data` 테이블에 영속화 (`frame_common.finish_rep`)
+- 프론트가 `/pose/frames` 를 호출하지 않으면 `pose_data` 테이블은 빈 채로 남음. 프론트 책임.
 
 ### 중단 — 🔄 아웃박스 도입으로 경로가 바뀌었다 (2026-07-29)
 
@@ -253,7 +262,7 @@ AI 컨테이너가 재시작되면 in-memory `SessionState` 가 사라지는데,
 |---------|------|------|
 | Spring 비동기 호출 | `@Async sendAnalysisRequestToFastApi` | REST 응답을 막지 않고 gRPC 송신 (RPC별 stub 동기/비동기 차이는 §3-2) |
 | AI thread-local MediaPipe | `mediapipe_detector` (커밋 `c7657f1`) | 분석기 인스턴스를 thread별로 분리, race 제거 |
-| AI sync 분석 루프 | `pose.py` (커밋 `c7657f1`) | MediaPipe 블로킹을 async 이벤트 루프에서 분리 |
+| AI sync 분석 루프 | `pose_frames.py` (처음 `pose.py`, 커밋 `c7657f1`) | Spring 콜백 gRPC 블로킹을 async 이벤트 루프에서 분리 (`def` 핸들러 → threadpool) |
 | AI 콜백 재시도 | `spring_client.report_complete_analysis` | 1초 → 3초 백오프, 최대 3회 |
 | **AI 콜백 스레드 상한** 🆕 (2026-09-14, #614) | `app/grpc/callback_pool.py` · `exercise_servicer.get_complete_callback_pool` | 완료 콜백은 고정 크기 데몬 풀(기본 `GRPC_MAX_WORKERS`)에서 돈다. Spring 이 느려도 AI 의 스레드는 안 는다 — 대신 **큐가 는다**(`shadowfit_ai_complete_callback_pending`·`_in_flight`). 🔴 큐 상한은 없다: 버릴 후보가 없어서(유실 = 세션이 IN_PROGRESS 로 남음). Spring 장애가 AI 서버로 번지던 캐스케이드 경로를 끊는 것이지 전달 보장을 바꾸는 것은 아니다 |
 | Spring 낙관적 락 재시도 | `SessionService.completeSession` | `@Version` 충돌 시 최대 3회 |
