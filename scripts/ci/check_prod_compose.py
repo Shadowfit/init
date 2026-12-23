@@ -17,6 +17,7 @@
      피드 사진이 실제로 그랬다(decisions/automation-and-data-pipeline-candidates.md §2-1).
   9. 남이 만든 이미지(mysql·nginx·caddy)는 정확한 버전 + 다이제스트로 고정돼 있다(§4-5) — 태그만 두면 배포의 pull 마다 최신이 뜬다.
   10. MySQL 버전이 운영 compose · dev compose · Testcontainers(MySqlContainerSupport) 에서 같다.
+  11. 백엔드·MySQL 의 stop_grace_period 가 Spring 의 웹 종료 대기(기본 30초)보다 길다 — 짧으면 종료 도중 SIGKILL 된다.
 
 허용 포트를 일부러 바꿀 때는 아래 ALLOWED_PUBLISHED 를 같이 고친다 — 그것이 이 점검의 목적이다(조용히 바뀌지 않게).
 
@@ -82,6 +83,16 @@ def fail(msg):
 
 def ok(msg):
     print(f"  ✓ {msg}")
+
+
+# application.yml 이 spring.lifecycle.timeout-per-shutdown-phase 를 안 정해 Spring Boot 기본값이 쓰인다. 거기서 정하면 같이 고친다.
+SPRING_SHUTDOWN_SECONDS = 30
+
+
+def duration_seconds(text):
+    """compose 의 기간 표기(1m0s, 60s)를 초로. 없으면 0."""
+    units = {"h": 3600, "m": 60, "s": 1}
+    return sum(int(n) * units[u] for n, u in re.findall(r"(\d+)([hms])", text or ""))
 
 
 def required_vars(text):
@@ -215,6 +226,15 @@ def main():
                 fail(f"{svc} 의 cpus 가 걸리지 않는다(={cpus})")
             else:
                 ok(f"{svc}: mem_limit={mem}" + (f" cpus={cpus}" if cpus else ""))
+
+        print("\n11. 종료 유예 시간")
+        for svc in ("mysql", "shadowfit-backend"):
+            grace = cfg["services"][svc].get("stop_grace_period")
+            secs = duration_seconds(grace)
+            if secs > SPRING_SHUTDOWN_SECONDS:
+                ok(f"{svc}: stop_grace_period={grace}")
+            else:
+                fail(f"{svc} 의 stop_grace_period 가 {grace or '없음(기본 10초)'} — {SPRING_SHUTDOWN_SECONDS}초보다 길어야 한다")
 
         print("\n6. 선택 값이 백엔드 환경에 전달된다")
         for name in MUST_REACH_BACKEND:
