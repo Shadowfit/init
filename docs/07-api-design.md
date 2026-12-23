@@ -550,7 +550,7 @@ AI = 운동 통계의 단일 진실 원천 원칙. (커밋 143a2e4)
 | `GET /groups/shares?sessionId` | 이 운동을 이미 공유한 내 모임 | `[groupId]` — 공유 화면의 «공유됨» 잠금용 |
 | `PUT /groups/{groupId}/events/{seq}/cheers` | 피드 글 응원 한마디 | `{message}` 1~100자. **한 글에 회원당 한 줄**(V27 UNIQUE) — 다시 보내면 문구만 바뀐다. 응답 = 그 글의 응원 전부(오래된 순) |
 | `DELETE /groups/{groupId}/events/{seq}/cheers` | 내 응원 지우기 | 멱등 200 |
-| `GET /feed-photos/{name}` | 피드 사진 | **인증 없음**(웹 `<img>` 가 헤더를 못 실음). 이름이 UUID 라 추측 불가, 피드 응답에만 실린다. 30일 캐시 |
+| `GET /feed-photos/{name}` | 피드 사진 | **인증 없음**(웹 `<img>` 가 헤더를 못 실음). 이름이 UUID 라 추측 불가, 피드 응답에만 실린다. 30일 캐시(`private` — 받은 기기만). 촬영 위치 등 메타데이터는 저장할 때 지운다 |
 
 피드 항목에는 `cheers: [{memberId, username, message}]` 가 함께 실린다(2026-10-06). 공유 글(`SESSION_SHARED`)과 자동 완료 글(`SESSION_COMPLETED`)은 타입이 달라 서로를 막지 않는다 — 앱은 자동 글을 한 줄 소식으로, 공유 글을 사진 카드로 그린다.
 | `GET /groups/{groupId}/events?afterSeq` | WS 재연결 백필 | `afterSeq` 이후 **전부·오름차순·무페이징**. 피드 화면용이 아니라 소켓이 끊긴 동안 놓친 것을 채우는 용도 |
