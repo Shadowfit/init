@@ -149,8 +149,8 @@ LOG="$OUT/coresidency.tsv"
 #    새 열은 **끝에만** 붙인다: `run_all.sh` 의 `cores_assert_ghz` 가 $1~$8 을 위치로 읽는다.
 GHZ_LOG="$OUT/ghz.tsv"
 # `req_expected`·`req_missing` 은 **끝에** 붙인다 (#259) — 옛 라운드의 11열 ghz.tsv 를 읽는
-# 파서가 안 깨지게. 「몇 개 모자랐나」는 사실이고, **몇 개부터 경고할지는 아직 안 정했다**:
-# 정식 라운드 1회분 분포를 보고 근거와 함께 정한다. 근거 없는 임계값을 지금 박지 않는다.
+# 파서가 안 깨지게. 「몇 개 모자랐나」는 경고 여부와 상관없이 **항상** 적는다. 경고 기준과
+# 그 근거는 아래 `GHZ_MISS_WARN` 자리에 있다.
 [ -f "$GHZ_LOG" ] || printf "tag\tarm\tsessions\ttarget_rps\tachieved_rps\tcount\tok\tfail\tp50_ms\tp95_ms\tp99_ms\treq_expected\treq_missing\n" > "$GHZ_LOG"
 
 step() { echo; echo "════ $* ════"; }
@@ -415,9 +415,15 @@ p50, p95, p99 = ms(50), ms(95), ms(99)
 #    2026-08-17 2차 리허설에서 **6판 전부 count=569 로 동일**한데 `rps` 만 18.7~19.0 으로
 #    흔들렸다. 즉 요청 수는 결정론적이고, 흔들리는 것은 ghz 가 잰 창 길이다. 「부하기가 못
 #    따라갔다」를 흔들리는 쪽 값으로 판정하면 없는 사건을 만든다.
-# ⚠️ **몇 개부터 경고할지는 아직 안 정했다.** 위 6판의 모자람은 전부 «1개»(570→569)였고,
-#    그것이 정수 양자화 바닥인지 실제 미달인지는 20초 창 6건으로 못 가른다. 정식 라운드
-#    (DUR=90 → 창 100초, 기대 1900)의 분포를 보고 근거와 함께 정한다.
+# 경고 기준은 «2개 이상» 이다. 정식 라운드 두 번(19 req/s × 100초, 기대 1900)의 분포가 근거다:
+#      coresidency-aws-2026-08-17  0개 1판 · 1개 65판
+#      coresidency-aws-2026-09-08            1개 91판
+#    157판 중 2개 이상 모자란 판이 없다. 창이 30초(기대 570)인 리허설에서도 똑같이 1개라
+#    모자람이 요청 수에 비례하지 않는다 — 그래서 비율(0.98 같은)이 아니라 개수로 자른다.
+#    ⚠️ 분포는 19 req/s 하나에서만 나왔다. 다른 rate 에서 매 판 울면 그 분포를 보고 다시 정한다.
+#    «Claude 선택(사용자 미확정)»: 1 초과가 아니라 2 이상인 것 — 기대가 정수가 아닌 조합
+#    (예: 1900.5)에서 창 경계 1개가 1.5 로 계산돼 다시 우는 것을 막는다.
+GHZ_MISS_WARN = 2
 try:
     exp_f = float(target) * float(span)
     miss_f = exp_f - count
@@ -433,9 +439,9 @@ if ok == 0:
     print(f"  🔴 從 부하의 성공 응답이 0 이다 ({count}건 전부 실패) — 이 판은 «유휴 동거» 를 잰 것이다")
 elif fail:
     print(f"  ⚠️ 從 부하 실패 {fail}/{count} — 사유를 {f} 에서 볼 것")
-if miss_f is not None and miss_f > 0:
+if miss_f is not None and miss_f >= GHZ_MISS_WARN:
     print(f"  ⚠️ 요청 {req_missing}개 모자람 — 기대 {req_expected}({target} req/s × {span}s) · 실제 {count} · 실측 {rps} req/s")
-    print("     (-c 가 상한이거나 서버가 느리다. ⚠️ 모자람 «1개» 는 정수 양자화일 수 있다 — #259)")
+    print("     (-c 가 상한이거나 서버가 느리다. 창 경계에서 생기는 1개는 이미 걸렀다 — #259)")
     print("     조건 칸에는 **실측값**을 적는다. 「정한 값」이 실제로 걸린 값과 다르면 그건 다른 조건이다")
 PY
 }
