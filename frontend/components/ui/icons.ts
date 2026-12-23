@@ -1,0 +1,71 @@
+// 앱이 쓰는 아이콘 모음. 화면은 'lucide-react-native' 대신 여기서 가져온다.
+//
+// Metro 는 안 쓰는 export 를 걷어내지 않아서, 'lucide-react-native' 를 바로 import 하면 아이콘 전부가 앱에 들어간다.
+// 새 아이콘은 아래에 한 줄 더한다(파일 이름은 https://lucide.dev/icons 의 이름과 같다).
+export { default as AlertTriangle } from 'lucide-react-native/icons/alert-triangle';
+export { default as Apple } from 'lucide-react-native/icons/apple';
+export { default as Ban } from 'lucide-react-native/icons/ban';
+export { default as BarChart3 } from 'lucide-react-native/icons/bar-chart-3';
+export { default as Bell } from 'lucide-react-native/icons/bell';
+export { default as BellRing } from 'lucide-react-native/icons/bell-ring';
+export { default as Box } from 'lucide-react-native/icons/box';
+export { default as Camera } from 'lucide-react-native/icons/camera';
+export { default as Check } from 'lucide-react-native/icons/check';
+export { default as ChevronDown } from 'lucide-react-native/icons/chevron-down';
+export { default as ChevronLeft } from 'lucide-react-native/icons/chevron-left';
+export { default as ChevronRight } from 'lucide-react-native/icons/chevron-right';
+export { default as ChevronUp } from 'lucide-react-native/icons/chevron-up';
+export { default as CirclePlay } from 'lucide-react-native/icons/circle-play';
+export { default as CircleUser } from 'lucide-react-native/icons/circle-user';
+export { default as ClipboardList } from 'lucide-react-native/icons/clipboard-list';
+export { default as Clock } from 'lucide-react-native/icons/clock';
+export { default as Crosshair } from 'lucide-react-native/icons/crosshair';
+export { default as Crown } from 'lucide-react-native/icons/crown';
+export { default as Download } from 'lucide-react-native/icons/download';
+export { default as Dumbbell } from 'lucide-react-native/icons/dumbbell';
+export { default as Eye } from 'lucide-react-native/icons/eye';
+export { default as EyeOff } from 'lucide-react-native/icons/eye-off';
+export { default as FileText } from 'lucide-react-native/icons/file-text';
+export { default as Film } from 'lucide-react-native/icons/film';
+export { default as Flame } from 'lucide-react-native/icons/flame';
+export { default as Grid3x3 } from 'lucide-react-native/icons/grid-3x3';
+export { default as Heart } from 'lucide-react-native/icons/heart';
+export { default as HeartPulse } from 'lucide-react-native/icons/heart-pulse';
+export { default as HelpCircle } from 'lucide-react-native/icons/help-circle';
+export { default as Home } from 'lucide-react-native/icons/home';
+export { default as ImagePlus } from 'lucide-react-native/icons/image-plus';
+export { default as KeyRound } from 'lucide-react-native/icons/key-round';
+export { default as Lightbulb } from 'lucide-react-native/icons/lightbulb';
+export { default as Lock } from 'lucide-react-native/icons/lock';
+export { default as LogOut } from 'lucide-react-native/icons/log-out';
+export { default as Mail } from 'lucide-react-native/icons/mail';
+export { default as Megaphone } from 'lucide-react-native/icons/megaphone';
+export { default as Pause } from 'lucide-react-native/icons/pause';
+export { default as Pencil } from 'lucide-react-native/icons/pencil';
+export { default as PersonStanding } from 'lucide-react-native/icons/person-standing';
+export { default as Play } from 'lucide-react-native/icons/play';
+export { default as Plus } from 'lucide-react-native/icons/plus';
+export { default as RefreshCw } from 'lucide-react-native/icons/refresh-cw';
+export { default as Rocket } from 'lucide-react-native/icons/rocket';
+export { default as Ruler } from 'lucide-react-native/icons/ruler';
+export { default as Share2 } from 'lucide-react-native/icons/share-2';
+export { default as ShieldAlert } from 'lucide-react-native/icons/shield-alert';
+export { default as Sparkles } from 'lucide-react-native/icons/sparkles';
+export { default as Sprout } from 'lucide-react-native/icons/sprout';
+export { default as Target } from 'lucide-react-native/icons/target';
+export { default as Timer } from 'lucide-react-native/icons/timer';
+export { default as TrendingUp } from 'lucide-react-native/icons/trending-up';
+export { default as Trophy } from 'lucide-react-native/icons/trophy';
+export { default as Unlock } from 'lucide-react-native/icons/unlock';
+export { default as User } from 'lucide-react-native/icons/user';
+export { default as UserCircle2 } from 'lucide-react-native/icons/user-circle-2';
+export { default as UserCog } from 'lucide-react-native/icons/user-cog';
+export { default as UserPlus } from 'lucide-react-native/icons/user-plus';
+export { default as Users } from 'lucide-react-native/icons/users';
+export { default as Volume2 } from 'lucide-react-native/icons/volume-2';
+export { default as WifiOff } from 'lucide-react-native/icons/wifi-off';
+export { default as X } from 'lucide-react-native/icons/x';
+export { default as Zap } from 'lucide-react-native/icons/zap';
+
+// eslint-disable-next-line no-restricted-imports -- 타입만 가져온다(번들에 남지 않는다)
+export type { LucideIcon } from 'lucide-react-native';

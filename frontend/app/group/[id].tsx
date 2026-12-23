@@ -11,7 +11,7 @@ import {
 import { Alert } from '@/utils/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
-import { ChevronLeft, LogOut } from 'lucide-react-native';
+import { ChevronLeft, LogOut } from '@/components/ui/icons';
 import { COLORS, SPACING } from '@/constants/Colors';
 import FriendStatusList from '@/components/social/FriendStatusList';
 import CheerModal from '@/components/social/CheerModal';

@@ -1,7 +1,7 @@
 // 리포트 상세 화면(app/report/[id].tsx)의 섹션들 — 요약 카드, 지난번 대비, 자세 채점 축, 종목별 싱크로율,
 // 회차별 추이, 자세 교정 집계, Worst 구간, AI 안전 리포트. 화면 파일이 800줄을 넘어 나눴다(2026-12-09).
 import { View, Text } from 'react-native';
-import { AlertTriangle, Sparkles, type LucideIcon } from 'lucide-react-native';
+import { AlertTriangle, Sparkles, type LucideIcon } from '@/components/ui/icons';
 import { COLORS, SPACING } from '@/constants/Colors';
 import FeedbackTimeline from '@/components/report/FeedbackTimeline';
 import PoseSnapshot from '@/components/report/PoseSnapshot';
