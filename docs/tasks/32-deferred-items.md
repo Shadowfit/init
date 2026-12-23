@@ -241,3 +241,6 @@ P5-Tier2   ── 안 연다. 기존 미수행 결정 유지
   로 있었고, 초판의 «전수 확인» 은 `INSERT INTO` 한 패턴이었다. `dev-seed.sql:11` 문장을
   고쳐야 한다는 지적도 철회(그 줄은 V2 경로를 직접 가리킨다). 이슈는 올리지 않았다.
   부수 항목이던 빈 디렉터리 `mysql/schema.sql`·`mysql/data.sql` 은 삭제했다.
+- 2026-10-02: **P5 — Tier 1 은 하지 않는다 (사용자 confirm).** 재생·겹쳐 보기·재채점을 닫았으므로 좌표 원본은
+  «세션이 끝날 때까지의 버퍼» 가 된다. Tier 0 은 그 사이 구현됐고(대표 프레임 PK 조회), 남은 것은 그 한 프레임을
+  원본 TTL 밖에 보존하는 이관이다 — [`../decisions/representative-frame-copy-and-raw-retention.md`](../decisions/representative-frame-copy-and-raw-retention.md).
