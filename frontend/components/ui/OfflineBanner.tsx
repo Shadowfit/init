@@ -1,6 +1,6 @@
 import { View, Text, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { WifiOff } from 'lucide-react-native';
+import { WifiOff } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING } from '@/constants/Colors';
 import { useIsOffline } from '@/utils/network';
 

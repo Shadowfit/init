@@ -3,7 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Calendar, type DateData } from 'react-native-calendars';
 import { useCallback, useState } from 'react';
-import { Flame, Target, Trophy, ChevronRight } from 'lucide-react-native';
+import { Flame, Target, Trophy, ChevronRight } from '@/components/ui/icons';
 import { COLORS } from '@/constants/Colors';
 import Button from '@/components/ui/Button';
 import LoadError from '@/components/ui/LoadError';
