@@ -119,6 +119,12 @@ jobs:
           # 요약 단계가 tail 로 읽으므로 stderr 도 합친다.
           python -m pytest tests -q --junitxml=test-results.xml 2>&1 | tee test-output.txt
 
+      # 막는 것은 위 시험(test_rep_accuracy.py)이다. 여기는 영상별 표를 PR 의 실행 요약에 남기기만 한다.
+      - name: 스쿼트 횟수 정확도 표
+        if: always()
+        working-directory: ai-server
+        run: python -m tests.rep_accuracy >> "$GITHUB_STEP_SUMMARY" || true
+
       # 테스트가 «조용히» 빠지는 것을 잡는다(§6-7) — 실행 수가 기준보다 적거나 건너뜀이 기준보다 많으면 실패.
       # 기준: .github/test-count-baseline.json. 테스트를 지우거나 조건부 테스트를 더할 때만 같은 PR 에서 고친다.
       #   #465(unittest 가 138판 중 88판만 돌림)가 이 검사가 잡으려는 바로 그 모양이다.
