@@ -102,7 +102,7 @@
 
 | 상태 | 항목 | 근거 |
 |---|---|---|
-| 🔴 | 온보딩·마이페이지가 «목표 몸무게» 로 묻는 값을 칼로리 계산이 **현재 체중**으로 쓴다 — 데이터 모델에서 현재·목표 체중이 안 나뉜다 | `CalorieEstimator`(`members.weight`) |
+| ✅ | 온보딩·마이페이지가 «목표 몸무게» 로 묻는 값을 칼로리 계산이 **현재 체중**으로 썼다 → 2026-12-23 두 화면이 «현재 몸무게» 를 묻고 보여 준다. 목표 체중을 쓰는 기능이 없어 컬럼은 나누지 않았다 | `CalorieEstimator`(`members.weight`) |
 | 🔶 | 보고서 회차별 그래프 x축 숫자가 겹친다. 같은 내용(최저 회차)이 세 번 반복되고 «Worst» 만 영어. «지난번 대비» 작은 감소도 빨간색, 칼로리 단위 없음 | `report/[id].tsx` |
 | 🔶 | 홈 달력만 영어(«December 2026», Sun/Mon). 라임색 꽉 찬 버튼 5개로 주 행동이 안 보인다. 데이터 오기 전 0일·0% 로 보인다 | `(tabs)/index.tsx` |
 | 🔶 | 마이페이지 스위치 손잡이가 팔레트 밖 청록색, 탭인데 뒤로가기 화살표, 라벨 #666 작은 글씨(대비 3.4) | `mypage.tsx` |
@@ -156,7 +156,7 @@
 | 상태 | 항목 | 근거 |
 |---|---|---|
 | 🔴 | 운영에서 피드 사진이 재배포 때 사라진다 — 위 «운영 — 먼저» 표의 같은 항목. Spring 코드가 아니라 운영 compose 설정이다 | [`../decisions/automation-and-data-pipeline-candidates.md`](../decisions/automation-and-data-pipeline-candidates.md) §2-1 |
-| 🔴 | 현재·목표 체중이 안 나뉜다 — 위 «UX» 표의 같은 항목. 고치려면 `members` 스키마를 나누는 마이그레이션이 필요하다 | `Member.weight` 한 칸, `CalorieEstimator` |
+| ✅ | 현재·목표 체중이 안 나뉜다 — 위 «UX» 표의 같은 항목. 2026-12-23 `members.weight` 를 «현재 체중» 으로 정하고 앱 문구를 맞췄다. 목표 체중 기능을 만들 때 컬럼을 추가한다 | `Member.weight` 한 칸, `CalorieEstimator` |
 
 **운영 보강 — 출시는 막지 않음**
 
@@ -167,7 +167,7 @@
 | 🔶 | 관리자 감사 로그 — 신고 조치 기록(`moderation_actions`) 밖의 관리자 행동(글·모임 삭제, 권한 변경)은 안 남는다(G3) | |
 | 🔶 | spring-webmvc CRITICAL 2건 — 위 «보안» 표의 같은 항목. 수정본이 Spring Boot 4 에만 있어 메이저 업그레이드가 필요하다 | Dependabot, [`../decisions/major-version-upgrade-policy.md`](../decisions/major-version-upgrade-policy.md) |
 
-**정리.** Spring 에 남은 큰 덩어리는 **문서 40 ③(정지·필터·커뮤니티 동의)** 과 **체중 스키마 분리** 둘이다. 이 둘이 끝나면 Spring 쪽 출시 차단은 문의·비밀번호 재설정만 남는다.
+**정리.** Spring 에 남은 큰 덩어리는 **문서 40 ③(정지·필터·커뮤니티 동의)**이다(체중 문제는 2026-12-23 해결). 끝나면 Spring 쪽 출시 차단은 문의·비밀번호 재설정만 남는다.
 
 **admin-web 쪽 (같은 날 확인)**
 

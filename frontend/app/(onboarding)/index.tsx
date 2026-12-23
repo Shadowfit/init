@@ -15,7 +15,7 @@ import {
   ChevronLeft,
   Dumbbell,
   Ruler,
-  Target,
+  Weight,
   UserCog,
   Sprout,
   Crosshair,
@@ -308,7 +308,7 @@ function StepHeight({
 }
 
 // ─── Step 2: 몸무게 ─────────────────────────────
-// 백엔드 OnboardingRequestDto.weight 와 매핑
+// 백엔드 OnboardingRequestDto.weight 와 매핑. 칼로리 계산(CalorieEstimator)이 이 값을 «현재 체중» 으로 쓰므로 목표가 아니라 현재를 묻는다.
 function StepWeight({
   data,
   setData,
@@ -316,24 +316,14 @@ function StepWeight({
   data: OnboardingData;
   setData: React.Dispatch<React.SetStateAction<OnboardingData>>;
 }) {
-  const getMotivation = (weight: number) => {
-    if (weight < 50) return '가벼운 몸을 목표로! 유산소 중심으로 도와드릴게요.';
-    if (weight < 70) return '도전적인 목표: 몸무게의 70%로 중량이 목표예요!';
-    if (weight < 90) return '탄탄한 체격을 목표로! 근력 운동을 추천해요.';
-    return '파워 빌더! 고중량 훈련 루틴을 구성해드릴게요.';
-  };
-
   return (
     <View>
       <View style={styles.stepIconWrap}>
-        <Target size={28} color={COLORS.primary} strokeWidth={2} />
+        <Weight size={28} color={COLORS.primary} strokeWidth={2} />
       </View>
-      <Text style={styles.stepTitle}>목표 몸무게가 어떻게 되시나요?</Text>
+      <Text style={styles.stepTitle}>현재 몸무게가 어떻게 되시나요?</Text>
 
-      <View style={styles.motivationBox}>
-        <Text style={styles.motivationIcon}>🏆</Text>
-        <Text style={styles.motivationText}>{getMotivation(data.weight)}</Text>
-      </View>
+      <Text style={styles.stepDesc}>운동으로 소모한 칼로리를 계산할 때 사용해요. 외부에 공개되지 않아요.</Text>
 
       <Text style={styles.weightDisplay}>
         {data.weight} <Text style={styles.weightUnit}>kg</Text>
@@ -485,17 +475,6 @@ const styles = StyleSheet.create({
   },
 
   // Weight
-  motivationBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.md,
-    padding: SPACING.lg,
-    marginBottom: SPACING.xxl,
-    gap: SPACING.md,
-  },
-  motivationIcon: { fontSize: 24 },
-  motivationText: { flex: 1, fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, lineHeight: 20 },
   weightDisplay: {
     fontSize: 56,
     fontWeight: '800',
