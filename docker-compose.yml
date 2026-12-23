@@ -322,7 +322,7 @@ services:
   # 그래프를 보려고 켠 것이 그래프를 못 믿게 만드는 상황을 만들지 않는다.
 
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     container_name: shadowfit-prometheus
     profiles: ["obs"]
     restart: unless-stopped
