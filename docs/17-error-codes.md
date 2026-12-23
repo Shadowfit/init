@@ -82,6 +82,8 @@
 | `U005` `CONSENT_REQUIRED` | 400 | 필수 약관에 동의해야 이용할 수 있습니다. |
 | `U006` `CONSENT_VERSION_MISMATCH` | 409 | 약관이 개정되었습니다. 최신 버전에 동의해 주세요. (`GET /member/consents` 의 `current` 버전으로 다시 동의) |
 | `U007` `CONSENT_HEALTH_REQUIRED` | 400 | 키·몸무게를 저장하려면 건강정보 수집·이용에 동의해야 합니다. |
+| `U008` `ADMIN_DELETE_CONFIRM_MISMATCH` | 400 | 확인용 이메일이 회원 이메일과 다릅니다. |
+| `U009` `ADMIN_DELETE_ADMIN_FORBIDDEN` | 409 | 관리자 계정은 이 화면에서 삭제할 수 없습니다. |
 
 > `U003`(email)과 `U004`(username)를 나눈 것은 **문구 때문**이다 (이슈 #195). `ErrorResponseDto` 가
 > `code` 를 싣지 않아 프론트는 `message` 로만 구분한다 — 닉네임만 겹친 신규 사용자에게
@@ -174,6 +176,24 @@
 |------|------|--------|
 | `GL001` `GOAL_NOT_FOUND` | 404 | 존재하지 않는 목표입니다. |
 | `GL002` `GOAL_TYPE_DUPLICATION` | 409 | 이미 같은 종류의 목표가 있습니다. |
+
+### 차단/신고/금칙어 (BL00x·RP00x·M00x)
+| 코드 | HTTP | 메시지 |
+|------|------|--------|
+| `BL001` `BLOCK_SELF_NOT_ALLOWED` | 400 | 자기 자신은 차단할 수 없습니다. |
+| `RP001` `REPORT_SELF_NOT_ALLOWED` | 400 | 자기 자신이나 내 글은 신고할 수 없습니다. |
+| `RP002` `REPORT_TARGET_NOT_REPORTABLE` | 400 | 신고할 수 없는 대상입니다. |
+| `RP003` `MODERATION_ACTION_NOT_SUPPORTED` | 400 | 이 대상에는 할 수 없는 조치입니다. |
+| `RP004` `REPORT_TARGET_NOT_FOUND` | 404 | 신고 대상을 찾을 수 없습니다. |
+| `M001` `BANNED_WORD` | 400 | 사용할 수 없는 표현이 있어요. |
+
+### 관리자 — 아웃박스 재전송 (OB00x)
+| 코드 | HTTP | 메시지 |
+|------|------|--------|
+| `OB001` `OUTBOX_EVENT_NOT_FOUND` | 404 | 존재하지 않는 아웃박스 이벤트입니다. |
+| `OB002` `OUTBOX_NOT_REQUEUEABLE` | 409 | 다시 보낼 수 없는 이벤트입니다(이미 다시 보냈거나 재전송 대상이 아닌 종류). |
+
+> 📌 이 표들과 `ErrorCode.java` 의 코드·이름·HTTP 상태가 다르면 `docs-check` 가 실패한다(`.github/scripts/error_code_docs_check.py`, 2026-12-23). 만들 때 10개가 빠져 있었다.
 
 ---
 
