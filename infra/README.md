@@ -240,6 +240,7 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 - **디스크 알람은 무데이터를 판단하지 않는다**(`missing`). 처음엔 «위반» 으로 셌다가 알람 생성 직후 17% 에서 거짓으로 울렸다(2026-12-05). 지표 끊김은 다른 알람이 맡는다.
 - 알람을 처음 만들면 상태가 «데이터 부족 → OK» 로 바뀌며 🟢 가 한 번씩 온다. 정상이다.
 - **재시작·OOM 알람(2026-12-17)**: `mem_limit` 을 넘은 컨테이너는 몇 초 만에 다시 떠서 헬스 체크로는 안 보이고, 진행 중이던 세션만 끊긴다. ai-server 는 워커 하나만 죽고 컨테이너는 살아 있을 수 있어 커널 기록도 센다. 배포는 컨테이너를 새로 만들 뿐 RestartCount 를 늘리지 않아 배포로는 안 울린다. 어느 컨테이너인지는 `journalctl -u shadowfit-host-metric` 에 남는다.
+- **메모리 지표(2026-12-24, 알람 없음)**: 같은 타이머가 `ShadowFit/MemAvailableMiB`·`SwapUsedMiB` 를 올린다. OOM 알람은 죽은 뒤에 울리므로 그 전의 추세를 본다. 운영에서 평소 값을 본 뒤 알람 기준과 MySQL `mem_limit`(지금 없음)을 정한다.
 - **CPU 크레딧 알람(2026-12-17)**: 운영을 t3.medium(unlimited)으로 내리면서 더했다(`loadtest/results/pose-frames-capacity-burstable-2026-12-17` 결론). 부팅·배포로 빌리는 건 15분 안팎이라(재기동 실측) «빌려 씀» 은 1시간 연속일 때만 울린다. c7i 같은 고정 성능 타입이면 만들지 않는다.
 - 비용: 헬스 체크 2개(HTTPS)·알람 10개·지표 5개로 월 몇 달러.
 
