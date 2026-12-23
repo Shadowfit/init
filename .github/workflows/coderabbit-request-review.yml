@@ -55,6 +55,8 @@ name: Request CodeRabbit review
 # 시작도 못 하고 201번 실패했다(startup_failure). 정책을 푸는 대신 막히지 않는 이벤트를 쓴다.
 #   https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target
 # 대가: 포크 PR 과 dependabot PR 에는 시크릿이 안 온다. 둘 다 잡의 if 에서 건너뛴다.
+# 충돌이 있는 채로 연 PR 에서는 pull_request 가 돌지 않는다 — 충돌을 푼 뒤 PR 에 직접 요청한다
+# (synchronize 를 넣으면 커밋마다 요청이 나가 무료 한도를 쓴다).
 on:
   pull_request:
     types: [opened, reopened, ready_for_review]
@@ -73,6 +75,9 @@ jobs:
     # 포크 PR 에는 토큰이 없어 [토큰] 오류로 빨갛게만 된다. 리뷰가 필요하면 손으로 코멘트를 단다.
     # 봇 PR 도 토큰이 없다 — ⓪(토큰 확인)이 ②(봇 건너뛰기)보다 먼저라 여기서 같이 거른다.
     if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type != 'Bot'
+    # 외부 서비스의 대기·무응답이 병합을 막지 않게 한다. pull_request 로 바꾸면서 병합 관문(merge_gate.py)이 이 실행도
+    # 세게 됐다. 잡은 여전히 빨갛게 보이고, 실행 전체만 성공으로 끝난다.
+    continue-on-error: true
     runs-on: ubuntu-latest
     steps:
       - name: Comment @coderabbitai review
@@ -80,6 +85,7 @@ jobs:
           GH_TOKEN: ${{ secrets.CODERABBIT_TRIGGER_TOKEN }}
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           DRAFT: ${{ github.event.pull_request.draft }}
           AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
           CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
@@ -116,6 +122,7 @@ jobs:
 
           URL=$(gh pr comment "$PR" --repo "$REPO" --body "@coderabbitai review")
           MY_ID=${URL##*-}
+          MY_TIME=$(gh api "repos/$REPO/issues/comments/$MY_ID" --jq .created_at)
           echo "PR #${PR} 에 리뷰 요청을 달았다 (변경 파일 ${CHANGED_FILES} 개) — $URL"
 
           # ④ **응답을 확인한다.** 여기까지가 이 워크플로의 일이다.
@@ -141,6 +148,16 @@ jobs:
           RATE_LIMITED=""
           for i in $(seq 1 12); do
             sleep 10
+
+            # 2026-12-24 실측: 요즘은 «Review triggered» 답글 없이 바로 리뷰를 시작한다(#1166, 요청 19초 뒤).
+            # 그래서 답글보다 CodeRabbit 체크를 먼저 본다 — 요청 뒤에 시작했고 «건너뜀» 이 아니면 리뷰가 도는 것이다.
+            STARTED=$(gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?per_page=100" \
+              --jq "[.check_runs[] | select(.app.slug == \"coderabbitai\") | select(.started_at >= \"$MY_TIME\") | select(.status != \"completed\" or .conclusion == \"success\")] | length" || true)
+            if [ "${STARTED:-0}" -gt 0 ] 2>/dev/null; then
+              echo "✅ CodeRabbit 이 리뷰를 시작했다 ($(( i * 10 ))초, 체크로 확인)."
+              exit 0
+            fi
+
             REPLY=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
               --jq "[.[] | select(.id > $MY_ID) | select(.user.login == \"coderabbitai[bot]\") | .body] | last // empty" || true)
             [ -n "$REPLY" ] || continue
