@@ -624,6 +624,13 @@ phase_preflight() {
   docker image inspect percona/percona-toolkit >/dev/null 2>&1 \
     && note "✅ percona-toolkit 이미지" || { note "🔴 percona-toolkit 이미지 없음 — 팔 B 4판이 전부 실패한다"; ok=1; }
 
+  # 팔 C(gh-ost) — ARMS=ABC 일 때만 본다 (2026-12-22). 기본 라운드(AB)의 동작은 그대로다.
+  if [ "${ARMS:-AB}" = "ABC" ]; then
+    [ -x "${GHOST_BIN:-/usr/local/bin/gh-ost}" ] \
+      && note "✅ gh-ost $("${GHOST_BIN:-/usr/local/bin/gh-ost}" --version 2>/dev/null)" \
+      || { note "🔴 gh-ost 없음 — 팔 C 가 전부 실패한다 (bootstrap.sh gh-ost 단계)"; ok=1; }
+  fi
+
   local free; free=$(df -BG --output=avail "$ROOT" | tail -1 | tr -dc '0-9')
   note "디스크 여유 ${free}GB (팔 B 는 사본을 만든다 + binlog 가 B판당 ~445MB 쌓인다)"
   [ "${free:-0}" -ge 20 ] || { note "🔴 20GB 미만"; ok=1; }

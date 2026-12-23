@@ -1,0 +1,406 @@
+2026-12-22 09:02:59 INFO starting gh-ost 1.1.11 (git commit: 2ed192cd39d8a5173b6ef7c4beaa746a2d3bf1aa)
+2026-12-22 09:02:59 INFO Migrating `shadowfit`.`pose_data_scale`
+2026-12-22 09:02:59 INFO inspector connection validated on 127.0.0.1:3306
+2026-12-22 09:02:59 INFO User has SUPER, REPLICATION SLAVE privileges, and has ALL privileges on `shadowfit`.*
+2026-12-22 09:02:59 INFO binary logs validated on 127.0.0.1:3306
+2026-12-22 09:02:59 INFO Inspector initiated on ca060fab52f9:3306, version 8.0.46
+2026-12-22 09:02:59 INFO Table found. Engine=InnoDB
+2026-12-22 09:02:59 INFO Estimated number of rows via EXPLAIN: 9708952
+2026-12-22 09:02:59 INFO Recursively searching for replication master
+2026-12-22 09:02:59 INFO Master found to be ca060fab52f9:3306
+2026-12-22 09:02:59 INFO log_slave_updates validated on 127.0.0.1:3306
+2026-12-22 09:02:59 INFO streamer connection validated on 127.0.0.1:3306
+2026/12/22 09:02:59 INFO create BinlogSyncer config="{ServerID:99999 Flavor:mysql Host:127.0.0.1 Port:3306 User:ptosc Password: Localhost: Charset: SemiSyncEnabled:false RawModeEnabled:false TLSConfig:<nil> ParseTime:false TimestampStringLocation:UTC UseDecimal:true UseFloatWithTrailingZero:false RecvBufferSize:0 HeartbeatPeriod:0s ReadTimeout:0s MaxReconnectAttempts:0 DisableRetrySync:false VerifyChecksum:false DumpCommandFlag:0 Option:<nil> Logger:0xc00002c260 Dialer:0x7952e0 RowsEventDecodeFunc:0x882460 TableMapOptionalMetaDecodeFunc:<nil> DiscardGTIDSet:false EventCacheCount:10240 FillZeroLogPos:false PayloadDecoderConcurrency:0 SynchronousEventHandler:<nil>}"
+2026-12-22 09:02:59 INFO Connecting binlog streamer at binlog.000005:1040854788
+2026/12/22 09:02:59 INFO begin to sync binlog from position position="(binlog.000005, 1040854788)"
+2026/12/22 09:02:59 INFO Connected to server flavor=mysql version=8.0.46
+2026-12-22 09:02:59 INFO applier connection validated on 127.0.0.1:3306
+2026/12/22 09:02:59 INFO rotate to next binlog file=binlog.000005 position=1040854788
+2026-12-22 09:02:59 INFO rotate to next log from binlog.000005:0 to binlog.000005
+2026-12-22 09:02:59 INFO applier connection validated on 127.0.0.1:3306
+2026-12-22 09:02:59 INFO will use time_zone='SYSTEM' on applier
+2026-12-22 09:02:59 INFO Examining table structure on applier
+2026-12-22 09:02:59 INFO Applier initiated on ca060fab52f9:3306, version 8.0.46
+2026-12-22 09:02:59 INFO Acquired migration lock gh-ost::shadowfit.pose_data_scale
+2026-12-22 09:02:59 INFO Dropping table `shadowfit`.`_pose_data_scale_gho`
+2026-12-22 09:02:59 INFO Table dropped
+2026-12-22 09:02:59 INFO Dropping table `shadowfit`.`_pose_data_scale_del`
+2026-12-22 09:02:59 INFO Table dropped
+2026-12-22 09:02:59 INFO Dropping table `shadowfit`.`_pose_data_scale_ghc`
+2026-12-22 09:02:59 INFO Table dropped
+2026-12-22 09:02:59 INFO Creating changelog table `shadowfit`.`_pose_data_scale_ghc`
+2026-12-22 09:02:59 INFO Changelog table created
+2026-12-22 09:02:59 INFO Creating ghost table `shadowfit`.`_pose_data_scale_gho`
+2026-12-22 09:02:59 INFO Ghost table created
+2026-12-22 09:02:59 INFO Altering ghost table `shadowfit`.`_pose_data_scale_gho`
+2026-12-22 09:02:59 INFO Ghost table altered
+2026-12-22 09:02:59 INFO Altering ghost table AUTO_INCREMENT value `shadowfit`.`_pose_data_scale_gho`
+2026-12-22 09:02:59 INFO Ghost table AUTO_INCREMENT altered
+2026-12-22 09:02:59 INFO Intercepted changelog state GhostTableMigrated
+2026-12-22 09:02:59 INFO Waiting for ghost table to be migrated. Current lag is 0s
+2026-12-22 09:02:59 INFO Handled changelog state GhostTableMigrated
+2026-12-22 09:02:59 INFO Chosen shared unique key is PRIMARY
+2026-12-22 09:02:59 INFO Shared columns are id,session_id,timestamp_sec,joint_coordinates,sync_rate,is_correct,feedback_message,created_at
+2026-12-22 09:02:59 INFO Listening on unix socket file: /tmp/gh-ost.shadowfit.pose_data_scale.sock
+2026-12-22 09:02:59 INFO Intercepted changelog state ReadMigrationRangeValues
+2026-12-22 09:02:59 INFO Handled changelog state ReadMigrationRangeValues
+2026-12-22 09:02:59 INFO Migration min values: [1,323032362d30312d30312030363a31343a3538]
+2026-12-22 09:02:59 INFO Migration max values: [10485874,323032362d31322d32322031383a30333a3030]
+2026-12-22 09:02:59 INFO Waiting for first throttle metrics to be collected
+2026-12-22 09:02:59 INFO First throttle metrics collected
+# Migrating `shadowfit`.`pose_data_scale`; Ghost table is `shadowfit`.`_pose_data_scale_gho`
+# Migrating ca060fab52f9:3306; inspecting ca060fab52f9:3306; executing on ca060fab52f9
+# Migration started at Tue Dec 22 09:02:59 +0000 2026
+# chunk-size: 1000; max-lag-millis: 1500ms; dml-batch-size: 10; max-load: ; critical-load: ; nice-ratio: 0.000000
+# throttle-additional-flag-file: /tmp/gh-ost.throttle 
+# Serving on unix socket: /tmp/gh-ost.shadowfit.pose_data_scale.sock
+Copy: 0/9708952 0.0%; Applied: 0; Backlog: 0/1000; Time: 0s(total), 0s(copy); streamer: binlog.000005:1040861873; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: N/A
+2026-12-22 09:02:59 INFO Copy: 0/9708952 0.0%; Applied: 0; Backlog: 0/1000; Time: 0s(total), 0s(copy); streamer: binlog.000005:1040861873; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: N/A []
+Copy: 0/9708952 0.0%; Applied: 0; Backlog: 12/1000; Time: 1s(total), 1s(copy); streamer: binlog.000005:1040869968; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: N/A
+2026-12-22 09:03:00 INFO Copy: 0/9708952 0.0%; Applied: 0; Backlog: 12/1000; Time: 1s(total), 1s(copy); streamer: binlog.000005:1040869968; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: N/A []
+Copy: 42996/9708952 0.4%; Applied: 9; Backlog: 2/1000; Time: 2s(total), 2s(copy); streamer: binlog.000005:1042881297; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 7m30s
+2026-12-22 09:03:01 INFO Copy: 42996/9708952 0.4%; Applied: 9; Backlog: 2/1000; Time: 2s(total), 2s(copy); streamer: binlog.000005:1042881297; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 7m30s []
+Copy: 92991/9708952 1.0%; Applied: 14; Backlog: 0/1000; Time: 3s(total), 3s(copy); streamer: binlog.000005:1045215555; Lag: 0.11s, HeartbeatLag: 0.11s, State: migrating; ETA: 3m12s
+2026-12-22 09:03:02 INFO Copy: 92991/9708952 1.0%; Applied: 14; Backlog: 0/1000; Time: 3s(total), 3s(copy); streamer: binlog.000005:1045215555; Lag: 0.11s, HeartbeatLag: 0.11s, State: migrating; ETA: 3m12s []
+Copy: 145986/9708952 1.5%; Applied: 19; Backlog: 0/1000; Time: 4s(total), 4s(copy); streamer: binlog.000005:1047690900; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 3m0s
+2026-12-22 09:03:03 INFO Copy: 145986/9708952 1.5%; Applied: 19; Backlog: 0/1000; Time: 4s(total), 4s(copy); streamer: binlog.000005:1047690900; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 3m0s []
+Copy: 196981/9708952 2.0%; Applied: 24; Backlog: 1/1000; Time: 5s(total), 5s(copy); streamer: binlog.000005:1050072796; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 3m6s
+2026-12-22 09:03:04 INFO Copy: 196981/9708952 2.0%; Applied: 24; Backlog: 1/1000; Time: 5s(total), 5s(copy); streamer: binlog.000005:1050072796; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 3m6s []
+2026-12-22 09:03:05 INFO Copy: 249976/9708952 2.6%; Applied: 29; Backlog: 0/1000; Time: 6s(total), 6s(copy); streamer: binlog.000005:1052547717; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m58s []
+Copy: 249976/9708952 2.6%; Applied: 29; Backlog: 0/1000; Time: 6s(total), 6s(copy); streamer: binlog.000005:1052547717; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m58s
+Copy: 302972/9708952 3.1%; Applied: 33; Backlog: 1/1000; Time: 7s(total), 7s(copy); streamer: binlog.000005:1055021618; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m57s
+2026-12-22 09:03:06 INFO Copy: 302972/9708952 3.1%; Applied: 33; Backlog: 1/1000; Time: 7s(total), 7s(copy); streamer: binlog.000005:1055021618; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m57s []
+2026-12-22 09:03:07 INFO Copy: 354967/9708952 3.7%; Applied: 38; Backlog: 1/1000; Time: 8s(total), 8s(copy); streamer: binlog.000005:1057450026; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m59s []
+Copy: 354967/9708952 3.7%; Applied: 38; Backlog: 1/1000; Time: 8s(total), 8s(copy); streamer: binlog.000005:1057450026; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m59s
+Copy: 407962/9708952 4.2%; Applied: 43; Backlog: 1/1000; Time: 9s(total), 9s(copy); streamer: binlog.000005:1059924945; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m55s
+2026-12-22 09:03:08 INFO Copy: 407962/9708952 4.2%; Applied: 43; Backlog: 1/1000; Time: 9s(total), 9s(copy); streamer: binlog.000005:1059924945; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m55s []
+Copy: 460957/9708952 4.7%; Applied: 48; Backlog: 0/1000; Time: 10s(total), 10s(copy); streamer: binlog.000005:1062399866; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m54s
+2026-12-22 09:03:09 INFO Copy: 460957/9708952 4.7%; Applied: 48; Backlog: 0/1000; Time: 10s(total), 10s(copy); streamer: binlog.000005:1062399866; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m54s []
+Copy: 511953/9708952 5.3%; Applied: 52; Backlog: 0/1000; Time: 11s(total), 11s(copy); streamer: binlog.000005:1064780741; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 3m0s
+2026-12-22 09:03:10 INFO Copy: 511953/9708952 5.3%; Applied: 52; Backlog: 0/1000; Time: 11s(total), 11s(copy); streamer: binlog.000005:1064780741; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 3m0s []
+Copy: 562948/9708952 5.8%; Applied: 57; Backlog: 1/1000; Time: 12s(total), 12s(copy); streamer: binlog.000005:1067162634; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m59s
+2026-12-22 09:03:11 INFO Copy: 562948/9708952 5.8%; Applied: 57; Backlog: 1/1000; Time: 12s(total), 12s(copy); streamer: binlog.000005:1067162634; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m59s []
+Copy: 614943/9708952 6.3%; Applied: 62; Backlog: 0/1000; Time: 13s(total), 13s(copy); streamer: binlog.000005:1069591044; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m54s
+2026-12-22 09:03:12 INFO Copy: 614943/9708952 6.3%; Applied: 62; Backlog: 0/1000; Time: 13s(total), 13s(copy); streamer: binlog.000005:1069591044; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m54s []
+Copy: 667938/9708952 6.9%; Applied: 67; Backlog: 1/1000; Time: 14s(total), 14s(copy); streamer: binlog.000005:1072065963; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m50s
+2026-12-22 09:03:13 INFO Copy: 667938/9708952 6.9%; Applied: 67; Backlog: 1/1000; Time: 14s(total), 14s(copy); streamer: binlog.000005:1072065963; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m50s []
+2026/12/22 09:03:14 INFO rotate to next binlog file=binlog.000006 position=4
+2026/12/22 09:03:14 INFO rotate to next binlog file=binlog.000006 position=4
+2026-12-22 09:03:14 INFO rotate to next log from binlog.000006:1073746461 to binlog.000006
+2026-12-22 09:03:14 INFO rotate to next log from binlog.000006:0 to binlog.000006
+Copy: 719934/9708952 7.4%; Applied: 72; Backlog: 0/1000; Time: 15s(total), 15s(copy); streamer: binlog.000006:748159; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m52s
+2026-12-22 09:03:14 INFO Copy: 719934/9708952 7.4%; Applied: 72; Backlog: 0/1000; Time: 15s(total), 15s(copy); streamer: binlog.000006:748159; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m52s []
+Copy: 772929/9708952 8.0%; Applied: 76; Backlog: 1/1000; Time: 16s(total), 16s(copy); streamer: binlog.000006:3222012; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m48s
+2026-12-22 09:03:15 INFO Copy: 772929/9708952 8.0%; Applied: 76; Backlog: 1/1000; Time: 16s(total), 16s(copy); streamer: binlog.000006:3222012; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m48s []
+Copy: 824924/9708952 8.5%; Applied: 81; Backlog: 1/1000; Time: 17s(total), 17s(copy); streamer: binlog.000006:5650422; Lag: 0.11s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m50s
+2026-12-22 09:03:16 INFO Copy: 824924/9708952 8.5%; Applied: 81; Backlog: 1/1000; Time: 17s(total), 17s(copy); streamer: binlog.000006:5650422; Lag: 0.11s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m50s []
+Copy: 868919/9708952 8.9%; Applied: 86; Backlog: 0/1000; Time: 18s(total), 18s(copy); streamer: binlog.000006:7706724; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 3m20s
+2026-12-22 09:03:17 INFO Copy: 868919/9708952 8.9%; Applied: 86; Backlog: 0/1000; Time: 18s(total), 18s(copy); streamer: binlog.000006:7706724; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 3m20s []
+Copy: 919914/9708952 9.5%; Applied: 91; Backlog: 1/1000; Time: 19s(total), 19s(copy); streamer: binlog.000006:10088616; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m52s
+2026-12-22 09:03:18 INFO Copy: 919914/9708952 9.5%; Applied: 91; Backlog: 1/1000; Time: 19s(total), 19s(copy); streamer: binlog.000006:10088616; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m52s []
+Copy: 970910/9708952 10.0%; Applied: 95; Backlog: 2/1000; Time: 20s(total), 20s(copy); streamer: binlog.000006:12469853; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m51s
+2026-12-22 09:03:19 INFO Copy: 970910/9708952 10.0%; Applied: 95; Backlog: 2/1000; Time: 20s(total), 20s(copy); streamer: binlog.000006:12469853; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m51s []
+Copy: 1022905/9708952 10.5%; Applied: 100; Backlog: 1/1000; Time: 21s(total), 21s(copy); streamer: binlog.000006:14897898; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m47s
+2026-12-22 09:03:20 INFO Copy: 1022905/9708952 10.5%; Applied: 100; Backlog: 1/1000; Time: 21s(total), 21s(copy); streamer: binlog.000006:14897898; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m47s []
+Copy: 1074900/9708952 11.1%; Applied: 105; Backlog: 1/1000; Time: 22s(total), 22s(copy); streamer: binlog.000006:17326307; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m46s
+2026-12-22 09:03:21 INFO Copy: 1074900/9708952 11.1%; Applied: 105; Backlog: 1/1000; Time: 22s(total), 22s(copy); streamer: binlog.000006:17326307; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m46s []
+Copy: 1125895/9708952 11.6%; Applied: 110; Backlog: 1/1000; Time: 23s(total), 23s(copy); streamer: binlog.000006:19708199; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m48s
+2026-12-22 09:03:22 INFO Copy: 1125895/9708952 11.6%; Applied: 110; Backlog: 1/1000; Time: 23s(total), 23s(copy); streamer: binlog.000006:19708199; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m48s []
+Copy: 1179891/9708952 12.2%; Applied: 115; Backlog: 1/1000; Time: 24s(total), 24s(copy); streamer: binlog.000006:22229680; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m37s
+2026-12-22 09:03:23 INFO Copy: 1179891/9708952 12.2%; Applied: 115; Backlog: 1/1000; Time: 24s(total), 24s(copy); streamer: binlog.000006:22229680; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m37s []
+Copy: 1232886/9708952 12.7%; Applied: 119; Backlog: 1/1000; Time: 25s(total), 25s(copy); streamer: binlog.000006:24703536; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m39s
+2026-12-22 09:03:24 INFO Copy: 1232886/9708952 12.7%; Applied: 119; Backlog: 1/1000; Time: 25s(total), 25s(copy); streamer: binlog.000006:24703536; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m39s []
+Copy: 1285881/9708952 13.2%; Applied: 124; Backlog: 1/1000; Time: 26s(total), 26s(copy); streamer: binlog.000006:27178456; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m38s
+2026-12-22 09:03:25 INFO Copy: 1285881/9708952 13.2%; Applied: 124; Backlog: 1/1000; Time: 26s(total), 26s(copy); streamer: binlog.000006:27178456; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m38s []
+2026-12-22 09:03:26 INFO Copy: 1338876/9708952 13.8%; Applied: 129; Backlog: 0/1000; Time: 27s(total), 27s(copy); streamer: binlog.000006:29653379; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m37s []
+Copy: 1338876/9708952 13.8%; Applied: 129; Backlog: 0/1000; Time: 27s(total), 27s(copy); streamer: binlog.000006:29653379; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m37s
+2026-12-22 09:03:27 INFO Copy: 1389871/9708952 14.3%; Applied: 134; Backlog: 1/1000; Time: 28s(total), 28s(copy); streamer: binlog.000006:32035276; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m43s []
+Copy: 1389871/9708952 14.3%; Applied: 134; Backlog: 1/1000; Time: 28s(total), 28s(copy); streamer: binlog.000006:32035276; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m43s
+2026-12-22 09:03:28 INFO Copy: 1441867/9708952 14.9%; Applied: 139; Backlog: 0/1000; Time: 29s(total), 29s(copy); streamer: binlog.000006:34463733; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m38s []
+Copy: 1441867/9708952 14.9%; Applied: 139; Backlog: 0/1000; Time: 29s(total), 29s(copy); streamer: binlog.000006:34463733; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m38s
+Copy: 1493862/9708952 15.4%; Applied: 143; Backlog: 1/1000; Time: 30s(total), 30s(copy); streamer: binlog.000006:36891076; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m37s
+2026-12-22 09:03:29 INFO Copy: 1493862/9708952 15.4%; Applied: 143; Backlog: 1/1000; Time: 30s(total), 30s(copy); streamer: binlog.000006:36891076; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m37s []
+2026-12-22 09:03:30 INFO Copy: 1546857/9708952 15.9%; Applied: 148; Backlog: 1/1000; Time: 31s(total), 31s(copy); streamer: binlog.000006:39365998; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m34s []
+Copy: 1546857/9708952 15.9%; Applied: 148; Backlog: 1/1000; Time: 31s(total), 31s(copy); streamer: binlog.000006:39365998; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m34s
+2026-12-22 09:03:31 INFO Copy: 1593852/9708952 16.4%; Applied: 153; Backlog: 0/1000; Time: 32s(total), 32s(copy); streamer: binlog.000006:41561880; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m52s []
+Copy: 1593852/9708952 16.4%; Applied: 153; Backlog: 0/1000; Time: 32s(total), 32s(copy); streamer: binlog.000006:41561880; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m52s
+Copy: 1643847/9708952 16.9%; Applied: 158; Backlog: 0/1000; Time: 33s(total), 33s(copy); streamer: binlog.000006:43897261; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m41s
+2026-12-22 09:03:32 INFO Copy: 1643847/9708952 16.9%; Applied: 158; Backlog: 0/1000; Time: 33s(total), 33s(copy); streamer: binlog.000006:43897261; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m41s []
+Copy: 1695843/9708952 17.5%; Applied: 162; Backlog: 1/1000; Time: 34s(total), 34s(copy); streamer: binlog.000006:46325343; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m34s
+2026-12-22 09:03:33 INFO Copy: 1695843/9708952 17.5%; Applied: 162; Backlog: 1/1000; Time: 34s(total), 34s(copy); streamer: binlog.000006:46325343; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m34s []
+Copy: 1746838/9708952 18.0%; Applied: 167; Backlog: 1/1000; Time: 35s(total), 35s(copy); streamer: binlog.000006:48706540; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m36s
+2026-12-22 09:03:34 INFO Copy: 1746838/9708952 18.0%; Applied: 167; Backlog: 1/1000; Time: 35s(total), 35s(copy); streamer: binlog.000006:48706540; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m36s []
+2026-12-22 09:03:35 INFO Copy: 1797834/9708952 18.5%; Applied: 172; Backlog: 1/1000; Time: 36s(total), 36s(copy); streamer: binlog.000006:51088478; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m35s []
+Copy: 1797834/9708952 18.5%; Applied: 172; Backlog: 1/1000; Time: 36s(total), 36s(copy); streamer: binlog.000006:51088478; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m35s
+Copy: 1850829/9708952 19.1%; Applied: 177; Backlog: 1/1000; Time: 37s(total), 37s(copy); streamer: binlog.000006:53563398; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m28s
+2026-12-22 09:03:36 INFO Copy: 1850829/9708952 19.1%; Applied: 177; Backlog: 1/1000; Time: 37s(total), 37s(copy); streamer: binlog.000006:53563398; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m28s []
+Copy: 1903825/9708952 19.6%; Applied: 182; Backlog: 0/1000; Time: 38s(total), 38s(copy); streamer: binlog.000006:56038368; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m27s
+2026-12-22 09:03:37 INFO Copy: 1903825/9708952 19.6%; Applied: 182; Backlog: 0/1000; Time: 38s(total), 38s(copy); streamer: binlog.000006:56038368; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m27s []
+Copy: 1955820/9708952 20.1%; Applied: 186; Backlog: 0/1000; Time: 39s(total), 39s(copy); streamer: binlog.000006:58465707; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m29s
+2026-12-22 09:03:38 INFO Copy: 1955820/9708952 20.1%; Applied: 186; Backlog: 0/1000; Time: 39s(total), 39s(copy); streamer: binlog.000006:58465707; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m29s []
+Copy: 2007815/9708952 20.7%; Applied: 191; Backlog: 0/1000; Time: 40s(total), 40s(copy); streamer: binlog.000006:60894114; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m28s
+2026-12-22 09:03:39 INFO Copy: 2007815/9708952 20.7%; Applied: 191; Backlog: 0/1000; Time: 40s(total), 40s(copy); streamer: binlog.000006:60894114; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m28s []
+Copy: 2059810/9708952 21.2%; Applied: 196; Backlog: 1/1000; Time: 41s(total), 41s(copy); streamer: binlog.000006:63322524; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m27s
+2026-12-22 09:03:40 INFO Copy: 2059810/9708952 21.2%; Applied: 196; Backlog: 1/1000; Time: 41s(total), 41s(copy); streamer: binlog.000006:63322524; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m27s []
+Copy: 2111805/9708952 21.8%; Applied: 201; Backlog: 1/1000; Time: 42s(total), 42s(copy); streamer: binlog.000006:65750930; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m26s
+2026-12-22 09:03:41 INFO Copy: 2111805/9708952 21.8%; Applied: 201; Backlog: 1/1000; Time: 42s(total), 42s(copy); streamer: binlog.000006:65750930; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m26s []
+2026-12-22 09:03:42 INFO Copy: 2164801/9708952 22.3%; Applied: 205; Backlog: 1/1000; Time: 43s(total), 43s(copy); streamer: binlog.000006:68224830; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m22s []
+Copy: 2164801/9708952 22.3%; Applied: 205; Backlog: 1/1000; Time: 43s(total), 43s(copy); streamer: binlog.000006:68224830; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m22s
+Copy: 2218796/9708952 22.9%; Applied: 210; Backlog: 0/1000; Time: 44s(total), 44s(copy); streamer: binlog.000006:70746265; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m18s
+2026-12-22 09:03:43 INFO Copy: 2218796/9708952 22.9%; Applied: 210; Backlog: 0/1000; Time: 44s(total), 44s(copy); streamer: binlog.000006:70746265; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m18s []
+Copy: 2270791/9708952 23.4%; Applied: 215; Backlog: 1/1000; Time: 45s(total), 45s(copy); streamer: binlog.000006:73174674; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m23s
+2026-12-22 09:03:44 INFO Copy: 2270791/9708952 23.4%; Applied: 215; Backlog: 1/1000; Time: 45s(total), 45s(copy); streamer: binlog.000006:73174674; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m23s []
+2026-12-22 09:03:45 INFO Copy: 2321786/9708952 23.9%; Applied: 220; Backlog: 1/1000; Time: 46s(total), 46s(copy); streamer: binlog.000006:75556567; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m24s []
+Copy: 2321786/9708952 23.9%; Applied: 220; Backlog: 1/1000; Time: 46s(total), 46s(copy); streamer: binlog.000006:75556567; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m24s
+Copy: 2373782/9708952 24.4%; Applied: 225; Backlog: 1/1000; Time: 47s(total), 47s(copy); streamer: binlog.000006:77985018; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m21s
+2026-12-22 09:03:46 INFO Copy: 2373782/9708952 24.4%; Applied: 225; Backlog: 1/1000; Time: 47s(total), 47s(copy); streamer: binlog.000006:77985018; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m21s []
+Copy: 2424777/9708952 25.0%; Applied: 229; Backlog: 0/1000; Time: 48s(total), 48s(copy); streamer: binlog.000006:80365845; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m22s
+2026-12-22 09:03:47 INFO Copy: 2424777/9708952 25.0%; Applied: 229; Backlog: 0/1000; Time: 48s(total), 48s(copy); streamer: binlog.000006:80365845; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m22s []
+2026-12-22 09:03:48 INFO Copy: 2469772/9708952 25.4%; Applied: 234; Backlog: 1/1000; Time: 49s(total), 49s(copy); streamer: binlog.000006:82468665; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m40s []
+Copy: 2469772/9708952 25.4%; Applied: 234; Backlog: 1/1000; Time: 49s(total), 49s(copy); streamer: binlog.000006:82468665; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m40s
+2026-12-22 09:03:49 INFO Copy: 2521767/9708952 26.0%; Applied: 239; Backlog: 0/1000; Time: 50s(total), 50s(copy); streamer: binlog.000006:84897074; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m18s []
+Copy: 2521767/9708952 26.0%; Applied: 239; Backlog: 0/1000; Time: 50s(total), 50s(copy); streamer: binlog.000006:84897074; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m18s
+Copy: 2572762/9708952 26.5%; Applied: 244; Backlog: 1/1000; Time: 51s(total), 51s(copy); streamer: binlog.000006:87278968; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m19s
+2026-12-22 09:03:50 INFO Copy: 2572762/9708952 26.5%; Applied: 244; Backlog: 1/1000; Time: 51s(total), 51s(copy); streamer: binlog.000006:87278968; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m19s []
+Copy: 2622758/9708952 27.0%; Applied: 248; Backlog: 0/1000; Time: 52s(total), 52s(copy); streamer: binlog.000006:89612905; Lag: 0.11s, HeartbeatLag: 0.11s, State: migrating; ETA: 2m21s
+2026-12-22 09:03:51 INFO Copy: 2622758/9708952 27.0%; Applied: 248; Backlog: 0/1000; Time: 52s(total), 52s(copy); streamer: binlog.000006:89612905; Lag: 0.11s, HeartbeatLag: 0.11s, State: migrating; ETA: 2m21s []
+Copy: 2674753/9708952 27.5%; Applied: 253; Backlog: 1/1000; Time: 53s(total), 53s(copy); streamer: binlog.000006:92041738; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m15s
+2026-12-22 09:03:52 INFO Copy: 2674753/9708952 27.5%; Applied: 253; Backlog: 1/1000; Time: 53s(total), 53s(copy); streamer: binlog.000006:92041738; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m15s []
+2026-12-22 09:03:53 INFO Copy: 2727748/9708952 28.1%; Applied: 258; Backlog: 0/1000; Time: 54s(total), 54s(copy); streamer: binlog.000006:94516658; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m11s []
+Copy: 2727748/9708952 28.1%; Applied: 258; Backlog: 0/1000; Time: 54s(total), 54s(copy); streamer: binlog.000006:94516658; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m11s
+2026-12-22 09:03:54 INFO Copy: 2779743/9708952 28.6%; Applied: 263; Backlog: 0/1000; Time: 55s(total), 55s(copy); streamer: binlog.000006:96945063; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m13s []
+Copy: 2779743/9708952 28.6%; Applied: 263; Backlog: 0/1000; Time: 55s(total), 55s(copy); streamer: binlog.000006:96945063; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m13s
+Copy: 2833739/9708952 29.2%; Applied: 267; Backlog: 0/1000; Time: 56s(total), 56s(copy); streamer: binlog.000006:99466171; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m7s
+2026-12-22 09:03:55 INFO Copy: 2833739/9708952 29.2%; Applied: 267; Backlog: 0/1000; Time: 56s(total), 56s(copy); streamer: binlog.000006:99466171; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m7s []
+2026-12-22 09:03:56 INFO Copy: 2884734/9708952 29.7%; Applied: 272; Backlog: 1/1000; Time: 57s(total), 57s(copy); streamer: binlog.000006:101847374; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m13s []
+Copy: 2884734/9708952 29.7%; Applied: 272; Backlog: 1/1000; Time: 57s(total), 57s(copy); streamer: binlog.000006:101847374; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m13s
+Copy: 2936729/9708952 30.2%; Applied: 277; Backlog: 1/1000; Time: 58s(total), 58s(copy); streamer: binlog.000006:104275779; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m10s
+2026-12-22 09:03:57 INFO Copy: 2936729/9708952 30.2%; Applied: 277; Backlog: 1/1000; Time: 58s(total), 58s(copy); streamer: binlog.000006:104275779; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m10s []
+2026-12-22 09:03:58 INFO Copy: 2987724/9708952 30.8%; Applied: 282; Backlog: 1/1000; Time: 59s(total), 59s(copy); streamer: binlog.000006:106657677; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m11s []
+Copy: 2987724/9708952 30.8%; Applied: 282; Backlog: 1/1000; Time: 59s(total), 59s(copy); streamer: binlog.000006:106657677; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m11s
+Copy: 3040719/9708952 31.3%; Applied: 287; Backlog: 1/1000; Time: 1m0s(total), 1m0s(copy); streamer: binlog.000006:109132601; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m5s
+2026-12-22 09:03:59 INFO Copy: 3040719/9708952 31.3%; Applied: 287; Backlog: 1/1000; Time: 1m0s(total), 1m0s(copy); streamer: binlog.000006:109132601; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m5s []
+Copy: 3292695/9708952 33.9%; Applied: 311; Backlog: 0/1000; Time: 1m5s(total), 1m5s(copy); streamer: binlog.000006:120900102; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m5s
+2026-12-22 09:04:04 INFO Copy: 3292695/9708952 33.9%; Applied: 311; Backlog: 0/1000; Time: 1m5s(total), 1m5s(copy); streamer: binlog.000006:120900102; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2m5s []
+Copy: 3549672/9708952 36.6%; Applied: 334; Backlog: 0/1000; Time: 1m10s(total), 1m10s(copy); streamer: binlog.000006:132898676; Lag: 0.11s, HeartbeatLag: 0.11s, State: migrating; ETA: 2m0s
+2026-12-22 09:04:09 INFO Copy: 3549672/9708952 36.6%; Applied: 334; Backlog: 0/1000; Time: 1m10s(total), 1m10s(copy); streamer: binlog.000006:132898676; Lag: 0.11s, HeartbeatLag: 0.11s, State: migrating; ETA: 2m0s []
+2026-12-22 09:04:14 INFO Copy: 3807648/9708952 39.2%; Applied: 358; Backlog: 0/1000; Time: 1m15s(total), 1m15s(copy); streamer: binlog.000006:144947851; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m58s []
+Copy: 3807648/9708952 39.2%; Applied: 358; Backlog: 0/1000; Time: 1m15s(total), 1m15s(copy); streamer: binlog.000006:144947851; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m58s
+2026-12-22 09:04:19 INFO Copy: 4048624/9708952 41.7%; Applied: 382; Backlog: 0/1000; Time: 1m20s(total), 1m20s(copy); streamer: binlog.000006:156221003; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m57s []
+Copy: 4048624/9708952 41.7%; Applied: 382; Backlog: 0/1000; Time: 1m20s(total), 1m20s(copy); streamer: binlog.000006:156221003; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m57s
+Copy: 4286600/9708952 44.2%; Applied: 406; Backlog: 0/1000; Time: 1m25s(total), 1m25s(copy); streamer: binlog.000006:167355368; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m48s
+2026-12-22 09:04:24 INFO Copy: 4286600/9708952 44.2%; Applied: 406; Backlog: 0/1000; Time: 1m25s(total), 1m25s(copy); streamer: binlog.000006:167355368; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m48s []
+2026-12-22 09:04:29 INFO Copy: 4526576/9708952 46.6%; Applied: 430; Backlog: 1/1000; Time: 1m30s(total), 1m30s(copy); streamer: binlog.000006:178581883; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m55s []
+Copy: 4526576/9708952 46.6%; Applied: 430; Backlog: 1/1000; Time: 1m30s(total), 1m30s(copy); streamer: binlog.000006:178581883; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m55s
+Copy: 4772552/9708952 49.2%; Applied: 454; Backlog: 0/1000; Time: 1m35s(total), 1m35s(copy); streamer: binlog.000006:190079604; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m57s
+2026-12-22 09:04:34 INFO Copy: 4772552/9708952 49.2%; Applied: 454; Backlog: 0/1000; Time: 1m35s(total), 1m35s(copy); streamer: binlog.000006:190079604; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m57s []
+Copy: 5005528/9708952 51.6%; Applied: 478; Backlog: 1/1000; Time: 1m40s(total), 1m40s(copy); streamer: binlog.000006:200972166; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m42s
+2026-12-22 09:04:39 INFO Copy: 5005528/9708952 51.6%; Applied: 478; Backlog: 1/1000; Time: 1m40s(total), 1m40s(copy); streamer: binlog.000006:200972166; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m42s []
+Copy: 5246504/9708952 54.0%; Applied: 502; Backlog: 0/1000; Time: 1m45s(total), 1m45s(copy); streamer: binlog.000006:212237130; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m31s
+2026-12-22 09:04:44 INFO Copy: 5246504/9708952 54.0%; Applied: 502; Backlog: 0/1000; Time: 1m45s(total), 1m45s(copy); streamer: binlog.000006:212237130; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m31s []
+2026-12-22 09:04:49 INFO Copy: 5504480/9708952 56.7%; Applied: 526; Backlog: 1/1000; Time: 1m50s(total), 1m50s(copy); streamer: binlog.000006:224283783; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m20s []
+Copy: 5504480/9708952 56.7%; Applied: 526; Backlog: 1/1000; Time: 1m50s(total), 1m50s(copy); streamer: binlog.000006:224283783; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m20s
+Copy: 5755457/9708952 59.3%; Applied: 550; Backlog: 0/1000; Time: 1m55s(total), 1m55s(copy); streamer: binlog.000006:236004809; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m31s
+2026-12-22 09:04:54 INFO Copy: 5755457/9708952 59.3%; Applied: 550; Backlog: 0/1000; Time: 1m55s(total), 1m55s(copy); streamer: binlog.000006:236004809; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m31s []
+Copy: 6010433/9708952 61.9%; Applied: 573; Backlog: 0/1000; Time: 2m0s(total), 2m0s(copy); streamer: binlog.000006:247910723; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m11s
+2026-12-22 09:04:59 INFO Copy: 6010433/9708952 61.9%; Applied: 573; Backlog: 0/1000; Time: 2m0s(total), 2m0s(copy); streamer: binlog.000006:247910723; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m11s []
+Copy: 6273409/9708952 64.6%; Applied: 597; Backlog: 0/1000; Time: 2m5s(total), 2m5s(copy); streamer: binlog.000006:260143308; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m4s
+2026-12-22 09:05:04 INFO Copy: 6273409/9708952 64.6%; Applied: 597; Backlog: 0/1000; Time: 2m5s(total), 2m5s(copy); streamer: binlog.000006:260143308; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m4s []
+2026-12-22 09:05:09 INFO Copy: 6533385/9708952 67.3%; Applied: 621; Backlog: 1/1000; Time: 2m10s(total), 2m10s(copy); streamer: binlog.000006:272329386; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m1s []
+Copy: 6533385/9708952 67.3%; Applied: 621; Backlog: 1/1000; Time: 2m10s(total), 2m10s(copy); streamer: binlog.000006:272329386; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m1s
+Copy: 6628375/9708952 68.3%; Applied: 631; Backlog: 1/1000; Time: 2m12s(total), 2m12s(copy); streamer: binlog.000006:276767222; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m0s
+2026-12-22 09:05:11 INFO Copy: 6628375/9708952 68.3%; Applied: 631; Backlog: 1/1000; Time: 2m12s(total), 2m12s(copy); streamer: binlog.000006:276767222; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m0s []
+Copy: 6678371/9708952 68.8%; Applied: 636; Backlog: 1/1000; Time: 2m13s(total), 2m13s(copy); streamer: binlog.000006:279102647; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m0s
+2026-12-22 09:05:12 INFO Copy: 6678371/9708952 68.8%; Applied: 636; Backlog: 1/1000; Time: 2m13s(total), 2m13s(copy); streamer: binlog.000006:279102647; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1m0s []
+Copy: 6731366/9708952 69.3%; Applied: 640; Backlog: 1/1000; Time: 2m14s(total), 2m14s(copy); streamer: binlog.000006:281576503; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 56s
+2026-12-22 09:05:13 INFO Copy: 6731366/9708952 69.3%; Applied: 640; Backlog: 1/1000; Time: 2m14s(total), 2m14s(copy); streamer: binlog.000006:281576503; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 56s []
+2026-12-22 09:05:14 INFO Copy: 6783361/9708952 69.9%; Applied: 645; Backlog: 1/1000; Time: 2m15s(total), 2m15s(copy); streamer: binlog.000006:284004912; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 56s []
+Copy: 6783361/9708952 69.9%; Applied: 645; Backlog: 1/1000; Time: 2m15s(total), 2m15s(copy); streamer: binlog.000006:284004912; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 56s
+Copy: 6835356/9708952 70.4%; Applied: 650; Backlog: 1/1000; Time: 2m16s(total), 2m16s(copy); streamer: binlog.000006:286433319; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 55s
+2026-12-22 09:05:15 INFO Copy: 6835356/9708952 70.4%; Applied: 650; Backlog: 1/1000; Time: 2m16s(total), 2m16s(copy); streamer: binlog.000006:286433319; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 55s []
+2026-12-22 09:05:16 INFO Copy: 6888351/9708952 70.9%; Applied: 655; Backlog: 1/1000; Time: 2m17s(total), 2m17s(copy); streamer: binlog.000006:288908241; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 53s []
+Copy: 6888351/9708952 70.9%; Applied: 655; Backlog: 1/1000; Time: 2m17s(total), 2m17s(copy); streamer: binlog.000006:288908241; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 53s
+Copy: 6941347/9708952 71.5%; Applied: 659; Backlog: 0/1000; Time: 2m18s(total), 2m18s(copy); streamer: binlog.000006:291382834; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 52s
+2026-12-22 09:05:17 INFO Copy: 6941347/9708952 71.5%; Applied: 659; Backlog: 0/1000; Time: 2m18s(total), 2m18s(copy); streamer: binlog.000006:291382834; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 52s []
+Copy: 6991342/9708952 72.0%; Applied: 664; Backlog: 1/1000; Time: 2m19s(total), 2m19s(copy); streamer: binlog.000006:293717524; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 54s
+2026-12-22 09:05:18 INFO Copy: 6991342/9708952 72.0%; Applied: 664; Backlog: 1/1000; Time: 2m19s(total), 2m19s(copy); streamer: binlog.000006:293717524; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 54s []
+Copy: 7042337/9708952 72.5%; Applied: 669; Backlog: 0/1000; Time: 2m20s(total), 2m20s(copy); streamer: binlog.000006:296099414; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 52s
+2026-12-22 09:05:19 INFO Copy: 7042337/9708952 72.5%; Applied: 669; Backlog: 0/1000; Time: 2m20s(total), 2m20s(copy); streamer: binlog.000006:296099414; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 52s []
+Copy: 7093332/9708952 73.1%; Applied: 674; Backlog: 1/1000; Time: 2m21s(total), 2m21s(copy); streamer: binlog.000006:298481310; Lag: 0.11s, HeartbeatLag: 0.01s, State: migrating; ETA: 51s
+2026-12-22 09:05:20 INFO Copy: 7093332/9708952 73.1%; Applied: 674; Backlog: 1/1000; Time: 2m21s(total), 2m21s(copy); streamer: binlog.000006:298481310; Lag: 0.11s, HeartbeatLag: 0.01s, State: migrating; ETA: 51s []
+Copy: 7146327/9708952 73.6%; Applied: 679; Backlog: 0/1000; Time: 2m22s(total), 2m22s(copy); streamer: binlog.000006:300956230; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 48s
+2026-12-22 09:05:21 INFO Copy: 7146327/9708952 73.6%; Applied: 679; Backlog: 0/1000; Time: 2m22s(total), 2m22s(copy); streamer: binlog.000006:300956230; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 48s []
+Copy: 7197323/9708952 74.1%; Applied: 683; Backlog: 0/1000; Time: 2m23s(total), 2m23s(copy); streamer: binlog.000006:303337102; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 49s
+2026-12-22 09:05:22 INFO Copy: 7197323/9708952 74.1%; Applied: 683; Backlog: 0/1000; Time: 2m23s(total), 2m23s(copy); streamer: binlog.000006:303337102; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 49s []
+Copy: 7248318/9708952 74.7%; Applied: 688; Backlog: 0/1000; Time: 2m24s(total), 2m24s(copy); streamer: binlog.000006:305719000; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 48s
+2026-12-22 09:05:23 INFO Copy: 7248318/9708952 74.7%; Applied: 688; Backlog: 0/1000; Time: 2m24s(total), 2m24s(copy); streamer: binlog.000006:305719000; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 48s []
+Copy: 7300314/9708952 75.2%; Applied: 693; Backlog: 0/1000; Time: 2m25s(total), 2m25s(copy); streamer: binlog.000006:308147453; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 46s
+2026-12-22 09:05:24 INFO Copy: 7300314/9708952 75.2%; Applied: 693; Backlog: 0/1000; Time: 2m25s(total), 2m25s(copy); streamer: binlog.000006:308147453; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 46s []
+Copy: 7350309/9708952 75.7%; Applied: 698; Backlog: 1/1000; Time: 2m26s(total), 2m26s(copy); streamer: binlog.000006:310482836; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 47s
+2026-12-22 09:05:25 INFO Copy: 7350309/9708952 75.7%; Applied: 698; Backlog: 1/1000; Time: 2m26s(total), 2m26s(copy); streamer: binlog.000006:310482836; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 47s []
+2026-12-22 09:05:26 INFO Copy: 7392305/9708952 76.1%; Applied: 703; Backlog: 1/1000; Time: 2m27s(total), 2m27s(copy); streamer: binlog.000006:312446199; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 55s []
+Copy: 7392305/9708952 76.1%; Applied: 703; Backlog: 1/1000; Time: 2m27s(total), 2m27s(copy); streamer: binlog.000006:312446199; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 55s
+2026-12-22 09:05:27 INFO Copy: 7444300/9708952 76.7%; Applied: 707; Backlog: 1/1000; Time: 2m28s(total), 2m28s(copy); streamer: binlog.000006:314873540; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 43s []
+Copy: 7444300/9708952 76.7%; Applied: 707; Backlog: 1/1000; Time: 2m28s(total), 2m28s(copy); streamer: binlog.000006:314873540; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 43s
+Copy: 7496295/9708952 77.2%; Applied: 712; Backlog: 1/1000; Time: 2m29s(total), 2m29s(copy); streamer: binlog.000006:317301949; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 42s
+2026-12-22 09:05:28 INFO Copy: 7496295/9708952 77.2%; Applied: 712; Backlog: 1/1000; Time: 2m29s(total), 2m29s(copy); streamer: binlog.000006:317301949; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 42s []
+Copy: 7548290/9708952 77.7%; Applied: 717; Backlog: 1/1000; Time: 2m30s(total), 2m30s(copy); streamer: binlog.000006:319732714; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 41s
+2026-12-22 09:05:29 INFO Copy: 7548290/9708952 77.7%; Applied: 717; Backlog: 1/1000; Time: 2m30s(total), 2m30s(copy); streamer: binlog.000006:319732714; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 41s []
+Copy: 7598285/9708952 78.3%; Applied: 722; Backlog: 1/1000; Time: 2m31s(total), 2m31s(copy); streamer: binlog.000006:322071896; Lag: 0.11s, HeartbeatLag: 0.01s, State: migrating; ETA: 42s
+2026-12-22 09:05:30 INFO Copy: 7598285/9708952 78.3%; Applied: 722; Backlog: 1/1000; Time: 2m31s(total), 2m31s(copy); streamer: binlog.000006:322071896; Lag: 0.11s, HeartbeatLag: 0.01s, State: migrating; ETA: 42s []
+Copy: 7645281/9708952 78.7%; Applied: 726; Backlog: 2/1000; Time: 2m32s(total), 2m32s(copy); streamer: binlog.000006:324270982; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 43s
+2026-12-22 09:05:31 INFO Copy: 7645281/9708952 78.7%; Applied: 726; Backlog: 2/1000; Time: 2m32s(total), 2m32s(copy); streamer: binlog.000006:324270982; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 43s []
+Copy: 7696276/9708952 79.3%; Applied: 731; Backlog: 1/1000; Time: 2m33s(total), 2m33s(copy); streamer: binlog.000006:326656055; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 39s
+2026-12-22 09:05:32 INFO Copy: 7696276/9708952 79.3%; Applied: 731; Backlog: 1/1000; Time: 2m33s(total), 2m33s(copy); streamer: binlog.000006:326656055; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 39s []
+Copy: 7746271/9708952 79.8%; Applied: 736; Backlog: 0/1000; Time: 2m34s(total), 2m34s(copy); streamer: binlog.000006:328995240; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 39s
+2026-12-22 09:05:33 INFO Copy: 7746271/9708952 79.8%; Applied: 736; Backlog: 0/1000; Time: 2m34s(total), 2m34s(copy); streamer: binlog.000006:328995240; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 39s []
+2026-12-22 09:05:34 INFO Copy: 7797266/9708952 80.3%; Applied: 741; Backlog: 0/1000; Time: 2m35s(total), 2m35s(copy); streamer: binlog.000006:331381014; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 37s []
+Copy: 7797266/9708952 80.3%; Applied: 741; Backlog: 0/1000; Time: 2m35s(total), 2m35s(copy); streamer: binlog.000006:331381014; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 37s
+Copy: 7848261/9708952 80.8%; Applied: 746; Backlog: 0/1000; Time: 2m36s(total), 2m36s(copy); streamer: binlog.000006:333766782; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 36s
+2026-12-22 09:05:35 INFO Copy: 7848261/9708952 80.8%; Applied: 746; Backlog: 0/1000; Time: 2m36s(total), 2m36s(copy); streamer: binlog.000006:333766782; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 36s []
+Copy: 7899257/9708952 81.4%; Applied: 750; Backlog: 0/1000; Time: 2m37s(total), 2m37s(copy); streamer: binlog.000006:336152227; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 35s
+2026-12-22 09:05:36 INFO Copy: 7899257/9708952 81.4%; Applied: 750; Backlog: 0/1000; Time: 2m37s(total), 2m37s(copy); streamer: binlog.000006:336152227; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 35s []
+2026-12-22 09:05:37 INFO Copy: 7948252/9708952 81.9%; Applied: 755; Backlog: 0/1000; Time: 2m38s(total), 2m38s(copy); streamer: binlog.000006:338444126; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 35s []
+Copy: 7948252/9708952 81.9%; Applied: 755; Backlog: 0/1000; Time: 2m38s(total), 2m38s(copy); streamer: binlog.000006:338444126; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 35s
+2026-12-22 09:05:38 INFO Copy: 7995247/9708952 82.3%; Applied: 760; Backlog: 0/1000; Time: 2m39s(total), 2m39s(copy); streamer: binlog.000006:340643543; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 36s []
+Copy: 7995247/9708952 82.3%; Applied: 760; Backlog: 0/1000; Time: 2m39s(total), 2m39s(copy); streamer: binlog.000006:340643543; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 36s
+2026-12-22 09:05:39 INFO Copy: 8043242/9708952 82.8%; Applied: 765; Backlog: 1/1000; Time: 2m40s(total), 2m40s(copy); streamer: binlog.000006:342889473; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 34s []
+Copy: 8043242/9708952 82.8%; Applied: 765; Backlog: 1/1000; Time: 2m40s(total), 2m40s(copy); streamer: binlog.000006:342889473; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 34s
+Copy: 8095238/9708952 83.4%; Applied: 770; Backlog: 1/1000; Time: 2m41s(total), 2m41s(copy); streamer: binlog.000006:345319904; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 31s
+2026-12-22 09:05:40 INFO Copy: 8095238/9708952 83.4%; Applied: 770; Backlog: 1/1000; Time: 2m41s(total), 2m41s(copy); streamer: binlog.000006:345319904; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 31s []
+2026-12-22 09:05:41 INFO Copy: 8143233/9708952 83.9%; Applied: 774; Backlog: 1/1000; Time: 2m42s(total), 2m42s(copy); streamer: binlog.000006:347563017; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 32s []
+Copy: 8143233/9708952 83.9%; Applied: 774; Backlog: 1/1000; Time: 2m42s(total), 2m42s(copy); streamer: binlog.000006:347563017; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 32s
+2026-12-22 09:05:42 INFO Copy: 8194228/9708952 84.4%; Applied: 779; Backlog: 0/1000; Time: 2m43s(total), 2m43s(copy); streamer: binlog.000006:349946853; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 29s []
+Copy: 8194228/9708952 84.4%; Applied: 779; Backlog: 0/1000; Time: 2m43s(total), 2m43s(copy); streamer: binlog.000006:349946853; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 29s
+Copy: 8243223/9708952 84.9%; Applied: 784; Backlog: 1/1000; Time: 2m44s(total), 2m44s(copy); streamer: binlog.000006:352237587; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 29s
+2026-12-22 09:05:43 INFO Copy: 8243223/9708952 84.9%; Applied: 784; Backlog: 1/1000; Time: 2m44s(total), 2m44s(copy); streamer: binlog.000006:352237587; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 29s []
+Copy: 8299218/9708952 85.5%; Applied: 789; Backlog: 1/1000; Time: 2m45s(total), 2m45s(copy); streamer: binlog.000006:354852314; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 25s
+2026-12-22 09:05:44 INFO Copy: 8299218/9708952 85.5%; Applied: 789; Backlog: 1/1000; Time: 2m45s(total), 2m45s(copy); streamer: binlog.000006:354852314; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 25s []
+Copy: 8355214/9708952 86.1%; Applied: 794; Backlog: 0/1000; Time: 2m46s(total), 2m46s(copy); streamer: binlog.000006:357466823; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 24s
+2026-12-22 09:05:45 INFO Copy: 8355214/9708952 86.1%; Applied: 794; Backlog: 0/1000; Time: 2m46s(total), 2m46s(copy); streamer: binlog.000006:357466823; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 24s []
+Copy: 8410209/9708952 86.6%; Applied: 798; Backlog: 0/1000; Time: 2m47s(total), 2m47s(copy); streamer: binlog.000006:360033705; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 23s
+2026-12-22 09:05:46 INFO Copy: 8410209/9708952 86.6%; Applied: 798; Backlog: 0/1000; Time: 2m47s(total), 2m47s(copy); streamer: binlog.000006:360033705; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 23s []
+Copy: 8462204/9708952 87.2%; Applied: 803; Backlog: 1/1000; Time: 2m48s(total), 2m48s(copy); streamer: binlog.000006:362462116; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 23s
+2026-12-22 09:05:47 INFO Copy: 8462204/9708952 87.2%; Applied: 803; Backlog: 1/1000; Time: 2m48s(total), 2m48s(copy); streamer: binlog.000006:362462116; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 23s []
+Copy: 8512199/9708952 87.7%; Applied: 808; Backlog: 0/1000; Time: 2m49s(total), 2m49s(copy); streamer: binlog.000006:364797499; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 23s
+2026-12-22 09:05:48 INFO Copy: 8512199/9708952 87.7%; Applied: 808; Backlog: 0/1000; Time: 2m49s(total), 2m49s(copy); streamer: binlog.000006:364797499; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 23s []
+Copy: 8563194/9708952 88.2%; Applied: 813; Backlog: 0/1000; Time: 2m50s(total), 2m50s(copy); streamer: binlog.000006:367179397; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 22s
+2026-12-22 09:05:49 INFO Copy: 8563194/9708952 88.2%; Applied: 813; Backlog: 0/1000; Time: 2m50s(total), 2m50s(copy); streamer: binlog.000006:367179397; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 22s []
+Copy: 8614190/9708952 88.7%; Applied: 817; Backlog: 0/1000; Time: 2m51s(total), 2m51s(copy); streamer: binlog.000006:369560968; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 21s
+2026-12-22 09:05:50 INFO Copy: 8614190/9708952 88.7%; Applied: 817; Backlog: 0/1000; Time: 2m51s(total), 2m51s(copy); streamer: binlog.000006:369560968; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 21s []
+2026-12-22 09:05:51 INFO Copy: 8664185/9708952 89.2%; Applied: 822; Backlog: 0/1000; Time: 2m52s(total), 2m52s(copy); streamer: binlog.000006:371895658; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 20s []
+Copy: 8664185/9708952 89.2%; Applied: 822; Backlog: 0/1000; Time: 2m52s(total), 2m52s(copy); streamer: binlog.000006:371895658; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 20s
+Copy: 8714180/9708952 89.8%; Applied: 827; Backlog: 1/1000; Time: 2m53s(total), 2m53s(copy); streamer: binlog.000006:374231043; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 19s
+2026-12-22 09:05:52 INFO Copy: 8714180/9708952 89.8%; Applied: 827; Backlog: 1/1000; Time: 2m53s(total), 2m53s(copy); streamer: binlog.000006:374231043; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 19s []
+Copy: 8761175/9708952 90.2%; Applied: 832; Backlog: 1/1000; Time: 2m54s(total), 2m54s(copy); streamer: binlog.000006:376426887; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 20s
+2026-12-22 09:05:53 INFO Copy: 8761175/9708952 90.2%; Applied: 832; Backlog: 1/1000; Time: 2m54s(total), 2m54s(copy); streamer: binlog.000006:376426887; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 20s []
+Copy: 8815171/9708952 90.8%; Applied: 836; Backlog: 2/1000; Time: 2m55s(total), 2m55s(copy); streamer: binlog.000006:378947992; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 16s
+2026-12-22 09:05:54 INFO Copy: 8815171/9708952 90.8%; Applied: 836; Backlog: 2/1000; Time: 2m55s(total), 2m55s(copy); streamer: binlog.000006:378947992; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 16s []
+2026-12-22 09:05:55 INFO Copy: 8867166/9708952 91.3%; Applied: 841; Backlog: 1/1000; Time: 2m56s(total), 2m56s(copy); streamer: binlog.000006:381375700; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 16s []
+Copy: 8867166/9708952 91.3%; Applied: 841; Backlog: 1/1000; Time: 2m56s(total), 2m56s(copy); streamer: binlog.000006:381375700; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 16s
+2026-12-22 09:05:56 INFO Copy: 8916161/9708952 91.8%; Applied: 846; Backlog: 1/1000; Time: 2m57s(total), 2m57s(copy); streamer: binlog.000006:383664571; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 16s []
+Copy: 8916161/9708952 91.8%; Applied: 846; Backlog: 1/1000; Time: 2m57s(total), 2m57s(copy); streamer: binlog.000006:383664571; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 16s
+Copy: 8965156/9708952 92.3%; Applied: 851; Backlog: 0/1000; Time: 2m58s(total), 2m58s(copy); streamer: binlog.000006:385999956; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 15s
+2026-12-22 09:05:57 INFO Copy: 8965156/9708952 92.3%; Applied: 851; Backlog: 0/1000; Time: 2m58s(total), 2m58s(copy); streamer: binlog.000006:385999956; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 15s []
+Copy: 9014151/9708952 92.8%; Applied: 856; Backlog: 0/1000; Time: 2m59s(total), 2m59s(copy); streamer: binlog.000006:388242845; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 14s
+2026-12-22 09:05:58 INFO Copy: 9014151/9708952 92.8%; Applied: 856; Backlog: 0/1000; Time: 2m59s(total), 2m59s(copy); streamer: binlog.000006:388242845; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 14s []
+Copy: 9068147/9708952 93.4%; Applied: 860; Backlog: 0/1000; Time: 3m0s(total), 3m0s(copy); streamer: binlog.000006:390765310; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 11s
+2026-12-22 09:05:59 INFO Copy: 9068147/9708952 93.4%; Applied: 860; Backlog: 0/1000; Time: 3m0s(total), 3m0s(copy); streamer: binlog.000006:390765310; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 11s []
+Copy: 9123142/9708952 94.0%; Applied: 865; Backlog: 0/1000; Time: 3m1s(total), 3m1s(copy); streamer: binlog.000006:393335346; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 10s
+2026-12-22 09:06:00 INFO Copy: 9123142/9708952 94.0%; Applied: 865; Backlog: 0/1000; Time: 3m1s(total), 3m1s(copy); streamer: binlog.000006:393335346; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 10s []
+Copy: 9174137/9708952 94.5%; Applied: 870; Backlog: 1/1000; Time: 3m2s(total), 3m2s(copy); streamer: binlog.000006:395719180; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 10s
+2026-12-22 09:06:01 INFO Copy: 9174137/9708952 94.5%; Applied: 870; Backlog: 1/1000; Time: 3m2s(total), 3m2s(copy); streamer: binlog.000006:395719180; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 10s []
+Copy: 9224132/9708952 95.0%; Applied: 875; Backlog: 0/1000; Time: 3m3s(total), 3m3s(copy); streamer: binlog.000006:398056461; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 9s
+2026-12-22 09:06:02 INFO Copy: 9224132/9708952 95.0%; Applied: 875; Backlog: 0/1000; Time: 3m3s(total), 3m3s(copy); streamer: binlog.000006:398056461; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 9s []
+Copy: 9273128/9708952 95.5%; Applied: 879; Backlog: 1/1000; Time: 3m4s(total), 3m4s(copy); streamer: binlog.000006:400346169; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 8s
+2026-12-22 09:06:03 INFO Copy: 9273128/9708952 95.5%; Applied: 879; Backlog: 1/1000; Time: 3m4s(total), 3m4s(copy); streamer: binlog.000006:400346169; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 8s []
+Copy: 9323123/9708952 96.0%; Applied: 884; Backlog: 1/1000; Time: 3m5s(total), 3m5s(copy); streamer: binlog.000006:402683449; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 7s
+2026-12-22 09:06:04 INFO Copy: 9323123/9708952 96.0%; Applied: 884; Backlog: 1/1000; Time: 3m5s(total), 3m5s(copy); streamer: binlog.000006:402683449; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 7s []
+Copy: 9373118/9708952 96.5%; Applied: 889; Backlog: 1/1000; Time: 3m6s(total), 3m6s(copy); streamer: binlog.000006:405020732; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 6s
+2026-12-22 09:06:05 INFO Copy: 9373118/9708952 96.5%; Applied: 889; Backlog: 1/1000; Time: 3m6s(total), 3m6s(copy); streamer: binlog.000006:405020732; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 6s []
+Copy: 9425113/9708952 97.1%; Applied: 894; Backlog: 1/1000; Time: 3m7s(total), 3m7s(copy); streamer: binlog.000006:407451116; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 5s
+2026-12-22 09:06:06 INFO Copy: 9425113/9708952 97.1%; Applied: 894; Backlog: 1/1000; Time: 3m7s(total), 3m7s(copy); streamer: binlog.000006:407451116; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 5s []
+Copy: 9473109/9708952 97.6%; Applied: 899; Backlog: 1/1000; Time: 3m8s(total), 3m8s(copy); streamer: binlog.000006:409695341; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 4s
+2026-12-22 09:06:07 INFO Copy: 9473109/9708952 97.6%; Applied: 899; Backlog: 1/1000; Time: 3m8s(total), 3m8s(copy); streamer: binlog.000006:409695341; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 4s []
+2026-12-22 09:06:08 INFO Copy: 9521104/9708952 98.1%; Applied: 903; Backlog: 1/1000; Time: 3m9s(total), 3m9s(copy); streamer: binlog.000006:411938456; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 3s []
+Copy: 9521104/9708952 98.1%; Applied: 903; Backlog: 1/1000; Time: 3m9s(total), 3m9s(copy); streamer: binlog.000006:411938456; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 3s
+Copy: 9571099/9708952 98.6%; Applied: 908; Backlog: 0/1000; Time: 3m10s(total), 3m10s(copy); streamer: binlog.000006:414322477; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2s
+2026-12-22 09:06:09 INFO Copy: 9571099/9708952 98.6%; Applied: 908; Backlog: 0/1000; Time: 3m10s(total), 3m10s(copy); streamer: binlog.000006:414322477; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 2s []
+Copy: 9622094/9708952 99.1%; Applied: 913; Backlog: 1/1000; Time: 3m11s(total), 3m11s(copy); streamer: binlog.000006:416661657; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1s
+2026-12-22 09:06:10 INFO Copy: 9622094/9708952 99.1%; Applied: 913; Backlog: 1/1000; Time: 3m11s(total), 3m11s(copy); streamer: binlog.000006:416661657; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: 1s []
+Copy: 9669089/9708952 99.6%; Applied: 918; Backlog: 1/1000; Time: 3m12s(total), 3m12s(copy); streamer: binlog.000006:418861073; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: due
+2026-12-22 09:06:11 INFO Copy: 9669089/9708952 99.6%; Applied: 918; Backlog: 1/1000; Time: 3m12s(total), 3m12s(copy); streamer: binlog.000006:418861073; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: due []
+Copy: 9717085/9708952 100.1%; Applied: 923; Backlog: 1/1000; Time: 3m13s(total), 3m13s(copy); streamer: binlog.000006:421107126; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: due
+2026-12-22 09:06:12 INFO Copy: 9717085/9708952 100.1%; Applied: 923; Backlog: 1/1000; Time: 3m13s(total), 3m13s(copy); streamer: binlog.000006:421107126; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: due []
+Copy: 9764080/9708952 100.6%; Applied: 927; Backlog: 1/1000; Time: 3m14s(total), 3m14s(copy); streamer: binlog.000006:423306008; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: due
+2026-12-22 09:06:13 INFO Copy: 9764080/9708952 100.6%; Applied: 927; Backlog: 1/1000; Time: 3m14s(total), 3m14s(copy); streamer: binlog.000006:423306008; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: due []
+Copy: 9818075/9708952 101.1%; Applied: 932; Backlog: 1/1000; Time: 3m15s(total), 3m15s(copy); streamer: binlog.000006:425833599; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: due
+2026-12-22 09:06:14 INFO Copy: 9818075/9708952 101.1%; Applied: 932; Backlog: 1/1000; Time: 3m15s(total), 3m15s(copy); streamer: binlog.000006:425833599; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: due []
+Copy: 9874070/9708952 101.7%; Applied: 937; Backlog: 0/1000; Time: 3m16s(total), 3m16s(copy); streamer: binlog.000006:428455166; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: due
+2026-12-22 09:06:15 INFO Copy: 9874070/9708952 101.7%; Applied: 937; Backlog: 0/1000; Time: 3m16s(total), 3m16s(copy); streamer: binlog.000006:428455166; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: due []
+2026-12-22 09:06:16 INFO Copy: 9922065/9708952 102.2%; Applied: 942; Backlog: 0/1000; Time: 3m17s(total), 3m17s(copy); streamer: binlog.000006:430704815; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: due []
+Copy: 9922065/9708952 102.2%; Applied: 942; Backlog: 0/1000; Time: 3m17s(total), 3m17s(copy); streamer: binlog.000006:430704815; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: due
+Copy: 9977061/9708952 102.8%; Applied: 946; Backlog: 2/1000; Time: 3m18s(total), 3m18s(copy); streamer: binlog.000006:433280796; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: due
+2026-12-22 09:06:17 INFO Copy: 9977061/9708952 102.8%; Applied: 946; Backlog: 2/1000; Time: 3m18s(total), 3m18s(copy); streamer: binlog.000006:433280796; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: due []
+2026-12-22 09:06:18 INFO Row copy complete
+Copy: 10000019/10000019 100.0%; Applied: 949; Backlog: 0/1000; Time: 3m19s(total), 3m18s(copy); streamer: binlog.000006:434356813; Lag: 0.01s, HeartbeatLag: 0.03s, State: migrating; ETA: due
+2026-12-22 09:06:18 INFO Copy: 10000019/10000019 100.0%; Applied: 949; Backlog: 0/1000; Time: 3m19s(total), 3m18s(copy); streamer: binlog.000006:434356813; Lag: 0.01s, HeartbeatLag: 0.03s, State: migrating; ETA: due []
+2026-12-22 09:06:18 INFO Grabbing voluntary lock: gh-ost.716.lock
+2026-12-22 09:06:18 INFO Setting LOCK timeout as 6 seconds
+2026-12-22 09:06:18 INFO Looking for magic cut-over table
+2026-12-22 09:06:18 INFO Creating magic cut-over table `shadowfit`.`_pose_data_scale_del`
+2026-12-22 09:06:18 INFO Magic cut-over table created
+2026-12-22 09:06:18 INFO Setting cut-over idle timeout as 9 seconds
+2026-12-22 09:06:18 INFO Locking `shadowfit`.`pose_data_scale`, `shadowfit`.`_pose_data_scale_del`
+2026-12-22 09:06:18 INFO Tables locked
+2026-12-22 09:06:18 INFO Session locking original & magic tables is 716
+2026-12-22 09:06:18 INFO Writing changelog state: AllEventsUpToLockProcessed:1797930378127077143
+2026-12-22 09:06:18 INFO Intercepted changelog state AllEventsUpToLockProcessed
+2026-12-22 09:06:18 INFO Handled changelog state AllEventsUpToLockProcessed
+2026-12-22 09:06:18 INFO Waiting for events up to lock
+Copy: 10000019/10000019 100.0%; Applied: 949; Backlog: 7/1000; Time: 3m19s(total), 3m18s(copy); streamer: binlog.000006:434360886; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: due
+2026-12-22 09:06:18 INFO Copy: 10000019/10000019 100.0%; Applied: 949; Backlog: 7/1000; Time: 3m19s(total), 3m18s(copy); streamer: binlog.000006:434360886; Lag: 0.01s, HeartbeatLag: 0.01s, State: migrating; ETA: due []
+2026-12-22 09:06:19 INFO Waiting for events up to lock: got AllEventsUpToLockProcessed:1797930378127077143
+2026-12-22 09:06:19 INFO Done waiting for events up to lock; duration=965.371047ms
+# Migrating `shadowfit`.`pose_data_scale`; Ghost table is `shadowfit`.`_pose_data_scale_gho`
+# Migrating ca060fab52f9:3306; inspecting ca060fab52f9:3306; executing on ca060fab52f9
+# Migration started at Tue Dec 22 09:02:59 +0000 2026
+# chunk-size: 1000; max-lag-millis: 1500ms; dml-batch-size: 10; max-load: ; critical-load: ; nice-ratio: 0.000000
+# throttle-additional-flag-file: /tmp/gh-ost.throttle 
+# Serving on unix socket: /tmp/gh-ost.shadowfit.pose_data_scale.sock
+Copy: 10000019/10000019 100.0%; Applied: 949; Backlog: 0/1000; Time: 3m20s(total), 3m18s(copy); streamer: binlog.000006:434362589; Lag: 0.01s, HeartbeatLag: 0.03s, State: migrating; ETA: due
+2026-12-22 09:06:19 INFO Copy: 10000019/10000019 100.0%; Applied: 949; Backlog: 0/1000; Time: 3m20s(total), 3m18s(copy); streamer: binlog.000006:434362589; Lag: 0.01s, HeartbeatLag: 0.03s, State: migrating; ETA: due []
+2026-12-22 09:06:19 INFO Setting RENAME timeout as 3 seconds
+2026-12-22 09:06:19 INFO Session renaming tables is 710
+2026-12-22 09:06:19 INFO Issuing and expecting this to block: rename /* gh-ost */ table `shadowfit`.`pose_data_scale` to `shadowfit`.`_pose_data_scale_del`, `shadowfit`.`_pose_data_scale_gho` to `shadowfit`.`pose_data_scale`
+2026-12-22 09:06:19 INFO Found atomic RENAME to be blocking, as expected. Double checking the lock is still in place (though I don't strictly have to)
+2026-12-22 09:06:19 INFO Checking session lock: gh-ost.716.lock
+2026-12-22 09:06:19 INFO Connection holding lock on original table still exists
+2026-12-22 09:06:19 INFO Will now proceed to drop magic table and unlock tables
+2026-12-22 09:06:19 INFO Dropping magic cut-over table
+2026-12-22 09:06:19 INFO Session renameLockSessionId is 710
+2026-12-22 09:06:19 INFO Rename session is pending lock on the origin table !
+2026-12-22 09:06:19 INFO Releasing lock from `shadowfit`.`pose_data_scale`, `shadowfit`.`_pose_data_scale_del`
+2026-12-22 09:06:19 INFO Tables unlocked
+2026-12-22 09:06:19 INFO Reverting cut-over idle timeout to 28800 seconds
+2026-12-22 09:06:19 INFO Looking for magic cut-over table
+2026-12-22 09:06:19 INFO Tables renamed
+2026-12-22 09:06:19 INFO Lock & rename duration: 1.114962501s. During mgtr time, queries on `pose_data_scale` were blocked
+2026-12-22 09:06:19 INFO Writing changelog state: Migrated
+2026/12/22 09:06:19 INFO syncer is closing...
+2026/12/22 09:06:19 INFO kill last connection id=709
+2026/12/22 09:06:19 INFO syncer is closed
+2026-12-22 09:06:19 INFO Closed streamer connection. err=<nil>
+2026-12-22 09:06:19 INFO Dropping table `shadowfit`.`_pose_data_scale_ghc`
+2026-12-22 09:06:19 INFO Table dropped
+2026-12-22 09:06:19 INFO Dropping table `shadowfit`.`_pose_data_scale_del`
+2026-12-22 09:06:19 INFO Table dropped
+2026-12-22 09:06:19 INFO Dropping table `shadowfit`.`_pose_data_scale_ghk`
+2026-12-22 09:06:19 INFO Table dropped
+2026-12-22 09:06:19 INFO Done migrating `shadowfit`.`pose_data_scale`
+2026-12-22 09:06:19 INFO Removing socket file: /tmp/gh-ost.shadowfit.pose_data_scale.sock
+2026-12-22 09:06:19 INFO Tearing down inspector
+2026-12-22 09:06:19 INFO Tearing down applier
+# Done
+2026-12-22 09:06:19 INFO Tearing down streamer
+2026-12-22 09:06:19 INFO Tearing down throttler

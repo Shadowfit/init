@@ -1,0 +1,3 @@
+ts	commit	ncpu	physical	python	model	axis	rate	unit	sec	note
+2026-12-22T08:39:07Z	99a7edc0	4	2	3.9.25	Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz	cpu	9322051.0	iter/s	0.3218	
+2026-12-22T08:39:07Z	99a7edc0	4	2	3.9.25	Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz	infer				ModuleNotFoundError("No module named 'cv2'")

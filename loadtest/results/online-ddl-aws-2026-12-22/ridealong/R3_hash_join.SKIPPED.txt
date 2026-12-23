@@ -1,0 +1,4 @@
+미실행 — session_reports·exercise_sessions·users 중 최소 한 테이블이 0행이다.
+시딩 선행: loadtest/seed/seed_report_rig.sh (세션 1,000 × 750행)
+🔴 users 행이 먼저 있어야 한다 — 시더는 member_id 를 참조만 하고 INSERT 하지 않는다.
+설계: AWS-RIDE-ALONG.md §1 從-R3 · loadtest/aws/ROUND-2026-09-03-quiet-box.md §3 판③
