@@ -1,4 +1,4 @@
-# ADR-0010: 세션 종료는 클라이언트가 Spring 하나만 호출하고, Spring이 AI에 단일 분배한다(ET-B/ET-H)
+# ADR-0010: 앱은 세션 종료를 Spring에만 요청한다
 
 작성일: 2026-05-26
 상태: Accepted
@@ -6,18 +6,26 @@
 
 ## Context
 
-세션 종료 신호 경로에 원래 결정(ET-A)이 있었다 — 클라이언트가 Spring(`PATCH /sessions/{id}/end`)과 AI(신규 HTTP endpoint) 양쪽을 직접, 병렬로 호출하는 방식이다. 그런데 이후 두 전제가 바뀌었다 — ① feedback batch 송신 경로가 REST에서 gRPC(`ReportFeedbackBatch`)로 통일되면서 ET-A의 근거였던 "AI가 batch 송신 주체이니 종료 신호도 AI가 직접 받는 게 책임이 일관된다"는 논거가 약해졌다. ② 클라이언트가 아직 어느 endpoint도 구현하지 않은 상태라 마이그레이션 부담이 사실상 0이었다. 게다가 실제 코드는 이미 두 endpoint가 어중간하게 공존하고 있었다 — `PATCH /sessions/{id}/end`(Spring만, AI 호출 없음)와 `PUT /exercises/sessions/{id}/stop`(Spring→AI gRPC, ET-B 흐름의 90% 완성본).
+처음에는 앱이 Spring과 AI 서버에 종료 요청을 각각 보내기로 했다. 이후 AI 서버가 피드백을 REST 대신 gRPC로 보내도록 바뀌면서, 앱이 AI 서버에 직접 종료를 알려야 할 이유가 줄었다. 앱에는 아직 종료 기능이 없어 방식을 바꾸기도 쉬웠다.
+
+코드에는 종료 API가 두 개 있었다. `PATCH /sessions/{id}/end`는 AI 서버에 알리지 않았고, `PUT /exercises/sessions/{id}/stop`은 AI 서버에 gRPC로 알렸다.
 
 ## Decision
 
-**ET-B/ET-H(클라→Spring→AI, Spring이 단일 분배자)를 채택한다.** 클라이언트는 `PATCH /sessions/{id}/end` 하나만 호출한다. `SessionService.endSession`이 `Session.endTime`을 기록하고, 트랜잭션 커밋 이후(`TransactionSynchronization` afterCommit)에 `exerciseAnalysisService.stopAnalysis(sessionId)`를 호출해 gRPC `StopAnalysis`로 AI에 종료를 알린다. 중복이던 `ExercisesController.stopSession`(`PUT /exercises/sessions/{id}/stop`) endpoint는 폐기한다.
+앱은 `PATCH /sessions/{id}/end`만 호출한다. Spring이 종료 시각을 저장하고, 트랜잭션이 커밋된 뒤 AI 서버에 `StopAnalysis`를 보낸다. `PUT /exercises/sessions/{id}/stop`은 삭제한다.
 
 ## Consequences
 
-- 얻는 것: 내부 통신이 전부 gRPC로 정합된다(ET-A라면 클라→AI 구간만 HTTP가 남아 채널이 분산됐을 것). AI 측 코드 변경이 0이다 — 이미 `StopAnalysis` 핸들러가 존재해 신규 endpoint를 만들 필요가 없다(ai-server 변경 최소화 원칙과 부합). 실제 코드가 이미 이 형태에 90% 가까웠던 만큼 정리량이 적다(삭제가 추가보다 크다). 클라이언트 구현이 endpoint 1개 호출로 단순해지고, 강제 종료·부분 실패에 대한 safety net(`SessionTimeoutScheduler`)을 그대로 활용할 수 있다.
-- 감수하는 것: Spring이 죽으면 AI가 종료 신호를 아예 못 받아 그 세션의 batch 결과가 손실될 수 있다 — ET-A였다면 AI가 클라이언트로부터 직접 신호를 받아 이 손실을 피할 수 있었다는 게 ET-A의 유일한 진짜 장점이었다. 트랜잭션 경계 안에서 외부 gRPC 호출을 직접 하면 안 되므로 afterCommit으로 분리해야 한다는 구현 제약이 남는다.
-- 다음에 영향받는 결정: 이 결정이 만든 "Spring afterCommit 직접 호출"이라는 단일 장애점은 이후 [ADR-0001](./0001-use-transactional-outbox-for-session-end-notification.md)이 트랜잭셔널 아웃박스로 대체하며 정면으로 다룬다 — 이 결정 자체가 아웃박스 도입의 전제 구조를 만든 셈이다.
+- 앱은 API 하나만 호출하고, 한쪽 요청만 실패한 경우를 처리하지 않아도 된다.
+- 서버 사이의 통신을 모두 gRPC로 맞췄다.
+- AI 서버에 이미 `StopAnalysis`가 있어 새로 만들 코드가 없다.
+- Spring이 멈추면 AI 서버도 종료 요청을 받지 못한다. 남은 세션은 타임아웃 스케줄러가 정리한다.
+- DB 트랜잭션 안에서 gRPC를 호출하지 않도록 커밋한 뒤에 보내야 한다.
 
 ## Alternatives considered
 
-- ET-A(클라이언트가 Spring·AI 양쪽을 직접, 병렬 호출) — gRPC 통일 이후 "책임 일관" 근거가 약해졌고, AI 측에 신규 endpoint가 필요해 ai-server 변경 최소화 원칙에 어긋난다. 클라이언트가 병렬 호출과 부분 실패 처리를 직접 감당해야 해 구현 부담이 크다. 유일한 실질 장점(Spring 다운 시 AI batch 손실 방지)도 `SessionTimeoutScheduler`와 AI 측 재시도 큐로 ET-B에서 충분히 보강 가능하다고 판단해 기각했다.
+- **앱이 Spring과 AI 서버에 동시에 요청** — Spring이 멈춰도 AI 서버가 종료를 알 수 있다. 하지만 AI 서버에 새 API가 필요하고, 앱이 요청 두 개의 실패를 처리해야 한다.
+
+## 이후 변경
+
+커밋한 뒤 보내는 gRPC 요청이 실패하면 알림이 사라지는 문제가 남았다. 2026년 7월에 아웃박스로 바꿨다([ADR-0001](./0001-use-transactional-outbox-for-session-end-notification.md)).
