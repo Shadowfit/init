@@ -1,0 +1,361 @@
+{
+ "tag": "17B",
+ "version": "8.4.13",
+ "plans": {
+  "frames": {
+   "plan": [
+    {
+     "table": "pose_data",
+     "partitions": "p2026_06",
+     "type": "ref",
+     "key": "uk_pose_event",
+     "key_len": "8",
+     "rows": 750,
+     "Extra": "Using index condition; Using filesort"
+    }
+   ],
+   "ms": 7.247,
+   "handler": {
+    "Handler_read_key": 1,
+    "Handler_read_next": 750
+   },
+   "n": 750,
+   "md5": "f72df00006d5e63f9471f324c1f034af"
+  },
+  "rep_summary": {
+   "plan": [
+    {
+     "table": "pose_data",
+     "partitions": "p2026_06",
+     "type": "range",
+     "key": "uk_pose_event",
+     "key_len": "12",
+     "rows": 750,
+     "Extra": "Using index condition"
+    }
+   ],
+   "ms": 2.252,
+   "handler": {
+    "Handler_read_key": 1,
+    "Handler_read_next": 750
+   },
+   "n": 25,
+   "md5": "70897aba1d227e7ca31560c800a10328"
+  },
+  "max_rep": {
+   "plan": [
+    {
+     "table": "pose_data",
+     "partitions": "p2026_06",
+     "type": "ref",
+     "key": "uk_pose_event",
+     "key_len": "8",
+     "rows": 750,
+     "Extra": "Using where; Using index"
+    }
+   ],
+   "ms": 0.491,
+   "handler": {
+    "Handler_read_key": 1,
+    "Handler_read_next": 750
+   },
+   "n": 1,
+   "md5": "a9752c76c011f7e418775cbe9bf94a23"
+  },
+  "active_session": {
+   "plan": [
+    {
+     "table": "exercise_sessions",
+     "partitions": null,
+     "type": "ref",
+     "key": "idx_session_member_status_start",
+     "key_len": "10",
+     "rows": 1,
+     "Extra": "Backward index scan; Using index"
+    }
+   ],
+   "ms": 0.147,
+   "handler": {
+    "Handler_read_key": 1
+   },
+   "n": 0,
+   "md5": "bcd8b0c2eb1fce714eab6cef0d771acc"
+  },
+  "prev_same_exercise": {
+   "plan": [
+    {
+     "table": "exercise_sessions",
+     "partitions": null,
+     "type": "ref",
+     "key": "idx_session_member_exercise_status_start",
+     "key_len": "18",
+     "rows": 20,
+     "Extra": "Backward index scan; Using index"
+    },
+    {
+     "table": null,
+     "partitions": null,
+     "type": null,
+     "key": null,
+     "key_len": null,
+     "rows": null,
+     "Extra": "Select tables optimized away"
+    }
+   ],
+   "ms": 0.235,
+   "handler": {
+    "Handler_read_first": 1,
+    "Handler_read_key": 2,
+    "Handler_read_prev": 4
+   },
+   "n": 5,
+   "md5": "86baea2d0ea0d3c95427ab4a13076a6a"
+  },
+  "month_range": {
+   "plan": [
+    {
+     "table": "exercise_sessions",
+     "partitions": null,
+     "type": "ref",
+     "key": "idx_session_member_status_start",
+     "key_len": "8",
+     "rows": 20,
+     "Extra": "Using where; Using index; Using filesort"
+    }
+   ],
+   "ms": 0.171,
+   "handler": {
+    "Handler_read_key": 1,
+    "Handler_read_next": 20
+   },
+   "n": 1,
+   "md5": "c7de65b43aeb1f9bc99043f7ab4f0281"
+  },
+  "active_dates": {
+   "plan": [
+    {
+     "table": "exercise_sessions",
+     "partitions": null,
+     "type": "ref",
+     "key": "idx_session_member_exercise_status_start",
+     "key_len": "8",
+     "rows": 20,
+     "Extra": "Using index condition; Using where; Using temporary; Using filesort"
+    }
+   ],
+   "ms": 0.315,
+   "handler": {
+    "Handler_read_key": 1,
+    "Handler_read_next": 19,
+    "Handler_read_rnd_next": 20
+   },
+   "n": 19,
+   "md5": "555b8d09a64d99d01f742d8c10346ad1"
+  },
+  "timeout_candidates": {
+   "plan": [
+    {
+     "table": "s",
+     "partitions": null,
+     "type": "ref",
+     "key": "idx_session_status_starttime",
+     "key_len": "2",
+     "rows": 200,
+     "Extra": "Using temporary; Using filesort"
+    },
+    {
+     "table": "e",
+     "partitions": null,
+     "type": "ALL",
+     "key": null,
+     "key_len": null,
+     "rows": 3,
+     "Extra": "Using where; Using join buffer (hash join)"
+    }
+   ],
+   "ms": 1.777,
+   "handler": {
+    "Handler_read_first": 1,
+    "Handler_read_key": 2,
+    "Handler_read_next": 200,
+    "Handler_read_rnd_next": 4
+   },
+   "n": 200,
+   "md5": "0c9cb0f8d355a43c1b16bc39fe6eaef9"
+  },
+  "admin_count": {
+   "plan": [
+    {
+     "table": "exercise_sessions",
+     "partitions": null,
+     "type": "range",
+     "key": "idx_session_starttime_member",
+     "key_len": "5",
+     "rows": 1695,
+     "Extra": "Using where; Using index"
+    }
+   ],
+   "ms": 0.418,
+   "handler": {
+    "Handler_read_key": 1,
+    "Handler_read_next": 1695
+   },
+   "n": 1,
+   "md5": "0b5c7e17b1baea0adde4c0ba256c53ba"
+  },
+  "admin_by_status": {
+   "plan": [
+    {
+     "table": "exercise_sessions",
+     "partitions": null,
+     "type": "index",
+     "key": "idx_session_status_starttime",
+     "key_len": "7",
+     "rows": 19536,
+     "Extra": "Using index"
+    }
+   ],
+   "ms": 3.922,
+   "handler": {
+    "Handler_read_first": 1,
+    "Handler_read_key": 1,
+    "Handler_read_next": 20000
+   },
+   "n": 4,
+   "md5": "62b2f5fc2e713f4a7713eefddb7b2a04"
+  },
+  "admin_avg": {
+   "plan": [
+    {
+     "table": "exercise_sessions",
+     "partitions": null,
+     "type": "range",
+     "key": "idx_session_status_starttime",
+     "key_len": "7",
+     "rows": 1525,
+     "Extra": "Using index condition"
+    }
+   ],
+   "ms": 2.007,
+   "handler": {
+    "Handler_read_key": 1,
+    "Handler_read_next": 1525
+   },
+   "n": 1,
+   "md5": "a7908cdb554eeb17cae55a702c258dbd"
+  },
+  "admin_dau": {
+   "plan": [
+    {
+     "table": "exercise_sessions",
+     "partitions": null,
+     "type": "range",
+     "key": "idx_session_starttime_member",
+     "key_len": "5",
+     "rows": 1695,
+     "Extra": "Using where; Using index"
+    }
+   ],
+   "ms": 0.668,
+   "handler": {
+    "Handler_read_key": 1,
+    "Handler_read_next": 1695
+   },
+   "n": 1,
+   "md5": "6386aed435eaccdbd64101347e735356"
+  },
+  "group_by_day": {
+   "plan": [
+    {
+     "table": "exercise_sessions",
+     "partitions": null,
+     "type": "range",
+     "key": "idx_session_member_status_start",
+     "key_len": "15",
+     "rows": 32,
+     "Extra": "Using index condition; Using where; Using filesort"
+    }
+   ],
+   "ms": 0.473,
+   "handler": {
+    "Handler_read_key": 20,
+    "Handler_read_next": 30
+   },
+   "n": 22,
+   "md5": "199b119c0682acf26aa1777c9b047a28"
+  },
+  "streak_lateral": {
+   "plan": [
+    {
+     "table": "users",
+     "partitions": null,
+     "type": "range",
+     "key": "PRIMARY",
+     "key_len": "8",
+     "rows": 20,
+     "Extra": "Using where; Using index; Using temporary; Using filesort; Rematerialize (<derived3>)"
+    },
+    {
+     "table": "<derived3>",
+     "partitions": null,
+     "type": "ALL",
+     "key": null,
+     "key_len": null,
+     "rows": 9,
+     "Extra": null
+    },
+    {
+     "table": "exercise_sessions",
+     "partitions": null,
+     "type": "ref",
+     "key": "idx_session_member_status_start",
+     "key_len": "10",
+     "rows": 19,
+     "Extra": "Using index condition; Using where; Using filesort"
+    }
+   ],
+   "ms": 2.9,
+   "handler": {
+    "Handler_read_key": 40,
+    "Handler_read_next": 341,
+    "Handler_read_rnd_next": 361
+   },
+   "n": 341,
+   "md5": "7763918ef15d18ef16ca59ad492532dc"
+  }
+ },
+ "read": {
+  "tps": 6.2,
+  "p50": 1544.66,
+  "p95": 2064.04,
+  "p99": 2102.72,
+  "errs": [],
+  "per_sec": {
+   "Innodb_data_read": 48973212.7,
+   "Innodb_data_written": 0.0,
+   "Innodb_data_fsyncs": 0.0,
+   "Innodb_os_log_fsyncs": 0.0,
+   "Innodb_buffer_pool_reads": 2989.1,
+   "Innodb_buffer_pool_pages_flushed": 0.0,
+   "Innodb_buffer_pool_wait_free": 0.0,
+   "Innodb_row_lock_waits": 0.0
+  }
+ },
+ "write": {
+  "tps": 644.2,
+  "p50": 15.35,
+  "p95": 79.42,
+  "p99": 113.89,
+  "errs": [],
+  "per_sec": {
+   "Innodb_data_read": 1379704.3,
+   "Innodb_data_written": 48312879.5,
+   "Innodb_data_fsyncs": 632.1,
+   "Innodb_os_log_fsyncs": 398.2,
+   "Innodb_buffer_pool_reads": 84.2,
+   "Innodb_buffer_pool_pages_flushed": 2024.5,
+   "Innodb_buffer_pool_wait_free": 0.0,
+   "Innodb_row_lock_waits": 4.0
+  }
+ }
+}

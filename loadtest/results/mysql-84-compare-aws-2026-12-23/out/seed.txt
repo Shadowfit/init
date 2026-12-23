@@ -1,0 +1,40 @@
+TABLE_NAME	TABLE_ROWS	mb
+exercise_sessions	19536	8
+pose_data	817651	3861
+users	1000	0
+pose_rows
+1050000
+*************************** 1. row ***************************
+       Table: pose_data
+Create Table: CREATE TABLE `pose_data` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `session_id` bigint NOT NULL,
+  `rep_number` int NOT NULL DEFAULT '0',
+  `timestamp_sec` decimal(10,3) NOT NULL,
+  `joint_coordinates` json NOT NULL,
+  `sync_rate` decimal(5,2) DEFAULT NULL,
+  `smoothed_knee_angle` decimal(5,2) NOT NULL DEFAULT '0.00',
+  `feedback_message` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `lead_leg` varchar(5) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `torso_tilt_deg` double DEFAULT NULL,
+  `stagger_ratio` double DEFAULT NULL,
+  PRIMARY KEY (`id`,`created_at`),
+  UNIQUE KEY `uk_pose_event` (`session_id`,`rep_number`,`timestamp_sec`,`created_at`),
+  KEY `idx_session_timestamp` (`session_id`,`timestamp_sec`)
+) ENGINE=InnoDB AUTO_INCREMENT=1638736 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+/*!50100 PARTITION BY RANGE (unix_timestamp(`created_at`))
+(PARTITION p2026_01 VALUES LESS THAN (1769871600) ENGINE = InnoDB,
+ PARTITION p2026_02 VALUES LESS THAN (1772290800) ENGINE = InnoDB,
+ PARTITION p2026_03 VALUES LESS THAN (1774969200) ENGINE = InnoDB,
+ PARTITION p2026_04 VALUES LESS THAN (1777561200) ENGINE = InnoDB,
+ PARTITION p2026_05 VALUES LESS THAN (1780239600) ENGINE = InnoDB,
+ PARTITION p2026_06 VALUES LESS THAN (1782831600) ENGINE = InnoDB,
+ PARTITION p2026_07 VALUES LESS THAN (1785510000) ENGINE = InnoDB,
+ PARTITION p2026_08 VALUES LESS THAN (1788188400) ENGINE = InnoDB,
+ PARTITION p2026_09 VALUES LESS THAN (1790780400) ENGINE = InnoDB,
+ PARTITION p2026_10 VALUES LESS THAN (1793458800) ENGINE = InnoDB,
+ PARTITION p2026_11 VALUES LESS THAN (1796050800) ENGINE = InnoDB,
+ PARTITION p2026_12 VALUES LESS THAN (1798729200) ENGINE = InnoDB,
+ PARTITION p2027_01 VALUES LESS THAN (1801407600) ENGINE = InnoDB,
+ PARTITION pfuture VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
