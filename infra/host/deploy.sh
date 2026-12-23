@@ -364,6 +364,21 @@ install_slowlog_rotate() {
   systemctl daemon-reload
   systemctl enable --now shadowfit-slowlog-rotate.timer
 }
+# ── 쿼리 주간 보고 타이머 (자동화 후보 §4-6) ─────────────────────────────────────────────
+install_slow_query_report() {
+  mkdir -p "$ROOT/db" /var/lib/shadowfit \
+    && install -m 0755 "$REL/infra/host/db/slow_query_report.py" "$ROOT/db/slow_query_report.py" \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-slow-query-report.service" /etc/systemd/system/ \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-slow-query-report.timer"   /etc/systemd/system/ \
+    && systemctl daemon-reload \
+    && systemctl enable --now shadowfit-slow-query-report.timer
+}
+if install_slow_query_report; then
+  log "쿼리 주간 보고 타이머 설치 완료: $(systemctl list-timers shadowfit-slow-query-report.timer --no-legend | head -1)"
+else
+  log "⚠️ 쿼리 주간 보고 타이머 설치 실패 — 느린 쿼리 보고가 오지 않는다(배포에는 영향 없음)"
+fi
+
 # ── binlog 반출 타이머 (docs/decisions/binlog-shipping.md) ───────────────────────────────
 install_binlog_ship() {
   [ -f "$REL/infra/host/db/ship-binlogs.sh" ] || { log "binlog 반출 건너뜀 — 번들에 ship-binlogs.sh 가 없다"; return 0; }

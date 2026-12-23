@@ -11,3 +11,6 @@
 
 # 계정에 GitHub OIDC provider 가 이미 있다면
 # create_github_oidc_provider = false
+
+# 알람 전달 Lambda 가 실패할 때 받을 이메일(visibility.tf). 비우면 그 알람을 만들지 않는다.
+# alert_fallback_email = "you@example.com"

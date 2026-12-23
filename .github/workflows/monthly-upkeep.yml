@@ -1,0 +1,43 @@
+name: 월간 점검
+
+# 끝난 뒤에야 알던 것 둘을 매달 1일에 찾아 이슈 하나로 낸다(docs/decisions/automation-and-data-pipeline-candidates.md).
+#   §1-28 지원 종료(EOL)가 지났거나 180일 안인 런타임·프레임워크
+#   §6-18 상태가 열린 채 90일 넘은 결정 문서
+# 이슈는 하나만 두고 매달 본문을 새로 쓴다. 해당하는 것이 없으면 닫는다. 고치는 것은 사람이 한다.
+
+on:
+  schedule:
+    - cron: '0 0 1 * *'   # 매달 1일 09:00 KST
+  workflow_dispatch:
+
+concurrency:
+  group: monthly-upkeep
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  report:
+    name: 지원 종료·오래 열린 결정
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: 점검하고 이슈로 남긴다
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: 월간 점검 — 지원 종료 임박·오래 열린 결정 문서
+        run: |
+          code=0
+          python .github/scripts/upkeep_report.py --out report.md || code=$?
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in
+            0)  bash .github/scripts/upsert_issue.sh --close "$TITLE" ;;
+            10) bash .github/scripts/upsert_issue.sh "$TITLE" report.md ;;
+            *)  exit "$code" ;;
+          esac

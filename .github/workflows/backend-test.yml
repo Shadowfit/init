@@ -25,6 +25,7 @@ on:
       # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
       - '.github/scripts/test_count_guard.py'
       - '.github/test-count-baseline.json'
+      - '.github/scripts/log_pii_check.py'
   push:
     branches: [main]
     paths:
@@ -39,6 +40,7 @@ on:
       # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
       - '.github/scripts/test_count_guard.py'
       - '.github/test-count-baseline.json'
+      - '.github/scripts/log_pii_check.py'
 
 # 같은 브랜치에 연속 푸시하면 이전 실행은 취소 — 러너 시간 낭비 방지
 # github.workflow 를 섞는 이유: 이 파일은 CD 가 reusable 로도 호출한다. 호출될 때 github.workflow 는
@@ -118,6 +120,10 @@ jobs:
       - name: 테스트 수 검사 (조용히 빠진 테스트)
         run: python3 .github/scripts/test_count_guard.py backend --junit backend/build/test-results/test
 
+      # 시험이 찍은 로그에 이메일·JWT 가 있으면 실패(§1-21). 누가 했는지는 이메일이 아니라 MDC actor(member_id)로 남긴다.
+      - name: 로그 속 개인정보·토큰 검사
+        run: python3 .github/scripts/log_pii_check.py --results backend/build/test-results/test
+
       # 요약으로 부족할 때 볼 수 있는 HTML 리포트 원본
       # 커버리지는 보고만 한다(기준 미달로 실패시키지 않음) — backend/build.gradle 의 jacocoTestReport 주석 참고.
       - name: 커버리지 요약 (JaCoCo)
@@ -135,3 +141,10 @@ jobs:
             backend/build/reports/jacoco/test
           retention-days: 7
           if-no-files-found: ignore
+
+      # 실패가 코드 탓인지 불안정한 시험 탓인지 기록한다(§6-10). 잡은 이미 실패했고 여기서 통과해도 실패로 남는다.
+      # 보고서를 올린 뒤에 둔다 — 다시 돌리면 첫 결과 파일을 덮어쓴다.
+      - name: 실패한 시험 다시 돌려 보기 (기록만)
+        if: failure()
+        timeout-minutes: 6
+        run: python3 .github/scripts/flaky_rerun.py --results backend/build/test-results/test

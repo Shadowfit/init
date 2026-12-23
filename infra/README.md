@@ -249,6 +249,16 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 - 백업: `systemctl start shadowfit-backup.service` → 덤프·S3 전송 성공 → `BackupSucceeded=1` 도착.
 - 디스크: `/=17%`, `/mnt/shadowfit=2%` 도착, 두 알람 OK.
 
+## 한눈에 보기·알람 경로 감시
+
+`infra/terraform/visibility.tf`(2026-12-23, **아직 apply 하지 않았다**).
+
+- **대시보드** `shadowfit-prod-overview`: CPU·디스크·재시작/OOM·ERROR 로그·outbox·느린 쿼리·백업·알람 Lambda 오류. 호스트가 이미 올리는 지표만 모았다.
+- **`*-log-errors`**: 컨테이너 로그의 ERROR 줄이 5분에 `log_error_threshold`(기본 10)를 넘으면. 기본값은 잰 것이 아니다 — 1~2주 보고 다시 정한다.
+- **`*-alert-forwarder-errors`**: 알람을 Discord 로 보내는 Lambda 가 실패하면 **이메일**로. `alert_fallback_email` 을 `terraform.tfvars` 에 적어야 생기고, AWS 가 보내는 구독 확인 메일을 눌러야 온다.
+- **로그 형식**: 백엔드·ai-server 는 한 줄 JSON 이다. Logs Insights 에서 `filter level = "ERROR"`, `filter cid = "…"` 처럼 필드로 찾는다.
+- **저장 쿼리** 3개: 최근 ERROR · cid 로 요청 따라가기 · 컨테이너별 로그 양 (CloudWatch → Logs Insights → 저장된 쿼리).
+
 ## 자동 복구·예산·로그
 
 `infra/terraform/ops.tf`.
