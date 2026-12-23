@@ -1,0 +1,33 @@
+# 관리자 입구를 로컬에서 재현한다 (attack-surface-review-2026-12-09 §2). 실행: sh infra/edge/admin-check/run.sh
+#
+#   client(203.0.113.10) ──front── edge(운영 Caddyfile) ──back── admin-web(운영 Caddyfile) ── 가짜 백엔드
+#
+# front 는 공인처럼 보이는 문서용 대역이다 — 사설 대역이면 admin-web 이 클라 주소까지 «믿는 프록시» 로 본다.
+x-caddy: &caddy
+  image: caddy:2.11.9-alpine
+services:
+  shadowfit-backend:       # 받은 경로와 X-Forwarded-For 를 그대로 돌려준다
+    <<: *caddy
+    volumes: ["./backend.Caddyfile:/etc/caddy/Caddyfile:ro"]
+    networks: [back]
+  admin-web:
+    <<: *caddy
+    volumes: ["${ADMIN_CADDYFILE:-../../../admin-web/Caddyfile}:/etc/caddy/Caddyfile:ro"]
+    networks: [back]
+  edge:
+    <<: *caddy
+    environment:
+      SITE_DOMAIN: check.internal   # .internal — Caddy 내부 CA 인증서
+      ADMIN_ALLOWED_IPS: "${ADMIN_ALLOWED_IPS:-0.0.0.0/0 ::/0}"
+    volumes: ["${EDGE_CADDYFILE:-../Caddyfile}:/etc/caddy/Caddyfile:ro"]
+    networks:
+      back: {}
+      front: { ipv4_address: 203.0.113.2, aliases: [api.check.internal, admin.check.internal] }
+  client:
+    <<: *caddy
+    entrypoint: ["sleep", "600"]
+    networks:
+      front: { ipv4_address: 203.0.113.10 }
+networks:
+  back:
+  front: { ipam: { config: [ { subnet: 203.0.113.0/24 } ] } }
