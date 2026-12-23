@@ -3509,7 +3509,7 @@
             "type" : "integer"
           },
           "inputSource" : {
-            "description" : "입력 방식 (DEVICE = 폰이 관절 좌표를 보냄, SERVER = 사진을 보냄). 생략하면 SERVER",
+            "description" : "입력 방식. 앱은 DEVICE(기기가 찾은 관절 좌표)를 보낸다. SERVER(사진)는 2026-12-20 에 삭제된 방식으로, 구버전 앱의 요청을 받기 위해서만 남아 있다",
             "enum" : [ "DEVICE", "SERVER" ],
             "example" : "DEVICE",
             "type" : "string"

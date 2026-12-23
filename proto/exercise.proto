@@ -143,10 +143,9 @@ message AnalyzeRequest {
   // 0 = 안 보냄(구버전 Spring) → AI 는 기본값 80 / 60 을 쓴다.
   double sync_good_threshold = 11;
   double sync_warn_threshold = 12;
-  // 세션의 입력 방식 (2026-12-17). "device" = 폰이 관절을 찾아 좌표를 보낸다(POST /pose/frames),
-  // "server" 또는 빈 문자열 = 사진을 보낸다(POST /pose, 구버전 앱·Spring 포함).
-  // "device" 면 AI 는 검출기 풀 자리를 잡지 않는다 — 좌표 세션은 서버 검출기를 안 쓰는데, 자리부터 잡으면
-  // 워커당 2자리라 시작이 몰릴 때 거절됐다(loadtest/results/pose-frames-capacity-xlarge-ceiling-2026-12-17).
+  // 세션의 입력 방식 (2026-12-17). "device" = 폰이 관절을 찾아 좌표를 보낸다(POST /pose/frames). 지금 앱은 늘 이 값이다.
+  // "server" = 사진을 보내던 방식(POST /pose). 그 경로와 검출기 풀은 2026-12-20 에 삭제했다. 빈 문자열 = 안 보냄(구버전).
+  // 지금 AI 는 이 값을 로그에만 남긴다 — 어느 값이든 시작을 거절하지 않고, 프레임은 좌표만 받는다.
   string input_source = 13;
 }
 
