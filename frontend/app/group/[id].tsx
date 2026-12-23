@@ -15,6 +15,8 @@ import { ChevronLeft, LogOut } from '@/components/ui/icons';
 import { COLORS, SPACING } from '@/constants/Colors';
 import FriendStatusList from '@/components/social/FriendStatusList';
 import CheerModal from '@/components/social/CheerModal';
+import ModerationSheet, { type ModerationTarget } from '@/components/social/ModerationSheet';
+import { moderationService } from '@/services/moderationService';
 import { groupService } from '@/services/groupService';
 import LoadError from '@/components/ui/LoadError';
 import { useReloadOnReconnect } from '@/utils/network';
@@ -67,6 +69,11 @@ function GroupDetailScreen() {
   const [detailError, setDetailError] = useState(false);
   const feedState = useGroupFeed(groupId);
   const { loadFeed } = feedState;
+
+  // 신고·차단 시트가 열린 대상. 내가 차단한 사람 목록은 멤버 줄의 «차단함» 표시와 «차단 해제» 메뉴에만 쓴다 —
+  // 글·응원·현황은 서버가 걸러서 준다(문서 40 R3).
+  const [moderating, setModerating] = useState<ModerationTarget | null>(null);
+  const [blockedIds, setBlockedIds] = useState<Set<number>>(new Set());
 
   const now = new Date();
   const [viewYear, setViewYear] = useState(now.getFullYear());
@@ -123,6 +130,10 @@ function GroupDetailScreen() {
         }
       })
       .finally(() => setLoading(false));
+    // 못 받아도 화면은 그대로 쓴다 — 표시만 빠지고, 다시 차단해도 서버가 멱등으로 받는다.
+    moderationService.listBlocked()
+      .then((res) => setBlockedIds(new Set(res.data.map((b) => b.memberId))))
+      .catch((e) => devWarn('[blocks] status=', e?.response?.status));
     loadAttendance(viewRef.current.year, viewRef.current.month);
     loadFeed(null, true);
   }, [groupId, loadAttendance, loadFeed, router]);
@@ -168,7 +179,7 @@ function GroupDetailScreen() {
   const leave = () => {
     const others = activeMembers.filter((m) => m.memberId !== me?.memberId);
     if (isOwner && others.length > 0) {
-      Alert.alert('그룹장은 바로 탈퇴할 수 없어요', '멤버 사진을 눌러 다른 멤버에게 그룹장을 넘긴 뒤 탈퇴해주세요.');
+      Alert.alert('그룹장은 바로 탈퇴할 수 없어요', '멤버 사진을 눌러 «그룹장 넘기기» 로 다른 멤버에게 넘긴 뒤 탈퇴해주세요.');
       return;
     }
     const message = isOwner
@@ -193,25 +204,27 @@ function GroupDetailScreen() {
     ]);
   };
 
-  // 그룹장 넘기기 — 그룹장만, 다른 멤버의 사진을 눌러서
-  const transferTo = (memberId: number, username: string) => {
-    if (!isOwner || memberId === me?.memberId) return;
-    Alert.alert('그룹장 넘기기', `${username}님에게 그룹장을 넘길까요? 나는 일반 멤버가 돼요.`, [
-      { text: '취소', style: 'cancel' },
-      {
-        text: '넘기기',
-        onPress: async () => {
-          try {
-            await groupService.transferOwnership(groupId, memberId);
-            // 역할이 바뀌었다 — 캐시를 버려야 loadAll 이 새로 받는다(안 버리면 60초간 옛 그룹장이 보인다).
-            queryClient.invalidateQueries({ queryKey: queryKeys.groupDetail(groupId) });
-            loadAll();
-          } catch (e: any) {
-            Alert.alert('넘기기 실패', errorText(e, '그룹장을 넘기지 못했어요.'));
-          }
-        },
-      },
-    ]);
+  const handleReported = (t: ModerationTarget) => {
+    if (t.type === 'FEED_POST') feedState.removePost(t.targetId);
+    else if (t.type === 'CHEER') feedState.removeCheer(t.targetId);
+  };
+  const handleBlocked = (t: ModerationTarget) => {
+    setBlockedIds((prev) => new Set(prev).add(t.memberId));
+    setStatuses((prev) => prev.filter((s) => s.memberId !== t.memberId));
+    feedState.removeMember(t.memberId);
+  };
+  // 풀면 가려졌던 글이 돌아와야 한다 — 앱에는 없으니 다시 받는다.
+  const handleUnblocked = (t: ModerationTarget) => {
+    setBlockedIds((prev) => { const next = new Set(prev); next.delete(t.memberId); return next; });
+    loadAll();
+  };
+
+  // 그룹장 넘기기 — 그룹장만, 다른 멤버의 사진을 눌러 나오는 메뉴에서. 확인과 실패 안내는 시트가 한다.
+  const transferTo = async (memberId: number) => {
+    await groupService.transferOwnership(groupId, memberId);
+    // 역할이 바뀌었다 — 캐시를 버려야 loadAll 이 새로 받는다(안 버리면 60초간 옛 그룹장이 보인다).
+    queryClient.invalidateQueries({ queryKey: queryKeys.groupDetail(groupId) });
+    loadAll();
   };
 
   if (loading || !detail) {
@@ -255,7 +268,9 @@ function GroupDetailScreen() {
 
         {/* 모임 멤버 */}
         <Text style={styles.sectionTitle}>모임 멤버</Text>
-        <MemberRow members={activeMembers} meId={me?.memberId} isOwner={isOwner} onTransfer={transferTo} onInvite={shareCode} />
+        <MemberRow members={activeMembers} meId={me?.memberId} blockedIds={blockedIds}
+          onPressMember={(memberId, username) => setModerating({ type: 'MEMBER', targetId: memberId, memberId, username })}
+          onInvite={shareCode} />
 
         {/* 출석 캘린더 */}
         <Text style={styles.sectionTitle}>출석 캘린더</Text>
@@ -291,7 +306,7 @@ function GroupDetailScreen() {
 
         {/* 모임 피드 */}
         <Text style={styles.sectionTitle}>모임 피드</Text>
-        <GroupFeedSection state={feedState} meId={me?.memberId} />
+        <GroupFeedSection state={feedState} meId={me?.memberId} onModerate={setModerating} />
 
         <View style={{ height: 60 }} />
       </ScrollView>
@@ -302,6 +317,17 @@ function GroupDetailScreen() {
         sending={feedState.cheerSending}
         onClose={() => feedState.setCheerTarget(null)}
         onSend={feedState.sendCheer}
+      />
+      <ModerationSheet
+        target={moderating}
+        isBlocked={!!moderating && blockedIds.has(moderating.memberId)}
+        onTransfer={moderating?.type === 'MEMBER' && isOwner
+          ? () => transferTo(moderating.memberId)
+          : undefined}
+        onClose={() => setModerating(null)}
+        onReported={handleReported}
+        onBlocked={handleBlocked}
+        onUnblocked={handleUnblocked}
       />
     </SafeAreaView>
   );

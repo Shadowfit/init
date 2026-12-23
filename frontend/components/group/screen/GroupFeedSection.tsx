@@ -1,5 +1,5 @@
 import { View, Text, TouchableOpacity, ActivityIndicator, Image } from 'react-native';
-import { ChevronUp, Dumbbell, UserPlus } from '@/components/ui/icons';
+import { ChevronUp, Dumbbell, Ellipsis, UserPlus } from '@/components/ui/icons';
 import { COLORS, SPACING } from '@/constants/Colors';
 import ReactionBar from '@/components/social/ReactionBar';
 import LoadError from '@/components/ui/LoadError';
@@ -8,13 +8,18 @@ import { API_BASE_URL } from '@/services/api';
 import { parseFeedPayload } from '@/types/social';
 import { formatFeedTime } from './groupText';
 import type { GroupFeedState } from './useGroupFeed';
+import type { ModerationTarget } from '@/components/social/ModerationSheet';
 import { styles } from './styles';
 
 /**
  * 모임 피드 목록 — 한 줄 소식(운동 완료·새 멤버)과 직접 공유한 운동 카드(사진·한마디·리액션·응원), 더 보기.
  * 모임 상세 화면(app/group/[id].tsx)에서 떼어 냈다(2026-12-09). 상태는 useGroupFeed 가 든다.
  */
-export default function GroupFeedSection({ state, meId }: { state: GroupFeedState; meId: number | undefined }) {
+export default function GroupFeedSection({ state, meId, onModerate }: {
+  state: GroupFeedState; meId: number | undefined;
+  /** 남의 글·응원에서 신고·차단 메뉴를 연다 */
+  onModerate: (target: ModerationTarget) => void;
+}) {
   const {
     feed, nextBeforeSeq, feedLoading, feedError, loadFeed, retryFeed,
     setCheerTarget, removeMyCheer, reactionBusy, toggleReaction, expanded, toggleExpanded,
@@ -72,6 +77,16 @@ export default function GroupFeedSection({ state, meId }: { state: GroupFeedStat
                     <Text style={styles.cheerBtnText}>{myCheer ? '응원 바꾸기' : '응원보내기'}</Text>
                   </TouchableOpacity>
                 )}
+                {!isMine && (
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={`${d.username}님 글 신고·차단`}
+                    onPress={() => onModerate({ type: 'FEED_POST', targetId: item.id, memberId: d.memberId, username: d.username })}
+                    hitSlop={{ top: 12, bottom: 12, left: 4, right: 12 }}
+                  >
+                    <Ellipsis size={20} color={COLORS.textMuted} strokeWidth={2} />
+                  </TouchableOpacity>
+                )}
               </View>
               {!!d.photoUrl && (
                 <Image source={{ uri: `${API_BASE_URL}${d.photoUrl}` }} style={styles.feedPhoto} resizeMode="cover" />
@@ -90,18 +105,19 @@ export default function GroupFeedSection({ state, meId }: { state: GroupFeedStat
                     return (
                       <TouchableOpacity
                         // 내 응원만 길게 눌러 지운다. 길게 누르기는 스크린리더에서 찾기 어려워 «동작» 으로도 준다.
-                        accessibilityRole={mine ? 'button' : 'text'}
-                        accessibilityHint={mine ? '길게 누르면 응원을 지워요' : undefined}
+                        accessibilityRole="button"
+                        accessibilityHint={mine ? '길게 누르면 응원을 지워요' : '누르면 신고하거나 차단할 수 있어요'}
                         accessibilityActions={mine ? [{ name: 'delete', label: '응원 지우기' }] : undefined}
                         onAccessibilityAction={mine ? (e) => { if (e.nativeEvent.actionName === 'delete') removeMyCheer(item); } : undefined}
                         key={c.memberId}
                         style={[styles.cheerChip, mine && styles.cheerChipMine]}
                         onLongPress={mine ? () => removeMyCheer(item) : undefined}
-                        disabled={!mine}
+                        onPress={mine ? undefined : () => onModerate({ type: 'CHEER', targetId: c.id, memberId: c.memberId, username: c.username })}
                         activeOpacity={0.8}
                       >
                         <Text style={styles.cheerChipName}>{c.username}</Text>
                         <Text style={styles.cheerChipMsg}>{c.message}</Text>
+                        {!mine && <Ellipsis size={14} color={COLORS.textMuted} strokeWidth={2} />}
                       </TouchableOpacity>
                     );
                   })}

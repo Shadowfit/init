@@ -23,6 +23,7 @@ export { default as Crosshair } from 'lucide-react-native/icons/crosshair';
 export { default as Crown } from 'lucide-react-native/icons/crown';
 export { default as Download } from 'lucide-react-native/icons/download';
 export { default as Dumbbell } from 'lucide-react-native/icons/dumbbell';
+export { default as Ellipsis } from 'lucide-react-native/icons/ellipsis';
 export { default as Eye } from 'lucide-react-native/icons/eye';
 export { default as EyeOff } from 'lucide-react-native/icons/eye-off';
 export { default as FileText } from 'lucide-react-native/icons/file-text';

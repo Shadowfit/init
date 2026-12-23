@@ -295,7 +295,7 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 | `GET /blocks` | 차단한 회원 목록 |
 | `POST·DELETE /blocks/{memberId}` | 차단·해제 |
 
-같은 대상을 다시 신고하거나 차단해도 한 번만 저장합니다.
+같은 대상을 다시 신고하거나 차단해도 한 번만 저장합니다. 글·응원 신고의 `targetId` 는 피드 응답의 `id` 입니다(`seq` 가 아닙니다).
 
 ### WebSocket
 

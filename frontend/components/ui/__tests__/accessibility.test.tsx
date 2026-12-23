@@ -27,12 +27,12 @@ it('Input — 오류 문구를 경고로 알린다', async () => {
   expect(screen.getByRole('alert')).toHaveTextContent('이메일을 입력해주세요');
 });
 
-it('멤버 줄 — 그룹장을 넘길 수 있는 멤버만 버튼이다', async () => {
+it('멤버 줄 — 나는 버튼이 아니고, 차단한 사람은 그렇게 읽힌다', async () => {
   const members = [{ memberId: 1, username: '지호', role: 'OWNER' }, { memberId: 2, username: '민서', role: 'MEMBER' }] as never;
-  const props = { members, meId: 1, onTransfer: jest.fn(), onInvite: jest.fn() };
-  const view = await render(<MemberRow {...props} isOwner />);
+  const props = { members, meId: 1, onPressMember: jest.fn(), onInvite: jest.fn() };
+  const view = await render(<MemberRow {...props} blockedIds={new Set()} />);
   expect(screen.getByLabelText('지호 (나), 그룹장').props.accessibilityRole).toBe('text');
   expect(screen.getByRole('button', { name: '민서' })).toBeTruthy();
-  await view.rerender(<MemberRow {...props} isOwner={false} />);
-  expect(screen.queryByRole('button', { name: '민서' })).toBeNull();
+  await view.rerender(<MemberRow {...props} blockedIds={new Set([2])} />);
+  expect(screen.getByRole('button', { name: '민서, 차단함' })).toBeTruthy();
 });

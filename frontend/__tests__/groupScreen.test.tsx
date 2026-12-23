@@ -46,6 +46,9 @@ jest.mock('@/components/social/FriendStatusList', () => {
   const { Text } = require('react-native');
   return ({ statuses }: { statuses: { nickname: string }[] }) => <Text>{`현황:${statuses.map((s) => s.nickname).join(',')}`}</Text>;
 });
+jest.mock('@/services/moderationService', () => ({
+  moderationService: { listBlocked: jest.fn(() => Promise.resolve({ data: [] })) },
+}));
 jest.mock('@/services/groupService', () => ({
   groupService: {
     getDetail: jest.fn(() => Promise.resolve({

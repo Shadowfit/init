@@ -50,6 +50,8 @@ export const styles = StyleSheet.create({
   crown: { position: 'absolute', right: -2, top: -2, width: 18, height: 18, borderRadius: 9, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
   memberName: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, maxWidth: 64 },
 
+  memberBlocked: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted, marginTop: -4 },
+
   calendarContainer: { marginHorizontal: SPACING.xxl, borderRadius: RADIUS.lg, overflow: 'hidden', borderWidth: 1, borderColor: COLORS.cardBorder, backgroundColor: COLORS.card },
   calendar: { borderRadius: RADIUS.lg },
   calendarHint: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted, paddingHorizontal: SPACING.md, paddingBottom: SPACING.md },
