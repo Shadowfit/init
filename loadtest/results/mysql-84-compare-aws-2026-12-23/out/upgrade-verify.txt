@@ -1,0 +1,5 @@
+8.4.13
+1050000
+shadowfit.users	check	status	OK
+shadowfit.exercise_sessions	check	status	OK
+shadowfit.pose_data	check	status	OK

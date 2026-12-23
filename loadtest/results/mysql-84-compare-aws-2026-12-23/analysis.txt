@@ -1,0 +1,62 @@
+read tps | A 중앙값 7.3 [7.4, 7.2, 7.4, 7.3] | B 중앙값 6.2 [6.2, 6.1, 6.2, 6.1, 6.2] | C 중앙값 7.1 [7.1, 7.0, 7.1, 7.1] | D 중앙값 7.2 [7.2, 7.1] | E 중앙값 6.2 [6.1, 6.2]
+read p50 | A 중앙값 804.1 [795.21, 845.72, 776.3, 812.92] | B 중앙값 1544.7 [1564.42, 1526.13, 1581.2, 1539.46, 1544.66] | C 중앙값 767.4 [765.45, 785.29, 746.22, 769.38] | D 중앙값 757.4 [748.58, 766.12] | E 중앙값 1665.6 [1788.28, 1542.95]
+read p95 | A 중앙값 2024.1 [2016.3, 2030.2, 2027.1, 2021.05] | B 중앙값 2064.0 [2062.7, 2112.53, 2065.56, 2062.44, 2064.04] | C 중앙값 2025.1 [2026.02, 2030.79, 2024.14, 2021.62] | D 중앙값 2022.9 [2019.72, 2026.13] | E 중앙값 2063.0 [2062.02, 2064.0]
+read p99 | A 중앙값 2043.1 [2029.06, 2057.33, 2049.45, 2036.78] | B 중앙값 2096.5 [2079.14, 2225.25, 2083.59, 2096.52, 2102.72] | C 중앙값 2044.4 [2044.66, 2058.39, 2044.18, 2041.21] | D 중앙값 2038.2 [2038.69, 2037.79] | E 중앙값 2084.9 [2085.41, 2084.49]
+   read Innodb_data_read | A 56911268 | B 49017564 | C 56007247 | D 56003842 | E 49042640
+   read Innodb_data_written | A 0 | B 0 | C 0 | D 0 | E 0
+   read Innodb_data_fsyncs | A 0 | B 0 | C 0 | D 0 | E 0
+   read Innodb_os_log_fsyncs | A 0 | B 0 | C 0 | D 0 | E 0
+   read Innodb_buffer_pool_reads | A 3474 | B 2992 | C 3418 | D 3418 | E 2993
+   read Innodb_buffer_pool_pages_flushed | A 0 | B 0 | C 0 | D 0 | E 0
+   read Innodb_buffer_pool_wait_free | A 0 | B 0 | C 0 | D 0 | E 0
+   read Innodb_row_lock_waits | A 0 | B 0 | C 0 | D 0 | E 0
+write tps | A 중앙값 373.6 [382.6, 377.9, 369.3, 362.0] | B 중앙값 644.2 [643.8, 645.5, 647.7, 643.5, 644.2] | C 중앙값 756.9 [831.2, 771.2, 738.3, 742.5] | D 중앙값 384.7 [382.5, 386.9] | E 중앙값 841.9 [839.4, 844.4]
+write p50 | A 중앙값 18.0 [17.66, 17.84, 18.12, 18.16] | B 중앙값 15.3 [15.58, 15.29, 15.48, 15.32, 15.35] | C 중앙값 15.2 [15.07, 15.02, 15.3, 15.41] | D 중앙값 17.5 [17.64, 17.44] | E 중앙값 14.6 [14.61, 14.52]
+write p95 | A 중앙값 211.1 [30.85, 219.25, 268.08, 202.98] | B 중앙값 79.4 [80.5, 79.75, 78.9, 77.74, 79.42] | C 중앙값 33.5 [30.01, 25.48, 36.95, 40.08] | D 중앙값 31.8 [31.37, 32.17] | E 중앙값 46.8 [46.6, 47.03]
+write p99 | A 중앙값 826.0 [824.95, 826.95, 378.07, 925.47] | B 중앙값 114.6 [117.74, 126.9, 114.56, 113.53, 113.89] | C 중앙값 193.8 [94.18, 324.83, 195.91, 191.77] | D 중앙값 734.6 [732.56, 736.68] | E 중앙값 98.5 [96.24, 100.68]
+   write Innodb_data_read | A 1465002 | B 1379704 | C 2090183 | D 1732946 | E 2220378
+   write Innodb_data_written | A 21563160 | B 48409526 | C 43669667 | D 21999213 | E 48415598
+   write Innodb_data_fsyncs | A 986 | B 632 | C 747 | D 997 | E 762
+   write Innodb_os_log_fsyncs | A 229 | B 397 | C 508 | D 225 | E 546
+   write Innodb_buffer_pool_reads | A 66 | B 84 | C 98 | D 81 | E 136
+   write Innodb_buffer_pool_pages_flushed | A 777 | B 2095 | C 1603 | D 795 | E 1840
+   write Innodb_buffer_pool_wait_free | A 0 | B 0 | C 0 | D 0 | E 0
+   write Innodb_row_lock_waits | A 2 | B 4 | C 5 | D 3 | E 5
+오류 0
+frames 계획같음 결과같음 읽은행같음 n 750 A 6.37ms B 6.88ms C 6.39ms D 6.20ms E 7.22ms
+rep_summary 계획같음 결과같음 읽은행같음 n 25 A 2.07ms B 2.25ms C 1.88ms D 1.87ms E 2.25ms
+max_rep 계획같음 결과같음 읽은행같음 n 1 A 0.51ms B 0.49ms C 0.47ms D 0.47ms E 0.52ms
+active_session 계획같음 결과같음 읽은행같음 n 0 A 0.17ms B 0.15ms C 0.15ms D 0.15ms E 0.15ms
+prev_same_exercise 계획다름 결과같음 읽은행같음 n 5 A 0.26ms B 0.23ms C 0.23ms D 0.23ms E 0.26ms
+    A {'[{"table": "exercise_sessions", "partitions": null, "type": "ref", "key": "idx_session_member_exercise_status_start", "key_len": "18", "Extra": "Using where; Backward index scan; Using index"}, {"table": null, "partitions": null, "type": null, "key": null, "key_len": null, "Extra": "Select tables optimized away"}]'}
+    B {'[{"table": "exercise_sessions", "partitions": null, "type": "ref", "key": "idx_session_member_exercise_status_start", "key_len": "18", "Extra": "Backward index scan; Using index"}, {"table": null, "partitions": null, "type": null, "key": null, "key_len": null, "Extra": "Select tables optimized away"}]'}
+    C {'[{"table": "exercise_sessions", "partitions": null, "type": "ref", "key": "idx_session_member_exercise_status_start", "key_len": "18", "Extra": "Backward index scan; Using index"}, {"table": null, "partitions": null, "type": null, "key": null, "key_len": null, "Extra": "Select tables optimized away"}]'}
+    D {'[{"table": "exercise_sessions", "partitions": null, "type": "ref", "key": "idx_session_member_exercise_status_start", "key_len": "18", "Extra": "Backward index scan; Using index"}, {"table": null, "partitions": null, "type": null, "key": null, "key_len": null, "Extra": "Select tables optimized away"}]'}
+    E {'[{"table": "exercise_sessions", "partitions": null, "type": "ref", "key": "idx_session_member_exercise_status_start", "key_len": "18", "Extra": "Backward index scan; Using index"}, {"table": null, "partitions": null, "type": null, "key": null, "key_len": null, "Extra": "Select tables optimized away"}]'}
+month_range 계획같음 결과같음 읽은행같음 n 1 A 0.20ms B 0.17ms C 0.17ms D 0.17ms E 0.18ms
+active_dates 계획같음 결과같음 읽은행같음 n 19 A 0.35ms B 0.32ms C 0.32ms D 0.32ms E 0.31ms
+timeout_candidates 계획같음 결과같음 읽은행같음 n 200 A 2.09ms B 1.79ms C 1.94ms D 1.95ms E 1.78ms
+admin_count 계획같음 결과같음 읽은행같음 n 1 A 0.47ms B 0.43ms C 0.42ms D 0.41ms E 0.42ms
+admin_by_status 계획같음 결과같음 읽은행같음 n 4 A 3.95ms B 3.94ms C 3.92ms D 3.94ms E 3.94ms
+admin_avg 계획같음 결과같음 읽은행같음 n 1 A 1.84ms B 2.03ms C 1.60ms D 1.60ms E 2.02ms
+admin_dau 계획같음 결과같음 읽은행같음 n 1 A 0.78ms B 0.68ms C 0.68ms D 0.67ms E 0.68ms
+group_by_day 계획같음 결과같음 읽은행같음 n 22 A 0.54ms B 0.47ms C 0.49ms D 0.49ms E 0.48ms
+streak_lateral 계획같음 결과같음 읽은행같음 n 341 A 2.97ms B 2.93ms C 2.83ms D 2.81ms E 2.92ms
+CPU 최대(%) — 부하기 / DB
+  cpu-01A.txt 29.5 / 122.61
+  cpu-02B.txt 63.13 / 122.5
+  cpu-03C.txt 62.68 / 128.4
+  cpu-04C.txt 69.6 / 128.4
+  cpu-05B.txt 55.94 / 134.31
+  cpu-06A.txt 55.94 / 129.46
+  cpu-07A.txt 60.88 / 134.31
+  cpu-08B.txt 52.09 / 129.46
+  cpu-09C.txt 55.94 / 134.31
+  cpu-10C.txt 55.94 / 125.75
+  cpu-11B.txt 55.94 / 125.75
+  cpu-12A.txt 37.91 / 96.2
+  cpu-13D.txt 62.39 / 116.01
+  cpu-14E.txt 62.39 / 116.01
+  cpu-15E.txt 64.54 / 103.54
+  cpu-16D.txt 45.84 / 93.94
+  cpu-17B.txt 45.84 / 76.87
