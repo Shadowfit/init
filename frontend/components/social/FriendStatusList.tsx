@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Alert } from '@/utils/alert';
-import { Flame } from 'lucide-react-native';
+import { Flame } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import { friendService } from '@/services/friendService';
 import type { MemberAttendanceStatus } from '@/types/social';

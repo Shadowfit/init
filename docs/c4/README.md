@@ -1,11 +1,8 @@
-# C4 모델 — Context / Container
+# C4 모델
 
-작성일: 2026-09-01
-범위: Level 1(System Context) · Level 2(Container)까지. Component(Level 3) 레벨은 없음 — 지금은 Spring 쪽 패키지 구조([`../02-folder-structure.md`](../02-folder-structure.md))로 충분히 읽히고, 별도 다이어그램을 얹을 만큼 컨테이너 내부가 복잡해지면 그때 추가한다.
-근거: [`../architecture/ai-backend-integration.md`](../architecture/ai-backend-integration.md)(§2 컴포넌트 구성 ASCII 다이어그램을 Mermaid C4로 재구성), `docker-compose.yml`, `nginx-ai/default.conf`.
-형식: [Mermaid C4](https://mermaid.js.org/syntax/c4.html) — GitHub·Claude 아티팩트 모두 네이티브 렌더링.
+전체 시스템(Level 1)과 실행 단위(Level 2)를 그렸습니다. Spring 내부 구조는 [폴더 구조](../02-folder-structure.md)에서 설명합니다. 그림은 [Mermaid C4](https://mermaid.js.org/syntax/c4.html)로 작성했습니다.
 
----
+작성일: 2026-09-01, 갱신일: 2026-12-23
 
 ## Level 1 — System Context
 
@@ -13,21 +10,21 @@
 C4Context
     title ShadowFit — System Context
 
-    Person(user, "사용자", "본인 카메라로 운동하며 자세 교정을 받는 앱 사용자")
-    Person(admin, "관리자", "운동별 기준 자세 영상을 등록·검수")
+    Person(user, "사용자", "카메라 앞에서 운동하고 자세 안내를 받음")
+    Person(admin, "관리자", "운동 종목, 시범 자세, 회원, 신고 관리")
 
-    System(shadowfit, "ShadowFit", "실시간 자세 분석 기반 운동 코칭 서비스")
+    System(shadowfit, "ShadowFit", "운동 자세 분석과 기록")
 
-    System_Ext(youtube, "YouTube", "기준 자세 추출용 운동 영상 소스")
+    System_Ext(gemini, "Gemini API", "주간 총평 작성")
+    System_Ext(expo, "Expo Push", "휴대폰 알림 전달")
 
-    Rel(user, shadowfit, "운동 세션 시작/중단, 실시간 프레임 전송, 리포트·달력 조회", "HTTPS")
-    Rel(admin, shadowfit, "기준 영상 URL 등록", "HTTPS")
-    Rel(shadowfit, youtube, "기준 영상 다운로드(yt-dlp)", "HTTPS")
+    Rel(user, shadowfit, "운동, 기록 조회, 모임 참여", "HTTPS")
+    Rel(admin, shadowfit, "시범 자세 등록, 회원·신고 관리", "HTTPS")
+    Rel(shadowfit, gemini, "주간 운동 통계 전달", "HTTPS")
+    Rel(shadowfit, expo, "재촉·응원 알림 전달", "HTTPS")
 ```
 
-가장 바깥의 진짜 외부 의존은 **YouTube 하나뿐**이다. LLM 기반 리포트 문장 생성은 [`../decisions/report-generation-llm.md`](../decisions/report-generation-llm.md)에서 여전히 "설계·미결정"이라 외부 시스템으로 아직 안 그린다 — 붙는 순간 이 다이어그램도 갱신 대상.
-
----
+Gemini에는 주간 운동 횟수나 평균 점수 같은 집계 숫자만 보냅니다. 이름, 이메일, 관절 좌표는 보내지 않습니다. Gemini가 응답하지 않아도 기본 문장으로 주간 리포트를 보여 줍니다.
 
 ## Level 2 — Container
 
@@ -36,38 +33,47 @@ C4Container
     title ShadowFit — Container
 
     Person(user, "사용자")
-    System_Ext(youtube, "YouTube")
+    Person(admin, "관리자")
+    System_Ext(gemini, "Gemini API")
+    System_Ext(expo, "Expo Push")
 
     Container_Boundary(shadowfit, "ShadowFit") {
-        Container(frontend, "Frontend", "Expo / React Native", "운동 세션 UI, 카메라 프레임 캡처·전송")
-        Container(aiNginx, "ai-nginx", "Nginx", "프레임 경로(POST /pose) 세션 고정 라우팅 — X-AI-Worker 헤더로 워커 프로세스 선택")
-        Container(backend, "Backend", "Spring Boot 3.5 (Java 21)", "REST API·인증·세션 상태·아웃박스·gRPC 클라이언트/서버")
-        Container(aiServer, "AI Server", "FastAPI + gRPC (Python 3.12)", "MediaPipe 실시간 자세 추정, N=3 멀티프로세스 워커")
-        ContainerDb(mysql, "MySQL", "MySQL 8.0", "세션·포즈·리포트·outbox_events")
+        Container(frontend, "앱", "Expo / React Native", "카메라 화면에서 관절을 찾고 결과를 음성과 화면으로 안내")
+        Container(adminWeb, "관리자 웹", "React / Vite", "종목, 회원, 신고 관리")
+        Container(caddy, "Caddy", "Caddy", "HTTPS 연결을 받아 각 서버로 전달")
+        Container(aiNginx, "ai-nginx", "Nginx", "X-AI-Worker 헤더를 보고 AI 프로세스 선택")
+        Container(backend, "백엔드", "Spring Boot 3.5 / Java 21", "회원, 세션, 기록, 모임 API")
+        Container(aiServer, "AI 서버", "FastAPI + gRPC / Python 3.12", "횟수, 싱크로율, 자세 결함 판정. 프로세스 3개")
+        ContainerDb(mysql, "MySQL", "MySQL 8.4", "회원, 세션, 좌표, 리포트, 전송할 메시지")
     }
 
     Rel(user, frontend, "사용")
-    Rel(frontend, backend, "세션 시작/중단, 인증, 리포트·달력 조회", "REST :8080")
-    Rel(frontend, aiNginx, "프레임별 POST /pose (rep당 실시간)", "HTTP :8000")
-    Rel(aiNginx, aiServer, "세션 고정 라우팅으로 프록시", "HTTP")
-    Rel(backend, aiServer, "StartAnalysis · ReattachAnalysis · ExtractReferenceData · StopAnalysis(아웃박스 경유)", "gRPC :8585")
-    Rel(aiServer, backend, "SavePoseDataBatch · CompleteAnalysis (콜백)", "gRPC :6565")
-    Rel(backend, mysql, "읽기/쓰기", "JDBC")
-    Rel(aiServer, youtube, "기준 영상 다운로드", "yt-dlp")
+    Rel(frontend, caddy, "REST, 관절 좌표", "HTTPS")
+    Rel(admin, caddy, "접속", "HTTPS")
+    Rel(caddy, adminWeb, "화면", "HTTP :8090")
+    Rel(adminWeb, backend, "REST", "HTTP :8080")
+    Rel(caddy, backend, "REST, WebSocket", "HTTP :8080")
+    Rel(caddy, aiNginx, "POST /api/v1/pose/frames", "HTTP :8000")
+    Rel(aiNginx, aiServer, "세션을 담당하는 프로세스로 전달", "HTTP")
+    Rel(backend, aiServer, "분석 시작, 복구, 종료, 시범 좌표 추출", "gRPC :8585부터")
+    Rel(aiServer, backend, "회차, 자세 결함, 완료 결과", "gRPC :6565")
+    Rel(backend, mysql, "읽기, 쓰기", "JDBC")
+    Rel(backend, gemini, "주간 통계", "HTTPS")
+    Rel(backend, expo, "알림", "HTTPS")
 ```
+
+Caddy는 운영 서버에서 씁니다. 개발 환경에서는 앱이 백엔드와 `ai-nginx`에 직접 연결합니다.
 
 ### 이 다이어그램에서만 보이는 것
 
-일반적인 "프론트 → 백엔드 → AI" 3계층 그림으로는 안 맞는다. **프론트는 AI 서버에도 직접 붙는다** — 세션 제어(시작/중단/리포트)는 Spring을 거치지만, **실시간 포즈 프레임(`POST /pose`)은 `ai-nginx`를 통해 AI 서버로 바로** 간다. 이유:
-- 프레임은 rep마다 오는 고빈도 페이로드라 Spring을 한 번 더 거칠 이유가 없음
-- 대신 AI가 세션 종료·최종 통계는 gRPC 콜백(`CompleteAnalysis`)으로 Spring에 알려야 정합성이 맞음 → **왕복 경로가 대칭이 아니다**
+**앱은 AI 서버에도 직접 요청합니다.** 운동 시작·종료와 기록 조회는 백엔드에서 처리하지만, 관절 좌표는 `ai-nginx`를 거쳐 AI 서버로 바로 보냅니다. 운동하는 동안 계속 보내는 데이터라 백엔드를 한 번 더 거치지 않게 했습니다. AI 서버는 한 회가 끝날 때마다 결과를 묶어 백엔드에 보냅니다.
 
-`ai-nginx`가 별도 컨테이너로 있는 이유도 이 프레임 경로 때문 — AI 서버가 N=3 멀티프로세스([[project_ai_ceiling_gil_n3_closed]], [`../decisions/ai-process-ceiling-cause.md`](../decisions/ai-process-ceiling-cause.md))라 Spring이 세션 시작 응답으로 알려준 `aiWorkerIndex`를 그대로 헤더로 얹어 같은 워커에 고정 라우팅해야 한다.
+**한 세션은 같은 AI 프로세스가 끝까지 처리합니다.** 분석 중인 상태가 프로세스 메모리에 있기 때문입니다. 백엔드가 세션을 시작할 때 `aiWorkerIndex`를 알려 주면 앱은 이 값을 헤더에 넣고, `ai-nginx`가 해당 프로세스로 보냅니다. 프로세스를 3개로 나눈 이유는 [원인 분석](../decisions/per-process-ceiling-cause.md)에 있습니다.
 
-### 관측 스택은 뺐다
+### 모니터링 도구
 
-`prometheus` · `grafana` · `mysqld-exporter` · `cadvisor` · `node-exporter`는 `docker-compose.yml`에 있지만 위 다이어그램에는 넣지 않았다 — 이건 애플리케이션의 **협력 대상**이 아니라 **관측 대상**이라 C4 Container(런타임 협력 구조)보다 [`../19-deployment.md`](../19-deployment.md)·[`../../monitoring/README.md`](../../monitoring/README.md)에서 다루는 게 맞는 결.
+Prometheus, Grafana와 각종 exporter는 서비스 요청을 처리하지 않아 그림에서 뺐습니다. 구성은 [배포](../19-deployment.md)와 [모니터링](../../monitoring/README.md)에 있습니다.
 
-### 최신성 책임
+## 갱신할 때
 
-이 파일은 [`../architecture/README.md`](../architecture/README.md)의 갱신 트리거(§ RPC 추가/삭제, 전달 보장 변경, 컨테이너 추가/삭제)에 같이 걸린다. Container 다이어그램의 화살표 하나하나는 `../architecture/ai-backend-integration.md` §2·§3의 표를 그대로 옮긴 것이므로, 그 문서가 갱신되면 여기도 같이 봐야 한다.
+RPC, 외부 서비스, 실행 단위가 바뀌면 그림도 고칩니다. 화살표의 내용은 [백엔드·AI 연동](../architecture/ai-backend-integration.md) §2·§3과 같아야 합니다.

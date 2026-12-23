@@ -1,347 +1,215 @@
 # 배포 가이드
 
-마지막 업데이트: 2026-08-07 · **2026-11-19 부분 갱신**(§5 지표 두 행 — 코드와 어긋나 있던 것만 고쳤다. 나머지는 8월 시점 그대로다)
-범위: ShadowFit 배포 절차, 환경 변수 관리, 롤백 전략. 운영 호스팅이 아직 정해지지 않아 **본 문서는 "지금 가능한 절차" + "결정해야 할 사항"** 두 축으로 구성합니다.
+`main`에 병합하면 GitHub Actions가 테스트, 이미지 빌드, 배포까지 진행합니다. 이 문서는 배포가 어떻게 이루어지는지와 문제가 생겼을 때 할 일을 설명합니다. AWS 자원을 처음 만드는 방법은 [`infra/README.md`](../infra/README.md)에 있습니다.
 
-> 🔴 **가장 먼저 알아야 할 것**: 배포 대상 호스트가 없다. 상시 EC2 인스턴스가 없고
-> (2026-07-25 풀 사이징에 쓴 2대, **2026-08-08 격자 재측정에 쓴 3대** 모두 실측 후 삭제)
-> AWS 연결도 아직이다. 그래서 CD 는
-> **이미지 빌드·푸시까지만 자동**이고 배포는 수동이다 ([§3.0](#30-cd-파이프라인--어디까지-자동인가)).
+> 2026년 12월 23일 현재 운영 서버는 꺼 둔 상태입니다. AWS에 배포하고 롤백과 복구까지 확인했지만, 실제 사용자의 트래픽을 받은 적은 없습니다.
 
-> 🔄 **2026-12-23 정정 — 위와 §1·§3.0 의 «배포는 수동» 은 옛 상태다.** 2026-12-05 부터 `main` 에 머지하면 `deploy.yml` 이
-> 운영 EC2 에 자동으로 배포하고, 헬스체크·스모크가 실패하면 직전 태그로 되돌린다. 백업·알람·HTTPS 도 붙었다.
-> 지금 절차의 기준은 [`../infra/README.md`](../infra/README.md) 다. 아래는 그 전의 기록으로 남긴다.
+## 1. 구성
 
----
+| 항목 | 내용 |
+|---|---|
+| 서버 | AWS EC2 1대에서 Docker Compose 실행 |
+| 인프라 관리 | Terraform |
+| 외부 접속 | Caddy의 80, 443 포트만 공개. 인증서는 자동으로 발급하고 갱신 |
+| 내부 포트 | 백엔드 8080, AI 8000, 관리자 웹 8090은 서버 안에서만 접속. MySQL과 gRPC 포트는 열지 않음 |
+| 이미지 | GitHub Container Registry(GHCR) |
+| 비밀번호와 토큰 | AWS SSM Parameter Store |
+| 서버 접속 | SSH 대신 AWS SSM 사용 |
+| DB 변경 | 백엔드가 시작될 때 Flyway가 적용 |
+| 백업 | 매일 덤프, 5분마다 binlog를 S3로 전송 |
 
-## 1. 현재 알려진 배포 형태
-
-| 항목 | 현재 상태 |
-|------|---------|
-| 배포 방식 | `docker compose -f docker-compose.prod.yml pull && up -d` (단일 노드 가정) |
-| 컨테이너 | `shadowfit-mysql`, `shadowfit-backend`, `shadowfit-ai` |
-| 이미지 | GHCR — `ghcr.io/shadowfit/init/{backend,ai-server}` (CI 가 빌드·푸시) |
-| 외부 노출 | Backend REST 8080, gRPC 6565. AI HTTP 8000(미들웨어 보호), gRPC 8585 는 `expose` 만 |
-| MySQL 외부 노출 | **없음** (운영 compose). dev compose 만 `${MYSQL_PORT:-3306}` 노출 |
-| 스키마 | **Flyway** — 백엔드 부팅 시 적용, 이력은 `flyway_schema_history` ([§2.3](#23-db-스키마-변경--flyway-가-맡는다)) |
-| 영속성 | `mysql_data` named volume 한 개 |
-| CI | ✅ backend·ai-server 테스트, proto 동기화 검사 |
-| CD | 🔶 **이미지 빌드·푸시까지만.** 배포 job 미구현 — 대상 호스트 없음 ([§3.0](#30-cd-파이프라인--어디까지-자동인가)) |
-| 모니터링 | **미설정** (actuator health·metrics 는 노출됨) |
-| 로깅 | 컨테이너 stdout (`docker logs`) |
-| 시크릿 관리 | `.env` (gitignore), 운영에는 `.env` 파일을 호스트에 직접 둠. GHCR 푸시는 `GITHUB_TOKEN` |
-
-> ⚠️ `docker-compose.prod.yml` 은 **실제 호스트에서 검증되지 않았다.** 대상이 없어서다.
-> 문법·구성은 맞춰뒀지만(`docker compose config` 통과) "돌려봤다"고 말할 수 없다.
-
-> 운영 호스팅(AWS/GCP/온프레미스/기타)·도메인·HTTPS 인증서·CDN 등은 본 저장소 코드만으로 판단 불가. **TODO** 표시한 절은 사용자가 채우거나, 결정 후 [`decisions/`](./decisions/) 에 별도 문서로 정리.
-
----
-
-## 2. 배포 전 체크리스트
+## 2. 배포 전 확인
 
 ### 2.1 환경 변수
-`.env` 파일(`E:\init\.env`) 에 아래 값이 채워져 있어야 함. 자세한 의미는 `.env.example` 참조.
 
-| 변수 | 용도 | 운영 주의 |
-|------|------|---------|
-| `MYSQL_ROOT_PASSWORD` | MySQL root 비밀번호 | 강력한 무작위 |
-| `MYSQL_DATABASE` | DB 이름 (`shadowfit`) | 통상 변경 불필요 |
-| `MYSQL_USER`, `MYSQL_PASSWORD` | 앱 DB 계정 | 운영용 비밀번호 |
-| `MYSQL_PORT` | 호스트 노출 포트 | 운영에서는 호스트 노출 자체를 피하는 게 권장 |
-| `DB_USERNAME`, `DB_PASSWORD` | Spring 측 DB 접속 (= 위와 동일) | 양쪽 동기 필수 |
-| `JWT_SECRET` | JWT 서명 키, **Base64 32바이트 이상** | 깃 절대 X. 환경별로 다른 값 |
-| `INTERNAL_API_TOKEN` | Spring ↔ AI gRPC 내부 인증 | 양쪽 컨테이너에 동일 값 주입 |
-| `AI_MEM_LIMIT` | AI 컨테이너 메모리 한도 | 🔴 **운영 필수.** prod compose 는 값이 없으면 **`up` 이 멈춘다.** compose 를 안 거치면 «첫 세션에서 죽는다» (#214) — 아래 |
-| `OPENAI_API_KEY` | GPT 피드백 (선택) | 발급 후 주입 |
+운영 값은 SSM Parameter Store의 `/shadowfit/prod/` 아래에 저장합니다. 배포할 때 `deploy.sh`가 읽어 `.env`를 만듭니다. 전체 목록과 설명은 [`.env.example`](../.env.example)에 있습니다.
 
-> 🔴 **`AI_MEM_LIMIT` 이 왜 «선택» 이 아닌가** — 한도가 없으면 AI 가 커질 때 커널 OOM killer 가 «가장 큰» 프로세스
-> (보통 MySQL)를 죽인다. 한도를 걸면 AI 만 죽는다(#212). prod compose 는 값이 없으면 `${AI_MEM_LIMIT:?…}` 로 **`up` 을 멈춘다.**
->
-> 📌 **2026-12-20 변경** — 예전에는 세션별 검출기 풀이 크기를 이 한도에서 유도해서, 한도 없이 뜬 컨테이너가 첫 세션에서
-> 죽었다(#214). 그 풀은 사진 경로(`POST /pose`)와 함께 걷어냈다 — 관절은 앱이 찾고 서버는 좌표만 판정한다.
->
-> **값**: 테라폼(`infra/terraform/ec2.tf`)이 옛 풀 공식 — 컨테이너 한도 = 워커 수 × (708MiB + 106.74MiB × ceil(세션 수 ÷ 워커 수)),
-> `docs/decisions/detector-pool-ceiling-formula.md` — 으로 넣는다. 검출기가 없어진 지금은 **과대 추정**이다(좌표 세션 실측:
-> c7i.xlarge 세션 40개에 716MiB, `loadtest/results/pose-frames-capacity-aws-2026-12-16`). 재측정 전까지 넉넉한 쪽으로 그대로 둔다.
-> ⚠️ 줄일 때는 «몇 %» 여유를 근거 없이 박지 말고 좌표 세션 RSS 를 다시 잴 것([[feedback_no_arbitrary_threshold_values]]).
+| 변수 | 용도 | 주의할 점 |
+|---|---|---|
+| `MYSQL_ROOT_PASSWORD` | MySQL 관리자 비밀번호 | |
+| `MYSQL_USER` · `MYSQL_PASSWORD` | 앱이 쓰는 DB 계정 | `DB_USERNAME`, `DB_PASSWORD`와 같은 값 |
+| `JWT_SECRET` | 로그인 토큰 서명 | Base64 32바이트 이상. 환경마다 다른 값 |
+| `INTERNAL_API_TOKEN` | 백엔드와 AI 서버 사이의 인증 | 두 서버에 같은 값 |
+| `CORS_ALLOWED_ORIGINS` | 관리자 웹 주소 | `*`는 사용할 수 없음 |
+| `SITE_DOMAIN` | 공개 도메인 | 도메인이 없으면 `sslip.io` 주소 사용 |
+| `AI_MEM_LIMIT` · `BACKEND_MEM_LIMIT` · `BACKEND_CPU_LIMIT` | 컨테이너가 쓸 수 있는 자원 | 값이 없으면 시작하지 않음 |
 
-### 2.2 시크릿 로테이션 정책 — **TODO**
-- JWT_SECRET 로테이션 주기: ? (제안: 분기 1회 + 사고 시 즉시)
-- INTERNAL_API_TOKEN 로테이션 주기: ? (제안: 분기 1회, 무중단 절차 별도 결정)
-- OPENAI_API_KEY 로테이션: 발급 정책에 따름
+메모리 한도를 반드시 넣게 한 이유는 한 서버에서 여러 컨테이너를 함께 실행하기 때문입니다. 한도가 없으면 AI 서버의 메모리가 늘었을 때 운영체제가 AI 서버 대신 MySQL을 종료할 수 있습니다.
+
+`AI_MEM_LIMIT`은 Terraform이 계산합니다. 현재 공식은 서버에서 관절을 추출하던 때에 측정한 값이라 실제 필요한 양보다 큽니다. 관절 추출을 앱으로 옮긴 뒤 측정한 메모리는 세션 40개에서 716MiB였습니다(c7i.xlarge). 운영 서버에서 다시 측정하기 전까지는 큰 값을 유지합니다.
+
+### 2.2 비밀번호와 토큰 교체
+
+교체 주기는 아직 정하지 않았습니다. 유출이 의심되면 SSM 값을 바꾸고 다시 배포합니다. `JWT_SECRET`을 바꾸면 모든 사용자가 다시 로그인해야 합니다.
 
 ### 2.3 DB 스키마 변경 — Flyway 가 맡는다
 
-**손으로 ALTER 를 치지 않는다.** 백엔드가 부팅하며 미적용 마이그레이션을 적용한다
-([이슈 #115](https://github.com/Shadowfit/init/issues/115), [`decisions/schema-migration-tracking.md`](./decisions/schema-migration-tracking.md)).
+운영 DB에서 직접 `ALTER TABLE`을 실행하지 않습니다.
 
-변경 절차:
+1. `backend/src/main/resources/db/migration/`에 다음 번호의 파일을 추가합니다.
+2. JPA 엔티티를 함께 수정하고 테스트합니다.
+3. 배포하면 백엔드가 시작되면서 적용합니다.
 
-1. `backend/src/main/resources/db/migration/` 에 **새 파일**을 추가한다 — `V3__…sql`, `V4__…sql`
-2. JPA `@Entity` 와 일치 확인 + 테스트 통과 (`./gradlew :backend:test`)
-3. 배포하면 부팅 시 자동 적용된다. 별도 작업 없음
+이미 적용한 파일은 수정하지 않습니다. 파일 내용이 달라지면 다음 배포에서 백엔드가 시작되지 않습니다. 되돌려야 한다면 새 파일을 추가합니다.
 
-> 🔴 **이미 적용된 파일은 고치지 않는다.** Flyway 가 checksum 으로 감시하므로 내용이 바뀌면
-> 다음 부팅이 실패한다. 되돌리려면 되돌리는 내용의 새 버전을 추가한다.
-
-**적용 상태 확인**:
+적용 결과는 다음 방법으로 확인합니다.
 
 ```bash
-# dev — 9090 이 루프백에 매핑돼 있다 (docker-compose.yml)
-curl -s http://localhost:9090/actuator/flyway | jq '.contexts[].flywayBeans.flyway.migrations[] | {version, description, state}'
+# 개발 환경
+curl -s http://localhost:9090/actuator/flyway
 
-# prod — 9090 을 호스트에 매핑하지 않는다(의도된 설계). 컨테이너 안에서 부른다
-docker exec shadowfit-backend wget -qO- http://localhost:9090/actuator/flyway \
-  | jq '.contexts[].flywayBeans.flyway.migrations[] | {version, description, state}'
+# 운영 서버 안에서
+docker exec shadowfit-backend wget -qO- http://localhost:9090/actuator/flyway
 
-# 어느 환경이든 되는 경로 — DB 를 직접 본다
+# DB에서 직접 확인
 docker exec -it shadowfit-mysql mysql -u"$MYSQL_USER" -p shadowfit \
   -e "SELECT version, description, installed_on, success FROM flyway_schema_history ORDER BY installed_rank;"
 ```
 
-> 🔴 **8080 이 아니다** ([이슈 #130](https://github.com/Shadowfit/init/issues/130)). 2026-08-08 관리 포트
-> 분리로 액추에이터가 9090 으로 옮겨갔는데 이 절차가 8080 을 시키고 있었다. 8080 에 같은 경로를
-> 치면 핸들러가 없어 **404** 다(그 전엔 500 이었고, [#129](https://github.com/Shadowfit/init/issues/129) 로 404 가 됐다).
->
-> ⚠️ **prod 는 HTTP 경로가 `docker exec` 뿐이다.** 그래서 Flyway 도입(#115)의 목적이던 *"적용 이력을
-> 추적 가능한 형태로"* 가 prod 에서는 컨테이너 안에 들어가야만 닿는다. 9090 을 prod 에서 루프백
-> (`127.0.0.1:9090:9090`)에 매핑할지는 *"prod 에 관측 스택을 올릴지"* 미결과 같은 자리라 열어둔다
-> ([`tasks/28-remaining-work-plan.md`](./tasks/28-remaining-work-plan.md) §7). **결정 전까지는 위 세 번째
-> 명령(DB 직접 조회)이 prod 의 1순위 확인 경로다** — 두 번째 명령은 백엔드 이미지에 `wget` 이 있다는
-> 전제에 기대는데(healthcheck 가 그걸 쓴다), 그 healthcheck 자체가 실제 호스트에서 검증된 적이 없다.
+`/actuator` 주소는 8080이 아니라 9090입니다. 운영에서는 9090을 서버 밖으로 열지 않습니다.
 
-> ⚠️ Flyway 가 답하는 것은 **"내 파일이 돌았나"** 까지다. 누가 손으로 `ALTER TABLE` 을 치면
-> 여기엔 아무것도 안 남는다 — 드리프트 탐지는 별건이고 미도입 상태다.
+Flyway는 파일로 적용한 변경만 기록합니다. 누군가 DB를 직접 수정했는지는 알 수 없습니다.
 
----
+## 3. 배포 절차
 
-## 3. 배포 절차 (현재)
-
-### 3.0 CD 파이프라인 — 어디까지 자동인가
-
-**이미지 빌드·푸시까지 자동, 배포는 수동이다.** 배포 대상 호스트가 없어서다
-(상시 EC2 인스턴스 없음 — 2026-07-25 풀 사이징 2대 · 2026-08-08 격자 재측정 3대,
-전부 실측 후 삭제. 실험용으로 띄웠다 지우는 패턴이 두 번 반복됐다).
+### 3.0 CD 파이프라인
 
 ```
-main 에 push
+main에 병합
    ↓
-테스트 게이트          ← backend-test.yml / ai-server-test.yml 을 workflow_call 로 재사용
-   ↓ (통과해야만)
-이미지 빌드 → GHCR     ← .github/workflows/cd-backend.yml, cd-ai-server.yml
+테스트                       backend-test.yml, ai-server-test.yml
    ↓
-[ 여기서 끊긴다 ]      ← deploy job 미구현
+이미지 빌드 후 GHCR에 저장     cd-backend.yml, cd-ai-server.yml, cd-admin-web.yml
    ↓
-수동 배포              ← §3.2
+서버에 배포                   deploy.yml → S3에 설정 업로드 → SSM으로 deploy.sh 실행
+   ↓
+확인                         /health, 가입부터 탈퇴까지 한 번 실행(약 15초)
+   ↓
+실패하면 이전 이미지로 복구
 ```
 
-산출물:
-
-| 이미지 | 태그 |
-|---|---|
-| `ghcr.io/shadowfit/init/backend` | `latest`, `sha-<full-commit-sha>` |
-| `ghcr.io/shadowfit/init/ai-server` | 〃 |
-
-`latest` 는 "지금 main" 을 가리키는 **이동 태그**라 무엇이 떠 있는지 특정하지 못한다.
-되짚을 수 있어야 하는 배포에는 `sha-` 태그를 쓴다.
-
-> **deploy job 을 지금 만들지 않은 이유**: 대상 호스트도 자격증명도 없어 **검증할 수 없는
-> 코드**가 되기 때문이다. 붙일 자리와 필요한 것은 `cd-backend.yml` 맨 아래 주석에 적어뒀다.
+- 이미지는 `sha-<커밋>` 태그로 구분합니다. `latest`는 어떤 커밋인지 알 수 없어 배포에 쓰지 않습니다.
+- 백엔드, AI 서버, 관리자 웹은 따로 빌드하고 바뀐 서비스만 교체합니다.
+- 배포는 한 번에 하나씩 진행합니다.
+- GitHub에 AWS 키를 저장하지 않습니다. `main` 브랜치에서 실행한 워크플로만 OIDC로 AWS 권한을 받습니다.
+- 배포 결과는 Discord로 알립니다.
+- 저장소 변수 `DEPLOY_ENABLED`가 `true`일 때만 배포합니다.
 
 ### 3.1 첫 배포
+
+[`infra/README.md`](../infra/README.md)의 «처음 켜는 순서»를 따릅니다. 배포한 뒤 다음을 확인합니다.
+
 ```bash
-# 1) 코드·.env 준비
-git clone ...
-cd init
-cp .env.example .env
-vim .env                                  # 운영 값 입력 (§2.1 — 시크릿에 폴백이 없다)
-
-# 2) 이미지 받아서 기동 (빌드하지 않는다 — CI 가 만든 것을 쓴다)
-docker compose -f docker-compose.prod.yml pull
-docker compose -f docker-compose.prod.yml up -d
-
-# 3) 헬스체크 — prod 는 9090 을 호스트에 매핑하지 않으므로 ps 의 healthy 가 1순위다
-docker compose -f docker-compose.prod.yml ps      # 셋 다 'healthy' (컨테이너가 안에서 9090 을 친다)
-docker exec shadowfit-backend wget -qO- http://localhost:9090/actuator/health   # 내용까지 보려면
-
-# 3-b) 밖에서 보는 가동 감시(UptimeRobot·Better Stack 등)는 공개 포트의 GET /health 를 찌른다 — 200 {"status":"UP"} / 503 {"status":"DOWN"}.
-#      DB 연결 하나만 본다(AI 서버는 안 본다 — AI 지연을 «서비스 다운» 으로 울리지 않게). 상태 한 단어 외엔 내보내지 않는다.
-curl -s -o /dev/null -w '%{http_code}
-' https://<도메인>/health
-
-# 4) 스키마가 적용됐는지 — 여기서 Flyway 결과를 본다 (§2.3 에 세 경로 비교)
-docker exec -it shadowfit-mysql mysql -u"$MYSQL_USER" -p shadowfit \
-  -e "SELECT version, description, success FROM flyway_schema_history ORDER BY installed_rank;"
-docker exec -it shadowfit-mysql mysql -u"$MYSQL_USER" -p shadowfit -e "SELECT id, name FROM exercises;"
+curl -s -o /dev/null -w '%{http_code}\n' https://api.<도메인>/health
+curl -s -o /dev/null -w '%{http_code}\n' https://ai.<도메인>/health
 ```
 
-> 🔴 **여기서 `curl localhost:8080/actuator/…` 를 치지 않는다** ([#130](https://github.com/Shadowfit/init/issues/130)).
-> 액추에이터는 9090 이고 prod 는 그 포트를 호스트에 매핑하지 않는다 — 8080 에 치면 404 다.
+두 주소 모두 200이면 정상입니다. 백엔드의 `/health`는 DB 연결만 확인합니다. AI 서버의 문제를 백엔드 장애로 알리지 않기 위해서입니다.
 
-> 마스터 데이터(`exercises`, 피드백 템플릿)는 Flyway 가 넣는다. **dev 픽스처(테스트 계정·
-> 가짜 세션)는 안 들어간다** — 의도적이다. 운영에 필요 없고 있으면 안 되는 데이터다.
+운동 종목과 안내 문구는 Flyway가 넣습니다. 테스트 계정과 가짜 세션은 운영 DB에 넣지 않습니다.
 
-### 3.2 코드 업데이트 배포
-```bash
-# CI 가 이미 이미지를 올려뒀다. 호스트에서는 받아서 갈아끼우기만 한다.
-docker compose -f docker-compose.prod.yml pull
-docker compose -f docker-compose.prod.yml up -d
-docker compose -f docker-compose.prod.yml logs -f shadowfit-backend   # Flyway 적용 로그 포함
+### 3.2 코드 업데이트
 
-# 특정 커밋으로 고정 (권장)
-IMAGE_TAG=sha-<full-commit-sha> docker compose -f docker-compose.prod.yml up -d
-```
+`main`에 병합하면 자동으로 배포합니다. 특정 버전을 배포하려면 GitHub Actions에서 «Deploy — prod 호스트»를 선택하고 `Run workflow`에 이미지 태그를 입력합니다. 태그를 비운 서비스는 현재 버전을 유지합니다.
 
-> 스키마 변경이 포함된 배포도 별도 절차가 없다 — 백엔드가 뜨면서 Flyway 가 적용한다.
-> 실패하면 **애플리케이션이 뜨지 않는다**(부팅 실패). 반쯤 적용된 채로 서비스가 도는 것보다
-> 낫다는 판단이고, 그래서 배포 직후 `/actuator/flyway` 확인이 §3.1-4 에 있다.
+### 3.3 무중단 배포
 
-### 3.3 무중단 배포 — **TODO**
-현재 `docker compose up -d` 는 컨테이너 재기동 시 짧은 다운타임 발생. 무중단이 필요해지면:
-- Blue-green: 두 번째 backend 컨테이너를 다른 포트로 띄우고 로드밸런서 전환
-- Rolling: 단일 노드에서는 어려움 — 멀티 노드 전제
-> 무중단 요구 시점·요구 수준이 정해지면 [`decisions/`](./decisions/) 에 결정 문서.
+아직 지원하지 않습니다. 컨테이너를 교체하는 동안 짧게 끊깁니다. 서버가 한 대이므로 무중단으로 배포하려면 백엔드를 두 개 띄우고 Caddy에서 전환해야 합니다.
 
----
+설정 파일이 바뀌지 않은 MySQL, Nginx, Caddy는 다시 시작하지 않습니다.
 
-## 4. 롤백 절차
+## 4. 롤백
 
-### 4.1 코드 롤백
-```bash
-git log --oneline -10                     # 직전 정상 커밋 SHA 확인
-git checkout <previous-sha>
-docker compose build
-docker compose up -d
-```
+### 4.1 코드
 
-### 4.2 DB 롤백
-스키마 변경 후 문제 발생 시:
-- ALTER 적용 전 백업이 있다면 해당 백업으로 복구
-- 백업 없으면 reverse ALTER 수동 작성 + 실행
-- `mysql_data` 볼륨 삭제 (`docker compose down -v`) 는 **모든 운영 데이터가 날아감** — 절대 운영에서 사용 금지
+배포 후 확인에 실패하면 이전 이미지로 자동 복구합니다. 없는 이미지로 배포해 본 훈련에서는 복구까지 약 51초가 걸렸습니다.
 
-> 운영 DB 백업 정책 — **절반 TODO**: 백업 빈도, 백업 위치(S3/등) 미정. 결정 필요.
->
-> 📌 **2026-11-21 — 소규모 베타용 최소선은 [`21-backup-and-restore.md`](./21-backup-and-restore.md)** 에 있다(하루 1회 논리 백업 + 복구 확인 스크립트). 빈도(하루 1회)는 정했지만 **보관 위치(S3)는 아직 실제 버킷으로 확인하지 못했다.** PITR·물리 백업은 이 최소선의 범위 밖이다.
->
-> 🔄 **2026-08-23 정정 — 「복구 RTO/RPO 미정」은 낡았다.** 2026-08-13 EC2 에서 **본 측정을 마쳤다** — RTO 약 21분(팔 A) · 논리(`mysqldump`) ↔ 물리 약 **7배** · **PITR 실제 복원 확인** · 재측정 b라운드와 팔 B 교정까지. 근거: [`decisions/backup-restore-rto-rpo.md`](./decisions/backup-restore-rto-rpo.md).
->
-> 🔴 **남은 것은 «빈도·위치» 이고 그건 배포 호스트가 정해져야 한다** — S3 든 EBS 스냅샷이든 대상이 있어야 고른다.
+직접 되돌리려면 `Run workflow`에 이전 이미지 태그를 입력합니다.
 
----
+### 4.2 DB
 
-## 5. 모니터링·로깅 — 🔄 절반은 됐다 (2026-08-08 갱신)
+이미지를 되돌려도 이미 적용한 DB 변경은 남습니다. 이전 코드가 새 스키마에서도 동작하도록 변경을 나눠 배포합니다.
 
-~~현재는 `docker logs <컨테이너명>` 으로 stdout 만 보는 수준.~~ **dev 에는 관측 스택이 있다.** 다만 **prod 구성에는 아직 없다** — 그 결정이 §5-1 이다.
+1. 새 컬럼을 추가합니다.
+2. 코드가 새 컬럼을 쓰게 합니다.
+3. 더 이상 쓰지 않는 컬럼을 삭제합니다.
 
-| 영역 | 후보 도구 | 상태 (2026-08-08) |
-|------|---------|---------|
-| **Spring Actuator** | `actuator/health`·`metrics`·`flyway`·`prometheus` | ✅ **완료.** 🔴 **관리 포트 9090 으로 분리** — 8080 은 외부 노출이라 지표를 열면 공개된다. prod compose 는 9090 을 **매핑하지 않는다** |
-| **메트릭 (RPS·풀·JVM + 커스텀 9종)** | Prometheus + Grafana | ✅ **dev 완료** (compose profile `obs`, 대시보드 JSON 프로비저닝) — [`../monitoring/README.md`](../monitoring/README.md). 🔶 **prod 미적용** (§5-1) |
-| **correlation id 전파** | MDC + `%X{cid}` | ✅ **완료** — HTTP·gRPC 양방향·`@Async`·스케줄러. 두 서비스 로그를 한 요청으로 이어 본다 |
-| 애플리케이션 로그 집계 | ELK, Loki | ❌ 미도입. 로그는 여전히 컨테이너 stdout. **JSON 구조화도 안 했다** — 수집기를 붙일 때 같이 한다 |
-| **AI 서버 지표** | Prometheus `/metrics` | 🔶 **dev 에서 수집된다** (2026-11-19 갱신 — 이 행은 «의도적 제외, 계측 없음» 이라 적혀 있었으나 낡았다). `ai-server/app/observability/metrics.py` 에 콜백 결과 카운터(`spring_callback_total`)·활성 세션 게이지·`CompleteAnalysis` 콜백 큐 게이지가 있고, `/metrics`(`main.py:194`)로 노출하며 `monitoring/prometheus.yml` 의 `shadowfit-ai` 잡이 워커 3개(8000~8002)를 긁는다.<br>🔶 **한계**: 활성 세션·콜백 큐 게이지는 `FRAME_PATH_METRICS` 를 켠 때만 바인딩된다(`main.py:131-141`, **기본 꺼짐**) — 기본 설정에서는 이 둘이 안 나온다. 잡의 타깃이 워커 3개로 고정이라 `AI_WORKER_COUNT` 를 늘리면 어긋난다. prod 에는 관측 스택 자체가 없다(§5-1) |
-| AI 서버 헬스 | 컨테이너 헬스체크(`urllib`) | 🔶 그대로 |
-| gRPC 채널 상태 | (없음) | ❌ 미도입 |
-| **MySQL 내부 지표** | mysqld_exporter | 🔶 **dev 에서 수집된다** (2026-11-19 갱신: `docker-compose.yml` 의 `mysqld-exporter`(profile `obs`) + `monitoring/prometheus.yml` 의 `mysql` 잡). prod 에는 없다(§5-1). 아래는 8월 시점의 경위다 — 🔴 **그때는 우선순위가 올라갔었다** — 2026-08-08 부하 실험에서 *"MySQL 이 놀고 있었다"* 를 말하려 했는데 근거가 없었다.<br>🔴 **2026-08-09 정정**: ~~"수집한 적 없는 지표였다"~~ 는 **과했다.** 뜨는 수단은 있다 — `loadtest/measure_bufferpool.sh`(`Innodb_buffer_pool_*` 6종)·`measure_lock.sh`. 정확히는 **① 그 실험(`conn_sweep.sh`)에 물려 있지 않았고 ② 그것들은 전후 스냅샷이라 부하 중 시계열이 애초에 안 나온다.** 결론(지표로 좁힌 게 아니라 설정을 바꿔 재현하는 우회로로 갔다)은 그대로다 ([#151](https://github.com/Shadowfit/init/issues/151)) |
-| 알람 | Slack 웹훅, PagerDuty | ❌ 미도입. 상시 운영이 아니라 울릴 대상이 없다 |
-| 에러 추적 | Sentry | ❌ 미도입 |
-| **판단 기준선(SLO)** | — | 🔴 **없다.** 그래프는 생겼는데 *"얼마면 나쁜가"* 가 없다. 실제로 부하 실험에서 판정 기준으로 SLO 를 쓸 수 없어 임의값(plateau 90%)을 미리 못박아 우회했다 |
+데이터를 잃었을 때는 [백업·복구](./21-backup-and-restore.md)를 따릅니다. 운영에서 `docker compose down -v`를 실행하지 않습니다.
 
-### 5-1. 🔶 prod 에 관측 스택을 올릴지 — 미결정
+## 5. 모니터링과 로그
 
-지금은 dev compose 에만 있다. 이 결정은 두 가지와 묶여 있다:
+| 영역 | 개발 환경 | 운영 환경 |
+|---|---|---|
+| 서버와 서비스 상태 | Prometheus, Grafana | CloudWatch 알람 → Discord |
+| 세션, outbox, AI 지표 | Prometheus, Grafana | outbox 실패 등 필요한 지표만 CloudWatch로 전송 |
+| MySQL 지표 | mysqld_exporter | 없음 |
+| 로그 | `docker compose logs` | CloudWatch Logs(14일 보관) |
+| 요청 추적 | 로그의 correlation id로 두 서버의 기록을 연결 | 같음 |
 
-1. **배포 대상 호스트가 없다**(§1). AWS 가 붙는 시점(#4)과 같이 정하는 게 맞다
-2. **9090 매핑 여부.** prod 에서 `/actuator/flyway` 를 HTTP 로 보려면 루프백 매핑(`127.0.0.1:9090:9090`)이 필요하다. 지금은 `docker exec` 뿐이라 §2.3 의 3번째 명령(DB 직접 조회)이 1순위 경로다
+운영에서는 다음 상황에 알람을 보냅니다.
 
-> ⚠️ **올릴 때의 함정**: 호스트 RAM 만 올리고 `docker --memory` 캡을 안 풀면 그대로 OOM 이다 — 2026-07-25 EC2 실험에서 `exit 137` 을 두 번 겪었다. **둘을 같이 조정할 것.**
->
-> ⚠️ **2코어급 인스턴스에 앱과 동거시키면 안 된다.** 관측 스택이 CPU 를 다투면 지표 자체가 오염된다. 2026-08-08 실험은 **obs 를 별 인스턴스**(t4g.small, 시간당 약 30원)로 분리해서 수치와 그래프를 같은 판에서 얻었다
-| 사용자 분석 | (결정 필요) | 낮음 |
+- 외부에서 `/health`에 접속하지 못함
+- 서버가 응답하지 않거나 디스크 사용량이 85%를 넘음
+- 컨테이너가 재시작되거나 메모리 부족으로 종료됨
+- 백업이 26시간, binlog 전송이 30분 동안 성공하지 못함
+- outbox 이벤트가 끝내 전송되지 못함
+- 있어서는 안 되는 데이터가 발견됨
 
-특히 AI 콜백 ERROR 로그는 운영자에게 즉시 알람이 가야 데이터 유실을 조기 발견할 수 있음. [`decisions/ai-backend-coupling.md`](./decisions/ai-backend-coupling.md) §분기 A 와 연계.
+아직 응답 시간의 목표를 정하지 않아 느려진 상황은 알람으로 받지 않습니다.
 
----
+### 5-1. 운영에 Prometheus를 두지 않은 이유
 
-## 6. 보안 점검
+서버가 한 대라 모니터링 도구를 함께 실행하면 서비스와 CPU, 메모리를 나눠 써야 합니다. 부하 실험에서도 같은 서버에 두면 측정값이 달라져 별도 서버로 분리했습니다. 운영에서는 필요한 지표만 CloudWatch로 보냅니다.
 
-> 2026-12-02 코드 기준으로 갱신(CORS·CSP 포함). 이전 판은 rate limit 을 TODO 로 적고 있었지만 #394 로 이미 들어가 있었다.
-> ✅ 는 **코드·로컬에서** 확인했다는 뜻이다 — 실호스트 배포 검증은 아직 0회(§3.0).
+## 6. 보안
 
-- [x] AI 서버 외부 노출 차단 (커밋 c7657f1, `expose` 만 — 프레임 경로는 `ai-nginx` 8000 만 연다)
-- [x] gRPC 내부 통신 토큰 인증 (`INTERNAL_API_TOKEN`) — 상수 시간 비교(2026-12-02)
-- [x] 앱 번들 토큰 제거 — `/pose` 는 세션 nonce 로만 연다 (B-4, 2026-12. 그 전엔 `AI_PUBLIC_TOKEN` 을 내부 토큰과 분리해 썼다, #134·#230)
-- [x] AI 프레임 세션 소유권 — 세션 nonce 대조 (#187, 2026-08-29 동적 재현)
-- [x] JWT 서명 (`JWT_SECRET`), access 30분 · refresh 회전·해시 저장·재사용 탐지 (#135, #137)
-- [x] MySQL·Spring gRPC(6565) 호스트 노출 차단 — `docker-compose.prod.yml` 에 `ports:` 없음
-- [x] Rate limit — Spring 인증 경로 IP·계정 단위 (#394, `AuthRateLimitFilter`·`LoginAttemptLimiter`),
-      AI 프레임 경로 IP 단위 (`nginx-ai/default.conf`, 2026-12-02. 사설 대역은 면제. 앞단 Caddy 뒤 출발지는 2026-12-11 real_ip 로 복원 — `nginx-ai/realip-check/`)
-- [ ] HTTPS 종료 (운영 도메인·호스트 미정 — **TODO**, `decisions/reverse-proxy-and-tls.md`).
-      프론트 AI 경로가 `http://…:8000` 고정이라 릴리스 빌드에서 막힌다(같은 문서 §1-2)
-- [x] CORS 운영 출처 제한 — `CORS_ALLOWED_ORIGINS` 필수(없거나 비었거나 `*` 면 기동 거부, `WebConfig`). AI 서버는 운영 compose 에서 `CORS_ORIGINS=[]`. WebSocket 은 토큰 인증이라 `*` 유지(`WebSocketConfig` 주석)
-- [x] CSP — Spring·nginx-ai 응답에 `default-src 'none'; frame-ancestors 'none'`(Swagger 제외). HSTS 는 Spring Security 가 HTTPS 요청에만 붙인다 → HTTPS 종료가 생기면 프록시에서 확인
-- [ ] WebSocket 토큰이 쿼리 파라미터(`?token=`)로 온다 — 프록시 접근 로그에 JWT 가 남는다(#411 과 같은 문제). 1회용 티켓 — **TODO**
-- [ ] 피드 사진(`/feed-photos/**`)이 인증 없는 영구 URL — 만료 서명 URL 검토 — **TODO**
-- [ ] AI 세션 단위 단기 토큰(I2) 전환 — `decisions/ai-auth-token-flow.md` 미결정
-- [ ] 시크릿을 평문 `.env` 가 아닌 시크릿 매니저(Vault/AWS Secrets Manager)에 보관 — **TODO**
-- [ ] 시크릿 유출·정적 분석 자동 점검(gitleaks·CodeQL) — 지금은 Dependabot 만 — **TODO**
+### 적용한 것
 
----
+- [x] 외부에는 80, 443 포트만 공개
+- [x] HTTPS 인증서 자동 발급과 갱신
+- [x] 백엔드와 AI 서버 사이의 gRPC에 내부 토큰 사용
+- [x] 앱이 AI 서버로 보내는 요청은 세션마다 발급한 값으로 확인. 앱에 공용 토큰을 넣지 않음
+- [x] access token 30분, refresh token 7일. 재발급할 때마다 refresh token을 교체하고, 이미 쓴 토큰이 다시 오면 차단
+- [x] 로그인과 가입 요청 횟수 제한(계정, IP), AI 요청 횟수 제한(IP)
+- [x] 관리자 웹 주소만 CORS 허용
+- [x] 비밀번호와 토큰은 SSM Parameter Store에 저장
+- [x] PR마다 토큰 노출과 보안 취약점 검사
 
-## 7. 운영 중 자주 쓰는 명령어
+### 남은 것
+
+- [ ] WebSocket에 연결할 때 JWT를 주소에 넣고 있어 접속 로그에 남을 수 있습니다. 한 번만 쓰는 토큰으로 바꿔야 합니다.
+- [ ] 모임 사진은 주소를 알면 로그인하지 않아도 볼 수 있습니다. 주소에 추측하기 어려운 UUID를 쓰지만 만료되지는 않습니다.
+- [ ] 비밀번호와 토큰의 교체 주기를 정해야 합니다.
+
+## 7. 자주 쓰는 명령
+
+SSM으로 서버에 접속한 뒤 실행합니다.
 
 ```bash
 # 컨테이너 상태
-docker compose ps
+docker ps
 
-# 특정 서비스 재시작
-docker compose restart shadowfit-backend
-
-# 로그 (실시간 follow)
-docker compose logs -f shadowfit-backend
-docker compose logs -f shadowfit-ai
+# 로그
+docker logs -f shadowfit-backend
+docker logs -f shadowfit-ai
 
 # MySQL 접속
 docker exec -it shadowfit-mysql mysql -u shadowfit -p shadowfit
 
-# 디스크 사용량 (mysql_data 볼륨 크기)
-docker system df -v
-
-# 전체 중지 (데이터는 유지)
-docker compose stop
-
-# 전체 중지 + 컨테이너 삭제 (볼륨은 유지)
-docker compose down
-
-# ⚠️ 모든 데이터 초기화 (운영 절대 금지)
-docker compose down -v
+# 백업 상태
+systemctl list-timers 'shadowfit-*'
 ```
 
----
+## 8. 정해야 할 것
 
-## 8. 결정·미정 정리
-
-본 문서에서 **TODO** 또는 **미정** 으로 표시된 항목은 다음 결정 문서들로 분리 가능:
-
-- **배포 대상 호스트** ⭐ — 지금 CD 가 끊겨 있는 이유. 상시 인스턴스를 둘지, 필요할 때만 띄울지
-- 무중단 배포 요구 수준 (Blue-green / Rolling / 그냥 짧은 다운타임)
-- ~~DB 마이그레이션 도구 도입~~ → ✅ **Flyway 채택·도입 완료** (2026-08-07, [이슈 #115](https://github.com/Shadowfit/init/issues/115) / [`decisions/schema-migration-tracking.md`](./decisions/schema-migration-tracking.md))
-- 스키마 드리프트 탐지 — Flyway 가 못 보는 구멍("손으로 바꾼 DB"). 기각이 아니라 열어둔 상태
-- 시크릿 매니저 도입 (.env / Vault / AWS Secrets Manager)
-- 모니터링 스택 (ELK + Prometheus / SaaS / 최소만)
-- 백업 정책 (RTO / RPO / 백업 위치)
-- HTTPS·도메인 (수동 / Let's Encrypt / 클라우드 CDN)
-- 로그 보관 기간 (개인정보보호 관점)
-
-새 분기점이 결정되면 [[feedback_decision_doc]] 정책에 따라 [`decisions/`](./decisions/) 하위에 분석 문서 작성.
-
----
+- 운영 도메인. 지금은 IP로 만든 `sslip.io` 주소를 씁니다.
+- 무중단 배포가 필요한 시점
+- 응답 시간 목표와 알람 기준
+- 직접 수정한 DB 스키마를 찾아내는 방법
 
 ## 관련 문서
-- Docker 구성 상세 → [`13-docker-setup.md`](./13-docker-setup.md)
-- 환경 변수 의미 → `.env.example`
-- 테스트 (배포 전 자동 검증) → [`18-testing-guide.md`](./18-testing-guide.md)
-- 에러 응답 (운영 모니터링 매핑) → [`17-error-codes.md`](./17-error-codes.md)
-- AI ↔ Backend 결합 (배포 시 동시성 고려) → [`architecture/ai-backend-integration.md`](./architecture/ai-backend-integration.md)
+
+- [인프라 구성과 첫 배포](../infra/README.md)
+- [Docker 구성](./13-docker-setup.md)
+- [백업·복구](./21-backup-and-restore.md)
+- [테스트](./18-testing-guide.md)

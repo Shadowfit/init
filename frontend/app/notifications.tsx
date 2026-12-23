@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { ChevronLeft, BellRing, Heart } from 'lucide-react-native';
+import { ChevronLeft, BellRing, Heart } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import { notificationService } from '@/services/notificationService';
 import LoadError from '@/components/ui/LoadError';

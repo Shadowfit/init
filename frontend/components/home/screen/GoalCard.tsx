@@ -1,7 +1,7 @@
 import { View, Text, TouchableOpacity } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Target } from 'lucide-react-native';
+import { Target } from '@/components/ui/icons';
 import { COLORS } from '@/constants/Colors';
 import { Alert } from '@/utils/alert';
 import { goalService } from '@/services/goalService';

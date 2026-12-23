@@ -16,7 +16,7 @@ import {
   ChevronDown,
   Box,
   X,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import { COLORS, SPACING } from '@/constants/Colors';
 import Button from '@/components/ui/Button';
 import { styles } from '@/components/exercise/screen/styles';

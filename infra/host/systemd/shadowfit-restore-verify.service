@@ -1,0 +1,12 @@
+[Unit]
+Description=Restore the latest ShadowFit dump into a throwaway MySQL and check it
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/opt/shadowfit/host.env
+ExecStart=/opt/shadowfit/backup/verify-latest-dump.sh
+# 덤프가 커져 끝나지 않으면 끊는다. 성공 시각이 안 남아 알람으로 이어진다.
+TimeoutStartSec=1h
+Nice=10

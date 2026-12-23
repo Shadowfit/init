@@ -272,6 +272,7 @@ install_backup() {
   mkdir -p "$ROOT/backup" /var/backups/shadowfit
   install -m 0755 "$REL/scripts/backup/mysql-backup.sh"  "$ROOT/backup/mysql-backup.sh"
   install -m 0755 "$REL/scripts/backup/mysql-restore.sh" "$ROOT/backup/mysql-restore.sh"
+  install -m 0755 "$REL/scripts/backup/files-restore.sh" "$ROOT/backup/files-restore.sh"
   install -m 0644 "$REL/infra/host/systemd/shadowfit-backup.service" /etc/systemd/system/
   install -m 0644 "$REL/infra/host/systemd/shadowfit-backup.timer"   /etc/systemd/system/
   systemctl daemon-reload
@@ -281,6 +282,36 @@ if install_backup; then
   log "백업 타이머 설치 완료: $(systemctl list-timers shadowfit-backup.timer --no-legend | head -1)"
 else
   log "⚠️ 백업 타이머 설치 실패 — 앱 배포는 계속하지만 백업이 안 돌고 있을 수 있다"
+fi
+
+# ── DB 밖 파일 반출(5분)·덤프 복원 확인(매주) 타이머 — docs/21 ─────────────────────────────
+install_files_backup() {
+  mkdir -p "$ROOT/backup" /var/lib/shadowfit \
+    && install -m 0755 "$REL/scripts/backup/files-backup.sh" "$ROOT/backup/files-backup.sh" \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-files-backup.service" /etc/systemd/system/ \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-files-backup.timer"   /etc/systemd/system/ \
+    && systemctl daemon-reload \
+    && systemctl enable --now shadowfit-files-backup.timer
+}
+if install_files_backup; then
+  log "파일 반출 타이머 설치 완료: $(systemctl list-timers shadowfit-files-backup.timer --no-legend | head -1)"
+else
+  log "⚠️ 파일 반출 타이머 설치 실패 — 호스트를 잃으면 피드 사진·기준 영상을 되살릴 수 없다"
+fi
+install_restore_verify() {
+  mkdir -p "$ROOT/backup" /var/lib/shadowfit \
+    && install -m 0755 "$REL/scripts/backup/verify-latest-dump.sh" "$ROOT/backup/verify-latest-dump.sh" \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-restore-verify.service" /etc/systemd/system/ \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-restore-verify.timer"   /etc/systemd/system/ \
+    && systemctl daemon-reload \
+    && systemctl enable --now shadowfit-restore-verify.timer || return 1
+  # 한 번도 확인하지 않은 호스트는 «설치한 때» 부터 센다 — 기준이 없으면 지표도 없어, 영영 안 돌아도 알람이 안 울린다.
+  [ -f /var/lib/shadowfit/restore-verified.at ] || date +%s > /var/lib/shadowfit/restore-verified.at
+}
+if install_restore_verify; then
+  log "덤프 복원 확인 타이머 설치 완료: $(systemctl list-timers shadowfit-restore-verify.timer --no-legend | head -1)"
+else
+  log "⚠️ 덤프 복원 확인 타이머 설치 실패 — 덤프가 되살려지는지 아무도 확인하지 않는다"
 fi
 
 # ── outbox FAILED 지표 발행 타이머 설치 (알람은 infra/terraform/alarm.tf) ─────────
@@ -353,6 +384,14 @@ if install_slowlog_rotate; then
   log "느린 쿼리 회전 타이머 설치 완료: $(systemctl list-timers shadowfit-slowlog-rotate.timer --no-legend | head -1)"
 else
   log "⚠️ 느린 쿼리 회전 타이머 설치 실패 — slow.log 가 회전 없이 자란다(쿼리 값이 오래 남는다)"
+fi
+
+# ── 새 마이그레이션이 있으면 먼저 백업 ──────────────────────────────────────
+# 롤백은 이미지만 되돌리므로 스키마·데이터를 되돌릴 지점을 여기서 만든다. 못 만들면 아무것도 바꾸지 않고 멈춘다.
+if ! BACKUP_S3_URI="${BACKUP_S3_URI:-}" BACKUP_DIR="${BACKUP_DIR:-/var/backups/shadowfit}" \
+     bash "$REL/scripts/backup/pre-migration-backup.sh" "$IMAGE_REPO/backend:$BACKEND_TAG"; then
+  log "배포 중단 — 마이그레이션 직전 백업을 뜨지 못했다. 떠 있는 서비스는 그대로다. 디스크·MySQL 상태를 보고 다시 배포할 것"
+  exit 1
 fi
 
 log "배포: backend=$BACKEND_TAG ai=$AI_TAG admin-web=${ADMIN_TAG:-없음} (이전: backend=${CUR_BACKEND_TAG:-없음} ai=${CUR_AI_TAG:-없음} admin-web=${CUR_ADMIN_TAG:-없음})"

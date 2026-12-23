@@ -13,7 +13,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { X, ImagePlus, Check, Users } from 'lucide-react-native';
+import { X, ImagePlus, Check, Users } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import Button from '@/components/ui/Button';
 import { Alert } from '@/utils/alert';
@@ -85,11 +85,8 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
   };
 
   const pickPhoto = async () => {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert('사진 권한', '사진을 고르려면 사진 보관함 접근을 허용해주세요.');
-      return;
-    }
+    // 권한을 묻지 않는다 — 시스템 사진 선택창은 권한 없이 열린다. 저장소 권한은 app.json 에서 빼 두어서,
+    // 물으면 안드로이드 12 이하에서는 항상 거절돼 사진을 고를 수 없다.
     const r = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       allowsEditing: true,

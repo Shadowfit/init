@@ -32,6 +32,10 @@
 
 > **Terraform 어긋남 — 2026-12-11 적용(보기만, apply 는 사람).** `.github/workflows/terraform-drift.yml` 이 매일 09:00 KST 에 `terraform plan -lock=false -detailed-exitcode` 를 돌리고, 다르면 알람과 같은 SNS 토픽 → Discord 로 알린다(고칠 때까지 매일). «Terraform 밖에서 바뀐 것»(`resource_drift`)과 «apply 하면 바뀔 것»(`resource_changes`)을 나눠 보이고, 뒤만 있으면 «머지된 코드가 apply 안 됐을 가능성» 이라고 적는다 — 이번 배포 중단의 모양이다. **저장소가 공개라** plan 원문은 어디에도 남기지 않고 `.github/scripts/drift_summary.py` 가 리소스 주소와 동작만 뽑는다(시험이 값이 새지 않는지 본다, 7건). 역할은 `infra/terraform/drift.tf` 의 `<name>-github-drift`: main 브랜치만, AWS 관리형 `ReadOnlyAccess` 에서 **내용을 읽는 API 는 Deny** — 상태 파일 외 S3 객체(DB 백업 덤프·배포 번들), 로그 내용, 계정 SSM 파라미터(웹훅 주소), SSM 명령 출력 등. 쓰기 권한은 알람 토픽 `sns:Publish` 하나. `terraform validate`·actionlint 통과(로컬 Docker). **사람이 할 것:** `terraform apply` → 저장소 변수 `AWS_DRIFT_ROLE_ARN` = `terraform output github_drift_role_arn`(없으면 워크플로가 건너뛴다). 로컬 `terraform.tfvars` 가 기본값과 다르면 그 내용을 시크릿 `TERRAFORM_TFVARS` 에 — 안 넣으면 그 차이가 매일 «apply 하면 바뀔 것» 으로 나온다.
 
+> **주간 복구 확인 — 2026-12-23 구현(운영 배포 전).** 위 표의 안과 달리 Actions 가 아니라 **호스트**에서 돈다: 저장소가 공개라 개인정보가 든 덤프를 러너로 가져가지 않는다(drift 역할이 덤프 읽기를 막은 것과 같은 이유).
+> `scripts/backup/verify-latest-dump.sh` 가 매주 일요일 04:30 KST 최신 덤프를 네트워크 없는 일회용 MySQL 에 붓고 Flyway 버전·테이블 목록·회원 수를 운영과 대조한다. 8일째 성공이 없으면 알람 `restore-verify-stale`.
+> **한계:** 붓는 것은 S3 에 올린 파일의 호스트 사본이다 — S3 에서 내려받는 경로는 사람이 하는 복구 훈련만 본다.
+
 ### 1-A. 인프라(Terraform·호스트) — 위 표에 없는 것
 
 위 표는 «사람이 하던 일» 이고, 아래는 **설정 자체가 없어서 아무도 안 하고 있는 일**이다. `infra/terraform/*.tf`·`infra/host/`·`docker-compose.prod.yml` 을 읽어 확인했다.
@@ -83,6 +87,9 @@
 배포 직후 실제 사용 흐름 확인은 §6-1, 앱 배포(EAS) 자동화는 §5-2 에 있다.
 
 > **1-13 — 2026-12-11 적용(웹훅 새로 안 씀).** `deploy.yml` 에 `notify` job: 배포가 끝나면(성공·실패·취소) 또는 앞단 이미지 빌드가 실패해 배포가 안 됐으면, `.github/scripts/deploy_notify.py` 가 글을 만들고 **알람과 같은 SNS 토픽**으로 보낸다 → `alert_forwarder` Lambda → Discord. 배포 역할은 이미 OIDC 로 AWS 를 쓰므로 새 비밀값이 없고, `iam.tf` 에 그 토픽 하나에만 `sns:Publish` 를 더했다. 글: 결과(🟢 성공 · 🟠 롤백됨 · 🔴 롤백도 실패/실패 · 이미지 빌드 실패), 바뀐 이미지 태그, **직전 성공 배포 뒤 main 에 들어온 PR**(최대 10개), 실행 주소. 롤백 여부는 SSM 으로 받은 `deploy.sh` 출력의 «롤백 완료»·«롤백도 실패» 로 가른다. Lambda 는 `{"kind","text"}` 메시지를 그대로 보내도록 고쳤다(그 밖의 JSON 은 원문 그대로 — 전에는 «❔ [?] (이름 없음)» 으로 내용이 사라졌다). 시험: `test_deploy_notify.py` 11건 + Lambda 12건 — 둘 다 원래 CI 에서 안 돌았는데 `infra-validate.yml` 에 «알림 스크립트 시험» job 으로 넣었다. **한계:** AWS 역할 자체가 깨지면(OIDC·권한) SNS 로도 못 보낸다 — 그때는 notify job 실패가 마지막 신호다. **사람이 할 것:** `terraform apply`(권한 한 줄·출력 하나). 저장소 변수 `ALERT_TOPIC_ARN` 은 선택(없으면 `<DEPLOY_INSTANCE_NAME>-alerts` 이름 규칙).
+
+> **1-14 — 2026-12-23 구현(운영 배포 전).** `deploy.sh` 가 컨테이너를 바꾸기 전에 `scripts/backup/pre-migration-backup.sh` 를 부른다. 번들의 파일 목록이 아니라 **배포할 이미지의 app.jar** 와 `flyway_schema_history` 를 비교해, 적용 안 된 마이그레이션이 있을 때만 덤프를 뜬다.
+> 목록을 못 읽으면 뜬다. 덤프가 실패하면 아무것도 바꾸지 않고 배포를 멈춘다.
 
 ### 1-D. 로그 — 형식·보관·개인정보·알람
 
@@ -159,6 +166,8 @@ Redis 는 미뤘다(ADR-0008). 캐시는 Caffeine 3개(`exercises`·`exerciseRef
 > **2-6 — 2026-12-11 적용.** `backend/src/test/java/com/shadowfit/global/cache/CacheEvictCoverageTest.java`. **구조(리플렉션, 컨텍스트 없음):** `com.shadowfit` 의 모든 `@Cacheable`·`@CacheEvict`(·`@Caching`)가 등록된 캐시 이름을 쓰는지, 키의 `#이름` 이 실제 파라미터인지(틀리면 키가 null 이라 쓰기 자체가 500 으로 깨진다), 캐시된 엔티티를 쓰는 서비스(`AdminExerciseService`·`PoseDataService`·`ReferenceExtractionStatusService`)의 public 쓰기 메서드마다 `exercises` 를 비우거나 `NO_EVICT_NEEDED` 에 이유가 적혀 있는지. **동작(@SpringBootTest, 테스트 트랜잭션 없음):** 8개 쓰기 메서드마다 두 캐시를 채운 뒤 부르고 그 항목이 비는지. 일부러 깨 봤다 — `updateAnalysisSupport` 의 `@CacheEvict` 를 지우면 구조·동작 둘 다, 키를 `#id` 로 바꾸면 둘 다 실패. **덤으로 찾은 것:** 캐시 프록시가 트랜잭션 프록시 바깥이라 비우기가 커밋 뒤에 일어나는데(안쪽이면 커밋 전 비우기 → 다른 요청이 옛 값을 다시 캐시), 이건 둘 다 기본 순서 값이라 **등록 순서로 우연히** 그랬다. `@EnableCaching(order = LOWEST_PRECEDENCE - 1)` 로 명시하고 테스트가 순서를 지킨다(뒤집으면 실패 확인). 남는 한계: 바깥 트랜잭션 안에서 이 메서드들을 부르면 그 커밋 전에 비워진다 — 지금 그런 호출부는 없다.
 
 ### 2-7. 🔶 피드 사진 캐시 기간과 삭제·신고
+
+> **2026-12-23 일부 적용.** `Cache-Control` 에 `private` 을 붙여 공용 캐시에는 남지 않는다. **만료는 30일 그대로**라 이미 받은 기기에는 최대 30일 남는다. 사진의 메타데이터(촬영 위치 등)는 저장할 때 지운다(`ImageMetadataStripper`).
 
 `FeedPhotoController` 가 사진에 `Cache-Control: max-age=30일` 을 붙인다(`private` 없음). 관리자가 신고된 사진을 지우거나 회원이 탈퇴해도 **이미 본 사람의 앱에는 최대 30일 남을 수 있고**, 나중에 CDN 을 붙이면 공용 캐시에도 남는다. `private` 과 더 짧은 만료로 바꾸고, 공격 지점 문서(PR #1013) §8-5 «외부 노출 회귀 검사» 에 이 헤더 확인을 넣는다. §5-7 신고 검수 화면을 만들 때 같이 고친다.
 
@@ -248,7 +257,13 @@ Redis 는 미뤘다(ADR-0008). 캐시는 Caffeine 3개(`exercises`·`exerciseRef
 
 `mysql-backup.sh` 는 mysqldump 만 한다. 피드 사진(§2-1 을 고친 뒤의 호스트 폴더)과 기준 영상 폴더는 **백업 대상이 아니다.** 12-05 복구 훈련은 인스턴스와 데이터 EBS 를 지우고 DB 만 되살렸으니, 그때 파일이 있었다면 사라졌을 것이다. 같은 타이머에서 두 폴더를 `aws s3 sync` 하면 된다(삭제 반영 여부는 탈퇴·삭제와 맞춰 `--delete` 로). 복구 훈련 문서에 «파일도 되살아나는지» 한 줄을 더한다.
 
+> **2026-12-23 구현(운영 배포 전).** `scripts/backup/files-backup.sh` 가 5분마다 새로 생기거나 바뀐 파일을 `<BACKUP_S3_URI>/files/` 로 올린다. `aws s3 sync` 를 안 쓴 이유:
+> 호스트 역할은 버킷 목록을 못 본다(쓰기 전용). 버킷이 30일 뒤 지우므로 살아 있는 파일은 15일마다 다시 올리고, 지워진 파일은 다시 올리지 않아 최대 37일 뒤 사라진다(계정 삭제 안내문과 같다).
+> 되돌리기는 `files-restore.sh` — **DB 가 가리키는 파일만** 되돌려 탈퇴 회원의 사진이 돌아오지 않게 한다. 알람 `files-backup-missing`(30분). 절차는 [`../21-backup-and-restore.md`](../21-backup-and-restore.md).
+
 ### 4-3. 🔶 binlog 반출(RPO 하루 → 분 단위)
+
+> **2026-12-17 적용** — [`binlog-shipping.md`](./binlog-shipping.md). 아래는 그 전에 적은 것이다.
 
 이미 [`binlog-shipper-ops.md`](./binlog-shipper-ops.md) 에서 방향(서버 옆 업로더 직접 구현)까지 정하고 D1~D8 채택을 기다린다. 이 문서에서 새로 더할 것은 없다. 다만 §1 의 «주간 복구 확인» 을 먼저 만들어 두면, binlog 를 넣을 때 «덤프 + binlog 재생» 까지 같은 작업으로 확인할 수 있다.
 

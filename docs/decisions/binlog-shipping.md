@@ -19,7 +19,7 @@
 | 반출 `infra/host/db/ship-binlogs.sh` | 5분마다(systemd 타이머). 쓰기가 있었으면 `FLUSH BINARY LOGS` 로 지금 파일을 닫고, 닫힌 파일 중 안 올린 것을 `s3://…/mysql/binlog/<server_uuid>/` 로 |
 | 덤프 `mysql-backup.sh` | `--source-data=2` — 덤프 시점의 binlog 위치를 머리말에 남긴다 |
 | 복구 `mysql-restore.sh` | `--binlogs <dir> [--until '<시각>']` — 덤프를 부은 뒤 그 위치부터 재생, 시각을 주면 직전에서 멈춘다. 다른 DB 로 되살릴 때는 DB 이름을 바꿔 재생(`--rewrite-db`) |
-| mysqlbinlog | ⚠️ 운영 이미지(`mysql:8.0.46`, Oracle Linux 판)에 **없다**(운영·CI 에서 확인). 복구 때 같은 버전의 공식 `mysql:8.0.46-debian` 을 일회용으로 띄워 읽는다 — 처음이면 내려받는다(인터넷 필요) |
+| mysqlbinlog | ⚠️ 운영 이미지(Oracle Linux 판)에 **없다**(운영·CI 에서 확인). 복구 때 운영과 같은 이미지를 일회용으로 띄우고, 서버와 같은 버전의 공식 패키지 `mysql-community-client` 를 서명 확인 뒤 깔아 읽는다(`repo.mysql.com` 연결 필요). 2026-12-23 까지는 `-debian` 이미지를 썼는데 8.4 에는 그 이미지가 없다 |
 | 알람 `binlog-ship-missing` | 반출 성공(`BinlogShipped`)이 30분째 없음 |
 
 ## 2. 2026-11 분기점(binlog-shipper-ops.md)과 달라진 것
@@ -61,3 +61,4 @@
 ## 결정 로그
 
 - 2026-12-17: DBA 측면 분석 3번(RPO 24시간)에서 착수. 2026-11 분기점의 방향(직접 구현, FLUSH 로 닫기)을 운영 틀에 맞춰 적용.
+- 2026-12-23: MySQL 8.4.13 에서 두 곳이 깨지는 것을 고쳤다 — 반출의 `SHOW MASTER STATUS`(8.4 에서 없어짐 → `SHOW BINARY LOG STATUS`, 8.0 이면 옛 명령), 복구의 `mysql:<버전>-debian` 이미지(8.4 에 없음 → 공식 패키지). 왕복 시험이 mysql:8.0 으로 돌고 있어 8.4 전환(#1078) CI 에서 드러나지 않았다 — 시험도 8.4.13 으로 올렸다.

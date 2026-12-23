@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly check that the latest ShadowFit dump restores
+
+[Timer]
+# 호스트는 UTC 다. 토 19:30 UTC = 일 04:30 KST — 일일 백업(03:10) 뒤, 파티션 정리(04:00)와 겹치지 않게(Claude 선택, 사용자 미확정).
+OnCalendar=Sat *-*-* 19:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

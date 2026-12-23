@@ -35,14 +35,16 @@ flushed="$STATE_DIR/binlog-ship.flushed"     # 마지막으로 닫은 직후의 
 touch "$uploaded"
 
 q() { docker exec "$CONTAINER" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot -N -B -e "$1"' sh "$1"; }
-status() { q "SHOW MASTER STATUS" | awk 'NR == 1 { print $1, $2 }'; }
+# MySQL 8.4 에서 SHOW MASTER STATUS 가 없어졌다. 8.0 도 받는 이유: deploy.sh 는 컨테이너를 바꾸기 전에 이 스크립트를 먼저 깔아서,
+# 8.0 → 8.4 로 올리는 배포 동안에는 8.0 서버에서도 돈다.
+status() { { q "SHOW BINARY LOG STATUS" 2>/dev/null || q "SHOW MASTER STATUS"; } | awk 'NR == 1 { print $1, $2 }'; }
 
 # 1. 자랐으면 닫는다
-now="$(status)" || die "SHOW MASTER STATUS 실패"
-[ -n "$now" ] || die "SHOW MASTER STATUS 가 비었다 — log_bin 이 꺼져 있다"
+now="$(status)" || die "binlog 상태(SHOW BINARY LOG STATUS)를 읽지 못했다"
+[ -n "$now" ] || die "binlog 상태가 비었다 — log_bin 이 꺼져 있다"
 if [ "$now" != "$(cat "$flushed" 2>/dev/null || true)" ]; then
   q "FLUSH BINARY LOGS" >/dev/null || die "FLUSH BINARY LOGS 실패"
-  now="$(status)" || die "FLUSH 뒤 SHOW MASTER STATUS 실패"
+  now="$(status)" || die "FLUSH 뒤 binlog 상태를 읽지 못했다"
   echo "$now" > "$flushed"
 fi
 active="${now%% *}"

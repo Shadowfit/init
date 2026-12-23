@@ -1,4 +1,3 @@
-import { useFonts } from 'expo-font';
 import { DarkTheme, Stack, ThemeProvider, useGlobalSearchParams, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
@@ -53,19 +52,10 @@ const ShadowFitTheme = {
 };
 
 function RootLayout() {
-  const [loaded, error] = useFonts({
-    SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
-  });
-
+  // 첫 화면이 그려지면 스플래시를 내린다(따로 읽을 폰트가 없다).
   useEffect(() => {
-    if (error) throw error;
-  }, [error]);
-
-  useEffect(() => {
-    if (loaded) SplashScreen.hideAsync();
-  }, [loaded]);
-
-  if (!loaded) return null;
+    SplashScreen.hideAsync();
+  }, []);
 
   return <RootLayoutNav />;
 }
@@ -115,7 +105,6 @@ function RootLayoutNav() {
         <Stack.Screen name="compare/[id]" />
         <Stack.Screen name="board/notice" />
         <Stack.Screen name="board/qna" />
-        <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
       </Stack>
       <OfflineBanner />
     </ThemeProvider>

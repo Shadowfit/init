@@ -11,7 +11,7 @@ import {
 import { Alert } from '@/utils/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { ChevronLeft, Plus, Clock } from 'lucide-react-native';
+import { ChevronLeft, Plus, Clock } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import DevOnlyRoute from '@/components/ui/DevOnlyRoute';
 
