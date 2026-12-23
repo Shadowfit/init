@@ -1,412 +1,338 @@
-# 데이터베이스 설계 가이드
+# 데이터베이스 설계
 
-> 이 문서는 설계 의도와 핵심 스키마를 정리합니다. **운영 중인 실제 스키마의 단일 진실 원천은 [`backend/src/main/resources/db/migration/`](../backend/src/main/resources/db/migration/)** — 초기 형태는 `V1__baseline.sql`, 이후 변경은 `V2`·`V3`… 순서로 누적됩니다. 어떤 DB 가 어디까지 적용됐는지는 그 DB 의 `flyway_schema_history` 가 답합니다(§「스키마는 이제 Flyway 가 적용한다」). 본 문서와 다를 수 있는 부분은 마지막 "코드 동기 메모" 절에서 명시합니다.
->
-> 🔴 **2026-08-12 정정** — 이 줄은 `mysql/schema.sql` 을 원천으로 가리키고 있었는데, **그 파일은 2026-08-01 `f7e52d4`(#115 Flyway 도입)에서 삭제됐다.** 아래 §「스키마는 이제 Flyway 가 적용한다」의 표가 «이전 → 지금» 으로 전환을 적어두고도, **이 머리말과 `pose_data` 이력 주석·같은 절의 스크래치 DB 줄·「데이터 저장 전략」의 타입 불일치 주석** 넷은 옛 파일을 계속 가리키고 있었다 — [[project_doc_drift_pattern]] 이 말한 «기능 표는 맞고 나머지가 빠진다» 의 실례다.
+실제 스키마는 [`backend/src/main/resources/db/migration/`](../backend/src/main/resources/db/migration/)에 있는 Flyway 파일로 만듭니다. 처음 구조는 `V1__baseline.sql`이고, 바뀐 내용은 `V2`부터 `V44`까지 순서대로 쌓여 있습니다. 이 문서는 `V44`(2026-12)까지 적용한 상태를 설명합니다. 문서와 마이그레이션 파일이 다르면 마이그레이션 파일이 맞습니다.
 
-## ERD 개요
-회의록에서 정의된 DB 활용 3단계 로드맵에 따른 설계입니다.
-- **1단계**: 현재 상태 기록
-- **2단계**: 과거 히스토리 관리 및 추이 분석
-- **3단계**: 미래 예측 (누적 데이터 기반)
+- DB: MySQL 8.4.13, InnoDB, `utf8mb4`
+- 부하 측정은 MySQL 8.0에서 했습니다.
 
-## 테이블 설계
+## 테이블 목록
 
-### users (사용자) — 실제 스키마 기준
-```sql
-CREATE TABLE users (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    email VARCHAR(100) UNIQUE NOT NULL,
-    password VARCHAR(255) NOT NULL,
-    username VARCHAR(50) UNIQUE NOT NULL,         -- 닉네임 역할
-    sex ENUM('MALE', 'FEMALE', 'NONE') DEFAULT 'NONE',
-    role VARCHAR(20) DEFAULT 'ROLE_USER',         -- Spring Security 권한
-    profile_image_url VARCHAR(500),
-    height DECIMAL(5,1),
-    weight DECIMAL(5,1),
-    workout_level VARCHAR(20),
-    selected_persona ENUM('BEGINNER', 'ADVANCED', 'DIET', 'REHAB') NOT NULL DEFAULT 'BEGINNER',
-    preferred_url VARCHAR(500),                   -- 사용자 기본 기준 영상
-    onboarding_completed BOOLEAN DEFAULT FALSE,
-    tts_enabled BOOLEAN NOT NULL DEFAULT TRUE,    -- TTS 사용 여부 (2026-05 추가)
-    tts_speed DECIMAL(3,1) NOT NULL DEFAULT 1.0,  -- TTS 속도 0.5~2.0 (2026-05 추가)
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-);
-```
+### 회원
 
-> 컬럼명 차이: 회의록 초안의 `nickname` 은 코드상 `username`. 컬럼 추가 이력은 [`architecture/ai-backend-monthly-log.md`](./architecture/ai-backend-monthly-log.md) 의 04-25/05-09 절 참조.
+| 테이블 | 저장하는 내용 | 눈여겨볼 점 |
+|---|---|---|
+| `users` | 계정, 신체 정보, 페르소나, 음성 안내 설정 | 이메일과 `username`은 각각 UNIQUE |
+| `refresh_token` | refresh 토큰 | 회원당 1건. 원문 대신 해시를 저장 |
+| `member_consents` | 약관·개인정보·건강정보 동의 기록 | 회원·동의 종류·문서 버전마다 1건 |
+| `member_blocks` | 차단한 회원 | |
+| `member_erasures` | 탈퇴한 회원의 id와 가입 시각 | 백업을 복원했을 때 탈퇴한 회원을 다시 지우려고 남김. 이메일·이름은 없음 |
+| `body_records` | 체중·체지방·근육량 기록 | 테이블만 있고 아직 쓰는 코드가 없음 |
 
-### exercises (운동 종목 마스터)
+### 운동
+
+| 테이블 | 저장하는 내용 | 눈여겨볼 점 |
+|---|---|---|
+| `categories` | 운동 분류 | |
+| `exercises` | 운동 종목, AI 분석 여부, 싱크로율 판정 기준 | `code`가 AI 분석기를 고르는 키 |
+| `exercise_references` | 시범 자세의 관절 좌표 | 세션을 시작할 때 AI 서버로 전달 |
+| `exercise_sessions` | 운동 1회의 시작·종료·상태·횟수·점수 | `version`으로 동시 수정 감지 |
+| `exercise_session_sets` | 세트별 횟수와 평균 싱크로율 | 세션이 끝날 때 계산해 저장 |
+| `pose_data` | 반복 동작의 프레임별 관절 좌표와 점수 | 월별 파티션, FK 없음 |
+| `exercise_rejected_attempts` | 횟수로 인정하지 않은 시도 | 점수와 리포트에만 반영 |
+| `exercise_feedback_templates` | 종목·자세 결함·페르소나별 안내 문구 | |
+| `session_feedback_logs` | 운동 중 감지한 자세 결함 | 세션·회차·결함 종류마다 1건 |
+
+### 기록과 리포트
+
+| 테이블 | 저장하는 내용 | 눈여겨볼 점 |
+|---|---|---|
+| `daily_logs` | 날짜별 메모, 기분, 운동 시간, 칼로리 | 회원·날짜마다 1건 |
+| `session_reports` | 세션 리포트 | 세션당 1건 |
+| `weekly_reports` | 끝난 주의 AI 총평 | 회원·주마다 1건 |
+| `goals` | 주간 목표(횟수 또는 시간) | |
+
+### 모임과 알림
+
+| 테이블 | 저장하는 내용 |
+|---|---|
+| `workout_groups` | 모임과 초대 코드 |
+| `group_members` | 모임 구성원, 역할, 상태 |
+| `group_invitations` | 초대 |
+| `group_events` | 모임 피드. 모임 안에서 `seq` 순서로 쌓임 |
+| `event_reactions` / `event_cheers` | 피드 글의 리액션 / 응원 한마디 |
+| `notifications` | 재촉·응원 알림 |
+| `push_tokens` | 휴대폰 푸시 토큰 |
+| `trainer_assignments` | 트레이너와 회원의 담당 관계 |
+| `content_reports` / `moderation_actions` | 신고 / 관리자 조치 기록 |
+
+### 서버 운영
+
+| 테이블 | 저장하는 내용 |
+|---|---|
+| `outbox_events` | 다른 서버로 보내야 할 메시지 |
+| `shedlock` | 여러 서버가 같은 스케줄 작업을 동시에 실행하지 않게 막는 잠금 |
+| `flyway_schema_history` | 적용한 마이그레이션 이력(Flyway가 만듦) |
+
+## 주요 테이블
+
+아래 SQL은 설계를 설명하려고 주요 컬럼만 추렸습니다.
+
+### exercises
+
 ```sql
 CREATE TABLE exercises (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,                          -- 스쿼트, 데드리프트, 턱걸이
-    code VARCHAR(32) NULL UNIQUE,                        -- AI 분석기 키 (SQUAT·LUNGE·PLANK). NULL = 분석기 없는 종목 (V25, 2026-09-22)
-    category ENUM('LOWER', 'BACK', 'UPPER', 'CORE', 'FULL') NOT NULL,
-    description TEXT,
-    preferred_url VARCHAR(500),                          -- 기본 레퍼런스 영상 (코드상 컬럼명)
-    target_joints JSON,                                  -- 분석 대상 관절 목록
-    sync_good_threshold DECIMAL(5,2) NOT NULL DEFAULT 80.00,  -- 싱크로율 ≥ 이 값 = 정석 (V34)
-    sync_warn_threshold DECIMAL(5,2) NOT NULL DEFAULT 60.00,  -- ≥ 이 값 = 교정 필요, 미만 = 위험 (V34)
-    expected_duration_minutes INT DEFAULT 15,            -- 세션 타임아웃 산정용 (2026-05 추가, 커밋 136f0e6)
-    reference_extraction_status VARCHAR(16) NULL,        -- 기준 좌표 등록 최근 시도: EXTRACTING|READY|FAILED. NULL = 시도 없음 (V34)
-    reference_extraction_error VARCHAR(500) NULL,        -- FAILED 사유 (관리자 화면에 그대로) (V34)
-    reference_extraction_at DATETIME NULL,               -- 위 상태가 바뀐 시각 (V34)
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    id                          BIGINT AUTO_INCREMENT PRIMARY KEY,
+    category_id                 BIGINT,
+    name                        VARCHAR(100) NOT NULL,
+    code                        VARCHAR(32) NULL UNIQUE,   -- SQUAT, LUNGE 등. NULL이면 AI 분석기가 없음
+    analysis_supported          BOOLEAN,                   -- AI 분석 사용 여부
+    repetition_only             BOOLEAN,                   -- 횟수만 세는 종목인지(런지)
+    expected_duration_minutes   INT DEFAULT 15,
+    reference_video_path        VARCHAR(500),              -- 관리자가 올린 mp4 경로
+    reference_extraction_status VARCHAR(16),               -- EXTRACTING, READY, FAILED. NULL이면 등록한 적 없음
+    reference_extraction_error  VARCHAR(500),
+    reference_extraction_at     DATETIME,
+    sync_good_threshold         DECIMAL(5,2) NOT NULL DEFAULT 80.00,
+    sync_warn_threshold         DECIMAL(5,2) NOT NULL DEFAULT 60.00
 );
 ```
 
-> **판정 기준 «하나로 통일» (V34, 2026-10-21)** — 예전 페르소나별 4컬럼(`sync_threshold_beginner/advanced/diet/rehab`, V1)은 관리자 API 로 바꿀 수만 있고 읽는 곳이 없어 **삭제**했다. 지금은 종목당 한 쌍(`sync_good_threshold` 80 · `sync_warn_threshold` 60)이고, 페르소나는 트레이너 말투로만 남는다. 이 한 쌍은 `AnalyzeRequest`(11·12)·`ReattachRequest`(12·13)로 AI 에, 세션 시작·재부착·진행 중 세션·세션 리포트 응답으로 앱에 같이 흐른다.
->
-> **기준 좌표 등록 상태 (V34)** — 영상 업로드(`POST /admin/exercises/{id}/reference-video`)가 `EXTRACTING` 으로 시작하고, AI 역호출(`ExtractReferenceData`, 성공 → `READY` / `error_message` 있음·좌표 0개 → `FAILED`, 이때 기존 `exercise_references` 는 그대로)이나 접수 실패(파일 없음·통신 실패·서킷 OPEN → `FAILED`)가 닫는다. 3D 시범 직접 등록(`PUT …/reference-poses`)은 바로 `READY`. `EXTRACTING` 이 10분 넘게 그대로면 조회(`GET …/reference`)가 `FAILED` 로 보여준다(저장값은 안 바꾼다).
+**판정 기준은 종목마다 한 쌍입니다.** 싱크로율이 80 이상이면 정석, 60 이상이면 교정 필요, 60 미만이면 위험으로 표시합니다. 처음에는 페르소나별 기준 4개를 두었지만 실제로 읽는 코드가 없어 `V34`에서 삭제했습니다. AI 서버와 앱은 세션을 시작할 때 같은 값을 받습니다.
 
-### exercise_session_sets (세션별 세트 요약) — 2026-09-22 추가 (V26)
-```sql
-CREATE TABLE exercise_session_sets (
-    session_id    BIGINT       NOT NULL,
-    set_no        INT          NOT NULL,   -- 1-based
-    reps          INT          NOT NULL,   -- 마지막 세트만 목표 미달일 수 있다
-    avg_sync_rate DECIMAL(5,2) NOT NULL,   -- rep 가중 평균 (#75 와 같은 계산)
-    started_sec   DOUBLE       NOT NULL,   -- pose_data.timestamp_sec 과 같은 원점
-    ended_sec     DOUBLE       NOT NULL,
-    PRIMARY KEY (session_id, set_no),
-    FOREIGN KEY (session_id) REFERENCES exercise_sessions(id) ON DELETE CASCADE
-);
-```
-세션 완료 시점에 Spring 이 `pose_data` 의 rep 별 집계를 `ceil(rep_number / target_reps_per_set)` 로 묶어 채운다(`SessionSetAssembler`). `pose_data` 에 `set_index` 를 두지 않는 이유 — 세트 경계가 «목표 도달」 하나뿐이라 역산되고, 파티션 표 ALTER 를 피한다. `pose_data` 파티션은 보존 기간 뒤 드롭되므로 리포트가 세트를 계속 보여주려면 이 표가 필요하다. 설계: [`decisions/lunge-and-set-backend.md`](./decisions/lunge-and-set-backend.md) §7.
+**시범 자세를 등록한 결과도 저장합니다.** 관리자가 영상을 올리면 `EXTRACTING`이 되고, AI 서버가 좌표를 보내면 `READY`, 실패하면 `FAILED`로 바뀝니다. 실패해도 이전에 등록한 좌표는 지우지 않습니다. 10분 넘게 `EXTRACTING`이면 조회할 때 `FAILED`로 보여 줍니다.
 
-### exercise_rejected_attempts (세션별 «미인정 시도») — 2026-10-21 추가 (V35)
-```sql
-CREATE TABLE exercise_rejected_attempts (
-    id                BIGINT        AUTO_INCREMENT PRIMARY KEY,
-    session_id        BIGINT        NOT NULL,
-    attempt_no        INT           NOT NULL,   -- 세션 안 미인정 번호(1부터) — 재전송 멱등키
-    reason            VARCHAR(32)   NOT NULL,   -- DEPTH_NOT_CONFIRMED | SPLIT_STANCE (ENUM 아님 — 사유가 늘어도 ALTER 없이)
-    sync_rate         DECIMAL(5,2)  NOT NULL,   -- 인정 반복과 같은 식의 싱크로율 0~100
-    min_knee_angle    DECIMAL(5,2)  NULL,       -- 가장 깊이 앉은 순간의 무릎각. NULL = 미상(AI 가 0 을 보냄)
-    torso_tilt_deg    DOUBLE        NULL,       -- 그 순간의 체간 기울기. 0 도 유효값(완전 직립)
-    timestamp_sec     DECIMAL(10,3) NOT NULL,   -- pose_data.timestamp_sec 과 같은 원점
-    joint_coordinates JSON          NULL,       -- 그 순간의 관절 좌표
-    created_at        DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY uk_rejected_attempt (session_id, attempt_no),
-    FOREIGN KEY (session_id) REFERENCES exercise_sessions(id) ON DELETE CASCADE
-);
-```
-내려갔다 올라왔지만 AI 가 1회로 **인정하지 않은** 시도다(바닥 자세 미확인·런지 자세). AI 가 시도 하나를 «가장 깊이 앉은 순간» 한 장으로 요약해 gRPC `SaveRejectedAttempt` 로 보내고, Spring(`RejectedAttemptService`)이 `ON DUPLICATE KEY UPDATE` 로 멱등 저장한다. **횟수·세트·목표에는 안 들어가고 점수·리포트에만 들어간다** — 세션 완료 때 `exercise_sessions.avg/max/min_sync_rate` 가 인정 반복(rep 하나에 값 하나)과 이 표(시도 하나에 값 하나)를 같이 집계하고(«평균 싱크로율 = 모든 시도»), `total_reps`·`exercise_session_sets` 는 인정 반복만 본다. 리포트(`session_reports.detailed_analysis`)에는 `rejectedReps`·사유별 수와 회차 추이·깊이·체간의 `counted:false` 행으로 박제된다. 재부착 때 이 표의 행 수가 `ReattachRequest.initial_rejected_count` 로 AI 에 간다.
-- `pose_data` 에 플래그를 붙이지 않고 표를 따로 둔 이유 — 구버전 Spring 이 모르는 플래그를 무시하면 미인정 프레임이 정상 반복으로 저장되고, `pose_data` 는 파티션 표라 FK 를 못 걸며 보존 기간 뒤 드롭된다(세트 표와 같은 이유).
-- `session_id` 단독 인덱스는 두지 않는다 — `uk_rejected_attempt` 의 선두 컬럼이라 세션 조회·FK 가 그 키를 탄다(`session_feedback_logs` 의 중복 인덱스를 같은 이유로 지운 전례).
-- 쓰기 순서: 세션 행의 `last_active_at` UPDATE(`status = 'IN_PROGRESS'` 조건)를 INSERT **보다 먼저** 한다 — FK 때문에 INSERT 가 부모 행에 S 잠금을 걸어, 순서가 반대면 같은 시도의 동시 재전송 둘이 데드락난다(실 MySQL 재현). 0행이면 그 사이 세션이 끝난 것이라 버린다.
-- 설계: [`decisions/counted-reps-vs-scored-attempts.md`](./decisions/counted-reps-vs-scored-attempts.md).
+### exercise_references
 
-### exercise_references (운동별 기준 좌표) — 2026-04 추가
 ```sql
 CREATE TABLE exercise_references (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    exercise_id BIGINT NOT NULL,
-    timestamp_sec DECIMAL(10,3) NOT NULL,
+    id                BIGINT AUTO_INCREMENT PRIMARY KEY,
+    exercise_id       BIGINT NOT NULL,
+    timestamp_sec     DECIMAL(10,3) NOT NULL,
     joint_coordinates JSON NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    created_at        TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (exercise_id) REFERENCES exercises(id) ON DELETE CASCADE,
     INDEX idx_exercise_ref_id (exercise_id)
 );
 ```
-관리자가 유튜브 URL을 등록하면 AI 서버에서 추출한 기준 포즈 시퀀스가 이 테이블에 저장된다. 운동 세션 시작 시 Spring 이 여기서 조회해 gRPC `StartAnalysis` 의 `reference_poses` 필드로 AI에 전달. (커밋 4eb153b)
 
-### exercise_sessions (운동 세션)
+관리자가 mp4 영상을 올리면 AI 서버가 좌표를 뽑아 저장합니다. 관리자 웹의 3D 시범 자세를 바로 등록할 수도 있습니다. YouTube 주소는 받지 않습니다.
+
+### exercise_sessions
+
 ```sql
 CREATE TABLE exercise_sessions (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    member_id BIGINT NOT NULL,                       -- 코드상 컬럼명 (users.id FK)
-    exercise_id BIGINT NOT NULL,
-    reference_source VARCHAR(500),                   -- 사용된 기준 영상 (로컬 경로 or YouTube URL)
-    start_time DATETIME NOT NULL,
-    end_time DATETIME,
-    total_reps INT DEFAULT 0,
-    avg_sync_rate DECIMAL(5,2),
-    max_sync_rate DECIMAL(5,2),
-    min_sync_rate DECIMAL(5,2),
-    calories_burned DECIMAL(7,2),
-    difficulty_level INT DEFAULT 1,                      -- 2026-09-22 부터 세션 시작 때 추천 level 로 채움(그전엔 항상 1)
-    target_reps_per_set INT NULL,                        -- 세트당 목표 (V26). NULL = 세트 도입 전 세션
-    target_sets INT NULL,                                -- 목표 세트 수, 사용자 입력만 (V26). NULL = 열린 세트
-    status ENUM('IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'FAILED') DEFAULT 'IN_PROGRESS',
-    version BIGINT NOT NULL DEFAULT 0,               -- JPA @Version (낙관적 락, 2026-05 추가)
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    id                   BIGINT AUTO_INCREMENT PRIMARY KEY,
+    member_id            BIGINT NOT NULL,
+    exercise_id          BIGINT NOT NULL,
+    start_time           DATETIME NOT NULL,
+    end_time             DATETIME,
+    last_active_at       DATETIME,                -- 마지막으로 동작 데이터가 들어온 시각
+    total_reps           INT DEFAULT 0,
+    avg_sync_rate        DECIMAL(5,2),
+    max_sync_rate        DECIMAL(5,2),
+    min_sync_rate        DECIMAL(5,2),
+    calories_burned      DECIMAL(7,2),            -- 체중을 모르면 NULL
+    target_reps_per_set  INT NULL,
+    target_sets          INT NULL,                -- NULL이면 세트 수를 정하지 않음
+    squat_depth_mode     VARCHAR(10),             -- FULL, HALF
+    session_nonce        VARCHAR(64),             -- 앱이 AI 서버에 좌표를 보낼 때 쓰는 값
+    ai_instance_endpoint VARCHAR(128),
+    measurement_status   VARCHAR(30) NULL,        -- 측정하지 못한 이유. NULL이면 정상
+    analysis_source      VARCHAR(10) NULL,        -- 관절을 찾은 곳
+    pose_model           VARCHAR(30) NULL,
+    status               ENUM('IN_PROGRESS','COMPLETED','CANCELLED','FAILED'),
+    version              BIGINT NOT NULL DEFAULT 0,
     FOREIGN KEY (member_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (exercise_id) REFERENCES exercises(id)
 );
 ```
 
-**동시성**: `version` 컬럼은 AI 완료 콜백과 `SessionTimeoutScheduler` 가 동시에 같은 세션을 갱신할 때 충돌을 감지하기 위한 낙관적 락. `SessionService.completeSession` 에서 `OptimisticLockingFailureException` 발생 시 3회 재시도. (커밋 136f0e6, [`15-session-timeout-guide.md`](./15-session-timeout-guide.md) 참조)
-**상태 추가**: 기존 3개 상태 외에 `FAILED` 추가 — 스케줄러가 타임아웃된 세션을 떨어뜨릴 때 사용.
+- **동시 수정:** AI 서버의 완료 결과와 타임아웃 스케줄러가 같은 세션을 동시에 수정할 수 있습니다. `version`으로 충돌을 감지하고, 완료 처리는 최대 3회 다시 시도합니다.
+- **타임아웃:** `last_active_at`에서 10분이 지나면 세션을 정리합니다. 아직 한 회도 하지 않은 세션은 시작 시각, 예상 운동 시간, 30분을 더한 시각을 기준으로 봅니다. 자세한 내용은 [세션 타임아웃](./15-session-timeout-guide.md)에 있습니다.
 
-### pose_data (자세 데이터 - 1초당 평균값 저장)
+### exercise_session_sets
+
+세션이 끝나면 Spring이 `pose_data`의 회차를 `ceil(rep_number / target_reps_per_set)`로 묶어 세트별 결과를 저장합니다. 기본키는 `(session_id, set_no)`이고, 횟수만 세는 종목은 `avg_sync_rate`가 NULL입니다.
+
+`pose_data`에는 세트 번호를 따로 넣지 않았습니다. 목표 횟수에 도달할 때마다 세트가 바뀌어 회차 번호로 계산할 수 있기 때문입니다. `pose_data`는 보존 기간이 지나면 삭제하므로 세트 결과는 별도 테이블에 남깁니다. 설계 과정은 [런지와 세트 설계](./decisions/lunge-and-set-backend.md) §7에 있습니다.
+
+### pose_data
+
 ```sql
 CREATE TABLE pose_data (
-    id BIGINT AUTO_INCREMENT,
-    session_id BIGINT NOT NULL,
-    rep_number INT NOT NULL DEFAULT 0,    -- 이 프레임이 속한 rep (1-based, 0=미상). 재부착 시 MAX로 복원
-    timestamp_sec DECIMAL(10,3) NOT NULL, -- 소수점 타임스탬프 (코드상 DECIMAL)
-    joint_coordinates JSON NOT NULL,      -- 관절 좌표 평균값 (33개 포인트)
-    sync_rate DECIMAL(5,2) NOT NULL,      -- 해당 rep의 싱크로율 (rep 단위 채점 후 프레임마다 복제 → rep 안에서 상수)
-    smoothed_knee_angle DECIMAL(5,2) NOT NULL DEFAULT 0.00, -- 좌우 무릎각 평균의 3프레임 평활(0=미상). 작을수록 깊다
-    feedback_message VARCHAR(500),        -- 실시간 피드백 메시지 (한국어, [project-korean-only])
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (id, created_at),         -- 파티션 키가 모든 유니크키에 포함돼야 하는 제약
+    id                  BIGINT AUTO_INCREMENT,
+    session_id          BIGINT NOT NULL,
+    rep_number          INT NOT NULL DEFAULT 0,          -- 1부터 시작. 0이면 알 수 없음
+    timestamp_sec       DECIMAL(10,3) NOT NULL,
+    joint_coordinates   JSON NOT NULL,
+    sync_rate           DECIMAL(5,2) NULL,               -- 같은 회차의 프레임은 값이 같음
+    smoothed_knee_angle DECIMAL(5,2) NOT NULL DEFAULT 0.00,
+    lead_leg            VARCHAR(5) NULL,                 -- 런지에서 앞에 둔 다리
+    torso_tilt_deg      DOUBLE NULL,
+    stagger_ratio       DOUBLE NULL,
+    feedback_message    VARCHAR(500),
+    created_at          TIMESTAMP NOT NULL,
+    PRIMARY KEY (id, created_at),
+    UNIQUE KEY uk_pose_event (session_id, rep_number, timestamp_sec, created_at),
     INDEX idx_session_timestamp (session_id, timestamp_sec)
 ) PARTITION BY RANGE (UNIX_TIMESTAMP(created_at)) (...);
 ```
 
-> **이 표의 이력** — 실제 정의는 [`V1__baseline.sql`](../backend/src/main/resources/db/migration/V1__baseline.sql) 이 기준이다(아래 세 변경은 baseline 에 이미 반영돼 있다 — Flyway 도입 시점이 셋보다 뒤였다).
-> - **FK 없음**: 파티셔닝을 위해 제거했다(2026-07-20). 참조무결성은 `PoseDataService` 의 세션 존재 검증이 담당한다 → [`decisions/pose-data-partition-fk-tradeoff.md`](./decisions/pose-data-partition-fk-tradeoff.md)
-> - **`rep_number` 추가**(2026-07-31): 재부착 시 rep 카운트 복원 근거 → [`decisions/session-resume-and-ai-state.md`](./decisions/session-resume-and-ai-state.md) §3-3
-> - **`smoothed_knee_angle` 추가 · `is_correct` 삭제**(2026-08-01): `sync_rate` 는 rep 안에서 상수라 프레임을 구분하지 못해 대표 프레임 선택 기준이 필요했고, `is_correct` 는 읽는 곳이 없으면서 임계값 40 을 쓰기 시점에 굳혀 AI 의 persona 임계값과 모순됐다 → [`decisions/worst-section-rep-resolution.md`](./decisions/worst-section-rep-resolution.md) §4-ㄹ
+한 회가 끝날 때마다 AI 서버가 그 회차의 프레임을 묶어 보냅니다. 같은 묶음이 다시 와도 `uk_pose_event` 때문에 중복으로 저장되지 않습니다.
 
-### daily_logs (달력 일지)
+**FK를 뺀 이유:** MySQL에서는 FK가 있는 테이블을 파티션으로 나눌 수 없습니다. 오래된 좌표를 `DELETE` 대신 `DROP PARTITION`으로 지우려고 FK를 뺐습니다. 세션이 있는지는 `PoseDataService`가 확인하고, 회원이 탈퇴하면 애플리케이션이 좌표를 지웁니다. 비교한 방법은 [파티션과 FK 결정](./decisions/pose-data-partition-fk-tradeoff.md)에 정리했습니다.
+
+**보존 기간:** 이번 달과 직전 달의 데이터만 남기고 오래된 파티션은 매월 자동으로 삭제합니다.
+
+### exercise_rejected_attempts
+
 ```sql
-CREATE TABLE daily_logs (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    user_id BIGINT NOT NULL,
-    log_date DATE NOT NULL,
-    memo TEXT,                            -- 사용자 메모
-    total_exercise_time INT DEFAULT 0,    -- 당일 총 운동 시간 (분)
-    total_calories DECIMAL(7,2) DEFAULT 0,
-    mood ENUM('GREAT', 'GOOD', 'NORMAL', 'BAD', 'TERRIBLE'),
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(id),
-    UNIQUE KEY uk_user_date (user_id, log_date)
+CREATE TABLE exercise_rejected_attempts (
+    id                BIGINT AUTO_INCREMENT PRIMARY KEY,
+    session_id        BIGINT NOT NULL,
+    attempt_no        INT NOT NULL,            -- 세션 안에서 1부터 시작
+    reason            VARCHAR(32) NOT NULL,    -- DEPTH_NOT_CONFIRMED, SPLIT_STANCE
+    sync_rate         DECIMAL(5,2) NOT NULL,
+    min_knee_angle    DECIMAL(5,2) NULL,
+    torso_tilt_deg    DOUBLE NULL,
+    timestamp_sec     DECIMAL(10,3) NOT NULL,
+    joint_coordinates JSON NULL,
+    created_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_rejected_attempt (session_id, attempt_no),
+    FOREIGN KEY (session_id) REFERENCES exercise_sessions(id) ON DELETE CASCADE
 );
 ```
 
-### session_reports (세션 리포트)
+앉았다 일어났지만 자세가 기준에 못 미쳐 횟수로 세지 않은 시도입니다. AI 서버가 가장 깊이 앉은 순간의 값을 보냅니다. 횟수와 세트에는 넣지 않고 평균 싱크로율과 리포트에만 반영합니다.
 
-> 2026-09-11 V16: `reports` → `session_reports`, `report_type` 삭제. 원래 `ENUM('SESSION','WEEKLY','MONTHLY')` 이었지만
-> `session_id NOT NULL` + `UNIQUE(session_id)` 라 주간·월간 행은 존재할 수 없었고, 주간·월간은 저장하지 않기로 결정돼
-> 있어([`decisions/weekly-monthly-stat-preaggregation.md`](./decisions/weekly-monthly-stat-preaggregation.md)) 이름을 좁혔다.
-> 아래 DDL 은 `V1__baseline.sql` 에 V16 을 적용한 실제 모양이다 (이 문서의 다른 표는 초기 설계 표기 `user_id` 를
-> 쓰지만 실제 컬럼은 `member_id` — 이 표만 실물로 맞췄다).
+- `pose_data`에 구분 컬럼을 추가하지 않았습니다. 이전 버전의 백엔드가 구분 값을 모르면 인정하지 않은 시도까지 횟수로 저장하기 때문입니다.
+- 저장할 때는 세션의 `last_active_at`을 먼저 수정하고 INSERT합니다. 순서를 바꾸면 같은 요청이 동시에 들어왔을 때 데드락이 발생합니다. MySQL에서 직접 재현해 확인했습니다.
+- 설계 과정은 [횟수와 점수의 기준](./decisions/counted-reps-vs-scored-attempts.md)에 있습니다.
+
+### session_reports
 
 ```sql
 CREATE TABLE session_reports (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    member_id BIGINT NOT NULL,
-    session_id BIGINT NOT NULL,
-    summary TEXT,                          -- 세션 총평
-    detailed_analysis JSON,               -- 상세 분석 (repTrend·worst 구간 등, JSON_TABLE 로 주간 집계가 읽음)
-    improvement_tips TEXT,                 -- 개선 포인트
-    comparison_with_previous JSON,        -- 이전 기록 대비 변화량
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NULL,
+    id                       BIGINT AUTO_INCREMENT PRIMARY KEY,
+    member_id                BIGINT NOT NULL,
+    session_id               BIGINT NOT NULL,
+    summary                  TEXT,
+    detailed_analysis        JSON,    -- 회차별 점수, 깊이, 상체 기울기 등
+    improvement_tips         TEXT,
+    comparison_with_previous JSON,
+    created_at               TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at               DATETIME NULL,
     FOREIGN KEY (member_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (session_id) REFERENCES exercise_sessions(id) ON DELETE CASCADE,
-    UNIQUE KEY uk_report_session (session_id)   -- 세션당 1건 (제약 이름은 리네임 전 그대로)
+    UNIQUE KEY uk_report_session (session_id)
 );
 ```
 
-### body_records (신체 변화 기록 - 3단계용)
-```sql
-CREATE TABLE body_records (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    member_id BIGINT NOT NULL,
-    record_date DATE NOT NULL,
-    weight DECIMAL(5,1),
-    body_fat_percentage DECIMAL(4,1),
-    muscle_mass DECIMAL(5,1),
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (member_id) REFERENCES users(id),
-    INDEX idx_member_date (member_id, record_date)
-);
-```
+원래 이름은 `reports`였고 주간·월간 리포트도 함께 담으려 했습니다. 하지만 세션 id가 필수라 주간·월간 데이터를 넣을 수 없었습니다. `V16`에서 이름을 바꾸고 `report_type`을 지웠습니다. 주간 통계는 조회할 때 계산하고, 주간 AI 총평만 `weekly_reports`에 저장합니다.
 
-### exercise_feedback_templates (운동별 TTS 피드백 멘트) — 2026-05 추가
+### exercise_feedback_templates
+
 ```sql
 CREATE TABLE exercise_feedback_templates (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    exercise_id BIGINT NOT NULL,
-    feedback_type VARCHAR(30) NOT NULL,    -- KNEE_OVER, BACK_BEND, GOOD_FORM, REP_COUNT 등
-    persona VARCHAR(10) NULL,              -- 페르소나별 멘트. NULL = 페르소나 행이 없을 때의 공통 fallback
-    persona_key VARCHAR(10) AS (COALESCE(persona, '')) VIRTUAL,   -- V22: UNIQUE 용 투영 (#715)
-    message VARCHAR(200) NOT NULL,         -- 한국어 멘트 (예: "무릎이 발끝을 넘었습니다")
-    priority INT NOT NULL DEFAULT 100,     -- 낮을수록 우선
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    id            BIGINT AUTO_INCREMENT PRIMARY KEY,
+    exercise_id   BIGINT NOT NULL,
+    feedback_type VARCHAR(30) NOT NULL,
+    persona       VARCHAR(10) NULL,       -- NULL이면 공통 문구
+    persona_key   VARCHAR(10) AS (COALESCE(persona, '')) VIRTUAL,
+    message       VARCHAR(200) NOT NULL,
+    priority      INT NOT NULL DEFAULT 100,
     FOREIGN KEY (exercise_id) REFERENCES exercises(id) ON DELETE CASCADE,
     UNIQUE KEY uk_exercise_feedback_persona_key (exercise_id, feedback_type, persona_key)
 );
 ```
-세션 시작 시 클라이언트가 `GET /exercises/{exerciseId}/feedback-templates` 로 받아 device TTS 로 재생. 다국어 분리 컬럼 없음 ([[project_korean_only]]).
 
-UNIQUE 가 `persona` 가 아니라 `persona_key` 에 걸린 이유(#715): MySQL 은 UNIQUE 인덱스에서 NULL 을 서로 다른 값으로 보므로 `(exercise_id, feedback_type, persona)` 로는 **fallback 행(persona NULL)만 몇 개든 들어갔다** — 제약이 제일 필요한 자리에서 안 걸렸다. `COALESCE(persona, '')` 생성 컬럼에 걸면 fallback 도 종목·결함당 한 줄이다. `persona` 는 그대로 nullable 이라 읽는 쪽(`persona IS NULL` fallback merge)은 안 바뀐다.
+MySQL의 UNIQUE는 NULL을 서로 다른 값으로 봅니다. `persona`를 그대로 UNIQUE에 넣었을 때는 공통 문구가 여러 건 저장될 수 있었습니다. NULL을 빈 문자열로 바꾼 `persona_key`를 만들어 공통 문구도 한 건만 저장되게 했습니다.
 
-### session_feedback_logs (세션별 TTS 발화 이벤트 로그) — 2026-05 추가
-```sql
-CREATE TABLE session_feedback_logs (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    session_id BIGINT NOT NULL,
-    feedback_type VARCHAR(30) NOT NULL,
-    sync_rate_at_trigger DECIMAL(5,2),     -- 발화 시점 싱크로율 스냅샷
-    occurred_at DATETIME NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (session_id) REFERENCES exercise_sessions(id) ON DELETE CASCADE,
-    INDEX idx_session_feedback (session_id, occurred_at)
-);
-```
-운동 중 device TTS 가 실제 발화한 시점을 AI 가 gRPC `ExerciseService.ReportFeedbackBatch` (인증: `Authorization: Bearer`) 로 송신. BT-SET (분기 2.A.BT) 모델 — 세트 경계마다 mini-batch + 세션 종료 시 final batch. 매 rep 실시간 호출 금지. 멱등성: `(session_id, occurred_at, feedback_type)` uniqueKey + `INSERT IGNORE` 로 retry 안전.
+### session_feedback_logs
 
-> ⚠️ **이 테이블은 비어 있다** (2026-08-08 확인). 송신하는 쪽(AI)이 `ReportFeedbackBatch` 를 **한 번도 부르지 않는다** — 수신부·테이블·시드만 있다([`tasks/30-ai-remaining-work.md`](./tasks/30-ai-remaining-work.md) §1).
+운동 중 감지한 자세 결함을 AI 서버가 `ReportFeedbackBatch`로 보내면 저장합니다. `(session_id, rep_number, feedback_type)`이 UNIQUE라 같은 결함을 다시 보내도 한 건만 남습니다. 세션별 피드백 조회와 집계에 씁니다.
 
-### outbox_events (세션 종료 통보 전달 보장) — 🆕 2026-07-29 추가
+### outbox_events
 
 ```sql
 CREATE TABLE outbox_events (
     id              BIGINT AUTO_INCREMENT PRIMARY KEY,
-    aggregate_type  VARCHAR(50)  NOT NULL,                    -- 'SESSION'
-    aggregate_id    BIGINT       NOT NULL,                    -- session_id (FK 없음 — 아래)
-    event_type      VARCHAR(50)  NOT NULL,                    -- 'STOP_ANALYSIS'
-    payload         JSON         NOT NULL,                    -- { "sessionId": 42 }
-    correlation_id  VARCHAR(64)  NULL,                        -- 원 요청과 이어붙이기 위해 «행에» 저장
+    aggregate_type  VARCHAR(50) NOT NULL,
+    aggregate_id    BIGINT NOT NULL,
+    event_type      VARCHAR(50) NOT NULL,      -- STOP_ANALYSIS, PUSH_NOTIFICATION, GENERATE_WEEKLY_REPORT 등
+    payload         JSON NOT NULL,
+    correlation_id  VARCHAR(64) NULL,
     status          ENUM('PENDING','PROCESSING','SENT','FAILED') NOT NULL DEFAULT 'PENDING',
-    retry_count     INT          NOT NULL DEFAULT 0,
-    next_retry_at   DATETIME     NULL,                        -- 지수 백오프(1s→2s→4s…, 상한 5분)
-    locked_by       VARCHAR(64)  NULL,                        -- 선점한 발행기 식별(인스턴스 ID)
-    lock_expires_at DATETIME     NULL,                        -- 지난 PROCESSING 은 회수 대상
-    sent_at         DATETIME     NULL,
-    created_at      TIMESTAMP    DEFAULT CURRENT_TIMESTAMP
+    retry_count     INT NOT NULL DEFAULT 0,
+    next_retry_at   DATETIME NULL,
+    locked_by       VARCHAR(64) NULL,
+    lock_expires_at DATETIME NULL,
+    last_error      VARCHAR(500) NULL,
+    requeue_count   INT NOT NULL DEFAULT 0,
+    sent_at         DATETIME NULL,
+    created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 ```
 
-**무엇을 위한 테이블인가** — 세션 종료 통보(Spring → AI `StopAnalysis`)가 **dual-write** 였다. DB 커밋과 gRPC 송신이 별개라, 커밋은 됐는데 통보가 실패하면 **Spring 은 `COMPLETED` 인데 AI 에는 orphan 세션**이 남았다. 이제 통보 «의도» 를 세션 상태와 **같은 트랜잭션**에 적재하고, `OutboxPublisher` 가 폴링해 보낸다 → **at-least-once**. 수신 측 멱등과 합쳐 effectively exactly-once. 설계: [`decisions/outbox-reliable-messaging.md`](./decisions/outbox-reliable-messaging.md).
+세션 종료를 DB에 저장한 뒤 AI 서버에 바로 알리면, 저장은 됐는데 알림만 실패할 수 있습니다. 세션 변경과 보낼 메시지를 한 트랜잭션에 저장하고, `OutboxPublisher`가 1초마다 읽어 보내게 했습니다. 실패하면 간격을 늘려 가며 최대 10회 재시도합니다. 끝까지 실패하면 `FAILED`로 남고, 관리자 웹에서 확인한 뒤 다시 보낼 수 있습니다.
 
-**이 스키마의 결정 3가지가 다른 테이블과 다르다:**
-
-| 결정 | 왜 |
+| 설계 | 이유 |
 |---|---|
-| 🔴 **`aggregate_id` 에 FK 를 걸지 않았다** | 걸면 outbox 가 특정 애그리거트에 종속돼 다른 이벤트 타입으로 확장할 수 없고, **세션 삭제 시 CASCADE 로 통보 이력까지 사라진다.** 참조무결성은 발행기가 대체한다 — 대상이 없으면 AI 가 `success=false` 를 주고 그때 터미널 `FAILED` 로 종결된다 |
-| **`correlation_id` 를 컬럼으로 둔다** | 발행기는 `@Scheduled` 스레드라 MDC 가 비어 있고, outbox 는 스레드가 아니라 **시간·프로세스 경계**를 넘는다. 런타임 캡처로는 원리상 이을 수 없어 **행에 저장**해야 원 요청과 이어진다. MDC 와 달리 이 값은 **인스턴스 재시작을 견딘다** |
-| **`locked_by` + `lock_expires_at`** | 발행기가 둘 이상일 때 같은 행을 두 번 집는 것 방지(조건부 갱신=CAS). 리뷰에서 지적받아 추가(`eebf852`) |
+| `aggregate_id`에 FK를 걸지 않음 | FK를 걸면 한 테이블의 이벤트만 담을 수 있고, 세션을 지울 때 전송 기록도 함께 사라짐 |
+| `correlation_id`를 저장 | 전송은 별도 스레드에서 나중에 실행함. 요청 번호를 저장해야 원래 요청의 로그와 이어서 볼 수 있음 |
+| `locked_by`, `lock_expires_at`을 저장 | 서버가 여러 대여도 같은 메시지를 동시에 보내지 않음. 처리하던 서버가 멈추면 잠금이 만료된 뒤 다른 서버가 이어받음 |
 
-**운영 파라미터**: 폴링 간격 `outbox.publisher.poll-interval-ms`(기본 1000), 재시도 상한 `outbox.publisher.max-retry`(기본 10). 지표 3종(`shadowfit_outbox_pending`·`dispatch`·`lag`)이 Prometheus 로 나간다 — **적체는 "지금 몇 건"이 아니라 기울기가 답**이라 시계열로 본다([`../monitoring/README.md`](../monitoring/README.md)).
+전송 실패 실험과 비교한 방법은 [메시지 전달 결정](./decisions/outbox-reliable-messaging.md)에 있습니다.
 
-> 🔴 **2026-08-08 정정 — 이 문서에 이 테이블이 6주간 없었다.** 스키마 문서가 «기능 테이블» 은 다 담았는데 **«전달 보장» 테이블이 빠졌다.** 같은 결의 누락이 [`02-folder-structure.md`](./02-folder-structure.md) 에도 있었다(`model/outbox/`·`global/observability/` 없음) — **기능이 아닌 것은 문서 갱신 트리거가 안 울린다**는 패턴이다.
+## 데이터 저장 전략
 
-## 스키마는 이제 Flyway 가 적용한다 (2026-08-01, #115)
+- **좌표:** 완료한 회차의 프레임을 줄여서 저장합니다. 모든 카메라 프레임을 저장하지 않습니다.
+- **사진과 영상:** 운동 중인 사용자의 사진과 영상은 서버로 보내지 않습니다. 앱이 찾은 관절 좌표만 받습니다.
+- **점수:** AI 서버가 회차마다 계산하고, 세션의 평균·최고·최저 점수는 Spring이 DB에 저장된 값으로 계산합니다.
+- **좌표 형식:** MediaPipe 관절 33개를 JSON으로 저장합니다.
 
-이 문서의 `CREATE TABLE` 들은 **읽기용 설명**이다. 실제 적용 경로는 다음과 같이 바뀌었다:
-
-| | 이전 | 지금 |
-|---|---|---|
-| 적용 | docker initdb 가 `mysql/schema.sql` 을 **최초 1회** | **백엔드 부팅 시** `backend/src/main/resources/db/migration/` 의 미적용분 |
-| 이력 | 없음 — "이 DB 가 어디까지 갔는지" 알 수 없었다 | `flyway_schema_history` 테이블 |
-| 확인 | — | `curl http://localhost:9090/actuator/flyway` (🔴 8080 아님) |
-
-- 스키마를 바꿀 때는 **새 파일**을 추가한다(`V3__…sql`). **이미 적용된 파일은 고치지 않는다** — checksum 이 달라지면 다음 부팅이 실패한다
-- ~~`mysql/schema.sql` 은 남아 있다 — 부하테스트 스크래치 DB 를 통째로 세울 때 쓴다~~
-  → 🔴 **틀렸다(2026-08-12 정정).** 그 파일은 이 전환(`f7e52d4`)에서 **삭제됐다.**
-  **부하테스트 스크래치 DB 도 이미 `V1__baseline.sql` 을 쓴다** — [`loadtest/measure_admin_filter_explain.sh:91`](../loadtest/measure_admin_filter_explain.sh)
-  이 baseline 원본에 DB 지정만 얹어 통째로 적용한다. 같은 파일 `:22-23` 이 그 이유를 적어뒀다:
-  *"실 스키마를 그대로 쓴다 … 컬럼 타입·길이·인덱스가 실테이블과 어긋날 여지가 없다."*
-  **즉 결손이 아니라 대체가 이미 끝나 있었고, 이 줄만 안 따라왔다.**
-- ⚠️ `mysql/dev-seed.sql`(테스트 계정·더미 세션 801)은 **의도적으로 마이그레이션에서 제외**했다. 배포 환경에 가면 안 되는 데이터라서 — 부하테스트 전에 손으로 넣는다
-- ⚠️ Flyway 가 답하는 것은 *"내 파일이 돌았나"* 까지다. 누가 손으로 `ALTER TABLE` 을 치면 **아무것도 안 남는다** — 드리프트 탐지는 별건이고 미도입이다
-
-상세: [`decisions/schema-migration-tracking.md`](./decisions/schema-migration-tracking.md)
-
-## joint_coordinates JSON 구조 예시
-MediaPipe의 33개 관절 포인트에 대한 1초 평균 좌표:
 ```json
 {
   "landmarks": [
     {"id": 0, "name": "nose", "x": 0.51, "y": 0.32, "z": -0.12, "visibility": 0.99},
     {"id": 11, "name": "left_shoulder", "x": 0.62, "y": 0.45, "z": -0.08, "visibility": 0.95},
-    {"id": 12, "name": "right_shoulder", "x": 0.40, "y": 0.44, "z": -0.09, "visibility": 0.96},
     {"id": 23, "name": "left_hip", "x": 0.58, "y": 0.72, "z": 0.01, "visibility": 0.92},
-    {"id": 24, "name": "right_hip", "x": 0.44, "y": 0.71, "z": 0.02, "visibility": 0.91},
-    {"id": 25, "name": "left_knee", "x": 0.57, "y": 0.88, "z": 0.05, "visibility": 0.88},
-    {"id": 26, "name": "right_knee", "x": 0.45, "y": 0.87, "z": 0.06, "visibility": 0.87}
+    {"id": 25, "name": "left_knee", "x": 0.57, "y": 0.88, "z": 0.05, "visibility": 0.88}
   ]
 }
 ```
 
-## 데이터 저장 전략
-- **실시간 분석 데이터**: 모든 프레임이 아닌 **1초당 평균값**만 저장 (회의록 결정사항)
-- **좌표 데이터**: JSON 타입으로 유연하게 저장
-  - ⚠️ **타입 불일치(2026-07-15 발견, 미해결 — 2026-08-12 재확인)**: [`V1__baseline.sql:81,194`](../backend/src/main/resources/db/migration/V1__baseline.sql) 은 `joint_coordinates` 를 `JSON NOT NULL` 로 선언하지만, JPA 엔티티 [`PoseData.java:34-35`](../backend/src/main/java/com/shadowfit/model/exercise/PoseData.java) 는 `@Lob @Column(columnDefinition = "TEXT")` 로 매핑돼 있음. 동작상 즉시 문제가 되진 않으나(Hibernate 가 문자열로 다룸) 스키마와 엔티티 선언이 서로 다름 — 엔티티를 JSON 타입으로 맞출지, 스키마를 TEXT 로 통일할지는 결정 필요. **드리프트는 실 DB 가 아니라 테스트에서 샌다**: H2 테스트는 엔티티 기반 DDL 이라 `TEXT` 로 만들어지므로, 같은 결의 사고가 이미 한 번 있었다(`@OnDelete` 누락 2건, [`tasks/27-implementation-gaps.md`](./tasks/27-implementation-gaps.md) §1).
-    - 📌 인용처만 갱신했다(`mysql/schema.sql` → `V1__baseline.sql`). **불일치 자체는 그대로 살아 있고, 결정도 그대로 미결이다.**
-- **인덱스**: 세션별 시계열 조회를 위해 `(session_id, timestamp_sec)` 복합 인덱스 적용
-- **인코딩**: 전체 charset `utf8mb4` 강제 (한국어 피드백 메시지 깨짐 방지, 커밋 0fe056e)
+위 예시는 구조를 보여 주려고 관절 4개만 적었습니다.
 
----
+## 인덱스 현황
 
-## 인덱스 현황 (2026-08-07)
+### `exercise_sessions`
 
-### `exercise_sessions` — 보조 인덱스 4 + FK 1
+| 인덱스 | 컬럼 | 쓰는 곳 |
+|---|---|---|
+| `idx_session_member_status_start` | `(member_id, status, start_time)` | 진행 중인 세션 확인, 주간 리포트, 달력 |
+| `idx_session_member_exercise_status_start` | `(member_id, exercise_id, status, start_time)` | 같은 운동의 직전 기록 비교 |
+| `idx_session_status_starttime` | `(status, start_time)` | 관리자 세션 목록 |
+| `idx_session_starttime_member` | `(start_time, member_id)` | 관리자 대시보드의 활성 회원 집계 |
 
-| 인덱스 | 컬럼 | 겨냥한 쿼리 | 삽입 성격 |
-|---|---|---|---|
-| `idx_session_member_status_start` | `(member_id, status, start_time)` | 활성 세션 확인, 탈퇴 가드, 주간 리포트·캘린더, 관리자 검색 경로 | 🔴 무작위 |
-| `idx_session_member_exercise_status_start` | `(member_id, exercise_id, status, start_time)` | 직전 동일 운동 비교 | 🔴 무작위 |
-| `idx_session_status_starttime` | `(status, start_time)` | 관리자 세션 목록 기본 진입 | 🔶 상태 블록 내 순차 |
-| `idx_session_starttime_member` | `(start_time, member_id)` | 관리자 대시보드 활성 회원 집계 | 🟢 append |
-| *(FK)* `exercise_id` | `(exercise_id)` | FK 제약 | — |
+**회원 인덱스 두 개를 하나로 합쳤습니다**([#110](https://github.com/Shadowfit/init/issues/110)). 기존의 `(member_id, start_time)`과 `(member_id, status)`로는 진행 중인 세션을 찾을 때 회원의 모든 세션을 읽고 정렬했습니다. `(member_id, status, start_time)`으로 합친 뒤에는 세션이 2,000건인 회원도 2,001행 대신 1행만 읽습니다. 대신 주간 리포트가 읽는 행은 14행에서 20행으로 늘었습니다. 늘어난 시간은 0.03ms라 그대로 두었습니다.
 
-**"삽입 성격" 열의 뜻** — 세션은 시간순으로 도착하는데(`SessionService:121` 이 `startTime(now())`),
-인덱스가 **무엇으로 정렬돼 있느냐**에 따라 그게 append 로 보이기도 하고 무작위로 보이기도 한다.
-`member_id` 선두는 "누가 언제 운동할지 모른다"라 무작위다. **보조 인덱스 4개 중 2개가 그렇다.**
+**관리자 대시보드 인덱스를 추가했습니다.** 활성 회원 집계가 355ms에서 13.6ms로 줄었습니다. 인덱스를 추가했을 때의 쓰기 시간은 1.007배였습니다. 이 값은 회원 인덱스를 합치기 전에 잰 것이라 현재 구성의 쓰기 비용은 아닙니다.
 
-> ✅ **[#110](https://github.com/Shadowfit/init/issues/110) 해소 (2026-08-07)** — `member_id` 선두 3종이
-> 겹치는지가 질문이었고, 답은 **"떼면 안 되고 합쳐야 한다"** 였다.
-> `(member_id, start_time)` 와 `(member_id, status)` 를 **`(member_id, status, start_time)`** 하나로 통합했다.
->
-> 겹침 해소가 목적이었는데 **새 이득이 나왔다.** `(member_id, status)` 가 `GET /sessions/active` 에서
-> "일하는 척"만 하고 있었다 — 등치 둘 + `ORDER BY start_time LIMIT 1` 인데 정렬을 못 받쳐 옵티마이저가
-> 다른 인덱스로 도망가 **회원의 전 세션을 읽고 정렬했다.** 통합 후엔 팬아웃(회원당 세션 수)과 무관하게
-> **상수 1행**이다: 팬아웃 2000 에서 2001행 → 1행.
-> 대가는 주간 리포트가 `status` 를 건너뛰어야 해 읽는 행이 14 → 20 으로 느는 것(절대 0.03ms).
-> 근거: [`decisions/session-index-composition.md`](./decisions/session-index-composition.md).
->
-> ✅ **그 위에 `(start_time, member_id)` 를 얹었다** — 대시보드 집계 e 를 355ms → 13.6ms(26배)로 줄이고,
-> `start_time` 이 `now()` 라 **append** 이므로 쓰기 대가가 작다 — 실측 **1.007배**.
->
-> ⚠️ **이 수치를 최종 구성의 쓰기 대가로 읽으면 안 된다.** 1.007배는 *"기존 5개 위에 이 인덱스를
-> 하나 더 얹으면"* 을 잰 값이다(통합 전 기준, `admin-page-scope.md` §4-5-1). 지금 구성은
-> **2개를 빼고 2개를 넣은 4개**라 기준선이 다르다. 통합 전·후 구성으로 재측정한 값은 **없다.**
-> 참고로 `session-index-composition.md` §4-4 는 통합 자체가 인덱스 개수를 줄여 `base` 보다
-> 싸다는 **방향**까지만 신뢰하고 배수는 근거로 쓰지 않기로 했다.
-> #110 이 선결이었던 이유는 예산이다: 통합으로 4 → 3 이 된 뒤에 얹어 **총 4개로 이전과 같다.**
-> 근거: [`decisions/admin-page-scope.md`](./decisions/admin-page-scope.md) §4-5-1.
->
-> 🔶 **남은 불안 요소** — 주간 리포트가 `status` 를 건너뛰는 skip scan 은 **팬아웃에 따라 선택이 갈린다**
-> (팬아웃 500 에선 고르고, 50 에선 안 골라 2 → 51행). 절대 시간은 0.04ms 라 감수했지만 불안정성은 남는다
-> (`session-index-composition.md` §4-2).
+회원당 세션 수에 따라 주간 리포트의 실행 계획이 달라질 수 있습니다. 세션이 50건일 때는 51행, 0.04ms가 걸렸습니다. 측정 조건은 [세션 인덱스 결정](./decisions/session-index-composition.md)과 [관리자 화면 범위](./decisions/admin-page-scope.md) §4-5-1에 있습니다.
 
 ### `users`
 
-| 인덱스 | 컬럼 | 겨냥한 쿼리 |
-|---|---|---|
-| `idx_users_created_at` | `(created_at)` | 관리자 회원 목록 — 가입일 범위 + 최신순 정렬 |
+`idx_users_created_at (created_at)`은 관리자 회원 목록을 가입일 순으로 보여 줄 때 씁니다. 측정한 필터 조합 6가지에서 모두 별도 정렬이 사라졌습니다. 읽는 행까지 줄어든 것은 가입일로 범위를 정한 경우뿐입니다.
 
-**이 인덱스가 실제로 한 일**은 예측과 절반만 맞았다 — 필터 조합 6가지 **전부에서 `filesort` 를
-없앴지만**(정렬용), 스캔을 줄인 것은 가입일이 걸린 경우뿐이다(탐색용).
-[`decisions/admin-page-scope.md`](./decisions/admin-page-scope.md) §4-3 ①.
+## 스키마는 이제 Flyway 가 적용한다
 
----
+백엔드가 시작할 때 아직 적용하지 않은 마이그레이션 파일을 순서대로 실행합니다. 적용 상태는 관리 포트에서 확인합니다.
 
-## 코드 동기 메모 (회의록 초안 ↔ 실제 schema.sql 차이)
+```bash
+curl http://localhost:9090/actuator/flyway
+```
 
-| 회의록 초안 | 실제 코드 | 사유 |
-|------------|---------|------|
-| `users.nickname` | `users.username` | 코드 작성 시 명명 |
-| `users.persona` | `users.selected_persona` | Spring 엔티티 필드명과 정렬 |
-| `exercises.reference_video_url` | `exercises.preferred_url` | 코드 작성 시 명명 |
-| `exercise_sessions.user_id` | `exercise_sessions.member_id` | Member 엔티티 명칭 |
-| `body_records.user_id` | `body_records.member_id` | 위와 동일 |
-| `pose_data.timestamp_sec INT` | `DECIMAL(10,3)` | 소수점 타임스탬프 대응 |
-| `status` 3개 enum | 4개 (`FAILED` 추가) | 스케줄러 타임아웃 처리 |
-| (없음) | `users.tts_enabled`, `tts_speed` | 2026-05 TTS 설정 |
-| (없음) | `exercises.expected_duration_minutes` | 2026-05 타임아웃 산정 |
-| (없음) | `exercise_sessions.version` | 2026-05 낙관적 락 |
-| (없음) | `exercise_references` 테이블 | 2026-04 기준 좌표 저장 |
-| (없음) | `exercise_feedback_templates`, `session_feedback_logs` | 2026-05 TTS 피드백 |
+- 스키마를 바꿀 때는 다음 번호로 새 파일을 추가합니다.
+- 이미 적용한 파일은 고치지 않습니다. 파일 내용이 달라지면 백엔드가 시작되지 않습니다.
+- 부하 테스트용 DB도 `V1__baseline.sql`로 만듭니다.
+- `mysql/dev-seed.sql`에는 테스트 계정과 더미 세션이 있습니다. 운영에 들어가지 않도록 마이그레이션에서 뺐고, 필요할 때 직접 넣습니다.
+- 누가 DB에서 직접 `ALTER TABLE`을 실행하면 Flyway는 알 수 없습니다. 이런 변경을 찾는 기능은 아직 없습니다.
 
-스키마 변경 이력은 [`architecture/ai-backend-monthly-log.md`](./architecture/ai-backend-monthly-log.md) 와 함께 참조.
+도입 과정은 [스키마 변경 이력 관리](./decisions/schema-migration-tracking.md)에 있습니다.
+
+## 관련 문서
+
+- [세션 타임아웃](./15-session-timeout-guide.md)
+- [백업·복구](./21-backup-and-restore.md)
+- [MySQL 실험 기록](./portfolio/realmysql-experiments.md)

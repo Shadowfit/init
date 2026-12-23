@@ -1,101 +1,97 @@
-# ShadowFit 아키텍처 문서 (arc42)
+# ShadowFit 아키텍처 (arc42)
 
-작성일: 2026-09-01
-성격: **arc42 12섹션을 상위 스켈레톤으로 쓴다.** 각 섹션은 새로 쓰지 않고 이미 있는 문서를 연결·요약한다 — 사용자 확정(2026-09-01, [[feedback_decision_doc]]).
-기존 [`architecture/README.md`](./architecture/README.md)(AI↔Backend 결합 4문서)는 이 문서의 §5·§6·§9 아래로 편입된다 — 폐기 아님, 더 좁은 스코프의 하위 문서로 유지.
-갱신 트리거는 `architecture/README.md`와 동일 — RPC 추가/삭제, 전달 보장 변경, 컨테이너 추가/삭제, 실패 처리 변경, 판정 기준 변경.
+arc42의 12개 항목에 맞춰 관련 문서를 모았습니다. 내용은 여러 곳에 복사하지 않고 각 문서로 연결합니다. 백엔드와 AI 서버의 연결 구조는 [아키텍처 문서](./architecture/README.md)에서 더 자세히 다룹니다.
 
----
+작성일: 2026-09-01, 갱신일: 2026-12-23
 
-## 1. 소개 및 목표 (Introduction and Goals)
+## 1. 소개 및 목표
 
-무엇을 만드는지, 왜: [`01-project-overview.md`](./01-project-overview.md) · [`PRD.md`](./PRD.md) · [`REQUIREMENTS.md`](./REQUIREMENTS.md)
+ShadowFit은 휴대폰 카메라로 운동 자세를 분석하는 앱입니다. 시범 자세와 얼마나 비슷한지 싱크로율로 보여 주고, 운동 중에는 음성으로, 운동 후에는 리포트로 결과를 알려 줍니다.
 
-한 줄 요약: 사용자 카메라 자세와 기준 영상(로컬/YouTube)을 비교해 **싱크로율**을 실시간 계산하고, TTS·리포트·달력으로 돌려주는 운동 자세 교정 앱.
+- [프로젝트 개요](./01-project-overview.md)
+- [PRD](./PRD.md)
+- [요구사항](./REQUIREMENTS.md)
 
-품질 목표는 §10으로 분리.
+## 2. 제약사항
 
-## 2. 제약사항 (Constraints)
+- Spring Boot는 3.5.16을 씁니다. 4.x로 올리지 않은 이유는 [버전 업그레이드 기준](./decisions/major-version-upgrade-policy.md)에 있습니다.
+- 사용자에게 보이는 문구는 한국어로만 제공합니다.
+- 로컬 부하 테스트는 2코어 PC 한 대에서 DB, 백엔드, 부하 생성기를 함께 실행했습니다. 초당 처리량 자체보다 변경 전후의 차이를 봅니다.
+- 관절 찾기와 카메라 처리에 네이티브 코드가 필요해 Expo Go를 쓸 수 없습니다.
 
-- Spring Boot **3.5.16 고정, 4.x 메이저 업그레이드 미채택** — [[project_boot4_no_migration]], [`decisions/major-version-upgrade-policy.md`](./decisions/major-version-upgrade-policy.md)(springdoc/Gradle 9도 같은 문, 결정 대기)
-- 사용자 노출 텍스트(TTS·메시지)는 **한국어 전용** — [[project_korean_only]]
-- 부하테스트 환경이 i3-6100 2코어 단일 머신(MySQL+백엔드+ghz 동거) — 절대 RPS·천장 수치는 신뢰하지 말고 메커니즘·상대·델타만 — [[project_loadtest_env_constraint]]
-- AI 서버는 프로세스당 GIL 한계로 **N=3 멀티프로세스**가 천장 — [[project_ai_ceiling_gil_n3_closed]]
+## 3. 시스템 범위와 컨텍스트
 
-## 3. 시스템 범위와 컨텍스트 (Context and Scope)
+- 사용자와 외부 서비스: [C4 Level 1](./c4/README.md)
+- 포트, 네트워크, 통신 방식: [백엔드·AI 연동](./architecture/ai-backend-integration.md) §1·§2
 
-업무 컨텍스트(외부 액터·시스템): [`c4/README.md`](./c4/README.md) Level 1
-기술 컨텍스트(포트·네트워크·프로토콜): [`architecture/ai-backend-integration.md`](./architecture/ai-backend-integration.md) §1·§2, `docker-compose.yml`
+## 4. 솔루션 전략
 
-## 4. 솔루션 전략 (Solution Strategy)
-
-핵심 구조 선택과 근거만 나열 — 각 항목의 대안 비교는 링크된 결정 문서에.
-
-| 선택 | 근거 문서 |
+| 선택 | 이유와 비교한 방법 |
 |---|---|
-| Spring ↔ FastAPI 간 gRPC(양방향) | [`decisions/grpc-vs-webclient.md`](./decisions/grpc-vs-webclient.md) — ⚠️ **미확정** 분석 문서, 아직 ADR 없음(추천은 현행 유지) |
-| 세션 종료 통보에 아웃박스 패턴 | [`decisions/outbox-reliable-messaging.md`](./decisions/outbox-reliable-messaging.md) · [ADR-0001](./adr/0001-use-transactional-outbox-for-session-end-notification.md) |
-| 실시간 프레임은 프론트→AI 직결(Spring 우회), 세션 고정 라우팅 | [`c4/README.md`](./c4/README.md) "이 다이어그램에서만 보이는 것" |
-| AI 멀티프로세스 N=3 | [`decisions/per-process-ceiling-cause.md`](./decisions/per-process-ceiling-cause.md)(원인·N 확정) · [ADR-0002](./adr/0002-split-ai-server-into-3-processes.md) — 이전엔 [`decisions/ai-process-ceiling-cause.md`](./decisions/ai-process-ceiling-cause.md)(원인 후보를 못 가른 선행 조사 문서)를 잘못 링크하고 있었다 |
-| 저장소는 MySQL 단일(Redis 미도입) | [`decisions/redis-adoption.md`](./decisions/redis-adoption.md), [`decisions/mysql-vs-postgresql.md`](./decisions/mysql-vs-postgresql.md) — ⚠️ **둘 다 미확정** 분석 문서, 아직 ADR 없음 |
+| 관절은 앱에서 찾고 판정은 서버에서 처리 | [ADR-0014](./adr/0014-detect-pose-on-device-keep-analysis-on-server.md) |
+| 앱이 관절 좌표를 AI 서버에 직접 전송 | [C4 Level 2](./c4/README.md) |
+| 백엔드와 AI 서버는 gRPC로 통신 | [gRPC와 WebClient 비교](./decisions/grpc-vs-webclient.md) — 아직 확정하지 않은 분석 문서. 지금은 gRPC를 씀 |
+| 세션 종료 알림은 아웃박스로 전송 | [ADR-0001](./adr/0001-use-transactional-outbox-for-session-end-notification.md) |
+| AI 서버는 프로세스 3개로 실행 | [ADR-0002](./adr/0002-split-ai-server-into-3-processes.md), [원인 분석](./decisions/per-process-ceiling-cause.md) |
+| DB는 MySQL 하나만 사용 | [ADR-0008](./adr/0008-defer-redis-introduction.md), [Redis 재검토](./decisions/redis-adoption.md), [PostgreSQL 비교](./decisions/mysql-vs-postgresql.md) |
 
-## 5. 빌드 블록 뷰 (Building Block View)
+## 5. 빌드 블록 뷰
 
-컨테이너 단위 구조: [`c4/README.md`](./c4/README.md) Level 2
-Spring 내부 패키지 구조: [`02-folder-structure.md`](./02-folder-structure.md)
-AI↔Backend 결합면 상세(RPC 목록·필드): [`architecture/ai-backend-integration.md`](./architecture/ai-backend-integration.md) §3
+- 서버와 DB 구성: [C4 Level 2](./c4/README.md)
+- 폴더 구조: [폴더 구조](./02-folder-structure.md)
+- 서버 사이의 메시지: [백엔드·AI 연동](./architecture/ai-backend-integration.md) §3
 
-## 6. 런타임 뷰 (Runtime View)
+## 6. 런타임 뷰
 
-대표 시나리오만 — 상세 시퀀스는 링크된 문서에.
+- 운동 시작부터 종료까지: [백엔드·AI 연동](./architecture/ai-backend-integration.md) §4
+- AI 서버가 다시 시작됐을 때: [세션 이어하기](./decisions/session-resume-and-ai-state.md)
+- 타임아웃과 중복 종료: [세션 수명 주기](./decisions/session-lifecycle-checklist.md)
+- 모임의 실시간 전달: [실시간 모임](./decisions/multiuser-realtime-sync.md), [WebSocket 연결 확인](./decisions/group-websocket-heartbeat.md)
 
-- 세션 시작~종료 정상 흐름: [`architecture/ai-backend-integration.md`](./architecture/ai-backend-integration.md) §3 RPC 표
-- AI 상태 소실 후 재부착(`ReattachAnalysis`): [`decisions/session-resume-and-ai-state.md`](./decisions/session-resume-and-ai-state.md)
-- 세션 라이프사이클 전반(타임아웃·중복 종료 등 경계 케이스): [`decisions/session-lifecycle-checklist.md`](./decisions/session-lifecycle-checklist.md)
-- 그룹/실시간 동기화(WebSocket): [`decisions/multiuser-realtime-sync.md`](./decisions/multiuser-realtime-sync.md), [`decisions/group-websocket-heartbeat.md`](./decisions/group-websocket-heartbeat.md)
+## 7. 배포 뷰
 
-## 7. 배포 뷰 (Deployment View)
+- 배포와 롤백: [배포](./19-deployment.md)
+- 백업과 복구: [백업·복구](./21-backup-and-restore.md), [복구 시간 측정](./decisions/backup-restore-rto-rpo.md)
+- 프록시와 HTTPS: [리버스 프록시](./decisions/reverse-proxy-and-tls.md)
+- 모니터링: [모니터링](../monitoring/README.md)
 
-- 배포 절차·prod와 dev compose 차이: [`19-deployment.md`](./19-deployment.md), `docker-compose.prod.yml`
-- 백업·복구(RTO/RPO 실측): [`decisions/backup-restore-rto-rpo.md`](./decisions/backup-restore-rto-rpo.md)
-- 리버스 프록시·TLS: [`decisions/reverse-proxy-and-tls.md`](./decisions/reverse-proxy-and-tls.md)
-- 관측 스택 구성(Prometheus/Grafana): [`../monitoring/README.md`](../monitoring/README.md)
+## 8. 횡단 관심사
 
-## 8. 횡단 관심사 (Crosscutting Concepts)
-
-| 관심사 | 문서 |
+| 항목 | 문서 |
 |---|---|
-| 관측성(correlation id 전파) | [`decisions/observability-correlation-id.md`](./decisions/observability-correlation-id.md) |
-| 회복탄력성(서킷브레이커·deadline) | `architecture/ai-backend-integration.md` §1 |
-| 인증(내부 토큰, JWT) | [`decisions/token-lifecycle.md`](./decisions/token-lifecycle.md), [`decisions/oauth-implementation-considerations.md`](./decisions/oauth-implementation-considerations.md) |
-| 동시성(낙관적 락) | `architecture/ai-backend-integration.md` §1, [`decisions/session-detector-ownership.md`](./decisions/session-detector-ownership.md) |
-| 세션 타임아웃 | [`15-session-timeout-guide.md`](./15-session-timeout-guide.md) |
+| 요청 번호로 로그 연결 | [Correlation ID](./decisions/observability-correlation-id.md) |
+| 타임아웃과 서킷브레이커 | [백엔드·AI 연동](./architecture/ai-backend-integration.md) §6 |
+| 로그인 토큰 | [토큰 수명](./decisions/token-lifecycle.md) |
+| 동시 수정 | [백엔드·AI 연동](./architecture/ai-backend-integration.md) §6 |
+| 세션 타임아웃 | [세션 타임아웃](./15-session-timeout-guide.md) |
 
-## 9. 아키텍처 결정 (Architecture Decisions)
+## 9. 아키텍처 결정
 
-- 확정된 결정의 짧은 요약: [`adr/`](./adr/) (2026-09-01 이후 신규 결정부터)
-- 트레이드오프 분석·실측·미결정 사안 전체: [`decisions/`](./decisions/)
+- 확정한 결정: [ADR](./adr/README.md)
+- 비교한 방법, 실험, 아직 정하지 않은 내용: [`decisions/`](./decisions/)
 
-## 10. 품질 요구사항 (Quality Requirements)
+## 10. 품질 요구사항
 
-- SLO·판정선: [`decisions/slo-baseline.md`](./decisions/slo-baseline.md)
-- 부하테스트 전략·용어: [`decisions/load-test-strategy.md`](./decisions/load-test-strategy.md), [`decisions/load-test-glossary.md`](./decisions/load-test-glossary.md)
-- 프로덕션 신호 체크리스트: [`decisions/production-signal-checklist.md`](./decisions/production-signal-checklist.md)
+- 응답 시간 기준: [SLO 기준](./decisions/slo-baseline.md)
+- 부하 테스트 방법: [부하 테스트 전략](./decisions/load-test-strategy.md)
+- 운영 준비 점검: [운영 점검 목록](./decisions/production-signal-checklist.md)
 
-## 11. 리스크와 기술 부채 (Risks and Technical Debt)
+## 11. 리스크와 기술 부채
 
-- 아키텍처 리뷰 스냅샷: [`decisions/architecture-review-2026-08-11.md`](./decisions/architecture-review-2026-08-11.md)
-- 메이저 버전 업 결정 대기(springdoc/Gradle 9): [`decisions/major-version-upgrade-policy.md`](./decisions/major-version-upgrade-policy.md)
-- AI↔Backend 결합 미결 분기(콜백 신뢰성·proto 동기화 등): [`decisions/ai-backend-coupling.md`](./decisions/ai-backend-coupling.md)
-- 문서 드리프트 패턴(기능은 맞고 보장·관측·운영이 빠짐): [[project_doc_drift_pattern]]
+- 분석 중인 상태가 AI 서버 메모리에 있어 서버가 다시 시작되면 사라집니다. DB에 저장한 횟수로 이어서 할 수 있지만, 진행 중이던 한 회의 좌표는 되살릴 수 없습니다.
+- 모임 WebSocket은 백엔드가 한 대일 때를 기준으로 만들었습니다.
+- DB를 직접 수정하면 Flyway가 알 수 없습니다.
+- 아직 정하지 않은 연결 방식은 [백엔드·AI 결합 방식](./decisions/ai-backend-coupling.md)에 있습니다.
+- 2026년 8월의 점검 결과는 [아키텍처 리뷰](./decisions/architecture-review-2026-08-11.md)에 있습니다.
 
-## 12. 용어집 (Glossary)
+## 12. 용어집
 
-부하테스트 용어: [`decisions/load-test-glossary.md`](./decisions/load-test-glossary.md)
-
-| 용어 | 의미 |
+| 용어 | 뜻 |
 |---|---|
-| 싱크로율 | 사용자 자세와 기준 자세 시퀀스 간 유사도 점수 |
-| 아웃박스(outbox) | 세션 종료 통보를 DB에 먼저 적재하고 별도 발행기가 폴링·재시도하는 패턴 |
-| 세션 고정 라우팅 | 한 세션의 프레임을 항상 같은 AI 워커 프로세스로 보내는 라우팅(`X-AI-Worker` 헤더) |
-| 재부착(Reattach) | AI 서버가 세션 상태를 잃었을 때 DB 값으로 복구하는 gRPC 호출 |
+| 싱크로율 | 사용자의 자세와 시범 자세가 비슷한 정도(0~100) |
+| 회차(rep) | 앉았다 일어나는 동작 한 번 |
+| 아웃박스(outbox) | 보낼 메시지를 DB에 먼저 저장하고 별도 작업이 전송하는 방식 |
+| 세션 고정 라우팅 | 한 세션의 좌표를 항상 같은 AI 프로세스로 보내는 방식 |
+| 재부착(reattach) | AI 서버에서 사라진 분석 상태를 DB 값으로 다시 만드는 작업 |
+
+부하 테스트 용어는 [별도 문서](./decisions/load-test-glossary.md)에 있습니다.
