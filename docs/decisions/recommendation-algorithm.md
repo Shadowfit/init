@@ -250,6 +250,7 @@ Handler_read_key=1, Handler_read_prev=2, Handler_read_next=0
 | 백엔드 | `SquatDepthMode.PARALLEL` · `SquatDepthAnalysisCalculator` 단계별 목표 · 세션 시작 때 단계별 기준 선택 · 추천 응답에 `recommendedDepthTier` |
 | 앱 | 시작 화면 단계 선택(추천 단계 미리 선택) · 리포트 «다음 단계 도전» 문구 |
 | 관리자 웹 | 종목 기준 영상 등록을 단계별로 |
+| 운동 중 안내 | «조금 더 앉아보세요»(2026-12-23, #256)가 단계별 기준을 쓰게 — 지금은 HALF 에서 아예 끈다(`squat_analyzer._should_go_deeper`) |
 
 런지는 같은 생각(앞무릎 각도)을 쓸 수 있지만 싱크로율이 없고 깊이 판정이 100° 선 하나라 이번 범위에서 뺐다.
 

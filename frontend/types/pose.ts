@@ -80,6 +80,8 @@ export interface PoseDetectResponse {
   lunge?: LungeProgress | null;
   squat?: SquatProgress | null;
   feedback_type?: AiFeedbackType | null;
+  // 인정된 회차가 얕았다(#256) — 음성은 «3회. 조금 더 앉아보세요» 로 말한다(utils/speech).
+  go_deeper?: boolean;
   angles?: number[] | null;
   message?: string | null;
 }
@@ -116,6 +118,8 @@ export interface FrameEvent {
   sync_rate?: number | null;
   reason?: RejectReason | null;
   message?: string | null;
+  /** REP_COMPLETED 전용(스쿼트) — 세긴 했지만 얕았다(#256). 구버전 서버는 없음. */
+  go_deeper?: boolean;
 }
 
 export interface PoseFramesResponse {

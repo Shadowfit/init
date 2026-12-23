@@ -86,6 +86,17 @@ describe('사건 재생·좌표 정리', () => {
     expect(beepKindForResponse(cue)).toBe('success');
   });
 
+  it('얕은 회차는 화면 문구에 이유를 붙이고, 소리는 그대로 성공음이다(횟수는 셌다)', () => {
+    const cue = cueForEvent({ t_ms: 0, type: 'REP_COMPLETED', rep_count: 3, message: '자세 보정 필요', go_deeper: true });
+    expect(cue).toMatchObject({ go_deeper: true, message: '자세 보정 필요 · 조금 더 앉아보세요' });
+    expect(beepKindForResponse(cue)).toBe('success');
+  });
+
+  it('구버전 서버처럼 go_deeper 가 없으면 예전 문구 그대로다', () => {
+    expect(cueForEvent({ t_ms: 0, type: 'REP_COMPLETED', rep_count: 3, message: '자세 보정 필요' }))
+      .toMatchObject({ go_deeper: false, message: '자세 보정 필요' });
+  });
+
   it('코칭은 경고음, 미인정은 소리 없이 사유만(진동은 훅이 낸다)', () => {
     expect(beepKindForResponse(cueForEvent({ t_ms: 0, type: 'COACHING', message: '더 앉아 주세요' }))).toBe('warning');
     const rejected = cueForEvent({ t_ms: 0, type: 'REJECTED', reason: 'DEPTH_NOT_CONFIRMED', rep_count: 2 });

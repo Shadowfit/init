@@ -62,7 +62,7 @@
   "accepted": 4,
   "skipped": [{ "t_ms": 1901, "reason": "NO_POSE" }],
   "events": [
-    { "t_ms": 2235, "type": "REP_COMPLETED", "rep_count": 5, "sync_rate": 82.0, "message": "…" },
+    { "t_ms": 2235, "type": "REP_COMPLETED", "rep_count": 5, "sync_rate": 82.0, "message": "…", "go_deeper": false },
     { "t_ms": 3102, "type": "REJECTED", "reason": "DEPTH_NOT_CONFIRMED", "message": "…" },
     { "t_ms": 2900, "type": "COACHING", "message": "…" }
   ],
