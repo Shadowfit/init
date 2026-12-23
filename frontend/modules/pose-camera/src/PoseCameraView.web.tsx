@@ -21,7 +21,7 @@ const TASKS_VISION_VERSION = '0.10.35';
 const WASM_BASE =
   process.env.EXPO_PUBLIC_MEDIAPIPE_WASM_BASE || `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_VISION_VERSION}/wasm`;
 
-/** 이 브라우저에서 쓸 수 있는가 — 카메라 API 와 WebAssembly 가 있어야 한다. 없으면 앱은 사진 방식으로 돌아간다. */
+/** 이 브라우저에서 쓸 수 있는가 — 카메라 API 와 WebAssembly 가 있어야 한다. 없으면 앱은 «지원하지 않아요» 를 띄운다. */
 export function isPoseCameraAvailable(): boolean {
   return (
     typeof window !== 'undefined' &&
