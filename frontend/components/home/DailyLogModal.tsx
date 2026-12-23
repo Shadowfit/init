@@ -89,6 +89,7 @@ export default function DailyLogModal({ visible, dateLabel, initialMemo, initial
 
           <Text style={styles.label}>한 줄 소감</Text>
           <TextInput
+            accessibilityLabel="한 줄 소감"
             testID="daily-log-memo-input"
             style={styles.input}
             value={memo}

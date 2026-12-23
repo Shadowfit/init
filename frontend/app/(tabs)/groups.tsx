@@ -146,10 +146,10 @@ function GroupsScreen() {
                 <Text style={styles.inviteText} numberOfLines={1}>
                   <Text style={styles.inviteGroup}>{inv.groupName}</Text> 모임에 초대받았어요
                 </Text>
-                <TouchableOpacity style={styles.inviteBtn} onPress={() => respondInvitation(inv, true)}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${inv.groupName} 초대 수락`} style={styles.inviteBtn} onPress={() => respondInvitation(inv, true)}>
                   <Text style={styles.inviteBtnText}>수락</Text>
                 </TouchableOpacity>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="초대 거절" onPress={() => respondInvitation(inv, false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${inv.groupName} 초대 거절`} onPress={() => respondInvitation(inv, false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                   <X size={18} color={COLORS.textMuted} strokeWidth={2} />
                 </TouchableOpacity>
               </View>
@@ -172,6 +172,7 @@ function GroupsScreen() {
           ) : (
             groups.map((g) => (
               <TouchableOpacity
+                accessibilityRole="button"
                 key={g.id}
                 style={styles.groupCard}
                 activeOpacity={0.8}

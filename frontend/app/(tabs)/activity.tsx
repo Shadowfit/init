@@ -135,6 +135,7 @@ export default function ActivityScreen() {
               ) : (
                 data!.todayDetails.map((ex) => (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     key={ex.sessionId}
                     style={styles.exerciseCard}
                     activeOpacity={0.7}

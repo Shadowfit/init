@@ -68,7 +68,7 @@ export default function GroupFeedSection({ state, meId }: { state: GroupFeedStat
                   <Text style={styles.feedTime}>{formatFeedTime(item.occurredAt)}</Text>
                 </View>
                 {!isMine && (
-                  <TouchableOpacity style={styles.cheerBtn} onPress={() => setCheerTarget(item)} activeOpacity={0.8}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${d.username}님 ${myCheer ? '응원 바꾸기' : '응원보내기'}`} style={styles.cheerBtn} onPress={() => setCheerTarget(item)} activeOpacity={0.8}>
                     <Text style={styles.cheerBtnText}>{myCheer ? '응원 바꾸기' : '응원보내기'}</Text>
                   </TouchableOpacity>
                 )}
@@ -89,6 +89,11 @@ export default function GroupFeedSection({ state, meId }: { state: GroupFeedStat
                     const mine = c.memberId === meId;
                     return (
                       <TouchableOpacity
+                        // 내 응원만 길게 눌러 지운다. 길게 누르기는 스크린리더에서 찾기 어려워 «동작» 으로도 준다.
+                        accessibilityRole={mine ? 'button' : 'text'}
+                        accessibilityHint={mine ? '길게 누르면 응원을 지워요' : undefined}
+                        accessibilityActions={mine ? [{ name: 'delete', label: '응원 지우기' }] : undefined}
+                        onAccessibilityAction={mine ? (e) => { if (e.nativeEvent.actionName === 'delete') removeMyCheer(item); } : undefined}
                         key={c.memberId}
                         style={[styles.cheerChip, mine && styles.cheerChipMine]}
                         onLongPress={mine ? () => removeMyCheer(item) : undefined}
@@ -104,6 +109,9 @@ export default function GroupFeedSection({ state, meId }: { state: GroupFeedStat
               )}
               {item.cheers.length > 2 && (
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={open ? '응원 접기' : `응원 ${item.cheers.length - 2}개 더 보기`}
+                  accessibilityState={{ expanded: open }}
                   style={styles.expand}
                   onPress={() => toggleExpanded(item.seq)}
                 >
@@ -123,7 +131,7 @@ export default function GroupFeedSection({ state, meId }: { state: GroupFeedStat
         <LoadError message="피드를 더 불러오지 못했어요." onRetry={retryFeed} />
       )}
       {nextBeforeSeq != null && !feedLoading && (
-        <TouchableOpacity style={styles.moreBtn} onPress={() => loadFeed(nextBeforeSeq, false)}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="피드 더 보기" style={styles.moreBtn} onPress={() => loadFeed(nextBeforeSeq, false)}>
           <Text style={styles.moreText}>더 보기</Text>
         </TouchableOpacity>
       )}

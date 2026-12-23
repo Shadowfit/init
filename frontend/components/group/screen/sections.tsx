@@ -32,12 +32,12 @@ export function GroupInfoCard({ detail, memberCount, isOwner, onShare, onRegener
           <Text style={styles.codeLabel}>초대 코드</Text>
           <Text style={styles.code}>{detail.inviteCode}</Text>
         </View>
-        <TouchableOpacity style={styles.codeBtn} onPress={onShare}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="초대 코드 공유" style={styles.codeBtn} onPress={onShare}>
           <Share2 size={16} color={COLORS.primary} strokeWidth={2} />
           <Text style={styles.codeBtnText}>공유</Text>
         </TouchableOpacity>
         {isOwner && (
-          <TouchableOpacity style={styles.codeBtn} onPress={onRegenerate}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="초대 코드 재발급" style={styles.codeBtn} onPress={onRegenerate}>
             <RefreshCw size={16} color={COLORS.textSecondary} strokeWidth={2} />
             <Text style={[styles.codeBtnText, { color: COLORS.textSecondary }]}>재발급</Text>
           </TouchableOpacity>
@@ -54,26 +54,32 @@ export function MemberRow({ members, meId, isOwner, onTransfer, onInvite }: {
 }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.memberRow}>
-      {members.map((m) => (
-        <TouchableOpacity
-          key={m.memberId}
-          style={styles.memberChip}
-          onPress={() => onTransfer(m.memberId, m.username)}
-          disabled={!isOwner || m.memberId === meId}
-          activeOpacity={0.7}
-        >
-          <View style={styles.memberAvatar}>
-            <Text style={styles.memberAvatarText}>{m.username.slice(0, 1)}</Text>
-            {m.role === 'OWNER' && (
-              <View style={styles.crown}><Crown size={10} color={COLORS.black} strokeWidth={2.5} /></View>
-            )}
-          </View>
-          <Text style={styles.memberName} numberOfLines={1}>
-            {m.username}{m.memberId === meId ? ' (나)' : ''}
-          </Text>
-        </TouchableOpacity>
-      ))}
-      <TouchableOpacity style={styles.memberChip} onPress={onInvite} activeOpacity={0.8}>
+      {members.map((m) => {
+        const canTransfer = isOwner && m.memberId !== meId;
+        return (
+          <TouchableOpacity
+            accessibilityRole={canTransfer ? 'button' : 'text'}
+            accessibilityLabel={`${m.username}${m.memberId === meId ? ' (나)' : ''}${m.role === 'OWNER' ? ', 그룹장' : ''}`}
+            accessibilityHint={canTransfer ? '누르면 그룹장을 넘길 수 있어요' : undefined}
+            key={m.memberId}
+            style={styles.memberChip}
+            onPress={() => onTransfer(m.memberId, m.username)}
+            disabled={!canTransfer}
+            activeOpacity={0.7}
+          >
+            <View style={styles.memberAvatar}>
+              <Text style={styles.memberAvatarText}>{m.username.slice(0, 1)}</Text>
+              {m.role === 'OWNER' && (
+                <View style={styles.crown}><Crown size={10} color={COLORS.black} strokeWidth={2.5} /></View>
+              )}
+            </View>
+            <Text style={styles.memberName} numberOfLines={1}>
+              {m.username}{m.memberId === meId ? ' (나)' : ''}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="친구 초대" style={styles.memberChip} onPress={onInvite} activeOpacity={0.8}>
         <View style={[styles.memberAvatar, styles.memberAvatarAdd]}>
           <UserPlus size={18} color={COLORS.primary} strokeWidth={2} />
         </View>

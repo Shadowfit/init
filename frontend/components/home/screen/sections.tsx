@@ -52,7 +52,7 @@ export function HomeHeader() {
       <View style={styles.headerIcons}>
         {/* 알림은 응원·재촉(커뮤니티)뿐이라 커뮤니티를 끄면 종도 뺀다 */}
         {COMMUNITY_ENABLED && (
-        <TouchableOpacity onPress={() => router.push('/notifications' as any)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={unread > 0 ? `알림, 읽지 않은 알림 ${unread}개` : '알림'} onPress={() => router.push('/notifications' as any)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Bell size={24} color={unread > 0 ? COLORS.text : COLORS.textSecondary} strokeWidth={1.75} />
           {unread > 0 && (
             <View style={styles.badge}>
@@ -109,7 +109,7 @@ export function FriendsSection() {
           <Text style={styles.friendsTitle}>최신 모임 운동 현황</Text>
           <Text style={styles.friendsSub}>내 친구의 운동을 응원해봐요</Text>
         </View>
-        <TouchableOpacity onPress={() => router.push('/(tabs)/groups' as any)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/(tabs)/groups' as any)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Text style={styles.friendsMore}>모임 보기</Text>
         </TouchableOpacity>
       </View>
@@ -119,7 +119,7 @@ export function FriendsSection() {
         emptyText="모임에 참여하면 친구들의 운동 현황이 여기 보여요"
       />
       {friends.length > 3 && (
-        <TouchableOpacity style={styles.friendsAll} onPress={() => router.push('/(tabs)/groups' as any)}>
+        <TouchableOpacity accessibilityRole="button" style={styles.friendsAll} onPress={() => router.push('/(tabs)/groups' as any)}>
           <Text style={styles.friendsAllText}>친구 {friends.length}명 전체 보기</Text>
           <ChevronRight size={14} color={COLORS.primary} strokeWidth={2} />
         </TouchableOpacity>

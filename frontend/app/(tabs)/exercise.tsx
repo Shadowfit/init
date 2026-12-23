@@ -263,6 +263,8 @@ export default function ExerciseScreen() {
 
             {/* 촬영 가이드 (접기/펴기) */}
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ expanded: guideOpen }}
               style={styles.guideToggle}
               onPress={() => setGuideOpen(!guideOpen)}
               activeOpacity={0.7}
@@ -290,7 +292,7 @@ export default function ExerciseScreen() {
               <View style={styles.demoPanel}>
                 <View style={styles.demoHeader}>
                   <Text style={styles.demoTitle}>{isLunge ? '전방 런지' : '스쿼트'} 3D 시범</Text>
-                  <TouchableOpacity onPress={() => setDemoOpen(false)} style={styles.demoClose} accessibilityLabel="시범 닫기">
+                  <TouchableOpacity accessibilityRole="button" onPress={() => setDemoOpen(false)} style={styles.demoClose} accessibilityLabel="시범 닫기">
                     <X size={18} color={COLORS.text} strokeWidth={2} />
                   </TouchableOpacity>
                 </View>
@@ -303,6 +305,7 @@ export default function ExerciseScreen() {
               <View style={styles.bottomCenter}>
                 <Text style={styles.recordHint}>버튼을 눌러 운동을 시작하세요</Text>
                 <TouchableOpacity
+                  accessibilityState={{ disabled: busy, busy }}
                   style={[styles.recordBtn, busy && { opacity: 0.6 }]}
                   onPress={handleToggleRecord}
                   disabled={busy}
@@ -316,7 +319,7 @@ export default function ExerciseScreen() {
               </View>
 
               {/* 3D 시범 열기 */}
-              <TouchableOpacity style={styles.refVideoBtn} activeOpacity={0.7} onPress={() => setDemoOpen((open) => !open)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: demoOpen }} style={styles.refVideoBtn} activeOpacity={0.7} onPress={() => setDemoOpen((open) => !open)}>
                 <Box size={18} color={COLORS.primary} strokeWidth={2} />
                 <Text style={styles.refVideoText}>3D 시범</Text>
               </TouchableOpacity>

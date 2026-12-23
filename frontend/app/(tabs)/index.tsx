@@ -178,6 +178,7 @@ export default function HomeScreen() {
 
         {(daily?.sessions ?? []).map((s) => (
           <TouchableOpacity
+            accessibilityRole="button"
             key={s.sessionId}
             style={styles.dailyCard}
             activeOpacity={0.7}

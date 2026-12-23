@@ -9,11 +9,13 @@ interface TabSwitchProps {
 
 export default function TabSwitch({ tabs, activeIndex, onTabChange }: TabSwitchProps) {
   return (
-    <View style={styles.container}>
+    <View style={styles.container} accessibilityRole="tablist">
       {tabs.map((tab, index) => {
         const isActive = index === activeIndex;
         return (
           <TouchableOpacity
+            accessibilityRole="tab"
+            accessibilityState={{ selected: isActive }}
             key={tab}
             style={[styles.tab, isActive && styles.activeTab]}
             onPress={() => onTabChange(index)}

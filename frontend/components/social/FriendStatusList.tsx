@@ -98,6 +98,9 @@ export default function FriendStatusList({ statuses, emptyText = '아직 모임 
             </View>
             {!isMe && !s.attendedToday && (
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={`${s.username}님 ${alreadyNudged ? '재촉함' : '재촉하기'}`}
+                accessibilityState={{ disabled: alreadyNudged }}
                 style={[styles.nudgeBtn, alreadyNudged && styles.nudgeBtnDone]}
                 onPress={() => handleNudge(s)}
                 disabled={alreadyNudged}

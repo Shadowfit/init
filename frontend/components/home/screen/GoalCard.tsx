@@ -142,6 +142,8 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
         <View style={styles.goalOptions}>
           {[2, 3, 4].map((target) => (
             <TouchableOpacity
+              accessibilityLabel={`일주일 ${target}회 목표`}
+              accessibilityState={{ disabled: goalSaving || goalLoading, selected: goal?.targetValue === target }}
               key={target}
               accessibilityRole="button"
               disabled={goalSaving || goalLoading}
@@ -158,6 +160,7 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
             <Text style={styles.goalEditText}>목표 변경</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            accessibilityState={{ disabled: goalDeleting, busy: goalDeleting }}
             accessibilityRole="button"
             disabled={goalDeleting}
             onPress={deleteGoal}

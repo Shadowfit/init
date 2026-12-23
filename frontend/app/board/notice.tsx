@@ -74,6 +74,7 @@ function NoticeBody() {
 
   const renderItem = ({ item }: { item: Notice }) => (
     <TouchableOpacity
+      accessibilityRole="button"
       style={styles.card}
       activeOpacity={0.7}
       onPress={() => setSelectedNotice(item)}
@@ -121,6 +122,7 @@ function NoticeBody() {
               {selectedNotice?.content || '내용이 없습니다.'}
             </Text>
             <TouchableOpacity
+              accessibilityRole="button"
               style={styles.modalClose}
               onPress={() => setSelectedNotice(null)}
             >
@@ -136,6 +138,7 @@ function NoticeBody() {
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>공지사항 작성</Text>
             <TextInput
+              accessibilityLabel="제목"
               style={styles.input}
               placeholder="제목"
               placeholderTextColor={COLORS.textPlaceholder}
@@ -143,6 +146,7 @@ function NoticeBody() {
               onChangeText={setNewTitle}
             />
             <TextInput
+              accessibilityLabel="내용"
               style={[styles.input, styles.inputMultiline]}
               placeholder="내용"
               placeholderTextColor={COLORS.textPlaceholder}
@@ -154,6 +158,7 @@ function NoticeBody() {
             />
             <View style={styles.modalActions}>
               <TouchableOpacity
+                accessibilityRole="button"
                 style={styles.cancelBtn}
                 onPress={() => {
                   setModalVisible(false);
@@ -163,7 +168,7 @@ function NoticeBody() {
               >
                 <Text style={styles.cancelBtnText}>취소</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.submitBtn} onPress={handleAdd}>
+              <TouchableOpacity accessibilityRole="button" style={styles.submitBtn} onPress={handleAdd}>
                 <Text style={styles.submitBtnText}>등록</Text>
               </TouchableOpacity>
             </View>

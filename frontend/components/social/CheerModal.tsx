@@ -79,6 +79,8 @@ export default function CheerModal({ visible, targetName, sending, onClose, onSe
               const active = selected.includes(p);
               return (
                 <TouchableOpacity
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: active }}
                   key={p}
                   style={[styles.chip, active && styles.chipActive]}
                   onPress={() => toggle(p)}
