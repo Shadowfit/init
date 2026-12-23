@@ -96,3 +96,4 @@ K2 에서 시간이 길게 나오면, 그 다음 질문은 «`socketTimeout`·`c
   운영은 Docker 라 이 숫자가 아니다) ② B·K2 에서 끊긴 연결 위 요청 약 14개가 **약 16분 매달림**(`socketTimeout` 미지정, §3 예상대로)
   ③ DB 장애가 클라이언트에 **401** 로 보임 — `JwtAuthFilter` 가 DB 예외를 토큰 불량과 같이 처리(#848).
   `socketTimeout` 값과 운영에서 쓸 후보는 **정하지 않았다**. 목표 RTO 는 `rpo-rto-targets.md` §6-3 (리플리카 보류 유지라 이 측정은 Q5 근거로만 쓰였다).
+- 2026-12-24: 비워 뒀던 `socketTimeout`·`connectTimeout` 을 [`db-socket-timeout.md`](./db-socket-timeout.md) 에서 이어받았다(60초·5초, 사용자 확정).

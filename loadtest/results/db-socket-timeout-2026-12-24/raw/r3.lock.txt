@@ -1,0 +1,3 @@
+LOCK	socketTimeout=10	11.2s	CommunicationsException	errno=0	sqlstate=08S01	연결유효=false	1초뒤 서버스레드=남음[updating]
+LOCK	socketTimeout=30	30.7s	CommunicationsException	errno=0	sqlstate=08S01	연결유효=false	1초뒤 서버스레드=남음[updating]
+LOCK	socketTimeout=60	50.9s	MySQLTransactionRollbackException	errno=1205	sqlstate=40001	연결유효=true	1초뒤 서버스레드=남음[]
