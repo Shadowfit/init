@@ -271,6 +271,10 @@ updates:
         update-types: ["version-update:semver-minor"]
       - dependency-name: "react-native-svg"
         update-types: ["version-update:semver-minor"]
+      # 🔴 react-native-web 도 SDK 57 이 ~0.21.0 으로 정한다. 0.22 로 올라오자(2026-12-22) exports/Touchable 이 사라져
+      #    react-native-svg 15.15 를 부르는 웹 번들이 만들어지지 않았다. 그때는 CI 가 웹 번들을 만들지 않아 통과했다.
+      - dependency-name: "react-native-web"
+        update-types: ["version-update:semver-minor"]
       - dependency-name: "react-native-webview"
         update-types: ["version-update:semver-minor"]
       - dependency-name: "@react-native-community/slider"
