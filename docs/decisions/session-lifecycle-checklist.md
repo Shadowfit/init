@@ -1,31 +1,31 @@
 # 세션 생명주기(상태 관리) 설계 체크리스트
 
 작성: 2026-07-15
-대상: 백엔드(Spring) 포폴. 아키텍처 3축(① AI 좌표 송수신·gRPC, ② 보고서 조회·DB, ③ 세션 생명주기) 중 **③번 축**의 설계 점검 — 이게 실제 포폴 헤드라인(`portfolio-narrative.md` §1).
-연관: [`../portfolio/portfolio-narrative.md`](../portfolio/portfolio-narrative.md) §1(헤드라인 서사), [`../portfolio/realmysql-experiments.md`](../portfolio/realmysql-experiments.md) §③(lost-update 실험), [`../portfolio/interview-qa-kandl.md`](../portfolio/interview-qa-kandl.md) §1(Q&A 카드), [`./report-read-path.md`](./report-read-path.md)·[`./grpc-integration-checklist.md`](./grpc-integration-checklist.md)(다른 두 축, 동일 형식)
+대상: 백엔드(Spring) 포트폴리오. 아키텍처를 ① AI 좌표 송수신·gRPC, ② 보고서 조회·DB, ③ 세션 생명주기로 나눴을 때 **③번**의 설계를 점검했습니다. 포트폴리오에서 가장 앞에 내세우는 주제입니다(`portfolio-narrative.md` §1).
+관련 문서: [`../portfolio/portfolio-narrative.md`](../portfolio/portfolio-narrative.md) §1(세션 정합성을 앞세운 구성), [`../portfolio/realmysql-experiments.md`](../portfolio/realmysql-experiments.md) §③(lost-update 실험), [`../portfolio/interview-qa-kandl.md`](../portfolio/interview-qa-kandl.md) §1(Q&A 카드), [`./report-read-path.md`](./report-read-path.md)·[`./grpc-integration-checklist.md`](./grpc-integration-checklist.md)(나머지 두 주제, 같은 형식)
 
-> ✅=코드로 확인, 🔶=부분 적용/의도적 결정, ⬜=미착수/발견된 갭.
+> ✅=코드로 확인, 🔶=일부 적용/의도한 결정, ⬜=시작 전/새로 찾은 빠진 부분.
 
 ---
 
-## 0. 사고 순서 — 왜 이 순서인가
+## 0. 점검 순서와 이유
 
-다른 두 축(report-read-path.md의 8단계, grpc-integration-checklist.md의 7단계)과 같은 원리: **뒤 단계일수록 앞 단계의 답을 전제**하고, **앞쪽일수록 코드만 읽으면 답이 나오는 저비용·확정적 질문, 뒤쪽일수록 가정·판단이 필요한 고비용 질문**이다.
+나머지 두 문서(report-read-path.md의 8단계, grpc-integration-checklist.md의 7단계)와 같은 방식입니다. **뒤 단계는 앞 단계의 답이 있어야 판단할 수 있습니다.** 앞쪽은 코드만 읽으면 바로 답할 수 있는 질문이고, 뒤쪽은 가정과 판단이 필요해 시간이 더 드는 질문입니다.
 
-| # | 단계 | 왜 이 자리인가 |
+| # | 단계 | 이 순서에 둔 이유 |
 |---|---|---|
-| ① | 상태 모델 파악 | 어떤 상태·허용 전이가 있는지부터 — 순수 구조 사실 |
-| ② | 전이 트리거 파악 | 각 전이를 누가/무엇이 발동하는지 — 이것도 코드로 확정되는 사실 |
-| ③ | 동시 충돌 지점 식별 | ①②를 겹쳐보면 "여러 트리거가 같은 세션을 동시에 건드릴 수 있는 지점"이 드러남 — 아직 판단 아니고 사실 확인 |
-| ④ | 규모/빈도 역산 | 이 충돌이 실제로 얼마나 자주 나는지 가정 시작(DAU 기준) |
-| ⑤ | 동시성 제어 메커니즘 선택 | ④(빈도)를 모르면 락 방식(낙관/비관) 선택 근거가 없음 |
-| ⑥ | 충돌 해소 정책(누가 이기는가) | ⑤(락 방식)가 정해진 다음에야 "충돌 시 누가 이기는가"를 논할 수 있음 |
-| ⑦ | 멱등성(재수신 방어) | 같은 신호가 두 번 와도 안전한지 — ⑥과 별개 축(중복 vs 경합) |
-| ⑧ | 미종결 방지(안전망) | 위 전이들이 하나도 안 일어나 영원히 미종결 상태로 남는 경우의 방어 |
-| ⑨ | 부수효과 전파의 원자성 | 상태 전이에 딸려오는 다른 데이터 갱신이 같은 트랜잭션인지 |
-| ⑩ | 외부 통지 시점(afterCommit) | 커밋 확정 후에만 외부 알림 — 롤백 시 오통지 방지 |
+| ① | 상태 모델 파악 | 어떤 상태가 있고 어떻게 바뀔 수 있는지부터 확인. 코드로 알 수 있음 |
+| ② | 전이 트리거 파악 | 누가 언제 상태를 바꾸는지 확인. 코드로 알 수 있음 |
+| ③ | 동시 충돌 지점 찾기 | ①②를 함께 보면 여러 트리거가 같은 세션을 동시에 바꿀 수 있는 곳이 드러남. 여기까지는 사실 확인 |
+| ④ | 규모/빈도 추정 | 이 충돌이 얼마나 자주 생기는지 추정. 여기서부터 가정이 필요(DAU 기준) |
+| ⑤ | 동시성 제어 방식 선택 | ④(빈도)를 모르면 낙관락과 비관락 중 고를 근거가 없음 |
+| ⑥ | 충돌하면 누구를 우선할지 | ⑤(락 방식)를 정해야 논의할 수 있음 |
+| ⑦ | 멱등성(같은 신호를 다시 받을 때) | 같은 신호가 두 번 와도 안전한지 확인. ⑥은 경합, ⑦은 중복이라 따로 봄 |
+| ⑧ | 끝나지 않는 세션 방지 | 위의 상태 변경이 하나도 일어나지 않아 계속 진행 중으로 남는 경우의 처리 |
+| ⑨ | 함께 바뀌는 데이터의 원자성 | 상태와 함께 바뀌는 다른 데이터가 같은 트랜잭션에서 처리되는지 확인 |
+| ⑩ | 외부 통지 시점(afterCommit) | 커밋이 끝난 뒤에만 외부에 알림. 롤백됐는데 알림이 나가는 것을 막음 |
 
-**다른 두 축과 다른 점**: 리포트(②)는 순수 읽기라 "상태 전이"라는 개념 자체가 없고, gRPC(①)는 통신 프로토콜 축이라 "세션 상태"라는 개념이 없음. ①~③(상태·전이·충돌)은 이 축 고유의 시작점이고, ⑨⑩(부수효과 전파·통지 시점)도 상태 전이가 있는 이 축에만 해당.
+**나머지 두 문서와 다른 점**: 리포트(②)는 읽기만 해서 상태가 바뀌지 않고, gRPC(①)는 통신 프로토콜을 다뤄 세션 상태를 보지 않습니다. 그래서 ①~③(상태·전이·충돌)과 ⑨⑩(함께 바뀌는 데이터·통지 시점)은 이 문서에만 있습니다.
 
 ---
 
@@ -33,32 +33,32 @@
 
 | # | 항목 | 이 프로젝트 현황 | 상태 |
 |---|---|---|---|
-| ① | 상태 모델 | `Status`: `IN_PROGRESS`/`COMPLETED`/`CANCELED`/`FAILED`. **`CANCELED`는 enum에만 정의돼 있고 실제 전이 트리거가 코드 어디에도 없음** — 죽은 상태 | 🔶 갭 발견 |
-| ② | 전이 트리거 | `endSession`(사용자, endTime만 기록) / `completeSession→applyComplete`(AI 콜백, COMPLETED) / `markAsFailedIfStillInProgress`(스케줄러, FAILED) | ✅ 3개 확인, `CANCELED` 트리거 없음(①과 동일 갭) |
-| ③ | 동시 충돌 지점 | 스케줄러(→FAILED)와 AI 콜백(→COMPLETED)이 같은 `Session` row를 동시에 갱신 가능 | ✅ 식별 완료 |
-| ④ | 규모/빈도 역산 | DAU 1,000 가정 → "저경합·서로 다른 세션 위주"로 판단(`realmysql-experiments.md` §③) | ✅ 가정 명시 |
-| ⑤ | 동시성 제어 메커니즘 | 비관락(상시 블로킹 비용) 대신 낙관락(`Session.java:66 @Version`) 채택 — 실험(naive RMW/원자UPDATE/FOR UPDATE/CAS 비교)으로 근거 확보 | ✅ 실측 완료 |
-| ⑥ | 충돌 해소 정책 | 낙관락 충돌(`ObjectOptimisticLockingFailureException`) 시 **AI 콜백 결과 우선**, 스케줄러가 양보 + 콜백은 최대 3회 재시도(`SessionService.completeSession`) | ✅ 구현 완료 |
+| ① | 상태 모델 | `Status`: `IN_PROGRESS`/`COMPLETED`/`CANCELED`/`FAILED`. **`CANCELED`는 enum에만 정의돼 있고 실제 전이 트리거가 코드 어디에도 없음**. 쓰이지 않는 상태 | 🔶 빠진 부분 발견 |
+| ② | 전이 트리거 | `endSession`(사용자, endTime만 기록) / `completeSession→applyComplete`(AI 콜백, COMPLETED) / `markAsFailedIfStillInProgress`(스케줄러, FAILED) | ✅ 3개 확인, `CANCELED` 트리거 없음(①과 같은 문제) |
+| ③ | 동시 충돌 지점 | 스케줄러(→FAILED)와 AI 콜백(→COMPLETED)이 같은 `Session` row를 동시에 갱신 가능 | ✅ 확인 완료 |
+| ④ | 규모/빈도 추정 | DAU 1,000 가정 → 충돌이 적고 대부분 서로 다른 세션을 바꾼다고 판단(`realmysql-experiments.md` §③) | ✅ 가정 명시 |
+| ⑤ | 동시성 제어 방식 | 비관락(항상 블로킹 비용이 듦) 대신 낙관락(`Session.java:66 @Version`) 채택 — naive RMW/원자UPDATE/FOR UPDATE/CAS를 비교 실험하고 결정 | ✅ 측정 완료 |
+| ⑥ | 충돌하면 누구를 우선할지 | 낙관락 충돌(`ObjectOptimisticLockingFailureException`) 시 **AI 콜백 결과 우선**, 스케줄러는 포기하고 콜백은 최대 3회 재시도(`SessionService.completeSession`) | ✅ 구현 완료 |
 | ⑦ | 멱등성 | `applyComplete`: `status==COMPLETED`면 즉시 return(first-write-wins). 중복 콜백 안전 | ✅ 구현 완료 |
-| ⑧ | 미종결 방지(안전망) | `SessionTimeoutScheduler`가 1분마다 `IN_PROGRESS` 훑어 기대시간+버퍼 초과 시 `FAILED` 전환 | ✅ 구현 완료 |
-| ⑨ | 부수효과 전파의 원자성 | `DailyLog` 누적(`accumulateStats`)은 세션 완료와 같은 트랜잭션(`applyComplete`)에서 처리(2026-07-15 배선). `reports` precompute는 **미착수**(`report-read-path.md` §9) | 🔶 절반만 완료 |
+| ⑧ | 끝나지 않는 세션 방지 | `SessionTimeoutScheduler`가 1분마다 `IN_PROGRESS` 세션을 조회해 기대시간+버퍼를 넘기면 `FAILED` 전환 | ✅ 구현 완료 |
+| ⑨ | 함께 바뀌는 데이터의 원자성 | `DailyLog` 누적(`accumulateStats`)은 세션 완료와 같은 트랜잭션(`applyComplete`)에서 처리(2026-07-15 연결). `reports` precompute는 **시작 전**(`report-read-path.md` §9) | 🔶 절반만 완료 |
 | ⑩ | 외부 통지 시점 | `endSession`에서 `TransactionSynchronization.afterCommit`으로 AI에 `stopAnalysis` 통보 — DB 커밋 확정 후에만 외부 호출 | ✅ 구현 완료 |
 
 ---
 
-## 2. 발견된 갭 정리
+## 2. 빠진 부분 정리
 
-- **`Status.CANCELLED` 죽은 상태**: 사용자가 운동 중 "취소"할 방법이 현재 API 표면에 없음(중단은 `endSession`이 곧 완료 취급). 실제로 "취소"라는 사용자 시나리오가 필요한지, 아니면 enum에서 정리할지는 **결정 필요** — 지금은 기록만.
-  - 2026-08-06: 상수 이름이 `CANCELED`(L 하나)라 스키마 ENUM `'CANCELLED'`와 어긋나 있던 것을 정정([#106](https://github.com/Shadowfit/init/issues/106)). **죽은 상태라는 사실 자체는 그대로**고, 존치 여부 결정도 여전히 열려 있다 — 철자만 맞췄다.
-- **상태 전이 이력(감사 로그) 없음**: 현재 상태만 컬럼에 남고, "언제 무엇이 이 상태로 바꿨는지"는 로그(`log.warn` 등) 레벨에서만 남지 DB 테이블로 남지 않음. 운영 디버깅·분쟁 대응엔 아쉬울 수 있으나 지금 규모에선 과설계 소지.
-- **⑨ reports precompute 미착수** — `report-read-path.md` §9에서 이미 다룸, 착수 시 이 축(②)과 ③번 축이 실제로 맞물리는 지점.
+- **`Status.CANCELLED`는 쓰이지 않습니다**: 지금 API에는 사용자가 운동 중 "취소"할 방법이 없습니다(중단하면 `endSession`이 완료로 처리합니다). 취소 기능을 만들지, enum에서 뺄지는 **결정이 필요**하며 지금은 기록만 합니다.
+  - 2026-08-06: 상수 이름이 `CANCELED`(L 하나)라 스키마 ENUM `'CANCELLED'`와 달랐던 것을 고쳤습니다([#106](https://github.com/Shadowfit/init/issues/106)). 철자만 맞췄습니다. **여전히 쓰이지 않는 상태**이고 남길지도 정하지 않았습니다.
+- **상태 변경 이력(감사 로그)이 없습니다**: 현재 상태만 컬럼에 남습니다. 언제 무엇이 상태를 바꿨는지는 로그(`log.warn` 등)에만 있고 DB 테이블에는 없습니다. 운영 디버깅이나 분쟁 대응 때 아쉬울 수 있지만 지금 규모에서는 과한 설계일 수 있습니다.
+- **⑨ reports precompute는 시작 전입니다**: `report-read-path.md` §9에서 다뤘습니다. 시작하면 보고서 조회(②)와 세션 생명주기(③)를 함께 고쳐야 합니다.
 
 ---
 
 ## 3. 관련 문서
-- [`../portfolio/portfolio-narrative.md`](../portfolio/portfolio-narrative.md) §1 — 세션 정합성 헤드라인 서사
-- [`../portfolio/realmysql-experiments.md`](../portfolio/realmysql-experiments.md) §③ — lost-update 재현·낙관락 근거
-- [`../portfolio/interview-qa-kandl.md`](../portfolio/interview-qa-kandl.md) §1 — 관련 Q&A 카드
-- [`./report-read-path.md`](./report-read-path.md) — ②번 축(보고서 조회), 동일 형식
-- [`./grpc-integration-checklist.md`](./grpc-integration-checklist.md) — ①번 축(gRPC), 동일 형식
+- [`../portfolio/portfolio-narrative.md`](../portfolio/portfolio-narrative.md) §1: 세션 정합성을 앞세운 포트폴리오 구성
+- [`../portfolio/realmysql-experiments.md`](../portfolio/realmysql-experiments.md) §③: lost-update 재현·낙관락 근거
+- [`../portfolio/interview-qa-kandl.md`](../portfolio/interview-qa-kandl.md) §1: 관련 Q&A 카드
+- [`./report-read-path.md`](./report-read-path.md): ② 보고서 조회, 같은 형식
+- [`./grpc-integration-checklist.md`](./grpc-integration-checklist.md): ① gRPC, 같은 형식
 - 코드: `Session.java`, `SessionService.java`(`endSession`·`completeSession`·`applyComplete`·`markAsFailedIfStillInProgress`), `SessionTimeoutScheduler.java`, `DailyLogService.java`(`accumulateStats`)
