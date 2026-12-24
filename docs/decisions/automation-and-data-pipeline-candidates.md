@@ -67,6 +67,8 @@
 
 > **1-7·1-12 — 2026-12-23 코드만(apply 전).** `infra/terraform/visibility.tf`: 알람 전달 Lambda 의 `Errors` 를 **Lambda 를 거치지 않는 이메일**로 알리고(`alert_fallback_email` 을 줘야 생긴다), 대시보드 한 장을 만든다. 같은 파일에 §1-20 ERROR 급증 알람(임계 10줄/5분은 잰 값이 아니다)과 §1-23 저장 쿼리 3개. **사람이 할 것:** `terraform apply`, 구독 확인 메일 누르기. 월 1회 시험 알람은 아직 없다.
 >
+> **1-2 — 2026-12-24 코드만(apply 전).** `storage.tf` 의 DLM 정책이 데이터 볼륨을 매일 03:40 KST(시작은 한 시간 안)에 뜨고 최근 7개를 남긴다. 30시간 동안 성공이 없으면 알린다(`snapshot-missing`). 새 피드 사진은 S3 버킷에 있어 여기 안 담긴다. 되살리는 순서는 [`../21-backup-and-restore.md`](../21-backup-and-restore.md) «디스크 스냅숏으로 복구» — 훈련은 안 해 봤다.
+
 > **이미지 취약점 — 2026-12-23 적용.** CD 의 Trivy 는 새로 올릴 때만 돌아서, `image-scan-weekly.yml` 이 올라가 있는 세 이미지를 매주 다시 검사하고 CRITICAL 이 있으면 이슈로 남긴다.
 >
 > **1-15 — 2026-12-23 적용.** `rollback-compat.yml`: 새 마이그레이션이 든 PR 에서 main 의 코드·시험은 그대로 두고 마이그레이션 폴더만 PR 것으로 바꿔 실 MySQL 시험(`MySqlContainerSupport` 상속 18개 클래스)을 돌린다. 열을 지우거나 이름을 바꾸면 Hibernate `validate` 에서 걸린다. 일부러 하는 것이면 마이그레이션에 `-- rollback-check: ok <이유>`.

@@ -165,6 +165,26 @@ resource "aws_cloudwatch_metric_alarm" "backup_missing" {
   ok_actions          = [aws_sns_topic.alerts.arn]
 }
 
+# 데이터 볼륨 스냅숏(storage.tf). 위와 같이 «성공이 없음» 을 본다 — 정책이 꺼지거나 대상 태그가 어긋나도 잡힌다.
+# 30시간 = 하루 + 시작이 밀릴 수 있는 1시간 + 재시도 1시간 + 여유. Claude 선택(사용자 미확정).
+# 만든 직후에는 스냅숏이 아직 없어 한 번 울린다. 첫 스냅숏이 끝나면 풀린다.
+resource "aws_cloudwatch_metric_alarm" "snapshot_missing" {
+  alarm_name          = "${var.name}-snapshot-missing"
+  alarm_description   = "데이터 볼륨 스냅숏이 30시간째 만들어지지 않았다. 확인: aws dlm get-lifecycle-policy --policy-id ${aws_dlm_lifecycle_policy.data.id} · 정책을 막 만들었다면 첫 스냅숏(03:40~04:40 KST) 뒤에 풀린다"
+  namespace           = "AWS/EBS"
+  metric_name         = "SnapshotsCreateCompleted"
+  dimensions          = { DLMPolicyId = aws_dlm_lifecycle_policy.data.id }
+  statistic           = "Sum"
+  period              = 3600
+  evaluation_periods  = 30
+  datapoints_to_alarm = 30
+  threshold           = 1
+  comparison_operator = "LessThanThreshold"
+  treat_missing_data  = "breaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn]
+}
+
 # ── 4-1) binlog 반출 ─────────────────────────────────────────────────────────────
 # 5분마다 반출이 끝까지 성공하면 BinlogShipped=1(shadowfit-binlog-ship.service ExecStartPost). 30분 동안 한 번도 없으면 울린다.
 # 반출이 멈춰도 서비스는 멀쩡하다 — 알람이 없으면 «몇 분 전까지 되살린다» 가 조용히 «어제 새벽까지» 로 바뀐다.
