@@ -69,7 +69,7 @@ Spring과 AI의 proto 파일은 **완전히 같습니다**(diff 차이 없음). 
 | RPC | 상태 | 이슈 |
 |---|---|---|
 | `ExtractReferenceData` | AI가 빈 응답만 돌려주는 스텁이고 로그에 `미구현`을 남깁니다(`exercise_servicer.py:282-297`). 그래서 `exercise_references`가 **0행**(2026-08-12 로컬에서 확인)이고, 정답지가 없으면 AI는 모든 rep을 `sync_rate` 0으로 채점합니다 | #192 |
-| `ReportFeedbackBatch` | AI에 **호출하는 코드가 없습니다.** `spring_client.py`의 전송 함수는 2개뿐입니다. 근본 원인은 **자세 문제 유형 감지기가 없는 것**입니다. Spring은 8종 enum을 요구하는데 AI는 3종 심각도 문자열만 만듭니다(`squat_analyzer.py`, 당시 382-387번째 줄) . 둘을 서로 바꿀 수 없습니다 | #193 |
+| `ReportFeedbackBatch` | AI에 **호출하는 코드가 없습니다.** `spring_client.py`의 전송 함수는 2개뿐입니다. 근본 원인은 **자세 문제 유형 감지기가 없는 것**입니다. Spring은 8종 enum을 요구하는데 AI는 3종 심각도 문자열만 만듭니다(`squat_analyzer.py`, 당시 382-387번째 줄). 둘을 서로 바꿀 수 없습니다 | #193 |
 
 ⑦에서 "콜백 3개"라고 적었던 것이 틀렸다는 것도 두 번째 항목에서 알았습니다. **계약에는 3개가 있고 실제로 호출되는 것은 2개입니다.**
 
