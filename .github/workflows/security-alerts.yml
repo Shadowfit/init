@@ -1,0 +1,88 @@
+name: 보안 경고 알림
+
+# Dependabot 이 찾은 의존성 취약점을 Discord 로 알린다(docs/decisions/automation-and-data-pipeline-candidates.md §1-25).
+#   매일   — 지난 성공 실행 뒤에 생긴 치명·높음. 없으면 조용하다.
+#   월요일 — 열린 경고 전체 요약. 0건이어도 보낸다(안 오면 길이 끊긴 것이다).
+# 고치거나 «안 쓰는 기능» 이라며 닫는 것은 사람이 한다.
+#
+# 🔴 저장소가 공개다. 경고는 원래 관리자만 본다 — 이슈·요약·로그·아티팩트에 목록을 남기지 않고 개수만 찍는다.
+#
+# 길은 배포 알림과 같다: 배포 역할(OIDC, main 만) → SNS → alert_forwarder Lambda → Discord. 운영 서버가 꺼져 있어도 간다.
+
+on:
+  schedule:
+    - cron: '10 0 * * *'   # 매일 09:10 KST — Claude 선택(사용자 미확정)
+  workflow_dispatch:
+    inputs:
+      weekly:
+        description: 월요일이 아니어도 전체 요약을 보낸다
+        type: boolean
+        default: true
+
+concurrency:
+  group: security-alerts
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read                # 지난 성공 실행 시각
+  vulnerability-alerts: read   # Dependabot 경고
+  id-token: write
+
+jobs:
+  report:
+    name: 경고 확인
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: vars.AWS_DEPLOY_ROLE_ARN != ''
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 경고를 읽어 글을 만든다
+        id: report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WEEKLY: ${{ inputs.weekly }}
+        run: |
+          # 지난 성공 실행부터 본다 — 하루 걸러도 빠지지 않는다. 첫 실행이면 7일 전부터.
+          since=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/security-alerts.yml/runs?status=success&branch=main&per_page=1" \
+            --jq '.workflow_runs[0].created_at // empty')
+          [ -n "$since" ] || since=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/dependabot/alerts?state=open&per_page=100" > "$RUNNER_TEMP/alerts.json"
+          args=()
+          if [ "$WEEKLY" = "true" ] || [ "$(TZ=Asia/Seoul date +%u)" = "1" ]; then args+=(--weekly); fi
+          python3 .github/scripts/security_alert_report.py "$RUNNER_TEMP/alerts.json" --since "$since" \
+            --repo "$GITHUB_REPOSITORY" --out "$RUNNER_TEMP/message.json" "${args[@]}"
+          if [ "${#args[@]}" -gt 0 ] || [ "$(jq .count "$RUNNER_TEMP/message.json")" -gt 0 ]; then
+            echo "send=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 못 읽었으면 그것을 알린다
+        if: failure() && steps.report.outcome == 'failure'
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          jq -n --arg u "$RUN_URL" '{kind: "security", text: "🛡️ 보안 경고를 확인하지 못했다 — 새 경고가 있어도 모른다\n실행: \($u)"}' \
+            > "$RUNNER_TEMP/message.json"
+
+      - name: AWS 자격 (OIDC)
+        if: ${{ !cancelled() && (steps.report.outputs.send == 'true' || steps.report.outcome == 'failure') }}
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: SNS 로 보내기
+        if: ${{ !cancelled() && (steps.report.outputs.send == 'true' || steps.report.outcome == 'failure') }}
+        env:
+          TOPIC: ${{ vars.ALERT_TOPIC_ARN }}
+          NAME: ${{ vars.DEPLOY_INSTANCE_NAME || 'shadowfit-prod' }}
+        run: |
+          if [ -z "$TOPIC" ]; then
+            # 토픽 이름은 Terraform 의 "${var.name}-alerts"(alarm.tf) — deploy.yml notify 와 같은 규칙.
+            account=$(aws sts get-caller-identity --query Account --output text)
+            TOPIC="arn:aws:sns:$AWS_REGION:$account:$NAME-alerts"
+          fi
+          aws sns publish --topic-arn "$TOPIC" --message "file://$RUNNER_TEMP/message.json" --query MessageId --output text > /dev/null \
+            || { echo "::error::보안 경고를 SNS 로 보내지 못했다 — 알림이 가지 않았다"; exit 1; }
+          echo "보냈다"

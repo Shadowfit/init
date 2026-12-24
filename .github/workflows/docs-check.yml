@@ -60,3 +60,6 @@ jobs:
 
       - name: 로그 개인정보 검사 스크립트 시험
         run: python .github/scripts/test_log_pii_check.py
+
+      - name: 보안 경고 알림 스크립트 시험
+        run: python .github/scripts/test_security_alert_report.py
