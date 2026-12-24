@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly ShadowFit operations summary to Discord
+# docs/decisions/automation-and-data-pipeline-candidates.md §5-7-2·§4-9
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/opt/shadowfit/host.env
+ExecStart=/usr/bin/python3 /opt/shadowfit/db/weekly_ops_report.py

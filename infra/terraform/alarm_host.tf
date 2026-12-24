@@ -304,3 +304,23 @@ resource "aws_cloudwatch_metric_alarm" "container_health" {
   alarm_actions      = [aws_sns_topic.alerts.arn]
   ok_actions         = [aws_sns_topic.alerts.arn]
 }
+
+# ── 7) CPU 가 오래 높다 (2026-12-24, §1-11) ─────────────────────────────────────
+# 용량 신호다 — AI 서버의 한계는 결국 CPU 다(docs/decisions/ai-load-budget.md).
+# 크레딧 알람(cpu_borrowing)은 «돈이 나가기 시작했다» 이고 이것은 «느려지고 있다» 라 따로 둔다.
+# ⚠️ Claude 선택(사용자 미확정, 2026-12-24): 90% · 15분. 운영에서 잰 값이 아니다 — 평소 값을 보고 조정한다.
+resource "aws_cloudwatch_metric_alarm" "cpu_high" {
+  alarm_name          = "${var.name}-cpu-high"
+  alarm_description   = "CPU 가 15분째 90% 를 넘는다 — 동시 운동 세션이 한계에 가깝거나 무언가 돌고 있다. 확인: docker stats --no-stream"
+  namespace           = "AWS/EC2"
+  metric_name         = "CPUUtilization"
+  dimensions          = { InstanceId = aws_instance.app.id }
+  statistic           = "Average"
+  period              = 300
+  evaluation_periods  = 3
+  threshold           = 90
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn]
+}

@@ -181,3 +181,5 @@ data/
 
 # alarm.tf 가 만드는 Lambda zip
 infra/terraform/.build/
+contract-report/
+.schemathesis/

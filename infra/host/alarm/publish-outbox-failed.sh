@@ -11,6 +11,12 @@
 #   DataRuleViolations  shadowfit_data_rule_violations{rule=…} 의 합(탈퇴 삭제 지연·멈춘 세션·페이로드 속 이메일·
 #                       pose_data 파티션 정리 멈춤 §4-1).
 #                       정상 0, 하루 1회 갱신(DataRuleMonitor). 0 초과면 알람. 게이지가 없는 옛 백엔드면 이 지표만 건너뛴다.
+# 관리자가 볼 일과 서버 오류 (2026-12-24). 게이지가 없으면 그 지표만 건너뛴다. *New 는 직전 실행 뒤 늘어난 수 — 알람은 여기에 건다:
+#   ModerationPending·ModerationPendingNew   검토 대기 신고(자동 숨김된 글·응원, 신고된 회원) — §5-7-1, ModerationMetrics
+#   ModerationOldestMinutes                  그중 가장 오래 기다린 시간(분) — 24시간 대응 약속 전에 한 번 더 알린다
+#   ReferenceUnfinished·ReferenceUnfinishedNew  기준 영상 처리 실패·멈춤 — §3-2, ReferenceExtractionMetrics
+#   OrphanFiles·OrphanFilesNew               행 없는 사진·영상 파일 — §2-2, OrphanFileMonitor(하루 1회)
+#   HttpRequests·Http5xx                     백엔드가 받은 요청 수와 5xx 응답 수(둘 다 증가분) — §1-10
 #
 # 관리 포트(9090)는 호스트로 매핑하지 않으므로 컨테이너 안에서 읽는다(docker-compose.prod.yml).
 # 못 읽으면 지표를 올리지 않고 실패로 끝낸다 — «0 으로 보고»하면 백엔드가 죽어도 평온해 보인다.
@@ -62,6 +68,46 @@ fi
 # 정리(retention)가 FAILED 행을 지우면 current 가 previous 보다 작아진다 — 그건 «새 실패»가 아니다.
 new=$(( current > previous ? current - previous : 0 ))
 
+# ── 게이지·카운터를 더 읽는다 (2026-12-24) ────────────────────────────────────────
+# 위와 같은 이유로 awk 는 입력을 끝까지 읽는다. 없는 지표는 빈 값이다.
+sum_of() { # 지표 이름 [라벨에 있어야 할 정규식]
+  printf '%s\n' "$body" | awk -v name="$1" -v want="${2:-}" '
+    { base = $1; sub(/\{.*/, "", base) }
+    base == name && (want == "" || $0 ~ want) { s += $NF; n++ }
+    base == name { seen = 1 }
+    END { if (seen) printf "%d", s }'
+}
+extra=(); state_names=(); state_values=(); summary=""
+remember() { state_names+=("$1"); state_values+=("$2"); }
+last_of() { # 이름 → 직전 값(없거나 깨졌으면 빈 값)
+  local v=""
+  [[ -r "$STATE_DIR/app-$1.last" ]] && v="$(cat "$STATE_DIR/app-$1.last")"
+  [[ "$v" =~ ^[0-9]+$ ]] && printf '%s' "$v" || true
+}
+# 수준값 + 증가분. 줄어든 것은 처리된 것이라 0. 처음 실행이면 지금 쌓인 것 전부를 새것으로 본다(놓치지 않게).
+level() { # 지표 이름, 값
+  [[ -n "$2" ]] || { log "$1 게이지가 없다 — 건너뛴다(옛 백엔드?)" >&2; return 0; }
+  local prev; prev="$(last_of "$1")"; prev="${prev:-0}"
+  extra+=("MetricName=$1,Value=$2,Unit=Count" "MetricName=${1}New,Value=$(( $2 > prev ? $2 - prev : 0 )),Unit=Count")
+  remember "$1" "$2"; summary+=" $1=$2"
+}
+# 누적 카운터의 증가분만. 백엔드가 다시 뜨면 0 부터라 줄었으면 지금 값 전체, 처음 실행이면 기준만 잡고 0.
+counter() { # 지표 이름, 값
+  [[ -n "$2" ]] || { log "$1 카운터가 없다 — 건너뛴다" >&2; return 0; }
+  local prev; prev="$(last_of "$1")"; prev="${prev:-$2}"
+  local inc=$(( $2 >= prev ? $2 - prev : $2 ))
+  extra+=("MetricName=$1,Value=$inc,Unit=Count")
+  remember "$1" "$2"; summary+=" $1=+$inc"
+}
+STATE_DIR="$(dirname "$STATE_FILE")"
+level ModerationPending "$(sum_of shadowfit_moderation_pending)"
+oldest="$(sum_of shadowfit_moderation_oldest_pending_minutes)"
+[[ -n "$oldest" ]] && extra+=("MetricName=ModerationOldestMinutes,Value=$oldest,Unit=Count")
+level ReferenceUnfinished "$(sum_of shadowfit_reference_unfinished)"
+level OrphanFiles "$(sum_of shadowfit_files_orphan)"
+counter HttpRequests "$(sum_of http_server_requests_seconds_count)"
+counter Http5xx "$(sum_of http_server_requests_seconds_count 'status="5')"
+
 region_args=()
 [[ -n "${AWS_REGION:-}" ]] && region_args=(--region "$AWS_REGION")
 
@@ -72,9 +118,12 @@ else
   log "shadowfit_data_rule_violations 게이지가 없다 — DataRuleViolations 는 건너뛴다(옛 백엔드?)" >&2
 fi
 
-aws cloudwatch put-metric-data "${region_args[@]}" --namespace "$NAMESPACE" --metric-data "${metrics[@]}"
+aws cloudwatch put-metric-data "${region_args[@]}" --namespace "$NAMESPACE" --metric-data "${metrics[@]}" ${extra[@]+"${extra[@]}"}
 
 # 올리는 데 성공한 뒤에만 기준값을 옮긴다 — 실패하면 다음 실행이 같은 증가분을 다시 올린다.
 mkdir -p "$(dirname "$STATE_FILE")"
 printf '%s' "$current" > "$STATE_FILE"
-log "OutboxFailed=${current} OutboxFailedNew=${new} DataRuleViolations=${rules:-없음}"
+for i in ${state_names[@]+"${!state_names[@]}"}; do
+  printf '%s' "${state_values[$i]}" > "$STATE_DIR/app-${state_names[$i]}.last"
+done
+log "OutboxFailed=${current} OutboxFailedNew=${new} DataRuleViolations=${rules:-없음}${summary}"
