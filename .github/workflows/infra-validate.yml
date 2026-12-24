@@ -23,6 +23,7 @@ on:
       - 'infra/host/alarm/**'
       - 'infra/host/db/**'
       - 'mysql/my.cnf'
+      - 'infra/host/rollout/**'
       - 'infra/host/smoke/**'
   push:
     branches: [main]
@@ -40,6 +41,7 @@ on:
       - 'infra/host/alarm/**'
       - 'infra/host/db/**'
       - 'mysql/my.cnf'
+      - 'infra/host/rollout/**'
       - 'infra/host/smoke/**'
 
 permissions:
@@ -103,6 +105,9 @@ jobs:
       # 바인드 마운트 설정 파일을 내용 해시 경로에 두는 것(배포마다 MySQL 이 재생성되던 것) — 임시 폴더로 돈다.
       - name: 설정 파일 고정 경로(pin-conf)
         run: bash infra/host/conf/test-pin-conf.sh
+
+      - name: 백엔드 겹쳐 교체 판단 시험
+        run: bash infra/host/rollout/test-backend-surge.sh
       # 배포 후 사용 흐름 스모크(deploy.sh smoke) — 가짜 Spring·AI 서버로 성공·실패·정리를 본다.
       - name: 배포 후 사용 흐름 스모크
         run: python infra/host/smoke/test_smoke_user_flow.py -v

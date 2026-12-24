@@ -12,6 +12,8 @@
 # Claude 선택(사용자 미확정): 백업이 실패하면 1 로 끝나 배포를 멈춘다(아직 아무것도 안 바뀐 때다). S3 전송만 실패한 것(코드 3)은
 #     통과시킨다 — 마이그레이션 사고에 쓸 것은 호스트의 덤프이고, 호스트를 잃는 경우는 일일 덤프·binlog 가 맡는다.
 #
+# SCHEMA_UNCHANGED_FILE 을 주면 «새 마이그레이션이 없다» 고 확인했을 때만 그 파일에 1 을 쓴다(백엔드를 겹쳐 띄워도 되는지, deploy.sh).
+#
 # 환경변수: MYSQL_CONTAINER · MYSQL_DATABASE · BACKUP_* (mysql-backup.sh 와 같다)
 # 종료 코드: 0 백업했거나 필요 없다 · 1 필요한데 못 떴다
 set -euo pipefail
@@ -84,6 +86,7 @@ PY
 )"; then
   if [ -z "$pending" ]; then
     log "새 마이그레이션 없음 — 백업을 뜨지 않는다"
+    [ -z "${SCHEMA_UNCHANGED_FILE:-}" ] || echo 1 > "$SCHEMA_UNCHANGED_FILE"
     exit 0
   fi
   log "적용될 마이그레이션: $pending — 먼저 백업한다"

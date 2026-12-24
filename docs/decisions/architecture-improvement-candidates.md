@@ -45,7 +45,7 @@ binlog 반출기를 붙일 때는 «PITR 을 안 쓴다» 를 전제로 둔 `syn
 
 ## 4. 무중단 배포
 
-지금은 같은 서버에서 컨테이너를 다시 띄워 배포 중 잠깐 끊긴다([`../tasks/31-production-readiness-plan.md`](../tasks/31-production-readiness-plan.md) §3-2 TODO). **서버 한 대에서도** Spring 컨테이너를 하나 더 띄우고 헬스체크 통과 뒤 Caddy upstream 을 넘기는 블루/그린으로 끊김을 없앨 수 있다. 스키마 변경은 «추가 먼저, 삭제는 다음 배포» 로 나눈다(Flyway). DB 를 옮기지 않으므로 RDS 결정과 충돌하지 않는다.
+지금은 같은 서버에서 컨테이너를 다시 띄워 배포 중 잠깐 끊긴다([`../tasks/31-production-readiness-plan.md`](../tasks/31-production-readiness-plan.md) §3-2 TODO). **서버 한 대에서도** Spring 컨테이너를 하나 더 띄우고 헬스체크 통과 뒤 Caddy upstream 을 넘기는 블루/그린으로 끊김을 없앨 수 있다. 스키마 변경은 «추가 먼저, 삭제는 다음 배포» 로 나눈다(Flyway). DB 를 옮기지 않으므로 RDS 결정과 충돌하지 않는다. → 2026-12-24 구현: Caddy upstream 을 바꾸는 대신, 새 이미지의 여벌을 같은 네트워크 이름으로 먼저 띄우고 본체를 교체한다([`../19-deployment.md`](../19-deployment.md) §3.3). 운영 서버에서는 아직 돌려 보지 않았고, 여벌을 띄울 메모리가 남는지도 그때 확인한다.
 
 ## 5. 추천 순서 (결정 아님)
 
