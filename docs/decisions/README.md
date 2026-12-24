@@ -197,4 +197,4 @@
 - [weekly-monthly-stat-preaggregation.md](./weekly-monthly-stat-preaggregation.md) — Decision: 주간/월간 통계 사전집계 — 뭘 어떻게 미리 계산할지 (미상)
 
 ---
-총 149개 파일. 작성 시점: 2026-09-04, 늦게 오른 문서 추가: 2026-12-10. 이제 PR마다 CI(`docs-check`)가 색인에 빠진 문서가 있는지 검사합니다.
+총 157개 파일(README 제외, 2026-12-25 기준). 처음 작성: 2026-09-04, 늦게 오른 문서 추가: 2026-12-10. 이제 PR마다 CI(`docs-check`)가 색인에 빠진 문서가 있는지 검사합니다.
