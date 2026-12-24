@@ -1,0 +1,13 @@
+# 계약 시험(.github/scripts/contract_fuzz.sh) 설정. 저장소 루트에서 실행하면 자동으로 읽는다.
+# 5xx 는 모두 실패다. 아래 둘만 503 이 «정해 둔 답» 이라 허용한다 — 500 은 여기서도 실패다.
+# include-method 와 include-path 를 나눠 적지 말 것: «둘 중 하나» 로 걸려 모든 POST 의 503 을 봐준다(2026-12-25 확인).
+
+# 메일 설정이 없으면 503 A011. 시험 스택에는 메일 서버가 없다.
+[[operations]]
+include-name = "POST /member/password/reset-request"
+checks.not_a_server_error.expected-statuses = ["2xx", "3xx", "4xx", 503]
+
+# AI 서버가 이어하기를 못 받으면 503 W009. 분석 중이 아닌 세션을 찌르므로 정상으로 나올 수 있다.
+[[operations]]
+include-name = "POST /sessions/{sessionId}/reattach"
+checks.not_a_server_error.expected-statuses = ["2xx", "3xx", "4xx", 503]

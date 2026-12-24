@@ -18,6 +18,7 @@ on:
       - '.github/workflows/full-stack-daily.yml'
       - '.github/scripts/full_stack_check.sh'
       - '.github/scripts/contract_fuzz.sh'
+      - 'schemathesis.toml'
       - 'infra/host/smoke/**'
       - 'nginx-ai/**'
       - 'ai-server/entrypoint.sh'
