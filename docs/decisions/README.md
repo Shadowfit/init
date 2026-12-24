@@ -23,7 +23,7 @@
 - [ai-sticky-routing.md](./ai-sticky-routing.md) — AI 수평 확장: 스티키 라우팅 채택 여부 (진행중 — 추천 갱신, 먼저 풀 이슈와 미측정 항목 남음)
 - [ai-sticky-routing-probe.md](./ai-sticky-routing-probe.md) — 스티키 라우팅 축소 측정 (확정 — 재실행 완료, "이미 갈라진 부하"라는 단서도 해결)
 - [ai-worker-load-soak-experiment.md](./ai-worker-load-soak-experiment.md) — AI 워커 soak: 부하 중 저절로 죽는 빈도 (보류 — 처음 질문에 답하지 못하고 종료, 원인 후보 3개 모두 미확정)
-- [detector-pool-ceiling-formula.md](./detector-pool-ceiling-formula.md) — 검출기 풀 상한 공식 측정 (보류 — 절편 708의 원인을 모름, 한 기계·한 워크로드에서 잰 값)
+- [detector-pool-ceiling-formula.md](./detector-pool-ceiling-formula.md) — 검출기 풀 상한 공식을 측정값에 맞추기 (확정 — 2026-09-02 상수 교체 반영, 절편 708의 원인은 모름)
 - [per-process-ceiling-cause.md](./per-process-ceiling-cause.md) — 프로세스당 처리 한계의 원인을 가리는 측정 설계 (확정 — 제목에 "§8·§9 실행 완료 2026-08-24")
 - [per-process-ceiling-variance.md](./per-process-ceiling-variance.md) — 처리 한계가 11% 달라지는 이유(응답모드×GIL) (보류 — 설계 초안, 실행 여부 미결정)
 
@@ -57,7 +57,7 @@
 ## 부하테스트 방법론·실험 설계
 
 - [async-pool-backpressure-experiment.md](./async-pool-backpressure-experiment.md) — `@Async` 풀·서킷브레이커 백프레셔: AI가 멈추면 Spring에 무엇이 쌓이는가 (보류 — 큐 길이를 잴 방법이 없어 H1에 답하지 못함)
-- [async-pool-queue-instrumentation.md](./async-pool-queue-instrumentation.md) — `applicationTaskExecutor` 큐 길이를 수집할 방법 설계 (보류 — 수집 방법과 재실험 여부 미결정)
+- [async-pool-queue-instrumentation.md](./async-pool-queue-instrumentation.md) — `applicationTaskExecutor` 큐 길이를 수집하는 방법 (해결 — #667로 지표 수집, 2026-09-07 재측정 완료)
 - [commit-count-and-mysql-metrics.md](./commit-count-and-mysql-metrics.md) — 커밋 횟수 줄이기와 MySQL 지표 4차 측정 설계 (보류 — 설계만, 실행 전)
 - [e2e-regression-detector-seam.md](./e2e-regression-detector-seam.md) — E1 회귀 시험을 저장소 안에서 돌리기 위해 검출기를 바꿔 끼우는 설계 (확정 — 방향 B와 세부 셋 사용자 확인)
 - [experiment-inventory.md](./experiment-inventory.md) — 남은 실험 목록: Spring·MySQL·AI (진행중 — 계속 갱신)
@@ -65,7 +65,7 @@
 - [h3-neighbor-starvation-conditions.md](./h3-neighbor-starvation-conditions.md) — H3(같이 띄운 다른 서비스가 자원을 못 받는 조건)는 이 서버에서 시험할 수 없음 (반증 — H3는 틀린 것이 아니라 시험하지 못한 것이고, 이 서버에서는 조건이 성립하지 않음)
 - [load-test-glossary.md](./load-test-glossary.md) — 부하테스트 용어집 (확정 — 참고 자료)
 - [load-test-strategy.md](./load-test-strategy.md) — 3-tier(프론트·AI·백엔드) 부하테스트 전략 (확정 — 다른 실험 문서의 기준)
-- [loadtest-payload-uniqueness.md](./loadtest-payload-uniqueness.md) — 부하 페이로드를 매번 다르게 만드는 방법(멱등키 충돌) (확정 — 마이그레이션 버전을 다시 정렬해 해결)
+- [loadtest-payload-uniqueness.md](./loadtest-payload-uniqueness.md) — 부하 페이로드를 매번 다르게 만드는 방법(멱등키 충돌) (확정 — 메시지 1개 + 템플릿, 2026-08-17 확인)
 - [observability-overhead-under-ai-load.md](./observability-overhead-under-ai-load.md) — 관측 스택을 함께 띄울 때의 비용(Q5) (보류 — 설계만, 따로 하기보다 다음 從 측정과 함께 하기를 추천)
 - [outbox-batch-throughput-ceiling.md](./outbox-batch-throughput-ceiling.md) — outbox 처리량의 한계(#573 3차) (종료 알림 묶음 커밋은 2026-12-24 채택, 3차 측정은 실행 전)
 - [pool-sizing-10-20-experiment-design.md](./pool-sizing-10-20-experiment-design.md) — 커넥션 풀 크기 재실험 설계: 10~20 사이 좁히기 (보류 — EC2 실행 승인 등 확인 필요, 실행 전)
@@ -126,7 +126,7 @@
 - [outbox-reliable-messaging.md](./outbox-reliable-messaging.md) — 비동기 통보를 유실 없이 보내기(Outbox, 세션 종료 통보 유실 E1) (확정 — 설계·구현·측정·리뷰 반영 완료)
 - [pose-batch-midflight-cancellation.md](./pose-batch-midflight-cancellation.md) — SavePoseDataBatch mid-flight 취소(#206 B-2)가 필요한지 판단 (보류 — 재측정은 끝났고 채택 여부 미결정)
 - [production-signal-checklist.md](./production-signal-checklist.md) — 백엔드 운영 준비 체크리스트(8개 기법) (진행중 — 관찰 기록 위주, mid-flight 취소는 미결정)
-- [r276-retry-followup.md](./r276-retry-followup.md) — #276 재시도 후속: 남은 실험 목록에 적힌 것보다 남은 일이 적음 (진행중 — 일부는 이미 끝난 것 확인, 남은 설계는 할지 미결정)
+- [r276-retry-followup.md](./r276-retry-followup.md) — #276 재시도 후속: 남은 실험 목록에 적힌 것보다 남은 일이 적음 (진행중 — 백오프도 이미 측정돼 있음, 남은 실험은 할지 미결정)
 - [redis-adoption.md](./redis-adoption.md) — Redis를 도입할지, 도입한다면 어디에 쓸지 (반증 — 1순위로 추천한 JWT 블랙리스트가 필요 없어진 것 확인)
 - [redis-introduction.md](./redis-introduction.md) — Redis 도입: MySQL로 부족한지 확인 (확정 — 쓰지 않기로 결론, 면접 자료로 활용)
 
@@ -168,7 +168,7 @@
 - [ai-glue-code-orjson.md](./ai-glue-code-orjson.md) — 글루 코드 경량화 — orjson 스왑이 프로세스 1개 처리량을 올리나 (2026-09-02) (미상)
 - [ai-reference-extraction-process.md](./ai-reference-extraction-process.md) — 기준 영상 추출을 실시간 워커에서 떼어 내기 (구현함, 배포 전)
 - [ai-worker-routing-load-imbalance.md](./ai-worker-routing-load-imbalance.md) — AI 워커 라우팅 부하 불균형 — 그룹 동시 운동 시나리오에서 실제로 문제인가 (미상)
-- [architecture-improvement-candidates.md](./architecture-improvement-candidates.md) — 아키텍처·설계 개선 후보 — 서버 한 대 구조와 코드 설계에서 무엇을, 언제 바꿀 것인가 (미상)
+- [architecture-improvement-candidates.md](./architecture-improvement-candidates.md) — 아키텍처·설계 개선 후보: 서버 한 대 구조와 코드 설계에서 무엇을 언제 바꿀지 (보류 — 항목별 결정, 일부 구현. RDS는 쓰지 않기로 확정)
 - [complete-callback-late-retry.md](./complete-callback-late-retry.md) — CompleteAnalysis 콜백 유실 — «느린 재시도» (#799), 회차 좌표의 늦은 재시도 (확정 — 구현됨)
 - [failover-app-reconnect.md](./failover-app-reconnect.md) — DB 페일오버 때 앱이 새 DB에 다시 연결하는 방법: 후보와 측정 (측정 완료 — 2026-11-08, 운영에 쓸 방법은 미결정)
 - [friend-status-streak-fanout-experiment-design.md](./friend-status-streak-fanout-experiment-design.md) — 친구 현황 streak 쿼리 팬아웃(N+1) 실측 설계 — `GET /friends` · `GET /groups/{id}/members/status` (미상)
@@ -194,7 +194,7 @@
 - [sse-vs-websocket-review-depth.md](./sse-vs-websocket-review-depth.md) — SSE vs WebSocket — 기술 리뷰(면접) 소재로 뭐가 나은가 (미상)
 - [trainer-live-monitoring.md](./trainer-live-monitoring.md) — Decision: 실시간 트레이너 모니터링(SSE) — 채택 여부 (미상)
 - [weekly-json-table-query-tuning.md](./weekly-json-table-query-tuning.md) — 주간 요약 B층 `JSON_TABLE` 쿼리 — 튜닝할 것인가, 무엇으로 할 것인가 (미상)
-- [weekly-monthly-stat-preaggregation.md](./weekly-monthly-stat-preaggregation.md) — Decision: 주간/월간 통계 사전집계 — 뭘 어떻게 미리 계산할지 (미상)
+- [weekly-monthly-stat-preaggregation.md](./weekly-monthly-stat-preaggregation.md) — 주간/월간 통계를 미리 집계할지 검토 (보류 — 지금은 시작할 근거가 없음)
 
 ---
 총 157개 파일(README 제외, 2026-12-25 기준). 처음 작성: 2026-09-04, 늦게 오른 문서 추가: 2026-12-10. 이제 PR마다 CI(`docs-check`)가 색인에 빠진 문서가 있는지 검사합니다.
