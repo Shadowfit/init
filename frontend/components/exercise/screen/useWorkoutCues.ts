@@ -39,6 +39,8 @@ export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, rea
   const speechGateRef = useRef(createSpeechGate());
   // 직전 인정 회차가 얕았는가(#256) — 얕은 회차가 이어지면 첫 회에만 말한다.
   const prevRepShallowRef = useRef(false);
+  // 직전 인정 회차의 자세 결함 — 같은 결함이 이어질 때도 첫 회에만 말한다.
+  const prevRepDefectRef = useRef<string | null>(null);
   const prevToneRef = useRef<ReadinessTone | null>(null);
 
   // 플레이어를 미리 만들어 둔다(울릴 때 만들면 첫 소리가 늦다). 화면을 떠나면 하던 말도 멈춘다.
@@ -80,10 +82,19 @@ export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, rea
   const say = useCallback((r: Parameters<typeof speechForResponse>[0]) => {
     // «조금 더 앉아보세요» 를 매 회 들으면 잔소리가 된다 — 얕은 회차가 이어지면 첫 회에만 붙이고, 깊게 앉았다가 다시
     // 얕아지면 또 말한다. 화면 토스트에는 매번 나온다. «Claude 선택(사용자 미확정)»
-    const repeated = prevRepShallowRef.current;
-    if (r.rep_completed === true) prevRepShallowRef.current = r.go_deeper === true;
-    const cue = speechForResponse(
-      repeated ? { ...r, go_deeper: false } : r, feedbackTemplatesRef.current, FEEDBACK_TYPE_LABEL);
+    // 자세 결함(허리 숙임)도 같은 규칙이다. «Claude 선택(사용자 미확정)»
+    let spoken = r;
+    if (r.rep_completed === true) {
+      const defect = r.feedback_type ?? null;
+      spoken = {
+        ...r,
+        go_deeper: r.go_deeper === true && !prevRepShallowRef.current,
+        feedback_type: defect === prevRepDefectRef.current ? null : defect,
+      };
+      prevRepShallowRef.current = r.go_deeper === true;
+      prevRepDefectRef.current = defect;
+    }
+    const cue = speechForResponse(spoken, feedbackTemplatesRef.current, FEEDBACK_TYPE_LABEL);
     if (!cue) return;
     const decision = decideSpeech(speechGateRef.current, cue.key, Date.now(), beepEnabledRef.current);
     speechGateRef.current = decision.gate;
@@ -97,6 +108,7 @@ export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, rea
       beepGateRef.current = createBeepGate();
       speechGateRef.current = createSpeechGate();
       prevRepShallowRef.current = false;
+      prevRepDefectRef.current = null;
       prevToneRef.current = null;
     } else {
       stopSpeaking();

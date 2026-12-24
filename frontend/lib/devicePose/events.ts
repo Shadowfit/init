@@ -1,4 +1,5 @@
 import type { DeviceFrame, DeviceLandmarkTuple, FrameEvent, PoseDetectResponse } from '@/types/pose';
+import { FEEDBACK_TYPE_LABEL } from '@/types/feedback';
 import { GO_DEEPER_TEXT } from '@/utils/speech';
 
 /**
@@ -10,14 +11,20 @@ export function cueForEvent(ev: FrameEvent): PoseDetectResponse {
     case 'REP_COMPLETED': {
       // 문구가 없으면 횟수로 대신한다 — message 가 비면 소리·음성이 둘 다 안 난다.
       const base = ev.message?.trim() || (ev.rep_count != null ? `${ev.rep_count}회` : null);
+      // 한 회차에 안내는 하나만 — 허리 숙임과 얕은 깊이가 겹치면 다칠 위험이 큰 자세 결함을 먼저 알린다.
+      // «Claude 선택(사용자 미확정)»
+      const type = ev.feedback_type ?? null;
+      const goDeeper = type == null && ev.go_deeper === true;
+      const reason = type != null ? FEEDBACK_TYPE_LABEL[type] : goDeeper ? GO_DEEPER_TEXT : null;
       return {
         success: true,
         rep_completed: true,
         rep_count: ev.rep_count ?? null,
         sync_rate: ev.sync_rate ?? null,
-        // 화면 토스트는 얕은 회차마다 이유를 같이 보여 준다(음성은 이어지면 줄인다 — useWorkoutCues).
-        message: ev.go_deeper ? [base, GO_DEEPER_TEXT].filter(Boolean).join(' · ') : base,
-        go_deeper: ev.go_deeper === true,
+        // 화면 토스트는 회차마다 이유를 같이 보여 준다(음성은 이어지면 줄인다 — useWorkoutCues).
+        message: [base, reason].filter(Boolean).join(' · ') || null,
+        go_deeper: goDeeper,
+        feedback_type: type,
       };
     }
     case 'REJECTED':

@@ -38,8 +38,15 @@ test('템플릿 문장이 공백이면 라벨로 대신', () =>
   assert.equal(speechForResponse({ feedback_type: 'KNEE_IN' }, [{ feedbackType: 'KNEE_IN', message: '  ' }], LABELS).text, '무릎이 안쪽으로 모임'));
 test('라벨도 없는 모르는 결함 → 말하지 않음', () =>
   assert.equal(speechForResponse({ feedback_type: 'UNKNOWN' }, [], LABELS), null));
-test('message 와 feedback_type 이 같이 오면 message(rep 단위)가 우선 — 화면 토스트와 같다', () =>
-  assert.equal(speechForResponse({ message: 'ok', rep_completed: true, rep_count: 1, feedback_type: 'KNEE_IN' }, TEMPLATES, LABELS).text, '1회'));
+test('자세 결함이 있던 rep 인정 → 횟수 뒤에 템플릿 문장', () =>
+  assert.deepEqual(speechForResponse({ message: 'ok', rep_completed: true, rep_count: 1, feedback_type: 'KNEE_IN' }, TEMPLATES, LABELS),
+    { key: 'rep:1', text: '1회. 무릎을 바깥으로 밀어주세요' }));
+test('자세 결함과 얕은 깊이가 겹치면 자세 결함만 말한다', () =>
+  assert.equal(speechForResponse({ message: 'ok', rep_completed: true, rep_count: 1, feedback_type: 'BACK_BENT', go_deeper: true }, [], LABELS).text, '1회. 등 굽음'));
+test('모르는 결함이면 횟수만 말한다', () =>
+  assert.equal(speechForResponse({ message: 'ok', rep_completed: true, rep_count: 1, feedback_type: 'UNKNOWN' }, [], LABELS).text, '1회'));
+test('미인정 안내에는 결함을 덧붙이지 않는다', () =>
+  assert.equal(speechForResponse({ message: '안내', feedback_type: 'KNEE_IN' }, TEMPLATES, LABELS).text, '안내'));
 test('아무 안내도 없으면 말하지 않음', () => {
   assert.equal(speechForResponse({}, TEMPLATES, LABELS), null);
   assert.equal(speechForResponse({ message: '   ', feedback_type: null }, TEMPLATES, LABELS), null);

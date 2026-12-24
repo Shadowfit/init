@@ -92,6 +92,14 @@ describe('사건 재생·좌표 정리', () => {
     expect(beepKindForResponse(cue)).toBe('success');
   });
 
+  it('자세 결함이 있던 회차는 화면 문구에 결함을 붙이고, 얕은 깊이와 겹치면 결함만 알린다', () => {
+    const cue = cueForEvent({
+      t_ms: 0, type: 'REP_COMPLETED', rep_count: 3, message: '자세 보정 필요', go_deeper: true, feedback_type: 'BACK_BENT',
+    });
+    expect(cue).toMatchObject({ feedback_type: 'BACK_BENT', go_deeper: false, message: '자세 보정 필요 · 등 굽음' });
+    expect(beepKindForResponse(cue)).toBe('success');
+  });
+
   it('구버전 서버처럼 go_deeper 가 없으면 예전 문구 그대로다', () => {
     expect(cueForEvent({ t_ms: 0, type: 'REP_COMPLETED', rep_count: 3, message: '자세 보정 필요' }))
       .toMatchObject({ go_deeper: false, message: '자세 보정 필요' });
