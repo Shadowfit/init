@@ -8,6 +8,7 @@
 | 복구에 걸리는 시간(RTO) | 서버를 통째로 잃었을 때 6분 16초(2026-12-05 훈련, DB 덤프 33KB) |
 | 특정 시점으로 복구 | 가능. 2026-12-17 이후 덤프부터 |
 | 보관 | 서버에 최근 14개, S3에도 저장 |
+| 디스크 스냅숏 | 매일 03:40~04:40(KST), 최근 7개. `terraform apply` 뒤부터 |
 
 훈련 당시 DB는 거의 비어 있었습니다. 데이터가 늘면 덤프를 넣는 시간이 길어집니다. 큰 DB로 측정했을 때 이 방식은 물리 백업보다 약 7배 느렸습니다([측정 결과](./decisions/backup-restore-rto-rpo.md)).
 
@@ -106,6 +107,33 @@ LATEST=$(ls -1 /var/backups/shadowfit/shadowfit-*.sql.gz | sort | tail -1)
 8. **사용자에게 알립니다.** 마지막 전송 이후 최대 5분의 기록이 사라졌다고 안내합니다. binlog를 받지 못했다면 마지막 덤프 이후의 기록이 사라집니다.
 
 덤프가 V44보다 오래됐다면 `member_erasures` 테이블이 없습니다. 이때는 7번에서 백엔드를 켠 뒤 `mysql-restore.sh --erasures member_erasures.tsv --into shadowfit`을 실행하고 백엔드를 다시 시작합니다.
+
+### 디스크 스냅숏으로 복구
+
+덤프와 binlog를 쓸 수 없을 때의 대안입니다. AWS가 매일 데이터 디스크를 통째로 복사해 두므로, 서버의 백업 스크립트가 모두 고장 나도 남아 있습니다. 대신 최대 하루치 기록을 잃습니다. 덤프와 binlog가 멀쩡하면 위 순서를 씁니다.
+
+1. **스냅숏을 고릅니다.**
+
+   ```bash
+   aws ec2 describe-snapshots --owner-ids self --filters Name=tag:Name,Values=shadowfit-prod-data-daily Name=status,Values=completed --query 'sort_by(Snapshots,&StartTime)[].[SnapshotId,StartTime]' --output text
+   ```
+
+2. **그 스냅숏으로 디스크와 서버를 만듭니다.** `terraform plan -var data_snapshot_id=<스냅숏>`에서 새 디스크의 `snapshot_id`를 확인하고 적용합니다. 옛 디스크가 남아 있으면 이 값은 무시됩니다. 옛 디스크를 지우는 `-replace`는 그 디스크가 필요 없다는 것을 확인한 뒤에만 씁니다.
+3. **MySQL을 켜기 전에 서버 번호를 지웁니다.** 이 단계를 빠뜨리면 옛 서버와 번호가 같아서, S3에 있는 더 최신 binlog를 같은 이름의 새 파일로 덮어씁니다.
+
+   ```bash
+   sudo rm /mnt/shadowfit/mysql/auto.cnf
+   ```
+
+4. **MySQL만 실행하고 탈퇴한 회원 목록을 넣습니다.** `deploy.sh --mysql-only <번들 키>`를 실행한 뒤, S3에서 받은 `member_erasures.tsv`를 넣습니다. 빠뜨리면 스냅숏 이후에 탈퇴한 회원이 되살아납니다.
+
+   ```bash
+   mysql-restore.sh --erasures member_erasures.tsv --into shadowfit
+   ```
+
+5. **위의 7번과 8번을 그대로 합니다.** 스냅숏 이후의 기록이 사라졌다고 안내합니다.
+
+이 순서로 실제 훈련을 해 보지는 않았습니다.
 
 ### 실수로 데이터를 지웠을 때
 

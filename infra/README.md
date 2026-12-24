@@ -169,6 +169,9 @@ terraform apply        # 다시 올릴 때
 피드 사진·기준 영상 반출(5분, `shadowfit-files-backup`) · 최신 덤프 복원 확인(매주, `shadowfit-restore-verify`) · 새 마이그레이션이 있는 배포 직전의 덤프(`deploy.sh`).
 알람 `files-backup-missing`·`restore-verify-stale` 은 `terraform apply` 를 해야 생긴다. **배포를 먼저, apply 를 나중에** — 반대로 하면 지표가 없어 `files-backup-missing` 이 바로 울린다.
 
+데이터 볼륨은 AWS 가 매일 스냅숏을 뜬다(DLM, 최근 7개, 2026-12-24 구현·아직 apply 안 함). 호스트와 무관해 배포는 필요 없다. apply 직후에는 스냅숏이 아직 없어 `snapshot-missing` 알람이 한 번 울리고, 첫 스냅숏(다음 날 새벽) 뒤에 풀린다.
+`terraform destroy` 로 정책을 지워도 이미 만든 스냅숏은 남는다. 필요 없으면 손으로 지운다.
+
 새 피드 사진은 `terraform apply` 로 사진 버킷이 생긴 뒤의 배포부터 S3 에 저장된다(2026-12-24 구현, 아직 apply 안 함). 이 사진은 위 5분 반출에 들어가지 않고, 버킷 버전 관리가 지운 뒤 7일까지 지킨다.
 
 - 확인: SSM 세션에서 `systemctl list-timers shadowfit-backup.timer`, `journalctl -u shadowfit-backup`
@@ -225,6 +228,7 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 ## 알람 (서비스·호스트)
 
 `infra/terraform/alarm_host.tf`. 알림은 outbox 알람과 같은 Lambda → 같은 웹훅으로 간다. 다운·디스크·백업·인스턴스 알람은 **복구(🟢)도 알린다.**
+🔴 메시지에는 [대응 문서](../docs/alarm-runbook.md)의 해당 절로 가는 링크가 붙는다. 알람을 더하면 그 문서에도 절을 더한다(Lambda 시험이 확인한다).
 
 | 알람 | 무엇을 보나 | 울리는 조건 |
 |---|---|---|
