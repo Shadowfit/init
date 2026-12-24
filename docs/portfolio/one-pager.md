@@ -19,7 +19,7 @@ ShadowFit은 스마트폰 카메라로 스쿼트 자세를 분석하는 앱입�
 | 팀 | 3명 |
 | 담당 | 백엔드 전체. 자세 데이터 저장·조회, AI 서버와 gRPC 연동, 장애 처리, 모니터링, DB 설계와 튜닝 |
 | 담당하지 않은 부분 | 자세 분석 알고리즘(MediaPipe·DTW). AI 담당 팀원이 개발 |
-| 기술 | Java 21 · Spring Boot 3.5 · MySQL · Flyway · gRPC · Docker · Prometheus · Grafana |
+| 기술 | Java 21 · Spring Boot 4.2 · MySQL · Flyway · gRPC · Docker · Prometheus · Grafana |
 | 데이터 규모 | 하루 사용자 1,000명을 가정하고 `pose_data`에 1억 행 생성 |
 
 로컬에서는 JSON 컬럼을 빈 값으로 채워 1억 행을 11GB로 만들었습니다. 실제 크기인 2.3KB JSON을 넣으면 JSON만 약 230GB라 로컬 디스크에 담을 수 없었습니다. 실제 크기의 1억 행은 AWS(m6i.xlarge, EBS 700GB)에서 만들었습니다([데이터 생성 방법](./realmysql-experiments.md)).
