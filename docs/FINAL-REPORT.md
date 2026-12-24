@@ -6,7 +6,7 @@
 |---|---|
 | 프로젝트 | ShadowFit |
 | 소개 | 휴대폰 카메라로 운동 자세를 분석하고 음성으로 고칠 점을 알려 주는 앱 |
-| 기술 | React Native(Expo) · Spring Boot 3.5(Java 21) · FastAPI(Python 3.12) · MySQL 8.4 · Docker · AWS |
+| 기술 | React Native(Expo) · Spring Boot 4.2(Java 21) · FastAPI(Python 3.12) · MySQL 8.4 · Docker · AWS |
 | 핵심 기술 | MediaPipe(관절 찾기) · DTW(자세 비교) · gRPC(서버 통신) · Gemini API(주간 총평) |
 | 제출물 | 보고서, 시연 영상, 발표 자료 |
 

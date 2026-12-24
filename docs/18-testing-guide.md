@@ -50,6 +50,7 @@ H2는 빠르지만 MySQL과 동작이 다른 부분이 있습니다. 엔티티�
 |---|---|
 | `FlywayMigrationValidationTest` | 마이그레이션과 엔티티가 일치하는지 |
 | `SessionStartSnapshotRaceTest` | 운동 시작을 동시에 요청해도 세션이 하나만 생기는지 |
+| `SessionStartDeadlockRaceTest` | 여러 회원이 함께 운동을 시작해도 교착 없이 모두 성공하는지 |
 | `PoseDataResendDeadlockRaceTest` | 자세 데이터를 다시 보낼 때 데드락이 나지 않는지 |
 | `SignupUsernameRaceTest` | 같은 닉네임으로 동시에 가입할 때의 처리 |
 | `WeeklySummaryBLayerRaceTest` | H2에 없는 `JSON_TABLE` 쿼리 |
