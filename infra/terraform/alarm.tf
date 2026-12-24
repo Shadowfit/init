@@ -147,7 +147,8 @@ resource "aws_cloudwatch_metric_alarm" "outbox_metric_missing" {
 
 # 3) 관리자가 볼 일 (2026-12-24, §5-7-1·§3-2·§2-2). 증가분(*New)에 건다 — 1번과 같은 이유로, 처리 전에 두 번째 건이 생겨도 다시 알린다.
 #    지표는 1번과 같은 스크립트가 올리므로 끊기면 2번이 알린다.
-#    ⚠️ Claude 선택(사용자 미확정, 2026-12-24): 신고 대기 12시간(ModerationMetrics 주석의 값), 5xx 5분에 5건(잰 값이 아니다).
+#    ⚠️ Claude 선택(사용자 미확정, 2026-12-24): 신고 대기 12시간(ModerationMetrics 주석의 값), 문의 대기 24시간(답변 기한을 아직 안 정했다),
+#    5xx 5분에 5건(잰 값이 아니다).
 locals {
   app_alarms = {
     moderation-pending = {
@@ -163,6 +164,20 @@ locals {
       threshold = 720
       ok        = true
       text      = "신고 하나가 12시간 넘게 검토되지 않았다 — 24시간 안에 대응하기로 했다. 관리자 웹 «신고»"
+    }
+    inquiry-pending = {
+      metric    = "InquiryPendingNew"
+      statistic = "Sum"
+      threshold = 0
+      ok        = false
+      text      = "새 문의가 왔다. 관리자 웹 «문의» 에서 답한다"
+    }
+    inquiry-overdue = {
+      metric    = "InquiryOldestMinutes"
+      statistic = "Maximum"
+      threshold = 1440
+      ok        = true
+      text      = "문의 하나가 24시간 넘게 답을 못 받았다. 관리자 웹 «문의»"
     }
     reference-unfinished = {
       metric    = "ReferenceUnfinishedNew"

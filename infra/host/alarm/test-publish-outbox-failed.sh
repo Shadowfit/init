@@ -88,6 +88,15 @@ gauges 3 1; run
 want ModerationPendingNew 2 "1 → 3 = 2"; want ReferenceUnfinished 1 "그대로"; want ReferenceUnfinishedNew 0 "새 실패 없음"
 gauges 0 0; run
 want ModerationPendingNew 0 "처리되어 줄면 0"
+want InquiryPending "" "문의 게이지 없음(옛 백엔드) → 건너뜀"; want InquiryOldestMinutes "" "문의 게이지 없음 → 건너뜀"
+inquiries() { printf '%s\n' "shadowfit_inquiry_pending{application=\"shadowfit\"} $1.0" \
+  "shadowfit_inquiry_oldest_pending_minutes{application=\"shadowfit\"} $2.0" > "$WORK/rules"; }
+inquiries 1 3; run
+want InquiryPendingNew 1 "처음 1건"; want InquiryOldestMinutes 3 "기다린 분"
+inquiries 2 1500; run
+want InquiryPendingNew 1 "답하기 전에 온 두 번째 문의도 센다"; want InquiryOldestMinutes 1500 "하루 넘게 기다림"
+inquiries 0 0; run
+want InquiryPendingNew 0 "답하면 0"; want InquiryOldestMinutes 0 "답하면 0"
 
 echo "6. 요청 수와 5xx"
 http() { printf '%s\n' "http_server_requests_seconds_count{method=\"GET\",status=\"200\",uri=\"/a\"} $1" \
