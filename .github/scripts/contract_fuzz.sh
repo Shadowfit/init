@@ -24,7 +24,7 @@ token="$(post /member/login "{\"email\":\"$email\",\"password\":\"$pw\"}" | sed 
 [ -n "$token" ] || { echo "관리자 토큰을 못 받았다" >&2; exit 2; }
 
 mkdir -p contract-report
-"${st[@]}" --no-color run api/openapi.json --url "$SPRING_URL" \
+"${st[@]}" --config-file .github/scripts/schemathesis.toml --no-color run api/openapi.json --url "$SPRING_URL" \
   --header "Authorization: Bearer $token" \
   --checks not_a_server_error --phases coverage,fuzzing --max-examples 20 --max-time "${ST_MAX_TIME:-600}" \
   --exclude-path-regex '/stream$|^/member/(logout|reissue|\{email\})$' \

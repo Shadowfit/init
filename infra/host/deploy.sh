@@ -515,4 +515,9 @@ ls -1dt "$ROOT"/releases/*/ 2>/dev/null | tail -n +6 | xargs -r rm -rf
 # 설정 파일 사본도 이름마다 최근 5개만 (지금 override.yml 이 가리키는 것은 남긴다)
 bash "$REL/infra/host/conf/pin-conf.sh" --prune "$CONF_STORE" 5 "$ROOT/override.yml" \
   || log "⚠️ 설정 파일 사본 정리 실패 — $CONF_STORE 가 조금씩 자란다(배포에는 영향 없음)"
+# 이미지: 커밋 태그가 붙은 옛 이미지는 `docker image prune` 이 안 지운다(태그 없는 것만 지운다). 지금·직전 버전은 순서와 상관없이 남긴다.
+bash "$REL/infra/host/rollout/prune-images.sh" "$IMAGE_REPO" 5 \
+  "backend:$BACKEND_TAG" "ai-server:$AI_TAG" "admin-web:$ADMIN_TAG" \
+  "backend:$CUR_BACKEND_TAG" "ai-server:$CUR_AI_TAG" "admin-web:$CUR_ADMIN_TAG" \
+  || log "⚠️ 옛 이미지 정리 실패 — 루트 디스크가 배포마다 찬다(배포에는 영향 없음)"
 docker image prune -f >/dev/null

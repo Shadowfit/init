@@ -291,6 +291,11 @@
           "refId": "C",
           "expr": "shadowfit_ai_complete_callback_late_pending{job=\"shadowfit-ai\"}",
           "legendFormat": "느린 재시도 워커 {{worker}}"
+        },
+        {
+          "refId": "D",
+          "expr": "shadowfit_ai_pose_late_pending{job=\"shadowfit-ai\"}",
+          "legendFormat": "좌표 늦은 재시도 워커 {{worker}}"
         }
       ],
       "id": 10

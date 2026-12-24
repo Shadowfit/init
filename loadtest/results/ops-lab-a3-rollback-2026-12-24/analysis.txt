@@ -1,0 +1,198 @@
+
+## ainostart-1  종료 코드 1, 배포 343초
+  [pre-migration] 새 마이그레이션 없음 — 백업을 뜨지 않는다
+  [deploy 12:44:13] 백엔드를 바로 교체한다 — 백엔드가 바뀌지 않는다
+  [deploy 12:49:18] 중단 시간: backend 0초 · ai 304초
+  [deploy 12:49:18] 실패 — 로그 마지막 줄:
+  [deploy 12:49:18] 직전 태그로 롤백: backend=good1 ai=good1 admin-web=없음
+  [deploy 12:49:19] 백엔드를 바로 교체한다 — 백엔드가 바뀌지 않는다
+  [deploy 12:49:31] 중단 시간: backend 0초 · ai 3초
+  [deploy 12:49:47] 롤백 완료 (이미지만 — DB 스키마는 그대로)
+  앞단에서 본 끊김: api 0초, ai 308초 / 고장 난 버전이 «healthy» 로 떠 있던 시간 0초
+  끝: ['CUR_BACKEND_TAG=good1', 'CUR_AI_TAG=good1'] 떠 있는 것 ['backend:good1 healthy', 'ai-server:good1 healthy', 'mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378 healthy'] 흐름 점검 통과 스키마 ['49', '1']
+  표준 출력 13234자, 롤백 판정(전체/앞 24000자): rolled_back/rolled_back → 알림 첫 줄: {"kind": "deploy", "text": "🟠 배포 실패 — 직전 태그로 롤백됨 (이미지만, DB 스키마는 그대로)\n이미지: backend `ainost
+
+## ainostart-2  종료 코드 1, 배포 342초
+  [pre-migration] 새 마이그레이션 없음 — 백업을 뜨지 않는다
+  [deploy 12:52:40] 백엔드를 바로 교체한다 — 백엔드가 바뀌지 않는다
+  [deploy 12:57:45] 중단 시간: backend 0초 · ai 304초
+  [deploy 12:57:45] 실패 — 로그 마지막 줄:
+  [deploy 12:57:45] 직전 태그로 롤백: backend=good1 ai=good1 admin-web=없음
+  [deploy 12:57:46] 백엔드를 바로 교체한다 — 백엔드가 바뀌지 않는다
+  [deploy 12:57:58] 중단 시간: backend 0초 · ai 3초
+  [deploy 12:58:13] 롤백 완료 (이미지만 — DB 스키마는 그대로)
+  앞단에서 본 끊김: api 0초, ai 309초 / 고장 난 버전이 «healthy» 로 떠 있던 시간 0초
+  끝: ['CUR_BACKEND_TAG=good1', 'CUR_AI_TAG=good1'] 떠 있는 것 ['backend:good1 healthy', 'ai-server:good1 healthy', 'mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378 healthy'] 흐름 점검 통과 스키마 ['49', '1']
+  표준 출력 13399자, 롤백 판정(전체/앞 24000자): rolled_back/rolled_back → 알림 첫 줄: {"kind": "deploy", "text": "🟠 배포 실패 — 직전 태그로 롤백됨 (이미지만, DB 스키마는 그대로)\n이미지: backend `ainost
+
+## ainostart-3  종료 코드 1, 배포 344초
+  [pre-migration] 새 마이그레이션 없음 — 백업을 뜨지 않는다
+  [deploy 13:00:50] 백엔드를 바로 교체한다 — 백엔드가 바뀌지 않는다
+  [deploy 13:05:55] 중단 시간: backend 0초 · ai 304초
+  [deploy 13:05:55] 실패 — 로그 마지막 줄:
+  [deploy 13:05:55] 직전 태그로 롤백: backend=good1 ai=good1 admin-web=없음
+  [deploy 13:05:56] 백엔드를 바로 교체한다 — 백엔드가 바뀌지 않는다
+  [deploy 13:06:08] 중단 시간: backend 0초 · ai 3초
+  [deploy 13:06:25] 롤백 완료 (이미지만 — DB 스키마는 그대로)
+  앞단에서 본 끊김: api 0초, ai 308초 / 고장 난 버전이 «healthy» 로 떠 있던 시간 0초
+  끝: ['CUR_BACKEND_TAG=good1', 'CUR_AI_TAG=good1'] 떠 있는 것 ['backend:good1 healthy', 'ai-server:good1 healthy', 'mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378 healthy'] 흐름 점검 통과 스키마 ['49', '1']
+  표준 출력 13408자, 롤백 판정(전체/앞 24000자): rolled_back/rolled_back → 알림 첫 줄: {"kind": "deploy", "text": "🟠 배포 실패 — 직전 태그로 롤백됨 (이미지만, DB 스키마는 그대로)\n이미지: backend `ainost
+
+## flow-1  종료 코드 1, 배포 219초
+  [pre-migration] 새 마이그레이션 없음 — 백업을 뜨지 않는다
+  [deploy 12:44:24] 여벌 백엔드를 띄운다 — 본체를 바꾸는 동안 요청을 받는다
+  [deploy 12:45:01] 여벌 백엔드 healthy
+  [deploy 12:45:41] 중단 시간: backend 0초 · ai 0초
+  [smoke] ❌ SmokeError: AI 배정: 30초 안에 AI 가 세션을 받지 못했다 — {'success': False, 'skip_reason': 'SESSION_NOT_FOUND', 'message': '세션 2가 시작되지 않았습니다 (StartAnalysis 먼저 호출 필요)', 'acce
+  [deploy 12:46:13] 실패 — 로그 마지막 줄:
+  [deploy 12:46:13] 직전 태그로 롤백: backend=good1 ai=good1 admin-web=없음
+  [deploy 12:46:14] 여벌 백엔드를 띄운다 — 본체를 바꾸는 동안 요청을 받는다
+  [deploy 12:46:51] 여벌 백엔드 healthy
+  [deploy 12:47:36] 중단 시간: backend 0초 · ai 0초
+  [deploy 12:47:54] 롤백 완료 (이미지만 — DB 스키마는 그대로)
+  앞단에서 본 끊김: api 5초, ai 5초 / 고장 난 버전이 «healthy» 로 떠 있던 시간 113초
+  끝: ['CUR_BACKEND_TAG=good1', 'CUR_AI_TAG=good1'] 떠 있는 것 ['backend:good1 healthy', 'ai-server:good1 healthy', 'mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378 healthy'] 흐름 점검 통과 스키마 ['49', '1']
+  표준 출력 23159자, 롤백 판정(전체/앞 24000자): rolled_back/rolled_back → 알림 첫 줄: {"kind": "deploy", "text": "🟠 배포 실패 — 직전 태그로 롤백됨 (이미지만, DB 스키마는 그대로)\n이미지: backend `flow-1
+
+## flow-2  종료 코드 1, 배포 219초
+  [pre-migration] 새 마이그레이션 없음 — 백업을 뜨지 않는다
+  [deploy 12:50:31] 여벌 백엔드를 띄운다 — 본체를 바꾸는 동안 요청을 받는다
+  [deploy 12:51:08] 여벌 백엔드 healthy
+  [deploy 12:51:53] 중단 시간: backend 0초 · ai 0초
+  [smoke] ❌ SmokeError: AI 배정: 30초 안에 AI 가 세션을 받지 못했다 — {'success': False, 'skip_reason': 'SESSION_NOT_FOUND', 'message': '세션 2가 시작되지 않았습니다 (StartAnalysis 먼저 호출 필요)', 'acce
+  [deploy 12:52:25] 실패 — 로그 마지막 줄:
+  [deploy 12:52:25] 직전 태그로 롤백: backend=good1 ai=good1 admin-web=없음
+  [deploy 12:52:26] 여벌 백엔드를 띄운다 — 본체를 바꾸는 동안 요청을 받는다
+  [deploy 12:53:03] 여벌 백엔드 healthy
+  [deploy 12:53:43] 중단 시간: backend 0초 · ai 0초
+  [deploy 12:54:02] 롤백 완료 (이미지만 — DB 스키마는 그대로)
+  앞단에서 본 끊김: api 4초, ai 4초 / 고장 난 버전이 «healthy» 로 떠 있던 시간 118초
+  끝: ['CUR_BACKEND_TAG=good1', 'CUR_AI_TAG=good1'] 떠 있는 것 ['backend:good1 healthy', 'ai-server:good1 healthy', 'mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378 healthy'] 흐름 점검 통과 스키마 ['49', '1']
+  표준 출력 23124자, 롤백 판정(전체/앞 24000자): rolled_back/rolled_back → 알림 첫 줄: {"kind": "deploy", "text": "🟠 배포 실패 — 직전 태그로 롤백됨 (이미지만, DB 스키마는 그대로)\n이미지: backend `flow-2
+
+## flow-3  종료 코드 1, 배포 218초
+  [pre-migration] 새 마이그레이션 없음 — 백업을 뜨지 않는다
+  [deploy 12:56:38] 여벌 백엔드를 띄운다 — 본체를 바꾸는 동안 요청을 받는다
+  [deploy 12:57:15] 여벌 백엔드 healthy
+  [deploy 12:57:55] 중단 시간: backend 0초 · ai 0초
+  [smoke] ❌ SmokeError: AI 배정: 30초 안에 AI 가 세션을 받지 못했다 — {'success': False, 'skip_reason': 'SESSION_NOT_FOUND', 'message': '세션 2가 시작되지 않았습니다 (StartAnalysis 먼저 호출 필요)', 'acce
+  [deploy 12:58:27] 실패 — 로그 마지막 줄:
+  [deploy 12:58:27] 직전 태그로 롤백: backend=good1 ai=good1 admin-web=없음
+  [deploy 12:58:28] 여벌 백엔드를 띄운다 — 본체를 바꾸는 동안 요청을 받는다
+  [deploy 12:59:05] 여벌 백엔드 healthy
+  [deploy 12:59:50] 중단 시간: backend 0초 · ai 0초
+  [deploy 13:00:08] 롤백 완료 (이미지만 — DB 스키마는 그대로)
+  앞단에서 본 끊김: api 4초, ai 4초 / 고장 난 버전이 «healthy» 로 떠 있던 시간 113초
+  끝: ['CUR_BACKEND_TAG=good1', 'CUR_AI_TAG=good1'] 떠 있는 것 ['backend:good1 healthy', 'ai-server:good1 healthy', 'mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378 healthy'] 흐름 점검 통과 스키마 ['49', '1']
+  표준 출력 23327자, 롤백 판정(전체/앞 24000자): rolled_back/rolled_back → 알림 첫 줄: {"kind": "deploy", "text": "🟠 배포 실패 — 직전 태그로 롤백됨 (이미지만, DB 스키마는 그대로)\n이미지: backend `flow-3
+
+## good-1  종료 코드 0, 배포 110초
+  [pre-migration] 새 마이그레이션 없음 — 백업을 뜨지 않는다
+  [deploy 12:49:23] 여벌 백엔드를 띄운다 — 본체를 바꾸는 동안 요청을 받는다
+  [deploy 12:50:00] 여벌 백엔드 healthy
+  [deploy 12:50:46] 중단 시간: backend 0초 · ai 0초
+  [deploy 12:51:03] 성공
+  앞단에서 본 끊김: api 3초, ai 3초 / 고장 난 버전이 «healthy» 로 떠 있던 시간 0초
+  끝: ['CUR_BACKEND_TAG=good2', 'CUR_AI_TAG=good1'] 떠 있는 것 ['backend:good2 healthy', 'ai-server:good1 healthy', 'mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378 healthy'] 흐름 점검 통과 스키마 ['49', '1']
+  표준 출력 3065자, 롤백 판정(전체/앞 24000자): -/- → 알림 첫 줄: {"kind": "deploy", "text": "🟢 배포 성공\n이미지: backend `good-1`"}
+
+## good-2  종료 코드 0, 배포 123초
+  [pre-migration] 새 마이그레이션 없음 — 백업을 뜨지 않는다
+  [deploy 12:53:48] 여벌 백엔드를 띄운다 — 본체를 바꾸는 동안 요청을 받는다
+  [deploy 12:54:25] 여벌 백엔드 healthy
+  [deploy 12:55:25] 중단 시간: backend 0초 · ai 0초
+  [deploy 12:55:41] 성공
+  앞단에서 본 끊김: api 3초, ai 3초 / 고장 난 버전이 «healthy» 로 떠 있던 시간 0초
+  끝: ['CUR_BACKEND_TAG=good2', 'CUR_AI_TAG=good1'] 떠 있는 것 ['backend:good2 healthy', 'ai-server:good1 healthy', 'mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378 healthy'] 흐름 점검 통과 스키마 ['49', '1']
+  표준 출력 3064자, 롤백 판정(전체/앞 24000자): -/- → 알림 첫 줄: {"kind": "deploy", "text": "🟢 배포 성공\n이미지: backend `good-2`"}
+
+## good-3  종료 코드 0, 배포 103초
+  [pre-migration] 새 마이그레이션 없음 — 백업을 뜨지 않는다
+  [deploy 12:58:35] 여벌 백엔드를 띄운다 — 본체를 바꾸는 동안 요청을 받는다
+  [deploy 12:59:12] 여벌 백엔드 healthy
+  [deploy 12:59:52] 중단 시간: backend 0초 · ai 0초
+  [deploy 13:00:09] 성공
+  앞단에서 본 끊김: api 2초, ai 2초 / 고장 난 버전이 «healthy» 로 떠 있던 시간 0초
+  끝: ['CUR_BACKEND_TAG=good2', 'CUR_AI_TAG=good1'] 떠 있는 것 ['backend:good2 healthy', 'ai-server:good1 healthy', 'mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378 healthy'] 흐름 점검 통과 스키마 ['49', '1']
+  표준 출력 3067자, 롤백 판정(전체/앞 24000자): -/- → 알림 첫 줄: {"kind": "deploy", "text": "🟢 배포 성공\n이미지: backend `good-3`"}
+
+## migflow-1  종료 코드 1, 배포 137초
+  [pre-migration] 적용될 마이그레이션: V9990 — 먼저 백업한다
+  [deploy 12:44:13] 백엔드를 바로 교체한다 — 새 DB 마이그레이션이 있다(또는 확인하지 못했다)
+  [deploy 12:44:52] 중단 시간: backend 35초 · ai 0초
+  [smoke] ❌ SmokeError: AI 배정: 30초 안에 AI 가 세션을 받지 못했다 — {'success': False, 'skip_reason': 'SESSION_NOT_FOUND', 'message': '세션 2가 시작되지 않았습니다 (StartAnalysis 먼저 호출 필요)', 'acce
+  [deploy 12:45:24] 실패 — 로그 마지막 줄:
+  [deploy 12:45:24] 직전 태그로 롤백: backend=good1 ai=good1 admin-web=없음
+  [deploy 12:45:25] 백엔드를 바로 교체한다 — 새 DB 마이그레이션이 있다(또는 확인하지 못했다)
+  [deploy 12:46:04] 중단 시간: backend 35초 · ai 0초
+  [deploy 12:46:21] 롤백 완료 (이미지만 — DB 스키마는 그대로)
+  앞단에서 본 끊김: api 71초, ai 4초 / 고장 난 버전이 «healthy» 로 떠 있던 시간 34초
+  끝: ['CUR_BACKEND_TAG=good1', 'CUR_AI_TAG=good1'] 떠 있는 것 ['backend:good1 healthy', 'ai-server:good1 healthy', 'mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378 healthy'] 흐름 점검 통과 스키마 ['9990', '1']
+  표준 출력 23348자, 롤백 판정(전체/앞 24000자): rolled_back/rolled_back → 알림 첫 줄: {"kind": "deploy", "text": "🟠 배포 실패 — 직전 태그로 롤백됨 (이미지만, DB 스키마는 그대로)\n이미지: backend `migflo
+
+## migflow-2  종료 코드 1, 배포 138초
+  [pre-migration] 적용될 마이그레이션: V9990 — 먼저 백업한다
+  [deploy 12:49:15] 백엔드를 바로 교체한다 — 새 DB 마이그레이션이 있다(또는 확인하지 못했다)
+  [deploy 12:49:53] 중단 시간: backend 36초 · ai 0초
+  [smoke] ❌ SmokeError: AI 배정: 30초 안에 AI 가 세션을 받지 못했다 — {'success': False, 'skip_reason': 'SESSION_NOT_FOUND', 'message': '세션 2가 시작되지 않았습니다 (StartAnalysis 먼저 호출 필요)', 'acce
+  [deploy 12:50:25] 실패 — 로그 마지막 줄:
+  [deploy 12:50:25] 직전 태그로 롤백: backend=good1 ai=good1 admin-web=없음
+  [deploy 12:50:26] 백엔드를 바로 교체한다 — 새 DB 마이그레이션이 있다(또는 확인하지 못했다)
+  [deploy 12:51:05] 중단 시간: backend 35초 · ai 0초
+  [deploy 12:51:23] 롤백 완료 (이미지만 — DB 스키마는 그대로)
+  앞단에서 본 끊김: api 72초, ai 3초 / 고장 난 버전이 «healthy» 로 떠 있던 시간 34초
+  끝: ['CUR_BACKEND_TAG=good1', 'CUR_AI_TAG=good1'] 떠 있는 것 ['backend:good1 healthy', 'ai-server:good1 healthy', 'mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378 healthy'] 흐름 점검 통과 스키마 ['9990', '1']
+  표준 출력 23527자, 롤백 판정(전체/앞 24000자): rolled_back/rolled_back → 알림 첫 줄: {"kind": "deploy", "text": "🟠 배포 실패 — 직전 태그로 롤백됨 (이미지만, DB 스키마는 그대로)\n이미지: backend `migflo
+
+## migflow-3  종료 코드 1, 배포 143초
+  [pre-migration] 적용될 마이그레이션: V9990 — 먼저 백업한다
+  [deploy 12:54:01] 백엔드를 바로 교체한다 — 새 DB 마이그레이션이 있다(또는 확인하지 못했다)
+  [deploy 12:54:41] 중단 시간: backend 36초 · ai 0초
+  [smoke] ❌ SmokeError: AI 배정: 30초 안에 AI 가 세션을 받지 못했다 — {'success': False, 'skip_reason': 'SESSION_NOT_FOUND', 'message': '세션 2가 시작되지 않았습니다 (StartAnalysis 먼저 호출 필요)', 'acce
+  [deploy 12:55:13] 실패 — 로그 마지막 줄:
+  [deploy 12:55:13] 직전 태그로 롤백: backend=good1 ai=good1 admin-web=없음
+  [deploy 12:55:14] 백엔드를 바로 교체한다 — 새 DB 마이그레이션이 있다(또는 확인하지 못했다)
+  [deploy 12:55:57] 중단 시간: backend 35초 · ai 0초
+  [deploy 12:56:15] 롤백 완료 (이미지만 — DB 스키마는 그대로)
+  앞단에서 본 끊김: api 71초, ai 3초 / 고장 난 버전이 «healthy» 로 떠 있던 시간 35초
+  끝: ['CUR_BACKEND_TAG=good1', 'CUR_AI_TAG=good1'] 떠 있는 것 ['backend:good1 healthy', 'ai-server:good1 healthy', 'mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378 healthy'] 흐름 점검 통과 스키마 ['9990', '1']
+  표준 출력 23530자, 롤백 판정(전체/앞 24000자): rolled_back/rolled_back → 알림 첫 줄: {"kind": "deploy", "text": "🟠 배포 실패 — 직전 태그로 롤백됨 (이미지만, DB 스키마는 그대로)\n이미지: backend `migflo
+
+## nostart-1  종료 코드 1, 배포 209초
+  [pre-migration] 새 마이그레이션 없음 — 백업을 뜨지 않는다
+  [deploy 13:02:52] 여벌 백엔드를 띄운다 — 본체를 바꾸는 동안 요청을 받는다
+  [deploy 13:05:54] 여벌 백엔드가 180초 안에 healthy 가 안 됐다 — 본체는 건드리지 않았다. 여벌 로그 마지막 줄:
+  [deploy 13:05:54] 실패 — 로그 마지막 줄:
+  [deploy 13:05:54] 직전 태그로 롤백: backend=good1 ai=good1 admin-web=없음
+  [deploy 13:05:55] 백엔드를 바로 교체한다 — 백엔드가 바뀌지 않는다
+  [deploy 13:05:56] 중단 시간: 
+  [deploy 13:06:12] 롤백 완료 (이미지만 — DB 스키마는 그대로)
+  앞단에서 본 끊김: api 0초, ai 0초 / 고장 난 버전이 «healthy» 로 떠 있던 시간 0초
+  끝: ['CUR_BACKEND_TAG=good1', 'CUR_AI_TAG=good1'] 떠 있는 것 ['backend:good1 healthy', 'ai-server:good1 healthy', 'mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378 healthy'] 흐름 점검 통과 스키마 ['49', '1']
+  표준 출력 14347자, 롤백 판정(전체/앞 24000자): rolled_back/rolled_back → 알림 첫 줄: {"kind": "deploy", "text": "🟠 배포 실패 — 직전 태그로 롤백됨 (이미지만, DB 스키마는 그대로)\n이미지: backend `nostar
+
+## nostart-2  종료 코드 1, 배포 209초
+  [pre-migration] 새 마이그레이션 없음 — 백업을 뜨지 않는다
+  [deploy 13:09:05] 여벌 백엔드를 띄운다 — 본체를 바꾸는 동안 요청을 받는다
+  [deploy 13:12:07] 여벌 백엔드가 180초 안에 healthy 가 안 됐다 — 본체는 건드리지 않았다. 여벌 로그 마지막 줄:
+  [deploy 13:12:07] 실패 — 로그 마지막 줄:
+  [deploy 13:12:07] 직전 태그로 롤백: backend=good1 ai=good1 admin-web=없음
+  [deploy 13:12:08] 백엔드를 바로 교체한다 — 백엔드가 바뀌지 않는다
+  [deploy 13:12:09] 중단 시간: 
+  [deploy 13:12:25] 롤백 완료 (이미지만 — DB 스키마는 그대로)
+  앞단에서 본 끊김: api 0초, ai 0초 / 고장 난 버전이 «healthy» 로 떠 있던 시간 0초
+  끝: ['CUR_BACKEND_TAG=good1', 'CUR_AI_TAG=good1'] 떠 있는 것 ['backend:good1 healthy', 'ai-server:good1 healthy', 'mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378 healthy'] 흐름 점검 통과 스키마 ['49', '1']
+  표준 출력 14385자, 롤백 판정(전체/앞 24000자): rolled_back/rolled_back → 알림 첫 줄: {"kind": "deploy", "text": "🟠 배포 실패 — 직전 태그로 롤백됨 (이미지만, DB 스키마는 그대로)\n이미지: backend `nostar
+
+## nostart-3  종료 코드 1, 배포 208초
+  [pre-migration] 새 마이그레이션 없음 — 백업을 뜨지 않는다
+  [deploy 13:15:19] 여벌 백엔드를 띄운다 — 본체를 바꾸는 동안 요청을 받는다
+  [deploy 13:18:20] 여벌 백엔드가 180초 안에 healthy 가 안 됐다 — 본체는 건드리지 않았다. 여벌 로그 마지막 줄:
+  [deploy 13:18:21] 실패 — 로그 마지막 줄:
+  [deploy 13:18:21] 직전 태그로 롤백: backend=good1 ai=good1 admin-web=없음
+  [deploy 13:18:22] 백엔드를 바로 교체한다 — 백엔드가 바뀌지 않는다
+  [deploy 13:18:22] 중단 시간: 
+  [deploy 13:18:38] 롤백 완료 (이미지만 — DB 스키마는 그대로)
+  앞단에서 본 끊김: api 0초, ai 0초 / 고장 난 버전이 «healthy» 로 떠 있던 시간 0초
+  끝: ['CUR_BACKEND_TAG=good1', 'CUR_AI_TAG=good1'] 떠 있는 것 ['backend:good1 healthy', 'ai-server:good1 healthy', 'mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378 healthy'] 흐름 점검 통과 스키마 ['49', '1']
+  표준 출력 14348자, 롤백 판정(전체/앞 24000자): rolled_back/rolled_back → 알림 첫 줄: {"kind": "deploy", "text": "🟠 배포 실패 — 직전 태그로 롤백됨 (이미지만, DB 스키마는 그대로)\n이미지: backend `nostar

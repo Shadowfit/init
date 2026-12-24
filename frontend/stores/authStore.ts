@@ -70,6 +70,35 @@ function isOnboardingCompleted(data: OnboardingResponse): boolean {
 }
 
 /**
+ * «이 회원은 온보딩을 마쳤다» 를 폰에 남긴다. 끊긴 채 앱을 켜면 서버에 물을 수 없는데, 그때 «미완료» 로 보면 이미 마친 회원이
+ * 온보딩 첫 단계로 간다(지하철·헬스장 지하에서 앱을 켤 때마다). 서버 답이 오면 늘 그쪽이 우선이고, 로그아웃하면 지운다.
+ * memberId·username 도 같이 둔다 — 화면이 user 에서 읽는다.
+ */
+const ONBOARDED_KEY = 'onboardedMember';
+type OnboardedMember = { email: string; memberId: number; username: string };
+
+async function rememberOnboarded(member: OnboardedMember | null): Promise<void> {
+  try {
+    if (member) await SecureStore.setItemAsync(ONBOARDED_KEY, JSON.stringify(member));
+    else await SecureStore.deleteItemAsync(ONBOARDED_KEY);
+  } catch (e) {
+    devWarn('[auth] 온보딩 완료 기억 실패', (e as Error)?.message);
+  }
+}
+
+const rememberOnboarding = (email: string, data: OnboardingResponse) =>
+  rememberOnboarded(isOnboardingCompleted(data) ? { email, memberId: data.id, username: data.username } : null);
+
+async function recallOnboarding(email: string): Promise<OnboardedMember | null> {
+  try {
+    const member = JSON.parse((await SecureStore.getItemAsync(ONBOARDED_KEY)) ?? 'null') as OnboardedMember | null;
+    return member?.email === email ? member : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * 온보딩 상태 조회 — 망이 잠깐 끊겼거나 서버가 5xx 면 두 번 더 시도한다.
  *
  * 로그인·세션 복원은 조회가 실패하면 «미완료» 로 보고 온보딩 화면으로 보낸다. 그런데 한 번의 실패로 그렇게 하면 이미 온보딩을
@@ -141,6 +170,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // 온보딩 상태 조회 (실패해도 로그인 자체는 유지)
     try {
       const onboarding = await fetchOnboardingWithRetry(data.email);
+      await rememberOnboarding(data.email, onboarding);
       set((s) => ({
         onboardingCompleted: isOnboardingCompleted(onboarding),
         user: s.user ? { ...s.user, memberId: onboarding.id, username: onboarding.username } : s.user,
@@ -178,6 +208,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     await SecureStore.deleteItemAsync('accessToken');
     await SecureStore.deleteItemAsync('refreshToken');
     await SecureStore.deleteItemAsync('userEmail');
+    await SecureStore.deleteItemAsync(ONBOARDED_KEY);
 
     set({
       user: null,
@@ -209,19 +240,38 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           communityAgreed: null,
         });
 
-        // 온보딩 상태 조회
-        try {
-          const onboarding = await fetchOnboardingWithRetry(email);
+        // 마친 것을 기억하고 있으면 조회를 기다리지 않는다 — 약한 망에서는 조회 재시도가 30초 넘게 걸린다(10초 × 3).
+        const known = await recallOnboarding(email);
+        if (known) {
           set((s) => ({
-            onboardingCompleted: isOnboardingCompleted(onboarding),
+            onboardingCompleted: true,
             isLoading: false,
-            user: s.user ? { ...s.user, memberId: onboarding.id, username: onboarding.username } : s.user,
+            user: s.user ? { ...s.user, memberId: known.memberId, username: known.username } : s.user,
           }));
-        } catch {
-          set({ onboardingCompleted: false, isLoading: false });
         }
 
-        await get().refreshConsentStatus();
+        const loadOnboarding = async () => {
+          try {
+            const onboarding = await fetchOnboardingWithRetry(email);
+            // 기다리는 사이 로그아웃했거나 다른 계정이 들어왔으면 버린다.
+            if (get().user?.email !== email) return;
+            await rememberOnboarding(email, onboarding);
+            set((s) => ({
+              onboardingCompleted: isOnboardingCompleted(onboarding),
+              isLoading: false,
+              user: s.user ? { ...s.user, memberId: onboarding.id, username: onboarding.username } : s.user,
+            }));
+          } catch {
+            // 모르는 회원만 미완료로 본다. 기억이 있으면 그대로 쓴다.
+            if (!known) set({ onboardingCompleted: false, isLoading: false });
+          }
+        };
+        if (known) {
+          await Promise.all([loadOnboarding(), get().refreshConsentStatus()]);
+        } else {
+          await loadOnboarding();
+          await get().refreshConsentStatus();
+        }
       } else {
         set({ isLoading: false });
       }
@@ -229,6 +279,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await SecureStore.deleteItemAsync('accessToken');
       await SecureStore.deleteItemAsync('refreshToken');
       await SecureStore.deleteItemAsync('userEmail');
+      await SecureStore.deleteItemAsync(ONBOARDED_KEY);
       set({
         user: null,
         accessToken: null,
@@ -260,6 +311,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     await SecureStore.deleteItemAsync('accessToken');
     await SecureStore.deleteItemAsync('refreshToken');
     await SecureStore.deleteItemAsync('userEmail');
+    await SecureStore.deleteItemAsync(ONBOARDED_KEY);
     set({
       user: null,
       accessToken: null,
@@ -281,7 +333,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   applyReissuedTokens: (accessToken, refreshToken) =>
     set({ accessToken, refreshToken }),
 
-  markOnboardingCompleted: () => set({ onboardingCompleted: true }),
+  markOnboardingCompleted: () => {
+    set({ onboardingCompleted: true });
+    const u = get().user;
+    if (u?.memberId != null && u.username != null) {
+      void rememberOnboarded({ email: u.email, memberId: u.memberId, username: u.username });
+    }
+  },
 
   refreshConsentStatus: async () => {
     try {

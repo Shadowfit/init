@@ -20,12 +20,15 @@ on:
       - '.github/workflows/deploy.yml'
       - '.github/scripts/drift_summary.py'
       - '.github/scripts/test_drift_summary.py'
+      - '.github/scripts/stack_logs.py'
+      - '.github/scripts/test_stack_logs.py'
       - '.github/workflows/terraform-drift.yml'
       - 'infra/host/alarm/**'
       - 'infra/host/db/**'
       - 'mysql/my.cnf'
       - 'infra/host/rollout/**'
       - 'infra/host/smoke/**'
+      - 'nginx-ai/**'
   push:
     branches: [main]
     paths:
@@ -39,12 +42,15 @@ on:
       - '.github/workflows/deploy.yml'
       - '.github/scripts/drift_summary.py'
       - '.github/scripts/test_drift_summary.py'
+      - '.github/scripts/stack_logs.py'
+      - '.github/scripts/test_stack_logs.py'
       - '.github/workflows/terraform-drift.yml'
       - 'infra/host/alarm/**'
       - 'infra/host/db/**'
       - 'mysql/my.cnf'
       - 'infra/host/rollout/**'
       - 'infra/host/smoke/**'
+      - 'nginx-ai/**'
 
 permissions:
   contents: read
@@ -92,6 +98,8 @@ jobs:
         run: python .github/scripts/test_deploy_pair.py -v
       - name: drift_summary (Terraform 어긋남 알림 — 값이 새지 않는지 포함)
         run: python .github/scripts/test_drift_summary.py -v
+      - name: stack_logs (전체 스택 검사의 오류 기록)
+        run: python .github/scripts/test_stack_logs.py -v
       # 호스트에서 5분마다 CloudWatch 로 지표를 올리는 셸 스크립트 — 가짜 docker·journalctl·aws 로 돈다.
       - name: 호스트 지표(디스크·컨테이너 재시작·OOM)
         run: bash infra/host/alarm/test-publish-host-metrics.sh
@@ -110,6 +118,12 @@ jobs:
 
       - name: 백엔드 겹쳐 교체 판단 시험
         run: bash infra/host/rollout/test-backend-surge.sh
+      # 배포 뒤 옛 이미지 정리 — 가짜 docker 로 돈다. 지금·직전 버전을 지우지 않는지 본다.
+      - name: 옛 이미지 정리
+        run: bash infra/host/rollout/test-prune-images.sh
+      # ai-nginx 접속 로그 — 운영과 같은 nginx 이미지로 정상 요청은 안 남고 오류·느린 요청은 남는지 본다.
+      - name: ai-nginx 접속 로그
+        run: bash nginx-ai/log-check/run.sh
       # 배포 후 사용 흐름 스모크(deploy.sh smoke) — 가짜 Spring·AI 서버로 성공·실패·정리를 본다.
       - name: 배포 후 사용 흐름 스모크
         run: python infra/host/smoke/test_smoke_user_flow.py -v

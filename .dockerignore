@@ -25,6 +25,9 @@ ai-server/**/__pycache__/
 ai-server/**/*.pyc
 ai-server/.pytest_cache/
 ai-server/models/*.bin
+# 분석 기록(51MB)과 시연 영상 — 앱이 읽지 않는다. 로컬 분석 스크립트만 쓴다.
+ai-server/analysis_data/
+ai-server/scripts/demo_videos/
 # 비밀은 환경변수로만 — .env 가 이미지 레이어에 구워지지 않게 (#402)
 **/.env
 

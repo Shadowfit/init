@@ -18,6 +18,8 @@ on:
       - '.github/workflows/full-stack-daily.yml'
       - '.github/scripts/full_stack_check.sh'
       - '.github/scripts/contract_fuzz.sh'
+      - '.github/scripts/schemathesis.toml'
+      - '.github/scripts/stack_logs.py'
       - 'infra/host/smoke/**'
       - 'nginx-ai/**'
       - 'ai-server/entrypoint.sh'
@@ -91,7 +93,7 @@ jobs:
 
       - name: 실패 시 로그
         if: failure()
-        run: docker compose logs --no-color --tail 300 > stack.log 2>&1
+        run: python3 .github/scripts/stack_logs.py   # 백엔드 오류는 이 단계 화면에도 찍힌다
 
       - name: 화면·로그 올리기
         if: ${{ !cancelled() }}
@@ -101,7 +103,7 @@ jobs:
           path: |
             admin-web/screenshots/
             contract-report/
-            stack.log
+            stack-logs/
           if-no-files-found: ignore
           retention-days: 14
 
