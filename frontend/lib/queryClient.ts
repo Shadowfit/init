@@ -6,6 +6,7 @@
 // 🔑 훅(`useQuery`)이 아니라 **`queryClient.fetchQuery`** 로 부른다. 기존 화면은 `useFocusEffect` +
 //    `useState` 로 짜여 있어(로딩·실패·재시도 상태가 화면마다 다르다), 훅으로 갈아엎으면 화면 동작이
 //    같이 바뀐다. `fetchQuery` 는 «신선하면 캐시, 아니면 요청» 만 해 주므로 호출부 한 줄만 바뀐다.
+//    새로 만드는 화면은 `useQuery(옵션, queryClient)` 를 쓴다(첫 사례: components/activity, 2026-12-23).
 //
 // ⚠️ 이 클라이언트는 **세션이 바뀔 때 반드시 비워야 한다** — `services/sessionVersion.ts` 의
 //    `bumpSessionVersion()` 이 `queryClient.clear()` 를 부른다(로그인·로그아웃·강제 로그아웃).
@@ -38,6 +39,10 @@ export const STALE = {
 export const queryKeys = {
   calendar: (year: number, month: number) => ['report', 'calendar', year, month] as const,
   daily: (date: string) => ['report', 'daily', date] as const,
+  /** 끝난 주 리포트. weekStart 는 그 주 월요일(YYYY-MM-DD) */
+  weeklyReport: (weekStart: string) => ['report', 'weekly', weekStart] as const,
+  /** 최근 4주 싱크로율 추세 */
+  intensityTrend: ['report', 'intensity-trend'] as const,
   /** 운동 기록에서 파생된 조회 전체(캘린더·일별) 무효화용 접두 — 기록이 바뀌면 이 아래를 전부 낡은 것으로 본다 */
   reportAll: ['report'] as const,
   groupDetail: (groupId: number) => ['group', groupId, 'detail'] as const,

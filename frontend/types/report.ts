@@ -19,6 +19,22 @@ export type ExerciseSession = S['ExerciseSessionDto'];
 
 export type WeeklyActivityResponse = S['WeeklyActivityResponseDto'];
 
+/* ── 끝난 주 리포트·최근 4주 추세 ── */
+// 생성 타입은 null 을 표시하지 못한다. 서버는 아래 값들을 null 로 보낼 수 있다: 점수가 없는 주의 싱크로율,
+// 아직 없거나 규칙 문장으로 대체된 AI 총평.
+type Totals = Omit<S['WeeklyTotalsDto'], 'repWeightedSyncRate' | 'sessionWeightedSyncRate'> & {
+  repWeightedSyncRate: number | null;
+  sessionWeightedSyncRate: number | null;
+};
+export type WeeklyReportResponse = Omit<S['WeeklyReportResponseDto'], 'aiSummary' | 'aiGeneratedAt' | 'summary'> & {
+  aiSummary: string | null;
+  aiGeneratedAt: string | null;
+  summary: Omit<S['WeeklySummaryResponseDto'], 'thisWeek' | 'lastWeek'> & { thisWeek: Totals; lastWeek: Totals };
+};
+export type IntensityTrendResponse = Omit<S['IntensityTrendResponseDto'], 'weeklyTrend'> & {
+  weeklyTrend: (Omit<S['WeeklyIntensity'], 'avgSyncRate'> & { avgSyncRate: number | null })[];
+};
+
 /* ── 특정 날짜 운동 목록 (record/DailyActivityResponseDto) ── */
 export type DailyActivityResponse = S['DailyActivityResponseDto'];
 
