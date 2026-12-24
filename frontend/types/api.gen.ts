@@ -1348,6 +1348,46 @@ export interface paths {
         patch: operations["updateOnboarding"];
         trace?: never;
     };
+    "/member/password/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 비밀번호 재설정
+         * @description 메일로 받은 코드로 비밀번호를 바꾼다. 코드는 10분·5번까지. 바꾸면 모든 기기에서 로그아웃된다. 코드가 틀렸거나 지났으면 400 A010.
+         */
+        post: operations["resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/member/password/reset-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 비밀번호 재설정 코드 요청
+         * @description 가입한 이메일로 숫자 6자리 코드를 보낸다(문서 41). 가입하지 않은 이메일이어도 응답은 같다. 같은 이메일은 60초에 한 번·하루 10번(429 A008), 서버에 메일 설정이 없으면 503 A011.
+         */
+        post: operations["requestPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/member/reissue": {
         parameters: {
             query?: never;
@@ -3769,6 +3809,26 @@ export interface components {
              */
             totalPages: number;
         };
+        /** @description 메일로 받은 코드로 비밀번호 바꾸기 */
+        PasswordResetConfirmDto: {
+            /**
+             * @description 메일로 받은 숫자 6자리
+             * @example 012345
+             */
+            code: string;
+            /** @description 코드를 요청한 이메일 */
+            email: string;
+            /** @description 새 비밀번호 */
+            newPassword: string;
+        };
+        /** @description 비밀번호 재설정 코드 요청 */
+        PasswordResetRequestDto: {
+            /**
+             * Format: email
+             * @description 가입한 이메일
+             */
+            email: string;
+        };
         PeriodicityResponseDto: {
             byDayOfWeek: components["schemas"]["DayOfWeekCount"][];
             byTimeOfDay: components["schemas"]["TimeOfDayCount"][];
@@ -6033,6 +6093,50 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["OnboardingDto"];
                 };
+            };
+        };
+    };
+    resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetConfirmDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    requestPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -43,6 +43,8 @@
 | `A007` `TOO_MANY_LOGIN_ATTEMPTS` | 429 | 로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요. | 계정별 로그인 실패 횟수 제한. `Retry-After` 포함 |
 | `A008` `TOO_MANY_AUTH_REQUESTS` | 429 | 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요. | IP별 요청 횟수 제한. `Retry-After` 포함 |
 | `A009` `ACCOUNT_SUSPENDED` | 403 | 이용이 정지된 계정입니다. | 로그인, 토큰 재발급, 모든 API. 응답 문구에 정지가 풀리는 날이 붙는다. 앱은 로그아웃하고 문구를 한 번 보여 준다 |
+| `A010` `PASSWORD_RESET_CODE_INVALID` | 400 | 코드가 맞지 않거나 시간이 지났습니다. 코드를 다시 받아 주세요. | 비밀번호 재설정. 틀림·시간 지남·횟수 초과·없는 계정을 구분하지 않음 |
+| `A011` `PASSWORD_RESET_UNAVAILABLE` | 503 | 지금은 메일로 비밀번호를 재설정할 수 없습니다. | 서버에 메일 설정(`MAIL_HOST`, `MAIL_FROM`)이 없음 |
 
 ### 회원
 

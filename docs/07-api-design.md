@@ -38,6 +38,8 @@ access 토큰은 30분, refresh 토큰은 7일 동안 유효합니다. 로그인
 | `POST /member/signup` | 회원가입 |
 | `POST /member/login` | 로그인 |
 | `POST /member/reissue` | 토큰 재발급 |
+| `POST /member/password/reset-request` | 비밀번호 재설정 코드를 메일로 요청 |
+| `POST /member/password/reset` | 코드로 비밀번호 변경. 모든 기기에서 로그아웃 |
 | `POST /member/logout` | 로그아웃 |
 | `GET /member/onboarding/{email}` | 회원 정보 조회 |
 | `PATCH /member/onboarding/{email}` | 키·몸무게·운동 수준·페르소나 수정 |

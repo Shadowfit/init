@@ -13,6 +13,7 @@
 |---|---|---|
 | `users` | 계정, 신체 정보, 페르소나, 음성 안내 설정 | 이메일과 `username`은 각각 UNIQUE |
 | `refresh_token` | refresh 토큰 | 회원당 1건. 원문 대신 해시를 저장 |
+| `password_reset_codes` | 메일로 보낸 비밀번호 재설정 코드 | 회원당 1건. 코드는 BCrypt로 저장하고 10분 뒤 못 씀 |
 | `member_consents` | 약관·개인정보·건강정보 동의 기록 | 회원·동의 종류·문서 버전마다 1건 |
 | `member_blocks` | 차단한 회원 | |
 | `member_erasures` | 탈퇴한 회원의 id와 가입 시각 | 백업을 복원했을 때 탈퇴한 회원을 다시 지우려고 남김. 이메일·이름은 없음 |

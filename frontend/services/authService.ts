@@ -20,6 +20,12 @@ export const authService = {
   // 그 기능이 없어졌고 후자는 요청자 기준으로 바뀐 시점에 이미 안 쓰이고 있었다.
   logout: () => api.post<void>('/member/logout'),
 
+  // 비밀번호 재설정(문서 41). 가입하지 않은 이메일이어도 성공으로 답한다.
+  requestPasswordReset: (email: string) =>
+    api.post<void>('/member/password/reset-request', { email }),
+  resetPassword: (data: { email: string; code: string; newPassword: string }) =>
+    api.post<void>('/member/password/reset', data),
+
   // 회원 탈퇴
   deleteAccount: (email: string) =>
     api.delete<void>(`/member/${encodeURIComponent(email)}`),

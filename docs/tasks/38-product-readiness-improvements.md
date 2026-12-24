@@ -149,7 +149,7 @@
 | ✅ | ~~회원 기간 정지·해제(문서 40 R4)~~ → 2026-12-24 7일·30일·영구, 관리자 웹 회원 상세·신고 화면에서. 실제 서버에서는 아직 안 눌러 봤다 | `AdminModerationService.suspend`, V46 |
 | ✅ | ~~커뮤니티 약관 동의(문서 40 R6)~~ → 2026-12-24 모임 첫 진입 때 앱이 받고 서버도 확인한다(`consent.enforce` 켰을 때). 규칙 문구는 미확정 | `ConsentType.COMMUNITY`, `CommunityConsentGate.tsx` |
 | ❌ | 문의 창구·공지·QnA 서버 API(A7·F7 과 같은 갭) | `controller/` 에 해당 컨트롤러 없음 |
-| ❌ | 비밀번호 재설정 실구현 — 가짜 화면은 지웠다(A7 ✅) | 관련 서비스 grep 0건 |
+| 🔶 | 비밀번호 재설정 — 2026-12-24 서버·앱 구현. **메일 발송 업체를 정해 `MAIL_*` 를 넣어야 동작한다**(그 전에는 503). 실제 메일은 아직 안 보내 봤다 | [`41-password-reset.md`](41-password-reset.md), V47 |
 
 **결함**
 
@@ -167,7 +167,7 @@
 | 🔶 | 관리자 감사 로그 — 신고 조치 기록(`moderation_actions`) 밖의 관리자 행동(글·모임 삭제, 권한 변경)은 안 남는다(G3) | |
 | 🔶 | spring-webmvc CRITICAL 2건 — 위 «보안» 표의 같은 항목. 수정본이 Spring Boot 4 에만 있어 메이저 업그레이드가 필요하다 | Dependabot, [`../decisions/major-version-upgrade-policy.md`](../decisions/major-version-upgrade-policy.md) |
 
-**정리.** Spring 에 남아 있던 큰 덩어리 둘은 끝났다 — 체중 문제는 2026-12-23, 문서 40 ③(정지·필터·커뮤니티 동의)은 2026-12-24. Spring 쪽 출시 차단은 문의·비밀번호 재설정만 남는다.
+**정리.** Spring 에 남아 있던 큰 덩어리 둘은 끝났다 — 체중 문제는 2026-12-23, 문서 40 ③(정지·필터·커뮤니티 동의)은 2026-12-24. Spring 쪽 출시 차단은 문의와 비밀번호 재설정의 메일 업체 결정만 남는다(문서 41).
 
 **admin-web 쪽 (같은 날 확인)**
 
