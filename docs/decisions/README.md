@@ -169,7 +169,7 @@
 - [ai-reference-extraction-process.md](./ai-reference-extraction-process.md) — 기준 영상 추출을 실시간 워커에서 떼어 내기 (구현함, 배포 전)
 - [ai-worker-routing-load-imbalance.md](./ai-worker-routing-load-imbalance.md) — AI 워커 라우팅 부하 불균형 — 그룹 동시 운동 시나리오에서 실제로 문제인가 (미상)
 - [architecture-improvement-candidates.md](./architecture-improvement-candidates.md) — 아키텍처·설계 개선 후보 — 서버 한 대 구조와 코드 설계에서 무엇을, 언제 바꿀 것인가 (미상)
-- [complete-callback-late-retry.md](./complete-callback-late-retry.md) — CompleteAnalysis 콜백 유실 — «느린 재시도» (#799) (미상)
+- [complete-callback-late-retry.md](./complete-callback-late-retry.md) — CompleteAnalysis 콜백 유실 — «느린 재시도» (#799), 회차 좌표의 늦은 재시도 (구현됨 — 좌표 쪽 값은 사용자 미확정)
 - [failover-app-reconnect.md](./failover-app-reconnect.md) — DB 페일오버 때 앱이 새 DB 로 넘어가는 방법 — 측정 전 후보 정리 (미상)
 - [friend-status-streak-fanout-experiment-design.md](./friend-status-streak-fanout-experiment-design.md) — 친구 현황 streak 쿼리 팬아웃(N+1) 실측 설계 — `GET /friends` · `GET /groups/{id}/members/status` (미상)
 - [goal-domain-design.md](./goal-domain-design.md) — Decision: 운동 목표(Goal) 도메인 설계 (BE-06) (미상)
