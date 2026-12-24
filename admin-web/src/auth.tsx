@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api, API_BASE, ApiError, setSessionExpiredHandler, tokens } from './api';
+import { api, API_BASE, ApiError, revokeSession, setSessionExpiredHandler, tokens } from './api';
 import type { Role } from './types';
 
 interface User {
@@ -42,10 +42,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   const logout = useCallback(() => {
-    const had = tokens.access();
+    const access = tokens.access();
+    const refresh = tokens.refresh();
     tokens.clear();
     setUser(null);
-    if (had) api('/member/logout', { method: 'POST' }).catch(() => {});
+    if (access) void revokeSession(access, refresh);
   }, []);
 
   useEffect(() => {

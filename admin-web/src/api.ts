@@ -54,10 +54,13 @@ function url(path: string, query?: Query) {
   return `${API_BASE}${path}${s ? `?${s}` : ''}`;
 }
 
-let reissuing: Promise<boolean> | null = null;
-async function reissue(): Promise<boolean> {
+/** ok: 새 토큰을 받음 · rejected: 서버가 이 토큰을 거절 · unavailable: 서버가 판단하지 못함(장애·연결 끊김·요청 과다) */
+type Reissue = 'ok' | 'rejected' | 'unavailable';
+
+let reissuing: Promise<Reissue> | null = null;
+async function reissue(): Promise<Reissue> {
   const refresh = tokens.refresh();
-  if (!refresh) return false;
+  if (!refresh) return 'rejected';
   reissuing ??= (async () => {
     try {
       const res = await fetch(url('/member/reissue'), {
@@ -65,12 +68,14 @@ async function reissue(): Promise<boolean> {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refreshToken: refresh }),
       });
-      if (!res.ok) return false;
+      if (!res.ok) return res.status >= 500 || res.status === 429 ? 'unavailable' : 'rejected';
       const data = await res.json();
+      // 기다리는 사이 로그아웃했거나 다른 계정으로 로그인했으면 덮어쓰지 않는다.
+      if (tokens.refresh() !== refresh) return 'rejected';
       tokens.save(data.accessToken, data.refreshToken);
-      return true;
+      return 'ok';
     } catch {
-      return false;
+      return 'unavailable';
     } finally {
       setTimeout(() => (reissuing = null), 0);
     }
@@ -97,7 +102,13 @@ export async function api<T>(path: string, opts: Options = {}, retried = false):
   }
 
   if (res.status === 401 && opts.auth !== false && !retried) {
-    if (await reissue()) return api<T>(path, opts, true);
+    const refresh = tokens.refresh();
+    const result = await reissue();
+    if (result === 'ok') return api<T>(path, opts, true);
+    // 서버가 잠깐 안 되는 것은 로그인 만료가 아니다 — 토큰을 남겨 두면 다음 요청에서 다시 재발급한다.
+    if (result === 'unavailable') throw new ApiError(503, defaultMessage(503));
+    // 기다리는 사이 새로 로그인했으면 그 로그인을 지우지 않는다.
+    if (tokens.refresh() !== refresh) throw new ApiError(401, '로그인이 바뀌었어요. 다시 시도해주세요.');
     tokens.clear();
     onSessionExpired();
     throw new ApiError(401, '로그인이 만료됐어요. 다시 로그인해주세요.');
@@ -111,6 +122,25 @@ export async function api<T>(path: string, opts: Options = {}, retried = false):
     throw new ApiError(res.status, msg ?? defaultMessage(res.status));
   }
   return data as T;
+}
+
+/**
+ * 서버의 refresh 를 폐기한다 — 화면은 이미 로그아웃한 뒤라 실패해도 알리지 않는다. 토큰을 인자로 받는 이유: 부르는 쪽이
+ * 저장소를 바로 비우므로 여기서 읽으면 빈 값이다. access 가 만료됐으면(401) 한 번 재발급해 그 토큰으로 폐기한다.
+ */
+export async function revokeSession(access: string, refresh: string | null): Promise<void> {
+  const post = (path: string, init: RequestInit) => fetch(url(path), { method: 'POST', ...init });
+  const logout = (token: string) => post('/member/logout', { headers: { Authorization: `Bearer ${token}` } });
+  try {
+    if ((await logout(access)).status !== 401 || !refresh) return;
+    const res = await post('/member/reissue', {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken: refresh }),
+    });
+    if (res.ok) await logout((await res.json()).accessToken);
+  } catch {
+    // 못 폐기해도 화면은 로그아웃된 상태다 — refresh 는 만료(7일)로 사라진다.
+  }
 }
 
 function safeJson(t: string): unknown {
