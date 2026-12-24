@@ -225,6 +225,7 @@ CREATE TABLE session_reports (
 리포트에 그리는 자세는 가장 아쉬웠던 회차의 대표 프레임 **한 장**입니다. 세션을 완료할 때 그 좌표를 `pose_data`에서 이 표로 복사합니다. `pose_data`는 이번 달과 지난달 것만 남기므로, 복사하지 않으면 리포트는 남고 자세 그림만 사라집니다([결정 문서](./decisions/representative-frame-copy-and-raw-retention.md)).
 
 - 대표 프레임이 없는 세션은 행이 없습니다. `V45` 이전에 완료된 세션도 행이 없으며, 원본이 남아 있는 동안만 `pose_data`에서 읽습니다.
+- 배포를 되돌린 동안 옛 버전이 완료한 세션은 행이 빠집니다. 매일 03:30에 `ReportPoseRecovery`가 원본에서 채웁니다.
 - `session_reports`의 열로 넣지 않은 이유: 좌표 JSON(약 2.6KB)이 행 안에 저장되어, 리포트를 훑는 주간 집계의 행이 그만큼 커집니다.
 
 ```sql
