@@ -42,6 +42,7 @@
 | `A006` `REFRESH_TOKEN_REUSED` | 401 | 만료된 로그인 정보입니다. 보안을 위해 다시 로그인해 주세요. | 이미 사용한 재발급 토큰을 다시 사용 |
 | `A007` `TOO_MANY_LOGIN_ATTEMPTS` | 429 | 로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요. | 계정별 로그인 실패 횟수 제한. `Retry-After` 포함 |
 | `A008` `TOO_MANY_AUTH_REQUESTS` | 429 | 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요. | IP별 요청 횟수 제한. `Retry-After` 포함 |
+| `A009` `ACCOUNT_SUSPENDED` | 403 | 이용이 정지된 계정입니다. | 로그인, 토큰 재발급, 모든 API. 응답 문구에 정지가 풀리는 날이 붙는다. 앱은 로그아웃하고 문구를 한 번 보여 준다 |
 
 ### 회원
 
@@ -55,6 +56,8 @@
 | `U007` `CONSENT_HEALTH_REQUIRED` | 400 | 키·몸무게를 저장하려면 건강정보 수집·이용에 동의해야 합니다. |  |
 | `U008` `ADMIN_DELETE_CONFIRM_MISMATCH` | 400 | 확인용 이메일이 회원 이메일과 다릅니다. |  |
 | `U009` `ADMIN_DELETE_ADMIN_FORBIDDEN` | 409 | 관리자 계정은 이 화면에서 삭제할 수 없습니다. |  |
+| `U010` `CONSENT_COMMUNITY_REQUIRED` | 403 | 모임을 이용하려면 커뮤니티 이용 규칙에 동의해야 합니다. | `consent.enforce`를 켰을 때만. 모임 만들기·가입·공유·응원 |
+| `U011` `ADMIN_SUSPEND_ADMIN_FORBIDDEN` | 409 | 관리자 계정은 정지할 수 없습니다. |  |
 
 ### 운동과 세션
 
