@@ -52,6 +52,7 @@ export const queryKeys = {
   onboarding: (email: string) => ['member', 'onboarding', email] as const,
   /** 온보딩 전체 무효화용 접두 */
   onboardingAll: ['member', 'onboarding'] as const,
+  notices: ['notices'] as const,
   /** 운동 약속(최근 7일 목표) */
   goals: ['goals'] as const,
   nextSession: ['recommendation', 'next-session'] as const,

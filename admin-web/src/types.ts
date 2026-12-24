@@ -11,6 +11,8 @@ export type OutboxFailedItem = S['AdminOutboxFailedDto'];
 
 /** 신고된 대상(신고를 대상 단위로 묶음) — GET /admin/reports (문서 40 R2). */
 export type ReportTarget = S['AdminReportTargetDto'];
+/** 공지사항 — GET /admin/notices (문서 43). */
+export type Notice = S['AdminNoticeDto'];
 /** 1:1 문의 — GET /admin/inquiries (문서 42). */
 export type Inquiry = S['AdminInquiryDto'];
 /** 검수 조치 기록 — GET /admin/moderation-actions (문서 40 R4). */

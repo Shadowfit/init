@@ -300,7 +300,7 @@ export interface paths {
          * 문의 목록
          * @description OPEN(기본)은 오래 기다린 것부터, ANSWERED 는 최근에 답한 것부터.
          */
-        get: operations["list_2"];
+        get: operations["list_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -428,6 +428,54 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 공지 목록
+         * @description 초안과 내린 글까지, 최근에 만든 것부터.
+         */
+        get: operations["list"];
+        put?: never;
+        /**
+         * 공지 쓰기
+         * @description published=false 면 초안으로 저장한다.
+         */
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/notices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 공지 고치기·게시·내리기
+         * @description 게시 중인 글을 고쳐도 게시 시각은 그대로다. 내렸다가 다시 게시하면 새 시각이 된다. 없는 공지 404(NT001).
+         */
+        put: operations["update"];
+        post?: never;
+        /**
+         * 공지 지우기
+         * @description 되돌릴 수 없다. 잠시 안 보이게 하려면 published=false 로 고친다. 없는 공지 404(NT001).
+         */
+        delete: operations["delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -644,7 +692,7 @@ export interface paths {
          * 차단한 사용자 목록
          * @description 내가 막은 사람만, 최근 것부터. 앱은 이 목록으로 실시간 피드 이벤트도 거른다.
          */
-        get: operations["list_1"];
+        get: operations["list_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1549,6 +1597,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 공지 목록
+         * @description 고정한 것 먼저, 그다음 최근에 게시한 것부터 50건. 본문까지 온다.
+         */
+        get: operations["list_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications": {
         parameters: {
             query?: never;
@@ -1560,7 +1628,7 @@ export interface paths {
          * 내 알림 목록
          * @description 최신순. 보낸 사람이 탈퇴했으면 sender* 필드가 null. 페이지 크기는 최대 100.
          */
-        get: operations["list"];
+        get: operations["list_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2443,6 +2511,22 @@ export interface components {
             period: "DAYS_7" | "DAYS_30" | "PERMANENT";
             /** @description 정지 사유(선택, 280자) — 조치 기록에 기간과 함께 남는다. 회원에게는 보이지 않는다 */
             reason?: string;
+        };
+        AdminNoticeDto: {
+            content: string;
+            /** Format: int64 */
+            id: number;
+            pinned: boolean;
+            /**
+             * Format: date-time
+             * @description null 이면 초안이거나 내린 글
+             */
+            publishedAt: string | null;
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description 마지막으로 고친 관리자 */
+            updatedBy: string;
         };
         /** @description 실패한 아웃박스 이벤트 */
         AdminOutboxFailedDto: {
@@ -3588,6 +3672,23 @@ export interface components {
             targetReps: number;
             targetSyncRate: number;
         };
+        NoticeDto: {
+            content: string;
+            /** Format: int64 */
+            id: number;
+            pinned: boolean;
+            /** Format: date-time */
+            publishedAt: string;
+            title: string;
+        };
+        NoticeSaveRequestDto: {
+            content: string;
+            /** @description 목록 맨 위에 둔다 */
+            pinned: boolean;
+            /** @description true 면 회원에게 보인다. false 면 초안으로 두거나 내린다 */
+            published: boolean;
+            title: string;
+        };
         /** @description 알림 res dto */
         NotificationDto: {
             /**
@@ -3824,6 +3925,35 @@ export interface components {
         PageResponseAdminMemberListItemDto: {
             /** @description 현재 페이지 내용 */
             content: components["schemas"]["AdminMemberListItemDto"][];
+            /**
+             * Format: int32
+             * @description 현재 페이지 번호 (0부터)
+             * @example 0
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 페이지 크기
+             * @example 20
+             */
+            size: number;
+            /**
+             * Format: int64
+             * @description 조건에 맞는 전체 건수
+             * @example 1234
+             */
+            totalElements: number;
+            /**
+             * Format: int32
+             * @description 전체 페이지 수
+             * @example 62
+             */
+            totalPages: number;
+        };
+        /** @description 페이징 목록 응답 */
+        PageResponseAdminNoticeDto: {
+            /** @description 현재 페이지 내용 */
+            content: components["schemas"]["AdminNoticeDto"][];
             /**
              * Format: int32
              * @description 현재 페이지 번호 (0부터)
@@ -4906,7 +5036,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_4: {
         parameters: {
             query?: {
                 status?: "OPEN" | "ANSWERED";
@@ -5100,6 +5230,99 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["PageResponseModerationActionDto"];
                 };
+            };
+        };
+    };
+    list: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseAdminNoticeDto"];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeSaveRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminNoticeDto"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeSaveRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminNoticeDto"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -5335,7 +5558,7 @@ export interface operations {
             };
         };
     };
-    list_1: {
+    list_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -6534,7 +6757,27 @@ export interface operations {
             };
         };
     };
-    list: {
+    list_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NoticeDto"][];
+                };
+            };
+        };
+    };
+    list_1: {
         parameters: {
             query?: {
                 /** @description 페이지 번호 (0부터) */

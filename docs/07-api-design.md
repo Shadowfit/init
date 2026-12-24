@@ -301,6 +301,12 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 
 같은 대상을 다시 신고하거나 차단해도 한 번만 저장합니다. 글·응원 신고의 `targetId` 는 피드 응답의 `id` 입니다(`seq` 가 아닙니다).
 
+### 공지사항
+
+| API | 설명 |
+|---|---|
+| `GET /notices` | 게시된 공지 50건. 고정한 것 먼저, 그다음 최근 것부터 |
+
 ### 문의
 
 | API | 설명 |
@@ -356,7 +362,7 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 
 목록은 `page`, `size`(최대 100), `sort`, `asc`로 넘깁니다. 전체 건수도 함께 세기 때문에 조건에 따라 테이블 전체를 읽을 수 있습니다. 측정 결과는 [관리자 화면 범위](./decisions/admin-page-scope.md)에 있습니다.
 
-### 모임·신고·문의·전송 실패
+### 모임·신고·문의·공지·전송 실패
 
 | API | 설명 |
 |---|---|
@@ -368,6 +374,7 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 | `GET /admin/moderation-actions` | 조치 기록 |
 | `GET /admin/inquiries?status=` | 1:1 문의 목록. `OPEN`(기본) 또는 `ANSWERED` |
 | `PUT /admin/inquiries/{id}/answer` | 답변. 다시 쓰면 덮어씀 |
+| `GET·POST /admin/notices` / `PUT·DELETE /admin/notices/{id}` | 공지 목록·쓰기 / 고치기(게시·내리기 포함)·지우기 |
 | `GET /admin/outbox/failed` / `POST /admin/outbox/{id}/requeue` | 전송에 실패한 메시지 목록 / 다시 보내기 |
 
 일부 관리자 API는 날짜를 `[2026,10,9,20,21,0]` 배열로, 나머지는 `"2026-10-09T20:21:00"` 문자열로 돌려줍니다. 관리자 웹은 두 형식을 모두 처리합니다. 관리자 계정을 만드는 방법은 [관리자 권한 부여](./decisions/admin-role-provisioning.md)에 있습니다.

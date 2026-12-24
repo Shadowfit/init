@@ -19,7 +19,6 @@ export { default as ChevronUp } from 'lucide-react-native/icons/chevron-up';
 export { default as CirclePlay } from 'lucide-react-native/icons/circle-play';
 export { default as CircleUser } from 'lucide-react-native/icons/circle-user';
 export { default as ClipboardList } from 'lucide-react-native/icons/clipboard-list';
-export { default as Clock } from 'lucide-react-native/icons/clock';
 export { default as Crosshair } from 'lucide-react-native/icons/crosshair';
 export { default as Crown } from 'lucide-react-native/icons/crown';
 export { default as Download } from 'lucide-react-native/icons/download';

@@ -274,8 +274,8 @@ try {
   await go('/mypage');
   await waitText('cm');
   await tallShot('mypage');
-  await go('/board/notice');
-  await waitText('서비스 점검 안내');
+  await go('/notices');
+  await waitText('공지사항');
   await shot('notice');
   await go('/inquiry');
   await waitText('문의하기');

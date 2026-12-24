@@ -7,6 +7,7 @@ import Members from './pages/Members';
 import Sessions from './pages/Sessions';
 import OutboxFailed from './pages/OutboxFailed';
 import Inquiries from './pages/Inquiries';
+import Notices from './pages/Notices';
 import Exercises from './pages/Exercises';
 import Categories from './pages/Categories';
 import Groups from './pages/Groups';
@@ -33,6 +34,7 @@ const NAV = [
     { to: '/members', label: '회원', icon: Icon.users },
     { to: '/sessions', label: '운동 세션', icon: Icon.activity },
     { to: '/inquiries', label: '문의', icon: Icon.message },
+    { to: '/notices', label: '공지사항', icon: Icon.megaphone },
     { to: '/outbox', label: '전송 실패', icon: Icon.activity },
   ] },
   { section: '콘텐츠', items: [
@@ -86,6 +88,7 @@ function Shell() {
           <Route path="/sessions" element={<Sessions />} />
           <Route path="/outbox" element={<OutboxFailed />} />
           <Route path="/inquiries" element={<Inquiries />} />
+          <Route path="/notices" element={<Notices />} />
           <Route path="/exercises" element={<Exercises />} />
           <Route path="/categories" element={<Categories />} />
           <Route path="/groups" element={<Groups />} />
