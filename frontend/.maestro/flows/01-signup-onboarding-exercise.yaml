@@ -75,7 +75,7 @@ tags:
     id: "onboarding-next"
 
 # 몸무게 단계: 슬라이더 기본값(70kg) 그대로.
-- assertVisible: "목표 몸무게가 어떻게 되시나요?"
+- assertVisible: "현재 몸무게가 어떻게 되시나요?"
 - tapOn:
     id: "onboarding-next"
 

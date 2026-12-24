@@ -1,0 +1,77 @@
+name: 운영 이미지 취약점 (주간)
+
+# CD 의 Trivy 는 이미지를 **새로 올릴 때만** 돈다. 코드가 안 바뀐 서비스는 그 사이 새로 공개된 취약점을 아무도 안 본다.
+# 그래서 이미 올라가 있는 이미지(latest = 운영이 받는 것)를 매주 다시 검사한다. CRITICAL 이 있으면 이슈 하나에 표를 새로 쓰고,
+# 0 이 되면 닫는다. 배포는 막지 않는다. 검사 기준은 CD 와 같다(고친 판이 있는 CRITICAL·HIGH).
+
+on:
+  schedule:
+    - cron: '0 19 * * 0'   # 매주 월요일 04:00 KST
+  workflow_dispatch:
+
+concurrency:
+  group: image-scan-weekly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: read
+  issues: write
+
+jobs:
+  scan:
+    name: Trivy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 검사
+        id: scan
+        env:
+          # cd-*.yml 과 같은 고정 이미지. 올릴 때 함께 바꾼다.
+          TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          mkdir -p "$RUNNER_TEMP/trivy-cache"
+          total=0
+          : > report.md
+          for svc in backend ai-server admin-web; do
+            ref="ghcr.io/shadowfit/init/$svc:latest"
+            docker pull -q "$ref"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$RUNNER_TEMP/trivy-cache:/root/.cache" \
+              "$TRIVY_IMAGE" image --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed \
+              --no-progress --exit-code 0 --format json "$ref" > "$svc.json"
+            c=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity=="CRITICAL")] | length' "$svc.json")
+            h=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity=="HIGH")] | length' "$svc.json")
+            total=$((total + c))
+            {
+              echo "## $svc — CRITICAL $c · HIGH $h"
+              echo
+              if [ "$c" -gt 0 ]; then
+                echo "| 취약점 | 패키지 | 지금 | 고친 판 |"
+                echo "|---|---|---|---|"
+                jq -r '[.Results[]?.Vulnerabilities[]? | select(.Severity=="CRITICAL")] | unique_by(.VulnerabilityID + .PkgName)[]
+                       | "| \(.VulnerabilityID) | \(.PkgName) | \(.InstalledVersion) | \(.FixedVersion) |"' "$svc.json"
+                echo
+              fi
+            } >> report.md
+            docker rmi "$ref" >/dev/null
+          done
+          echo "실행: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          echo "critical=$total" >> "$GITHUB_OUTPUT"
+
+      - name: 이슈로 남긴다
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: 운영 이미지에 CRITICAL 취약점 (주간 검사)
+          CRITICAL: ${{ steps.scan.outputs.critical }}
+        run: |
+          if [ "$CRITICAL" -gt 0 ]; then
+            bash .github/scripts/upsert_issue.sh "$TITLE" report.md
+          else
+            bash .github/scripts/upsert_issue.sh --close "$TITLE"
+          fi

@@ -7,6 +7,10 @@
 #     /mnt/shadowfit   데이터 볼륨 — MySQL 데이터·인증서·기준 영상
 #   ContainerRestarts  지난 실행 이후 컨테이너가 다시 뜬 횟수(restart: unless-stopped 가 살린 것). 2026-12-17 추가.
 #   OomKills           지난 실행 이후 커널이 메모리 부족으로 죽인 프로세스 수. 2026-12-17 추가.
+#   MemAvailableMiB    스왑 없이 새로 쓸 수 있는 메모리(/proc/meminfo MemAvailable — free 와 달리 회수 가능한 캐시를 포함).
+#   SwapUsedMiB        쓰고 있는 스왑. 스왑이 없는 호스트는 0. 둘 다 2026-12-24 추가, 알람은 없다 — OomKills 는 죽은 뒤에야
+#                      오르므로 그 전의 추세를 보려는 것이고, 기준값은 운영에서 평소 값을 본 뒤 정한다.
+#                      5분에 한 번 찍는 순간값이라 그 사이의 짧은 급증은 안 보인다.
 #   SlowQueries        지난 실행 이후 MySQL 느린 쿼리 수(long_query_time 0.5초, mysql/my.cnf). 2026-12-17 추가. 알람은 없다 —
 #                      문장은 데이터 볼륨의 slow.log 에서 본다(docs/decisions/slow-query-log.md).
 #   RestoreVerifiedAgeDays  덤프가 되살려지는 것을 마지막으로 확인한 지 며칠(verify-latest-dump.sh, 매주). 8 이상이면 알람.
@@ -22,12 +26,13 @@
 #
 # 마운트가 없으면(데이터 볼륨이 안 붙음) 그 자체가 장애라 실패로 끝낸다 — 이때 MySQL 도 못 떠서 *-down 알람이 울린다.
 # Docker·커널 기록을 못 읽으면 그 지표만 건너뛰고 나머지는 올린다.
-# 환경: AWS_REGION(host.env). 시험용으로 MOUNTS·STATE_DIR·NOW 를 바꿀 수 있다(test-publish-host-metrics.sh).
+# 환경: AWS_REGION(host.env). 시험용으로 MOUNTS·STATE_DIR·NOW·MEMINFO 를 바꿀 수 있다(test-publish-host-metrics.sh).
 set -euo pipefail
 
 MOUNTS="${MOUNTS:-/ /mnt/shadowfit}"
 STATE_DIR="${STATE_DIR:-/var/lib/shadowfit}"
 NOW="${NOW:-$(date +%s)}"
+MEMINFO="${MEMINFO:-/proc/meminfo}"
 NAMESPACE="ShadowFit"
 
 log() { echo "[host-metric] $*"; }
@@ -54,6 +59,21 @@ for m in $MOUNTS; do
   data+=("MetricName=DiskUsedPercent,Dimensions=[{Name=MountPath,Value=$m}],Value=$used,Unit=Percent")
   summary+=("$m=${used}%")
 done
+
+# ── 메모리 ──────────────────────────────────────────────────────────────────
+# 셋 중 하나라도 없으면 아무것도 내지 않는다 — 빈 값을 0(= 메모리 바닥)으로 올리지 않게.
+mem="$(awk '
+  $1 == "MemAvailable:" { a = $2; n++ }
+  $1 == "SwapTotal:"    { t = $2; n++ }
+  $1 == "SwapFree:"     { f = $2; n++ }
+  END { if (n == 3) printf "%d %d", a / 1024, (t - f) / 1024 }' "$MEMINFO" 2>/dev/null || true)"
+if [[ "$mem" =~ ^([0-9]+)\ ([0-9]+)$ ]]; then
+  data+=("MetricName=MemAvailableMiB,Value=${BASH_REMATCH[1]},Unit=None")
+  data+=("MetricName=SwapUsedMiB,Value=${BASH_REMATCH[2]},Unit=None")
+  summary+=("mem-avail=${BASH_REMATCH[1]}MiB" "swap-used=${BASH_REMATCH[2]}MiB")
+else
+  log "$MEMINFO 를 읽지 못했다 — 메모리 지표를 건너뛴다" >&2
+fi
 
 mkdir -p "$STATE_DIR"
 

@@ -10,7 +10,7 @@ import {
   ChevronRight,
   Dumbbell,
   Ruler,
-  Target,
+  Weight,
   UserCog,
   Megaphone,
   HelpCircle,
@@ -230,8 +230,8 @@ export default function MyPageScreen() {
           title={profile?.height != null ? `${profile.height}cm` : '미설정'}
         />
         <InfoCard
-          Icon={Target}
-          label="목표 몸무게"
+          Icon={Weight}
+          label="현재 몸무게"
           title={profile?.weight != null ? `${profile.weight}kg` : '미설정'}
         />
         <InfoCard

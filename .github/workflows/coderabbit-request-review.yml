@@ -50,12 +50,15 @@
 # ─────────────────────────────────────────────────────────────────────────
 name: Request CodeRabbit review
 
-# pull_request 가 아니라 pull_request_target 인 이유:
-# 포크에서 온 PR 과 dependabot 이 연 PR 은 GITHUB_TOKEN 이 읽기 전용이라 코멘트를 못 단다.
-# 이 잡은 PR 코드를 체크아웃하지 않으므로(=신뢰 못 할 코드를 실행하지 않으므로)
-# pull_request_target 을 써도 안전하다.
+# pull_request_target 이 아니라 pull_request 인 이유 (2026-12-24):
+# GitHub 이 공개 저장소의 pull_request_target 을 기본 정책으로 막는다. 이 잡은 2026-12-03 부터
+# 시작도 못 하고 201번 실패했다(startup_failure). 정책을 푸는 대신 막히지 않는 이벤트를 쓴다.
+#   https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target
+# 대가: 포크 PR 과 dependabot PR 에는 시크릿이 안 온다. 둘 다 잡의 if 에서 건너뛴다.
+# 충돌이 있는 채로 연 PR 에서는 pull_request 가 돌지 않는다 — 충돌을 푼 뒤 PR 에 직접 요청한다
+# (synchronize 를 넣으면 커밋마다 요청이 나가 무료 한도를 쓴다).
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, ready_for_review]
 
 # 모든 호출이 개인 토큰으로 나가므로 GITHUB_TOKEN 에는 아무 권한도 주지 않는다.
@@ -69,6 +72,12 @@ concurrency:
 
 jobs:
   request-review:
+    # 포크 PR 에는 토큰이 없어 [토큰] 오류로 빨갛게만 된다. 리뷰가 필요하면 손으로 코멘트를 단다.
+    # 봇 PR 도 토큰이 없다 — ⓪(토큰 확인)이 ②(봇 건너뛰기)보다 먼저라 여기서 같이 거른다.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type != 'Bot'
+    # 외부 서비스의 대기·무응답이 병합을 막지 않게 한다. pull_request 로 바꾸면서 병합 관문(merge_gate.py)이 이 실행도
+    # 세게 됐다. 잡은 여전히 빨갛게 보이고, 실행 전체만 성공으로 끝난다.
+    continue-on-error: true
     runs-on: ubuntu-latest
     steps:
       - name: Comment @coderabbitai review
@@ -76,6 +85,7 @@ jobs:
           GH_TOKEN: ${{ secrets.CODERABBIT_TRIGGER_TOKEN }}
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           DRAFT: ${{ github.event.pull_request.draft }}
           AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
           CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
@@ -112,6 +122,7 @@ jobs:
 
           URL=$(gh pr comment "$PR" --repo "$REPO" --body "@coderabbitai review")
           MY_ID=${URL##*-}
+          MY_TIME=$(gh api "repos/$REPO/issues/comments/$MY_ID" --jq .created_at)
           echo "PR #${PR} 에 리뷰 요청을 달았다 (변경 파일 ${CHANGED_FILES} 개) — $URL"
 
           # ④ **응답을 확인한다.** 여기까지가 이 워크플로의 일이다.
@@ -137,6 +148,26 @@ jobs:
           RATE_LIMITED=""
           for i in $(seq 1 12); do
             sleep 10
+
+            # 2026-12-24 실측: 요즘은 «Review triggered» 답글 없이 바로 리뷰를 시작한다(#1166, 요청 19초 뒤).
+            # 그래서 답글보다 CodeRabbit 체크를 먼저 본다 — 요청 뒤에 시작했고 «건너뜀» 이 아니면 리뷰가 도는 것이다.
+            STARTED=$(gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?per_page=100" \
+              --jq "[.check_runs[] | select(.app.slug == \"coderabbitai\") | select(.started_at >= \"$MY_TIME\") | select(.status != \"completed\" or .conclusion == \"success\")] | length" || true)
+            if [ "${STARTED:-0}" -gt 0 ] 2>/dev/null; then
+              echo "✅ CodeRabbit 이 리뷰를 시작했다 ($(( i * 10 ))초, 체크로 확인)."
+              exit 0
+            fi
+
+            # 한도 안내는 새 답글이 아니라 **기존 댓글을 고쳐서** 온다(2026-12-24 실측, #1166: «Review limit reached»).
+            # 그래서 id 가 아니라 고친 시각으로 찾는다. 안 그러면 [대기] 를 [무응답] 으로 잘못 부른다.
+            LIMIT=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
+              --jq "[.[] | select(.user.login == \"coderabbitai[bot]\") | select(.updated_at >= \"$MY_TIME\") | select(.body | test(\"review limit reached\"; \"i\"))] | length" || true)
+            if [ "${LIMIT:-0}" -gt 0 ] 2>/dev/null; then
+              [ -n "$RATE_LIMITED" ] || echo "⏸️ CodeRabbit 이 리뷰 한도 상태다 ($(( i * 10 ))초) — 남은 시간 동안 계속 본다."
+              RATE_LIMITED="Review limit reached (봇이 PR 의 요약 댓글에 적었다)"
+              continue
+            fi
+
             REPLY=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
               --jq "[.[] | select(.id > $MY_ID) | select(.user.login == \"coderabbitai[bot]\") | .body] | last // empty" || true)
             [ -n "$REPLY" ] || continue

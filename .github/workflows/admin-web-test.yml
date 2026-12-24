@@ -1,0 +1,42 @@
+name: 관리자 웹 시험
+
+# 관리자 웹은 회원 삭제·신고 조치·outbox 재전송처럼 되돌리기 어려운 일을 한다(§6-9).
+# «만료되면 로그인으로», «확인 창을 거치기 전에는 서버를 부르지 않는다» 를 화면을 띄워 확인한다. 타입·빌드는 cd-admin-web.yml 이 본다.
+
+on:
+  workflow_dispatch:   # 머지 큐에서 머지 관문이 부른다(.github/scripts/merge_gate.py «머지 큐»)
+  pull_request:
+    paths:
+      - 'admin-web/**'
+      - 'frontend/components/exercise/mannequin/**'
+      - '.github/workflows/admin-web-test.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'admin-web/**'
+      - 'frontend/components/exercise/mannequin/**'
+      - '.github/workflows/admin-web-test.yml'
+
+concurrency:
+  group: admin-web-test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: admin-web test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: admin-web/package-lock.json
+      - working-directory: admin-web
+        run: npm ci
+      - working-directory: admin-web
+        run: npm test

@@ -64,6 +64,7 @@ export { default as UserCog } from 'lucide-react-native/icons/user-cog';
 export { default as UserPlus } from 'lucide-react-native/icons/user-plus';
 export { default as Users } from 'lucide-react-native/icons/users';
 export { default as Volume2 } from 'lucide-react-native/icons/volume-2';
+export { default as Weight } from 'lucide-react-native/icons/weight';
 export { default as WifiOff } from 'lucide-react-native/icons/wifi-off';
 export { default as X } from 'lucide-react-native/icons/x';
 export { default as Zap } from 'lucide-react-native/icons/zap';

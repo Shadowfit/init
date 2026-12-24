@@ -240,6 +240,7 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 - **디스크 알람은 무데이터를 판단하지 않는다**(`missing`). 처음엔 «위반» 으로 셌다가 알람 생성 직후 17% 에서 거짓으로 울렸다(2026-12-05). 지표 끊김은 다른 알람이 맡는다.
 - 알람을 처음 만들면 상태가 «데이터 부족 → OK» 로 바뀌며 🟢 가 한 번씩 온다. 정상이다.
 - **재시작·OOM 알람(2026-12-17)**: `mem_limit` 을 넘은 컨테이너는 몇 초 만에 다시 떠서 헬스 체크로는 안 보이고, 진행 중이던 세션만 끊긴다. ai-server 는 워커 하나만 죽고 컨테이너는 살아 있을 수 있어 커널 기록도 센다. 배포는 컨테이너를 새로 만들 뿐 RestartCount 를 늘리지 않아 배포로는 안 울린다. 어느 컨테이너인지는 `journalctl -u shadowfit-host-metric` 에 남는다.
+- **메모리 지표(2026-12-24, 알람 없음)**: 같은 타이머가 `ShadowFit/MemAvailableMiB`·`SwapUsedMiB` 를 올린다. OOM 알람은 죽은 뒤에 울리므로 그 전의 추세를 본다. 운영에서 평소 값을 본 뒤 알람 기준과 MySQL `mem_limit`(지금 없음)을 정한다.
 - **CPU 크레딧 알람(2026-12-17)**: 운영을 t3.medium(unlimited)으로 내리면서 더했다(`loadtest/results/pose-frames-capacity-burstable-2026-12-17` 결론). 부팅·배포로 빌리는 건 15분 안팎이라(재기동 실측) «빌려 씀» 은 1시간 연속일 때만 울린다. c7i 같은 고정 성능 타입이면 만들지 않는다.
 - 비용: 헬스 체크 2개(HTTPS)·알람 10개·지표 5개로 월 몇 달러.
 
@@ -247,6 +248,16 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 - `*-ai-down`: `docker stop shadowfit-ai-nginx` → 약 4분 뒤 ALARM(🔴), 다시 시작 → 약 5분 뒤 OK(🟢). 두 번 다 Lambda 오류 없이 전달.
 - 백업: `systemctl start shadowfit-backup.service` → 덤프·S3 전송 성공 → `BackupSucceeded=1` 도착.
 - 디스크: `/=17%`, `/mnt/shadowfit=2%` 도착, 두 알람 OK.
+
+## 한눈에 보기·알람 경로 감시
+
+`infra/terraform/visibility.tf`(2026-12-23, **아직 apply 하지 않았다**).
+
+- **대시보드** `shadowfit-prod-overview`: CPU·디스크·재시작/OOM·ERROR 로그·outbox·느린 쿼리·백업·알람 Lambda 오류. 호스트가 이미 올리는 지표만 모았다.
+- **`*-log-errors`**: 컨테이너 로그의 ERROR 줄이 5분에 `log_error_threshold`(기본 10)를 넘으면. 기본값은 잰 것이 아니다 — 1~2주 보고 다시 정한다.
+- **`*-alert-forwarder-errors`**: 알람을 Discord 로 보내는 Lambda 가 실패하면 **이메일**로. `alert_fallback_email` 을 `terraform.tfvars` 에 적어야 생기고, AWS 가 보내는 구독 확인 메일을 눌러야 온다.
+- **로그 형식**: 백엔드·ai-server 는 한 줄 JSON 이다. Logs Insights 에서 `filter level = "ERROR"`, `filter cid = "…"` 처럼 필드로 찾는다.
+- **저장 쿼리** 3개: 최근 ERROR · cid 로 요청 따라가기 · 컨테이너별 로그 양 (CloudWatch → Logs Insights → 저장된 쿼리).
 
 ## 자동 복구·예산·로그
 
