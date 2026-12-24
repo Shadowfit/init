@@ -115,7 +115,7 @@ CPU 추가 요금이 붙었습니다. 일시적이면 그냥 둡니다. 계속�
 이미지, 로그, 서버 안 백업이 있는 디스크가 85%를 넘었습니다.
 
 1. `docker system df`와 `du -sh /var/backups/shadowfit /var/lib/docker`로 무엇이 큰지 봅니다.
-2. 안 쓰는 이미지는 `docker image prune`으로 지웁니다. 직전 버전 이미지까지 지우면 롤백할 때 다시 내려받습니다.
+2. 우리 이미지가 많으면 `docker images`로 태그를 보고 옛것을 `docker rmi <이미지:태그>`로 지웁니다. 배포가 성공할 때마다 이미지별로 최근 5개만 남기므로, 그보다 많으면 배포 로그에서 «옛 이미지 정리 실패»를 찾습니다. `docker image prune`은 태그 없는 이미지만 지웁니다. 직전 버전까지 지우면 롤백할 때 다시 내려받습니다.
 3. 백업을 지우기 전에 같은 파일이 S3에 있는지 확인합니다.
 
 **`docker volume prune`과 `docker system prune --volumes`는 쓰지 않습니다.**

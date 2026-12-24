@@ -127,6 +127,8 @@ aws ssm put-parameter --type String --name /shadowfit/prod/ADMIN_ALLOWED_IPS --v
 
 ## 롤백
 
+배포가 성공하면 이미지마다 최근 5개와 지금·직전 버전만 남기고 옛 이미지를 지운다(`infra/host/rollout/prune-images.sh`, 시험 `test-prune-images.sh`).
+
 `deploy.sh` 가 헬스체크·스모크 실패 시 직전 태그로 자동 롤백한다. 수동으로 하려면 Run workflow 에 이전 태그를 넣는다.
 
 **스모크(2026-12-17~)**: `/health` 다음에 `infra/host/smoke/smoke_user_flow.py` 가 **실제 사용 흐름**을 한 번 돈다 — 일회용 계정 가입·로그인·온보딩 →
