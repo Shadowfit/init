@@ -46,6 +46,7 @@
 - [pose-ingest-downsampling.md](./pose-ingest-downsampling.md) — pose_data 적재 다운샘플링("1초 평균") (확정 — PR #53 실착수 완료, 이후 여러 차례 재측정도 완료)
 - [projection-end-to-end-remeasure.md](./projection-end-to-end-remeasure.md) — projection "−98.7%"가 API 레벨에서 얼마인지 재측정 설계 (보류 — 실행 미착수, 미결정 5건)
 - [querydsl-adoption.md](./querydsl-adoption.md) — 동적 쿼리 계층(QueryDSL/Criteria) 도입 여부 (확정 — 여러 항목 확정, Criteria 직접사용·Specification 병용 모두 기각)
+- [representative-frame-copy-and-raw-retention.md](./representative-frame-copy-and-raw-retention.md) — 리포트의 대표 자세 좌표를 원본 보존 기간 밖에 따로 두기 (확정 — V45 로 구현, 원본 보존 기간 단축은 미결)
 - [report-read-path.md](./report-read-path.md) — 리포트 기능 읽기 경로 감사 — 병목·갭·로드맵 (미상)
 - [resolution-tiers.md](./resolution-tiers.md) — 해상도 티어 다중 그레인 롤업 설계 (미상 — 설계 방향만 tail에 보임, 실행 여부 불명)
 - [row-shape-partition-interaction.md](./row-shape-partition-interaction.md) — pose_data 행 모양×파티션 상호작용 (보류 — 제목에 "미실행" 명시)
