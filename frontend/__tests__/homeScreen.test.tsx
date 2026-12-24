@@ -8,7 +8,7 @@
  * 라우터·서버는 가짜로 대체한다. 파일 위치가 app/ 밖인 이유는 exerciseBack.test.tsx 참고.
  */
 import React from 'react';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react-native';
+import { cleanup, render, screen, waitFor, fireEvent } from '@testing-library/react-native';
 
 const mockGetDaily = jest.fn();
 const mockGetGoals = jest.fn();
@@ -79,7 +79,8 @@ beforeEach(() => {
 });
 
 // 쿼리 캐시가 남기는 정리 타이머가 jest 를 붙잡지 않게 시험마다 비운다.
-afterEach(() => queryClient.clear());
+// 화면을 먼저 내린다 — 떠 있는 채로 캐시를 비우면 정리 타이머(gcTime)가 남아 jest 가 끝나지 않는다.
+afterEach(async () => { await cleanup(); queryClient.clear(); });
 
 it('섹션을 모두 그린다', async () => {
   await render(<HomeScreen />);

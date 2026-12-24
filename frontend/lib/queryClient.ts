@@ -3,10 +3,11 @@
 // 화면들이 `useFocusEffect` 로 «포커스될 때마다» 같은 GET 을 다시 보냈다(탭을 오가거나 뒤로 가기만 해도).
 // 그중 «거의 안 바뀌는 것» 만 여기서 신선도(staleTime) 를 두고 재사용한다.
 //
-// 🔑 훅(`useQuery`)이 아니라 **`queryClient.fetchQuery`** 로 부른다. 기존 화면은 `useFocusEffect` +
+// 새로 짜거나 손보는 화면은 `useQuery(옵션, queryClient)` 를 쓴다(첫 사례: components/activity, 2026-12-23). 포커스마다
+// 새로 받는 화면이면 로딩·실패·재시도까지 묶은 `useFocusQuery`(lib/useFocusQuery.ts)를 쓴다.
+// 🔑 아직 안 옮긴 화면은 훅이 아니라 **`queryClient.fetchQuery`** 로 부른다. 그 화면은 `useFocusEffect` +
 //    `useState` 로 짜여 있어(로딩·실패·재시도 상태가 화면마다 다르다), 훅으로 갈아엎으면 화면 동작이
 //    같이 바뀐다. `fetchQuery` 는 «신선하면 캐시, 아니면 요청» 만 해 주므로 호출부 한 줄만 바뀐다.
-//    새로 만드는 화면은 `useQuery(옵션, queryClient)` 를 쓴다(첫 사례: components/activity, 2026-12-23).
 //
 // ⚠️ 이 클라이언트는 **세션이 바뀔 때 반드시 비워야 한다** — `services/sessionVersion.ts` 의
 //    `bumpSessionVersion()` 이 `queryClient.clear()` 를 부른다(로그인·로그아웃·강제 로그아웃).
@@ -51,5 +52,11 @@ export const queryKeys = {
   onboarding: (email: string) => ['member', 'onboarding', email] as const,
   /** 온보딩 전체 무효화용 접두 */
   onboardingAll: ['member', 'onboarding'] as const,
+  /** 운동 약속(최근 7일 목표) */
+  goals: ['goals'] as const,
+  nextSession: ['recommendation', 'next-session'] as const,
+  // `report` 접두를 쓰지 않는다 — 기록 삭제가 reportAll 을 무효화하는데, 그때 열려 있는 «방금 지운 리포트» 를 다시 받게 된다.
+  sessionReport: (sessionId: number) => ['session-report', sessionId] as const,
+  sessionFeedback: (sessionId: number) => ['session-feedback', sessionId] as const,
   tts: (email: string) => ['preferences', 'tts', email] as const,
 };
