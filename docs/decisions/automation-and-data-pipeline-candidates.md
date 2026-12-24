@@ -259,6 +259,8 @@ Redis 는 미뤘다(ADR-0008). 캐시는 Caffeine 3개(`exercises`·`exerciseRef
 
 > **2026-12-23 적용(린트만, mypy 는 아직).** `ai-server-test.yml` 에 ruff — `E9,F,ASYNC,RUF006`. 위반 4건을 고쳐 0 에서 시작해 처음부터 막는 검사다.
 
+> **2026-12-24 mypy 적용.** 설정은 `ai-server/mypy.ini`. `app` 전체에서 위반 56건을 정리해 0 에서 시작했고 처음부터 막는다. 실제 문제는 하나 — `app/core/reference_store.py` 는 없는 이름을 import 해서 부르면 바로 실패한다. 쓰는 곳이 없어 지웠다.
+
 ### 3-8. ⚪ 기준 데이터의 출처 기록
 
 `reference_data/`·`analysis_data/`(`_filtered_v2`~`_v4` 등)는 손으로 생성해 커밋한다(`scripts/generate_reference_squat.py` 등). 원본 영상은 라이선스 때문에 커밋할 수 없어 재생성까지는 못 한다. 대신 생성 스크립트가 JSON 안에 **스크립트 커밋, 설정값, 생성 날짜**를 같이 쓰게 하면 «이 기준 데이터가 어떤 설정으로 만들어졌나» 를 나중에 추적할 수 있다.
@@ -430,6 +432,8 @@ PR 에서 도는 것은 이미지 빌드(`tsc -b && vite build`, `cd-admin-web.y
 ### 6-5. 🔶 커버리지 측정
 
 JaCoCo 도 pytest-cov 도 없어 **어디가 시험되지 않았는지 숫자로 안 보인다.** 실패 기준으로 쓰지 않고 보고서만 PR 에 붙인다. 신고·정지처럼 새로 들어오는 코드가 빈 채로 머지되는 것을 보는 용도다.
+
+> **2026-12-24 ai-server 적용.** `ai-server-test.yml` 이 coverage.py 로 줄·분기를 재서 실행 요약에 표로 남긴다. 기준 미달로 막지 않는다.
 
 ### 6-6. 🔶 실기기 확인을 릴리스 절차로
 
