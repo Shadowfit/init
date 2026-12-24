@@ -71,6 +71,8 @@
 >
 > **1-15 — 2026-12-23 적용.** `rollback-compat.yml`: 새 마이그레이션이 든 PR 에서 main 의 코드·시험은 그대로 두고 마이그레이션 폴더만 PR 것으로 바꿔 실 MySQL 시험(`MySqlContainerSupport` 상속 18개 클래스)을 돌린다. 열을 지우거나 이름을 바꾸면 Hibernate `validate` 에서 걸린다. 일부러 하는 것이면 마이그레이션에 `-- rollback-check: ok <이유>`.
 
+> **1-7·1-10·1-11 — 2026-12-24 코드만(apply 전).** 1-7: 월요일마다 오는 두 보고(§4-6 쿼리, §5-7-2 운영 요약)가 알람과 같은 길(SNS → Lambda → Discord)로 오므로 월 1회 시험 알람을 따로 두지 않는다 — **월요일에 글이 안 오면 길이 끊긴 것이다.** 1-10: Caddy 접속 기록 대신 백엔드가 이미 세는 요청 수·5xx 를 `Http5xx`·`HttpRequests` 로 올리고 5분에 5건이면 알린다. 접속 기록을 켜지 않으므로 `?token=` 이 남을 일도 없다(응답 시간은 아직 안 본다). 1-11: CPU 90%·15분 알람.
+
 ### 1-C. 배포 — 스키마·서비스 순서·알림
 
 지금 흐름: 이미지 CD 성공 → `deploy.yml`(workflow_run, 동시 실행 그룹 `deploy-prod` 하나) → S3 번들 → SSM 으로 `deploy.sh` → 헬스·스모크 → 실패하면 직전 태그로 롤백. 기본은 갖춰져 있고, 빈 곳은 **스키마, 서비스 간 순서, 알림**이다.
@@ -90,6 +92,9 @@
 
 > **1-14 — 2026-12-23 구현(운영 배포 전).** `deploy.sh` 가 컨테이너를 바꾸기 전에 `scripts/backup/pre-migration-backup.sh` 를 부른다. 번들의 파일 목록이 아니라 **배포할 이미지의 app.jar** 와 `flyway_schema_history` 를 비교해, 적용 안 된 마이그레이션이 있을 때만 덤프를 뜬다.
 > 목록을 못 읽으면 뜬다. 덤프가 실패하면 아무것도 바꾸지 않고 배포를 멈춘다.
+
+> **1-16·1-17·1-18 — 2026-12-24 구현(운영 배포 전).** 1-16: `deploy_pair.py` 가 같은 커밋의 backend·ai-server 이미지가 둘 다 끝날 때까지(최대 40분) 기다렸다 한 번에 배포한다. 1-17: `deploy.sh` 가 컨테이너를 바꾸는 동안 1초마다 쳐서 못 쓴 시간을 재고, 실행 요약·Discord·릴리스에 남긴다(호스트 안에서 재므로 앞단 재기동은 빠진다). 1-18: 이미지가 바뀐 배포가 성공하면 `prod-YYYYMMDD-N` 릴리스를 만든다.
+> **같이 고친 결함:** `deploy.yml` 의 동시 실행 그룹은 대기를 하나만 둔다 — 한 커밋이 이미지 셋을 다 바꾸면 가운데 배포가 취소돼 옛 이미지가 남을 수 있었다. `queue: max` 로 전부 줄을 세운다.
 
 ### 1-D. 로그 — 형식·보관·개인정보·알람
 
@@ -149,6 +154,8 @@ Dependabot 설정(`.github/dependabot.yml`, 7개 생태계)은 꼼꼼한데 **�
 
 사진 삭제는 전부 `deleteQuietly` 다(`GroupShareService.java:79·82`, `AdminInsightService.java:158·239`). 실패해도 로그만 남고 넘어가니, DB 에는 없는데 디스크에는 남은 파일이 생긴다. 반대로 DB 트랜잭션이 롤백돼도 파일은 이미 지워졌을 수 있다. `PoseDataOrphanMonitor` 와 같은 모양으로 **매일 디스크의 파일 이름과 DB 의 참조를 비교해 세는 작업**을 먼저 두고, 수가 쌓이면 지우는 쪽으로 올린다. 탈퇴 회원 사진이 남으면 «지체 없이 파기» 와 어긋나므로 기준 영상 폴더도 같이 본다.
 
+> **2026-12-24 적용(세기만).** `OrphanFileMonitor` 가 매일 04:50 에 피드 사진·기준 영상 폴더를 DB 와 비교해 «행 없는 파일»(24시간 지난 것만)과 «파일 없는 행» 을 센다. 행 없는 파일이 늘면 알린다(`OrphanFilesNew`). 지우지는 않는다.
+
 ### 2-3. 🟢 숫자를 세는 작업의 결과를 알람으로
 
 `PoseDataOrphanMonitor` 는 고아 행을 **세기만** 하고 게이지로 낸다. 그런데 운영에서 Prometheus 는 기본으로 꺼져 있고(`obs` 프로파일), 알람은 호스트 스크립트 → CloudWatch 경로(`infra/host/alarm/publish-*.sh`)로만 온다. 즉 **지금 이 게이지는 아무도 안 본다.** 같은 처지인 것이 `@Async` 큐 넘침 횟수(#965), 주간 리포트의 `TEMPLATE_FALLBACK` 비율, outbox `PENDING` 의 가장 오래된 나이다. `publish-outbox-failed.sh` 처럼 SQL 몇 줄로 셀 수 있는 것은 같은 스크립트에 지표를 더하면 된다 — 새 도구가 필요 없다. tasks/38 C4 의 «앱 지표 알람» 과 같은 갈래다.
@@ -199,6 +206,10 @@ Redis 는 미뤘다(ADR-0008). 캐시는 Caffeine 3개(`exercises`·`exerciseRef
 
 2-8 의 `openapi.json` 을 Schemathesis 같은 도구에 넣어 정의된 모든 엔드포인트에 이상한 입력을 자동으로 보내고 **500 이 나는 곳**을 찾는다. 2026-09-23 에 고친 «405·415·필수 파라미터 누락이 500» 과 같은 종류를 미리 잡는다. 2-8·2-9 다음.
 
+> **2026-12-24 적용.** `.github/scripts/contract_fuzz.sh`(Schemathesis 4.36.5)를 `full-stack-daily.yml` 이 매일 돌린다. 데이터를 지우므로 로컬 주소에만 돈다. SSE 스트림, 로그아웃·재발급·탈퇴 경로는 뺐다.
+> 처음 돌려 500 이 36건 나왔고 모두 고쳤다 — 공백 경로 변수, 파일이 없거나 깨진 multipart, 방화벽이 막은 파라미터 이름(→ 400), JSON 을 안 받는 `Accept`(→ 406, 오류 본문은 늘 JSON), int 를 넘는 쪽 번호(→ 빈 목록). 이어서 동의 목록 안의 `null` 도 찾아 고쳤다. 다시 돌려 21,219건 중 5xx 0건(4분, 99개 엔드포인트).
+> **한계**: 없는 id 로 부르는 일이 많아 18개 엔드포인트는 대부분 404, 3개는 403 만 받았다 — 그 안쪽 로직은 거의 안 닿는다.
+
 ---
 
 ## 3. FastAPI(ai-server)
@@ -215,6 +226,8 @@ Redis 는 미뤘다(ADR-0008). 캐시는 Caffeine 3개(`exercises`·`exerciseRef
 
 관리자가 올린 mp4 에서 기준 동작을 뽑는 일은 ai-server 가 하고, 결과는 Spring 이 `exercises.reference_extraction_status`(`EXTRACTING`·`READY`·`FAILED`)에 남긴다(`ReferenceExtractionStatusService`, `PoseDataService.saveReferencePoses`). 실패하면 관리자가 화면을 열어야만 알고, AI 가 콜백을 끝내 안 보내면 `EXTRACTING` 에 그대로 멈춘다. §2-3 과 같은 스크립트에 «`FAILED` 수» 와 «한 시간 넘게 `EXTRACTING` 인 수» 를 더하면 된다. 관리자 업로드가 드물어서 우선순위는 낮다.
 
+> **2026-12-24 적용(apply 전).** `ReferenceExtractionMetrics` 가 `FAILED` 와 1시간 넘은 `EXTRACTING` 을 세고, 늘면 알린다(`ReferenceUnfinishedNew`).
+
 ### 3-3. 🟢 프레임 처리 시간 회귀 검사
 
 프레임당 처리 시간(서버급 15~17.6ms, EC2 m6i.large 20~24ms)은 `loadtest/` 로 **사람이 AWS 에서 재서 얻은 값**이다([`ai-load-budget.md`](./ai-load-budget.md)). `app/core/` 를 바꾼 PR 에서 느려져도 지금은 알 수 없다. 고정 프레임 수십 장으로 탐지·분석을 N 번 돌려 ms 를 재는 작업을 CI 에 둔다. GitHub 러너는 값이 흔들리므로 절대값으로 판정하지 않고, **같은 작업 안에서 main 과 PR 을 번갈아 재서 비율로 비교**한다. 처음에는 30% 넘게 느려지면 경고만 내고, 흔들림 폭을 본 뒤 기준을 정한다. `app/core/**`·`requirements.txt` 가 바뀐 PR 에서만 돈다.
@@ -224,6 +237,9 @@ Redis 는 미뤘다(ADR-0008). 캐시는 Caffeine 3개(`exercises`·`exerciseRef
 워커 재기동(D5)은 가짜 uvicorn 시험 9건(`tests/entrypoint_supervise_test.sh`)으로만 확인했다. `loadtest/measure_ai_worker_kill_recovery.sh` 가 있지만 **실제 컨테이너로는 아직 안 돌렸다**(tasks/38 D5). CI 에서 compose 로 ai-server·ai-nginx 를 띄워 워커 하나를 죽이고, 정해진 시간 안에 healthcheck 가 다시 healthy 가 되는지 본다.
 
 같은 작업에 **앞단 Caddy(`infra/edge`)까지 띄워 한 출발지에서 초당 20회를 넘겼을 때 429 가 나오는지**를 넣는다. 공격 지점 점검(PR #1013 §1)에서 찾은 «앞단 뒤에서 `limit_req` 가 사설 대역 면제로 꺼짐» 은 설정을 고친 뒤에도 앞단 구성을 바꾸면 다시 생길 수 있는 종류라, 시험으로 묶어 두는 것이 맞다.
+
+> **2026-12-24 적용(앞단 Caddy 는 빼고).** `.github/scripts/full_stack_check.sh` 를 `full-stack-daily.yml` 이 매일 돌린다. 워커 하나를 SIGKILL 로 죽이고 60초 안에 새 워커가 뜨는지(컨테이너는 그대로), 공인 주소로 보이는 요청 300번에 429 가 나오고 사설 주소는 면제되는지, 그 뒤에도 사용 흐름이 도는지를 본다.
+> 로컬 실제 컨테이너: 워커 복귀 6초(PC 가 바쁠 때는 27초), 공인 주소 300번 중 252번이 429. ai-nginx 에 `X-Forwarded-For` 를 직접 넣어 본 것이라 **`infra/edge` 를 바꿔 생기는 문제는 못 잡는다.**
 
 ### 3-5. 🔶 관절 좌표 고정 기대값 테스트
 
@@ -310,6 +326,8 @@ slow query log 설정이 없다(`docker-compose.prod.yml` `command`, `mysql/my.c
 
 디스크 알람은 있지만 **언제 찰지**는 모른다. 매일 `information_schema.TABLES` 로 테이블별 크기를 CloudWatch 에 올리면 증가 속도가 보인다. `pose_data` 는 파티션 드롭으로 일정해야 정상이라, 계속 늘면 파티션 스케줄러 이상 신호다(§4-1).
 
+> **2026-12-24 적용(운영 배포 전).** 매일 지표로 올리는 대신 주간 운영 요약(§5-7-2)에 테이블 크기 상위 5개와 지난주 대비 변화를 넣었다 — 표마다 지표를 두면 달마다 돈이 들고 증가 속도는 주 단위로 충분하다.
+
 ### 4-10. ⚪ 통계 갱신
 
 대량 삭제(outbox 보존 정리, 파티션 드롭) 뒤에는 옵티마이저 통계가 틀어질 수 있다. 지금 규모에서는 급하지 않다. §4-6 주간 보고에서 실행 계획이 나빠진 쿼리가 보이면 그때 `ANALYZE TABLE` 을 주기 작업으로 넣는다.
@@ -365,6 +383,8 @@ PR 에서 도는 것은 이미지 빌드(`tsc -b && vite build`, `cd-admin-web.y
 | 🔶 | 5-7-4. API 타입 생성 | `src/types.ts` 를 손으로 쓴다. §5-1 의 OpenAPI 생성 결과를 admin-web 에도 쓰면 한 번에 풀린다. 관리자 API 는 앱이 안 쓰는 경로라 어긋나도 알아챌 사람이 더 적다 |
 | 🔶 | 5-7-5. 기반 이미지 취약점 | `caddy:2.10-alpine` CRITICAL(Trivy, #995). §3-6 의 «재검토 날짜를 단 무시 목록 + 막는 검사로 전환» 을 같이 적용한다 |
 
+> **5-7-1·5-7-2·5-7-3 — 2026-12-24 적용(apply·운영 배포 전).** 5-7-1: 게이지(`ModerationMetrics`)는 있었는데 **CloudWatch 로 올리는 곳이 없었다.** 호스트 스크립트가 올리고, 새 건이 생길 때와 12시간 넘게 기다린 건이 있을 때 알린다. 5-7-2: `weekly_ops_report.py` — 월 09:05 KST, 개수만(이름·이메일은 읽지 않는다). 5-7-3: 린트가 아니라 화면 확인만 — `full-stack-daily.yml` 이 데모 시드를 넣고 `npm run capture` 를 돌린다.
+
 ---
 
 ## 6. QA — 사용 흐름 검증
@@ -381,9 +401,13 @@ PR 에서 도는 것은 이미지 빌드(`tsc -b && vite build`, `cd-admin-web.y
 > 이어져야 통과한다. 운영에서 실행: 반복 5, 15초, 끝난 뒤 users·sessions·pose_data 0. 시험 `test_smoke_user_flow.py`(가짜 서버, CI).
 > **안 한 것**: 30분마다 밖에서 돌리기(예약 실행), 사진 경로·관리자 웹 로그인.
 
+> **30분마다 — 2026-12-24 적용(꺼져 있음).** `user-flow-probe.yml` 이 실제 도메인으로 같은 흐름을 돌리고, 두 번 연달아 실패하면 이슈로 남긴다. 저장소 변수 `DEPLOY_ENABLED=true` 와 `SITE_DOMAIN` 이 있어야 돈다.
+
 ### 6-2. 🟢 풀스택 E2E 를 매일 한 번
 
 백엔드 테스트는 H2 에 gRPC 를 끄고 돈다. 앱 → 백엔드 → ai-server → 콜백 → `pose_data`·리포트로 이어지는 흐름은 CI 에서 한 번도 안 돈다. `ai-server/scripts/e1_walkthrough.py` 가 2026-08-16 에 한 번 통과했지만 영상을 커밋할 수 없어 **재현할 수 없다**([`e2e-regression-detector-seam.md`](./e2e-regression-detector-seam.md) §1). 해결 방향(B, 검출기 뒤에서 관절 좌표를 고정 입력으로)은 정해졌고 구현만 남았다. 그것을 만들어 compose 로 전체를 띄우고 데모 시드(`scripts/demo-seed`)를 넣은 뒤 매일 한 번 돌린다. §3-1 정확도 회귀 시험과 고정 입력을 공유한다.
+
+> **2026-12-24 적용.** `full-stack-daily.yml` 이 매일 04:30 KST 에 compose 로 전부 띄워 사용 흐름(§6-1 과 같은 좌표 입력), 관리자 웹 화면 14장 캡처(데모 시드), 계약 시험(§2-11)을 돌린다. 실패하면 이슈 하나에 남기고, 다 통과하면 닫는다. 앱 화면은 포함하지 않는다.
 
 ### 6-3. 🔶 시나리오 문서를 자동 시험으로
 

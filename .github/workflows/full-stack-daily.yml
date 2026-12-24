@@ -1,0 +1,126 @@
+name: 전체 스택 (매일)
+
+# 백엔드 시험은 H2 에 gRPC 를 끄고 돌고, 워커 재기동은 가짜 uvicorn 으로만 확인했다. 그래서 «실제 컨테이너끼리 이어지는가» 는
+# 배포 직후 스모크(운영)에서야 처음 드러난다. 매일 한 번 compose 로 전부 띄워 먼저 본다
+# (docs/decisions/automation-and-data-pipeline-candidates.md §2-11 · §3-4 · §5-7-3 · §6-2).
+#
+#   1. full_stack_check.sh — 사용 흐름, 워커 재기동, 요청 제한(429)
+#   2. 관리자 웹 화면 — 데모 시드를 넣고 메뉴 화면이 다 뜨는지. 화면은 산출물로 올린다
+#   3. Schemathesis — api/openapi.json 의 모든 엔드포인트에 이상한 입력을 보내 5xx 가 나는 곳을 찾는다
+# 하나가 실패해도 나머지는 돈다. 실패가 있으면 이슈 하나에 남기고, 다음에 다 통과하면 닫는다.
+
+on:
+  schedule:
+    - cron: '30 19 * * *'   # 매일 04:30 KST (⚠️ Claude 선택, 사용자 미확정, 2026-12-24)
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/full-stack-daily.yml'
+      - '.github/scripts/full_stack_check.sh'
+      - '.github/scripts/contract_fuzz.sh'
+      - 'infra/host/smoke/**'
+      - 'nginx-ai/**'
+      - 'ai-server/entrypoint.sh'
+
+concurrency:
+  group: full-stack-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  stack:
+    name: compose 전체
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 스택 띄우기
+        run: |
+          cp .env.example .env
+          rand() { openssl rand -hex 24; }
+          db_pw="$(rand)"
+          sed -i \
+            -e "s|^MYSQL_ROOT_PASSWORD=.*|MYSQL_ROOT_PASSWORD=$(rand)|" \
+            -e "s|^MYSQL_PASSWORD=.*|MYSQL_PASSWORD=${db_pw}|" \
+            -e "s|^DB_PASSWORD=.*|DB_PASSWORD=${db_pw}|" \
+            -e "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')|" \
+            -e "s|^INTERNAL_API_TOKEN=.*|INTERNAL_API_TOKEN=$(rand)|" \
+            .env
+          echo "DB_PASSWORD=$db_pw" >> "$GITHUB_ENV"
+          docker compose up -d --build mysql shadowfit-backend shadowfit-ai ai-nginx
+          for _ in $(seq 1 60); do
+            if docker compose exec -T shadowfit-backend wget -qO- http://localhost:9090/actuator/health >/dev/null 2>&1 \
+              && curl -fs http://127.0.0.1:8000/health >/dev/null; then echo "준비됨"; exit 0; fi
+            sleep 5
+          done
+          echo "::error::5분 안에 스택이 뜨지 않았다"; exit 1
+
+      - name: 사용 흐름 · 워커 재기동 · 요청 제한
+        id: flow
+        run: bash .github/scripts/full_stack_check.sh
+
+      - uses: actions/setup-node@v7
+        if: ${{ !cancelled() }}
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: admin-web/package-lock.json
+
+      - name: 관리자 웹 화면
+        id: admin
+        if: ${{ !cancelled() }}
+        run: |
+          bash scripts/demo-seed/run.sh
+          cd admin-web
+          npm ci
+          npm run dev > "$RUNNER_TEMP/vite.log" 2>&1 &
+          for _ in $(seq 1 30); do curl -fs http://localhost:5173/ >/dev/null && break; sleep 1; done
+          npm run capture
+
+      # 관리자 권한으로 지우기까지 하므로 맨 뒤에 둔다.
+      - name: 계약 시험 (Schemathesis) — 5xx 찾기
+        id: contract
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/contract_fuzz.sh
+
+      - name: 실패 시 로그
+        if: failure()
+        run: docker compose logs --no-color --tail 300 > stack.log 2>&1
+
+      - name: 화면·로그 올리기
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: full-stack
+          path: |
+            admin-web/screenshots/
+            contract-report/
+            stack.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+  report:
+    name: 이슈로 남긴다
+    needs: stack
+    if: ${{ !cancelled() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: 전체 스택 시험 실패 (매일)
+          RESULT: ${{ needs.stack.result }}
+        run: |
+          if [ "$RESULT" = success ]; then
+            bash .github/scripts/upsert_issue.sh --close "$TITLE"
+          else
+            echo "실제 컨테이너로 돌린 시험이 실패했다. 어느 단계인지와 로그: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > body.md
+            bash .github/scripts/upsert_issue.sh "$TITLE" body.md
+          fi

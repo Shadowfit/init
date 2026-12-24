@@ -33,6 +33,10 @@ class OutcomeTest(unittest.TestCase):
 
 
 class BuildTest(unittest.TestCase):
+    def test_downtime(self):
+        self.assertIn("중단 시간: backend 41초", dn.build({"OUTCOME": "success", "DOWNTIME": "backend 41초 · ai 9초"})["text"])
+        self.assertNotIn("중단", dn.build({"OUTCOME": "success", "DOWNTIME": ""})["text"])
+
     def test_success_lists_changed_images_short_and_prs(self):
         t = dn.build({"OUTCOME": "success", "BACKEND": SHA, "COMMITS": "#1052 feat(ops): 파티션 감시\n#1051 docs\n",
                       "RUN_URL": "https://github.com/x/y/actions/runs/1"})["text"]

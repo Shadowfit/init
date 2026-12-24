@@ -242,13 +242,32 @@ smoke() {
 
 # 🔴 이 함수는 `if rollout ...` 안에서 불리므로 set -e 가 꺼진다. 각 단계를 && 로 이어야
 #    `pull` 이 실패했을 때 "옛 컨테이너가 아직 healthy" 라는 이유로 성공으로 판정되지 않는다.
+# 컨테이너를 바꾸는 동안 사용자가 몇 초 못 썼나 (자동화 후보 §1-17). 1초마다 백엔드·AI 를 쳐서 실패한 초를 센다.
+# 바깥이 아니라 호스트에서 재므로 앞단(edge) 재기동은 안 들어간다. 재는 것이 실패해도 배포에는 영향이 없다.
+watch_downtime() { # 결과 파일
+  local b=0 a=0 b_down a_down start
+  while :; do
+    start=$SECONDS b_down=0 a_down=0
+    curl -s -o /dev/null --max-time 2 http://127.0.0.1:8080/ || b_down=1       # 401 이어도 떠 있는 것이다
+    curl -fs -o /dev/null --max-time 2 http://127.0.0.1:8000/health || a_down=1 # nginx 의 502 는 못 쓰는 것이다
+    sleep 1
+    b=$((b + b_down * (SECONDS - start))) a=$((a + a_down * (SECONDS - start)))
+    echo "backend ${b}초 · ai ${a}초" > "$1"
+  done
+}
 rollout() {
   ADMIN_ENABLED="${3:-}"
-  write_override "$1" "$2" "${3:-}" \
-    && dc pull \
-    && dc up -d --remove-orphans \
-    && wait_healthy \
-    && smoke
+  write_override "$1" "$2" "${3:-}" && dc pull || return 1
+  local rc=0 out watcher
+  out="$(mktemp)"
+  watch_downtime "$out" 9>&- &
+  watcher=$!
+  dc up -d --remove-orphans && wait_healthy || rc=1
+  kill "$watcher" 2>/dev/null || true
+  wait "$watcher" 2>/dev/null || true
+  log "중단 시간: $(cat "$out")"
+  rm -f "$out"
+  [ $rc = 0 ] && smoke
 }
 
 # ── 복구 전용: MySQL 만 ─────────────────────────────────────────────────────
@@ -377,6 +396,21 @@ if install_slow_query_report; then
   log "쿼리 주간 보고 타이머 설치 완료: $(systemctl list-timers shadowfit-slow-query-report.timer --no-legend | head -1)"
 else
   log "⚠️ 쿼리 주간 보고 타이머 설치 실패 — 느린 쿼리 보고가 오지 않는다(배포에는 영향 없음)"
+fi
+
+# ── 주간 운영 요약 타이머 (자동화 후보 §5-7-2·§4-9) ──────────────────────────────────────
+# slow_query_report.py 의 함수를 쓰므로 같은 폴더에 둔다.
+install_weekly_ops_report() {
+  install -m 0755 "$REL/infra/host/db/weekly_ops_report.py" "$ROOT/db/weekly_ops_report.py" \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-weekly-ops-report.service" /etc/systemd/system/ \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-weekly-ops-report.timer"   /etc/systemd/system/ \
+    && systemctl daemon-reload \
+    && systemctl enable --now shadowfit-weekly-ops-report.timer
+}
+if install_weekly_ops_report; then
+  log "주간 운영 요약 타이머 설치 완료: $(systemctl list-timers shadowfit-weekly-ops-report.timer --no-legend | head -1)"
+else
+  log "⚠️ 주간 운영 요약 타이머 설치 실패 — 월요일 요약이 오지 않는다(배포에는 영향 없음)"
 fi
 
 # ── binlog 반출 타이머 (docs/decisions/binlog-shipping.md) ───────────────────────────────

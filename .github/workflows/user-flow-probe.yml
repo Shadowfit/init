@@ -1,0 +1,53 @@
+name: 사용 흐름 확인 (운영, 30분마다)
+
+# 밖에서 실제 도메인으로 가입 → 운동 → 리포트 → 탈퇴를 한 번 돌린다 (자동화 후보 §6-1 의 나머지 절반).
+# Route53 헬스 체크는 «주소가 200 을 주나» 만 본다. 로그인·판정·리포트가 깨져도, 인증서나 앞단만 깨져도 여기서 드러난다.
+# 일회용 계정을 쓰고 끝나면 탈퇴하므로 통계에 남지 않는다(smoke_user_flow.py 머리말).
+#
+# 켜는 법: 저장소 변수 DEPLOY_ENABLED=true(서버가 떠 있다) 와 SITE_DOMAIN(예: example.com — api.·ai. 를 붙여 친다).
+#          둘 중 하나라도 없으면 건너뛴다. 서버를 내릴 때 DEPLOY_ENABLED=false 로 두면 같이 멈춘다.
+# 한 번 실패하면 1분 뒤 다시 해 보고, 또 실패하면 이슈 하나에 남긴다. 다음에 통과하면 닫는다.
+# GitHub 예약 실행은 몇 분씩 늦거나 빠질 수 있다 — 몇 분 안에 알아야 하는 장애는 Route53 알람(*-down)이 맡는다.
+
+on:
+  schedule:
+    - cron: '13,43 * * * *'   # 정각은 GitHub 예약이 몰려 자주 밀린다
+  workflow_dispatch:
+
+concurrency:
+  group: user-flow-probe
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  probe:
+    name: 사용 흐름
+    if: vars.DEPLOY_ENABLED == 'true' && vars.SITE_DOMAIN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: 가입부터 탈퇴까지
+        id: flow
+        continue-on-error: true
+        env:
+          DOMAIN: ${{ vars.SITE_DOMAIN }}
+        run: |
+          flow() { python3 infra/host/smoke/smoke_user_flow.py --spring "https://api.$DOMAIN" --ai "https://ai.$DOMAIN"; }
+          flow || { echo "::warning::첫 시도 실패 — 1분 뒤 한 번 더"; sleep 60; flow; }
+      - name: 이슈로 남긴다
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: 운영에서 사용 흐름이 끝까지 안 된다
+          OUTCOME: ${{ steps.flow.outcome }}
+        run: |
+          if [ "$OUTCOME" = success ]; then
+            bash .github/scripts/upsert_issue.sh --close "$TITLE"
+          else
+            echo "가입 → 운동 → 리포트 → 탈퇴가 두 번 연달아 실패했다. 어디서 멈췄는지: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > body.md
+            bash .github/scripts/upsert_issue.sh "$TITLE" body.md
+            exit 1
+          fi
