@@ -1,7 +1,7 @@
 # 메이저 버전 업 2건 — springdoc 3.x 와 Gradle 9 는 같은 문을 통과한다
 
 작성일: 2026-08-22
-상태: **결정 대기**. §5 의 선택지 중 무엇도 채택되지 않았다.
+상태: **대체됨 (2026-12-24)** — Spring Boot 4.2.1 로 옮기기로 해 «Boot 3.5 에 남는다» 는 전제가 없어졌다. [`spring-boot-4-migration-feasibility.md`](./spring-boot-4-migration-feasibility.md) 를 본다. 아래는 당시 기록이다.
 계기: dependabot PR [#189](https://github.com/Shadowfit/init/pull/189)·[#190](https://github.com/Shadowfit/init/pull/190) 이 2026-08-11 부터 11일째 열려 있다
 연관: [`architecture-review-2026-08-11.md`](./architecture-review-2026-08-11.md)
 

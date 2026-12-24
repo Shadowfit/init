@@ -42,7 +42,7 @@ C4Container
         Container(adminWeb, "관리자 웹", "React / Vite", "종목, 회원, 신고 관리")
         Container(caddy, "Caddy", "Caddy", "HTTPS 연결을 받아 각 서버로 전달")
         Container(aiNginx, "ai-nginx", "Nginx", "X-AI-Worker 헤더를 보고 AI 프로세스 선택")
-        Container(backend, "백엔드", "Spring Boot 3.5 / Java 21", "회원, 세션, 기록, 모임 API")
+        Container(backend, "백엔드", "Spring Boot 4.2 / Java 21", "회원, 세션, 기록, 모임 API")
         Container(aiServer, "AI 서버", "FastAPI + gRPC / Python 3.12", "횟수, 싱크로율, 자세 결함 판정. 프로세스 3개")
         ContainerDb(mysql, "MySQL", "MySQL 8.4", "회원, 세션, 좌표, 리포트, 전송할 메시지")
     }

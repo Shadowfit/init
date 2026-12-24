@@ -127,7 +127,7 @@ flowchart TB
 | 영역 | 사용 기술 |
 | :--- | :--- |
 | 앱 | React Native · Expo · TypeScript · Zustand · TanStack Query · MediaPipe |
-| 백엔드 | Java 21 · Spring Boot 3.5 · MySQL 8.4 · Flyway · gRPC · Micrometer |
+| 백엔드 | Java 21 · Spring Boot 4.2 · MySQL 8.4 · Flyway · gRPC · Micrometer |
 | AI 서버 | Python · FastAPI · DTW(dtaidistance) · MediaPipe(기준 영상 분석) · gRPC |
 | 관리자 웹 | React · Vite · TypeScript |
 | 인프라 | AWS EC2 · Terraform · Docker Compose · nginx · Caddy · GitHub Actions · Prometheus · Grafana |
