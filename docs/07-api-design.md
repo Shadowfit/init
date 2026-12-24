@@ -270,12 +270,12 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 | `GET /groups/shares?sessionId=` | 이 운동을 이미 공유한 모임 |
 | `PUT·DELETE /groups/{groupId}/events/{seq}/reactions/{kind}` | 리액션 달기·취소. `HEART`, `FIRE` |
 | `PUT·DELETE /groups/{groupId}/events/{seq}/cheers` | 응원 한마디 쓰기·지우기. 글마다 한 사람당 하나 |
-| `GET /feed-photos/{name}` | 피드 사진 |
+| `GET /feed-photos/{name}?exp=&sig=` | 피드 사진. 주소는 피드 응답에 들어 있는 것을 그대로 쓴다 |
 | `GET /groups/{groupId}/events?afterSeq=` | 연결이 끊긴 동안 놓친 이벤트 |
 
 - 응답의 `nextBeforeSeq`를 다음 요청의 `beforeSeq`에 넣습니다. `null`이면 마지막 페이지입니다.
 - 같은 운동은 모임마다 한 번만 공유할 수 있습니다. 싱크로율은 공개하지 않습니다.
-- 공유 사진은 jpg·png·webp, 최대 10MB입니다. 웹의 `<img>`는 인증 헤더를 보낼 수 없어 사진은 토큰 없이 열립니다. 파일 이름은 추측하기 어려운 UUID이며, 받은 기기에서만 30일 동안 캐시합니다. 촬영 위치 같은 메타데이터는 저장할 때 지웁니다.
+- 공유 사진은 jpg·png·webp, 최대 10MB입니다. 웹의 `<img>`는 인증 헤더를 보낼 수 없어, 사진은 토큰 대신 응답에 담긴 서명된 주소로 엽니다. 주소는 발급 후 12~24시간 뒤 만료되고, 서명이 없거나 만료되면 403입니다. 만료된 주소는 피드를 다시 조회하면 새로 받습니다. 촬영 위치 같은 메타데이터는 저장할 때 지웁니다.
 - 앱은 모르는 `type`의 피드 항목을 무시해야 합니다.
 
 ### 알림

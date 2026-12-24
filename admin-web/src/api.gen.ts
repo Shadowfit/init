@@ -742,7 +742,7 @@ export interface paths {
         };
         /**
          * 피드 사진
-         * @description 공유 글 payload 의 photoUrl. 없거나 형식이 다른 이름이면 404.
+         * @description 공유 글 payload 의 photoUrl 을 그대로 쓴다. 서명이 없거나 틀리거나 만료되면 403, 없는 사진이면 404.
          */
         get: operations["photo"];
         put?: never;
@@ -5272,7 +5272,10 @@ export interface operations {
     };
     photo: {
         parameters: {
-            query?: never;
+            query?: {
+                exp?: number;
+                sig?: string;
+            };
             header?: never;
             path: {
                 name: string;

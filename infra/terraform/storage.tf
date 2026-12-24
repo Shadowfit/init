@@ -134,3 +134,66 @@ resource "aws_volume_attachment" "data" {
   volume_id   = aws_ebs_volume.data.id
   instance_id = aws_instance.app.id
 }
+
+# ── 피드 사진 버킷 ──────────────────────────────────────────────────────
+# 비공개. 사진은 백엔드가 주소의 서명을 확인한 뒤 내려준다(FeedPhotoController) — S3 주소를 앱에 주지 않는다.
+resource "aws_s3_bucket" "feed_photos" {
+  bucket = "${var.name}-feed-photos-${data.aws_caller_identity.current.account_id}"
+}
+
+resource "aws_s3_bucket_public_access_block" "feed_photos" {
+  bucket                  = aws_s3_bucket.feed_photos.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "feed_photos" {
+  bucket = aws_s3_bucket.feed_photos.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+# files-backup.sh 는 호스트 폴더만 올리므로 여기 사진은 백업 버킷에 없다. 실수로 지운 사진은 이 버전 기록으로 살린다.
+resource "aws_s3_bucket_versioning" "feed_photos" {
+  bucket = aws_s3_bucket.feed_photos.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+# Claude 선택(사용자 미확정): 7일 — 다른 버킷의 이전 판 보관과 같다. 탈퇴 회원의 사진도 이 기간 뒤 완전히 지워지며,
+# 계정 삭제 안내문의 «백업 사본 최대 37일» 안이다.
+resource "aws_s3_bucket_lifecycle_configuration" "feed_photos" {
+  bucket     = aws_s3_bucket.feed_photos.id
+  depends_on = [aws_s3_bucket_versioning.feed_photos]
+
+  rule {
+    id     = "expire-deleted-photos"
+    status = "Enabled"
+
+    filter {}
+
+    expiration {
+      expired_object_delete_marker = true
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = 7
+    }
+  }
+}
+
+# deploy.sh 가 이 경로의 값을 .env 로 옮긴다 — apply 뒤 «다음 배포» 부터 백엔드가 S3 를 쓴다.
+resource "aws_ssm_parameter" "feed_photo_bucket" {
+  name       = "${local.ssm_param_prefix}/FEED_PHOTO_S3_BUCKET"
+  type       = "String"
+  value      = aws_s3_bucket.feed_photos.bucket
+  depends_on = [aws_iam_role_policy.host]
+}
