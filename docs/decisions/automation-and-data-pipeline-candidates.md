@@ -30,7 +30,7 @@
 | 🔶 | 문서와 실제 상태 | [`../19-deployment.md`](../19-deployment.md) 는 아직 «이미지 빌드·푸시까지만 자동, 배포는 수동» 이라고 적혀 있다(9행·135행). 실제로는 `deploy.yml` 이 자동 배포한다 | 문서 고침. 상태표 갱신 자동화는 §7-4 | `docs/19-deployment.md:9` |
 | ⚪ | staging | 없음(C5) | 서버비가 두 배라 자동화가 아니라 비용 결정이다. 이 문서에서는 다루지 않는다 | |
 
-> **Terraform 어긋남 — 2026-12-11 적용(보기만, apply 는 사람).** `.github/workflows/terraform-drift.yml` 이 매일 09:00 KST 에 `terraform plan -lock=false -detailed-exitcode` 를 돌리고, 다르면 알람과 같은 SNS 토픽 → Discord 로 알린다(고칠 때까지 매일). «Terraform 밖에서 바뀐 것»(`resource_drift`)과 «apply 하면 바뀔 것»(`resource_changes`)을 나눠 보이고, 뒤만 있으면 «머지된 코드가 apply 안 됐을 가능성» 이라고 적는다 — 이번 배포 중단의 모양이다. **저장소가 공개라** plan 원문은 어디에도 남기지 않고 `.github/scripts/drift_summary.py` 가 리소스 주소와 동작만 뽑는다(시험이 값이 새지 않는지 본다, 7건). 역할은 `infra/terraform/drift.tf` 의 `<name>-github-drift`: main 브랜치만, AWS 관리형 `ReadOnlyAccess` 에서 **내용을 읽는 API 는 Deny** — 상태 파일 외 S3 객체(DB 백업 덤프·배포 번들), 로그 내용, 계정 SSM 파라미터(웹훅 주소), SSM 명령 출력 등. 쓰기 권한은 알람 토픽 `sns:Publish` 하나. `terraform validate`·actionlint 통과(로컬 Docker). **사람이 할 것:** `terraform apply` → 저장소 변수 `AWS_DRIFT_ROLE_ARN` = `terraform output github_drift_role_arn`(없으면 워크플로가 건너뛴다). 로컬 `terraform.tfvars` 가 기본값과 다르면 그 내용을 시크릿 `TERRAFORM_TFVARS` 에 — 안 넣으면 그 차이가 매일 «apply 하면 바뀔 것» 으로 나온다.
+> **Terraform 어긋남 — 2026-12-11 적용(보기만, apply 는 사람).** `.github/workflows/terraform-drift.yml` 이 매일 09:00 KST 에 `terraform plan -lock=false -detailed-exitcode` 를 돌리고, 다르면 알람과 같은 SNS 토픽 → Discord 로 알린다(고칠 때까지 매일). «Terraform 밖에서 바뀐 것»(`resource_drift`)과 «apply 하면 바뀔 것»(`resource_changes`)을 나눠 보이고, 뒤만 있으면 «머지된 코드가 apply 안 됐을 가능성» 이라고 적는다 — 이번 배포 중단의 모양이다. **저장소가 공개라** plan 원문은 어디에도 남기지 않고 `.github/scripts/drift_summary.py` 가 리소스 주소와 동작만 뽑는다(시험이 값이 새지 않는지 본다, 7건). 역할은 `infra/terraform/drift.tf` 의 `<name>-github-drift`: main 브랜치만, AWS 관리형 `ReadOnlyAccess` 에서 **내용을 읽는 API 는 Deny** — 상태 파일 외 S3 객체(DB 백업 덤프·배포 번들), 로그 내용, 계정 SSM 파라미터(비밀번호·토큰·웹훅 주소. Terraform 이 만든 피드 사진 버킷 이름만 예외, 2026-12-24), SSM 명령 출력 등. 쓰기 권한은 알람 토픽 `sns:Publish` 하나. `terraform validate`·actionlint 통과(로컬 Docker). **사람이 할 것:** `terraform apply` → 저장소 변수 `AWS_DRIFT_ROLE_ARN` = `terraform output github_drift_role_arn`(없으면 워크플로가 건너뛴다). 로컬 `terraform.tfvars` 가 기본값과 다르면 그 내용을 시크릿 `TERRAFORM_TFVARS` 에 — 안 넣으면 그 차이가 매일 «apply 하면 바뀔 것» 으로 나온다.
 
 > **주간 복구 확인 — 2026-12-23 구현(운영 배포 전).** 위 표의 안과 달리 Actions 가 아니라 **호스트**에서 돈다: 저장소가 공개라 개인정보가 든 덤프를 러너로 가져가지 않는다(drift 역할이 덤프 읽기를 막은 것과 같은 이유).
 > `scripts/backup/verify-latest-dump.sh` 가 매주 일요일 04:30 KST 최신 덤프를 네트워크 없는 일회용 MySQL 에 붓고 Flyway 버전·테이블 목록·회원 수를 운영과 대조한다. 8일째 성공이 없으면 알람 `restore-verify-stale`.
@@ -66,6 +66,8 @@
 앱 에러 추적(Sentry)은 코드가 있지만 DSN 이 없어 꺼져 있다(A8) — 계정을 만드는 사람의 결정이 필요해 이 표에서 뺐다.
 
 > **1-7·1-12 — 2026-12-23 코드만(apply 전).** `infra/terraform/visibility.tf`: 알람 전달 Lambda 의 `Errors` 를 **Lambda 를 거치지 않는 이메일**로 알리고(`alert_fallback_email` 을 줘야 생긴다), 대시보드 한 장을 만든다. 같은 파일에 §1-20 ERROR 급증 알람(임계 10줄/5분은 잰 값이 아니다)과 §1-23 저장 쿼리 3개. **사람이 할 것:** `terraform apply`, 구독 확인 메일 누르기. 월 1회 시험 알람은 아직 없다.
+>
+> **1-12 대응 문서 — 2026-12-24 코드만(apply 전).** [`docs/alarm-runbook.md`](../alarm-runbook.md) 에 알람마다 절을 두고, 알람 전달 Lambda 가 🔴 메시지에 그 절의 링크를 붙인다. 링크를 알람 설명(.tf)이 아니라 Lambda 에서 만드는 이유: 알람마다 설명을 고치지 않아도 되고, 절이 빠진 알람은 Lambda 시험이 PR 에서 잡는다. 절차는 실제 장애에 써 보지 않았다.
 >
 > **1-2 — 2026-12-24 코드만(apply 전).** `storage.tf` 의 DLM 정책이 데이터 볼륨을 매일 03:40 KST(시작은 한 시간 안)에 뜨고 최근 7개를 남긴다. 30시간 동안 성공이 없으면 알린다(`snapshot-missing`). 새 피드 사진은 S3 버킷에 있어 여기 안 담긴다. 되살리는 순서는 [`../21-backup-and-restore.md`](../21-backup-and-restore.md) «디스크 스냅숏으로 복구» — 훈련은 안 해 봤다.
 
@@ -238,6 +240,10 @@ Redis 는 미뤘다(ADR-0008). 캐시는 Caffeine 3개(`exercises`·`exerciseRef
 
 프레임당 처리 시간(서버급 15~17.6ms, EC2 m6i.large 20~24ms)은 `loadtest/` 로 **사람이 AWS 에서 재서 얻은 값**이다([`ai-load-budget.md`](./ai-load-budget.md)). `app/core/` 를 바꾼 PR 에서 느려져도 지금은 알 수 없다. 고정 프레임 수십 장으로 탐지·분석을 N 번 돌려 ms 를 재는 작업을 CI 에 둔다. GitHub 러너는 값이 흔들리므로 절대값으로 판정하지 않고, **같은 작업 안에서 main 과 PR 을 번갈아 재서 비율로 비교**한다. 처음에는 30% 넘게 느려지면 경고만 내고, 흔들림 폭을 본 뒤 기준을 정한다. `app/core/**`·`requirements.txt` 가 바뀐 PR 에서만 돈다.
 
+> **2026-12-24 적용(경고만).** `ai-frame-time.yml` 이 `ai-server/app` 을 바꾼 PR 에서 `ai-server/tests/frame_time.py` 로 main 과 PR 을 번갈아 재고, 1.3배를 넘으면 경고한다.
+> 위 15~24ms 는 서버가 사진에서 관절을 찾던 때의 값이다. 그 경로는 #1127 로 없어져서, 지금은 `POST /pose/frames` 의 좌표 처리(각도·횟수·싱크로율, 한 장에 1ms 안팎)를 잰다.
+> **안 재는 것**: 기준 영상 추출(MediaPipe), 라이브러리만 올린 PR(양쪽을 같은 라이브러리로 잰다), Spring 전송.
+
 ### 3-4. 🟢 실제 컨테이너 시험 — 워커 재기동과 요청 제한
 
 워커 재기동(D5)은 가짜 uvicorn 시험 9건(`tests/entrypoint_supervise_test.sh`)으로만 확인했다. `loadtest/measure_ai_worker_kill_recovery.sh` 가 있지만 **실제 컨테이너로는 아직 안 돌렸다**(tasks/38 D5). CI 에서 compose 로 ai-server·ai-nginx 를 띄워 워커 하나를 죽이고, 정해진 시간 안에 healthcheck 가 다시 healthy 가 되는지 본다.
@@ -392,6 +398,8 @@ PR 에서 도는 것은 이미지 빌드(`tsc -b && vite build`, `cd-admin-web.y
 | 🔶 | 5-7-5. 기반 이미지 취약점 | `caddy:2.10-alpine` CRITICAL(Trivy, #995). §3-6 의 «재검토 날짜를 단 무시 목록 + 막는 검사로 전환» 을 같이 적용한다 |
 
 > **5-7-1·5-7-2·5-7-3 — 2026-12-24 적용(apply·운영 배포 전).** 5-7-1: 게이지(`ModerationMetrics`)는 있었는데 **CloudWatch 로 올리는 곳이 없었다.** 호스트 스크립트가 올리고, 새 건이 생길 때와 12시간 넘게 기다린 건이 있을 때 알린다. 5-7-2: `weekly_ops_report.py` — 월 09:05 KST, 개수만(이름·이메일은 읽지 않는다). 5-7-3: 린트가 아니라 화면 확인만 — `full-stack-daily.yml` 이 데모 시드를 넣고 `npm run capture` 를 돌린다.
+>
+> **5-7-3 린트 — 2026-12-24 적용.** `admin-web/.oxlintrc.json`, `admin-web-test.yml`. ESLint 가 아니라 앱과 같은 oxlint. 오류 0 에서 시작해 막는 검사다(React Compiler 준비 규칙 3건은 경고로만).
 
 ---
 
@@ -436,6 +444,8 @@ PR 에서 도는 것은 이미지 빌드(`tsc -b && vite build`, `cd-admin-web.y
 JaCoCo 도 pytest-cov 도 없어 **어디가 시험되지 않았는지 숫자로 안 보인다.** 실패 기준으로 쓰지 않고 보고서만 PR 에 붙인다. 신고·정지처럼 새로 들어오는 코드가 빈 채로 머지되는 것을 보는 용도다.
 
 > **2026-12-24 ai-server 적용.** `ai-server-test.yml` 이 coverage.py 로 줄·분기를 재서 실행 요약에 표로 남긴다. 기준 미달로 막지 않는다.
+
+> **앱 — 2026-12-24 적용(보고만).** `frontend-test.yml` 의 jest 가 커버리지를 재고 `.github/scripts/jest_coverage_summary.py` 가 단계 요약에 폴더별로 적는다. node 시험이 맡는 파일은 jest 가 재지 못해 표에서 뺀다. 백엔드는 JaCoCo 로 이미 보고한다.
 
 ### 6-6. 🔶 실기기 확인을 릴리스 절차로
 

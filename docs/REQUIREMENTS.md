@@ -7,7 +7,7 @@
 | 구성 | 하는 일 | 기술 |
 |---|---|---|
 | 앱 | 카메라 화면에서 관절을 찾고 결과를 보여 줌 | React Native, Expo, MediaPipe |
-| 백엔드 | 회원·운동·기록·모임 관리 | Java 21, Spring Boot 3.5 |
+| 백엔드 | 회원·운동·기록·모임 관리 | Java 21, Spring Boot 4.2 |
 | AI 서버 | 횟수·싱크로율·자세 결함 판정 | Python 3.12, FastAPI |
 | 관리자 웹 | 종목·회원·신고 관리 | React |
 | DB | 데이터 저장 | MySQL 8.4 |

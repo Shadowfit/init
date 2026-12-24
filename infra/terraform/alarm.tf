@@ -20,6 +20,10 @@ data "archive_file" "alert_forwarder" {
   type        = "zip"
   source_file = "${path.module}/lambda/alert_forwarder.py"
   output_path = "${path.module}/.build/alert_forwarder.zip"
+
+  # zip 에는 파일 권한도 들어간다. 고정하지 않으면 Windows(0666)와 리눅스 CI(0644)의 해시가 달라, 코드가 같아도
+  # 매일 어긋남 점검(terraform-drift.yml)이 이 Lambda 를 «바뀔 것» 으로 알린다(2026-12-24).
+  output_file_mode = "0644"
 }
 
 data "aws_iam_policy_document" "lambda_assume" {

@@ -12,7 +12,7 @@
 
 Gradle은 저장소에 있는 래퍼(`gradlew`)를 쓰므로 따로 설치하지 않습니다.
 
-**Spring Boot는 3.5.16을 씁니다.** 4.x로 올리지 않기로 결정했으므로([이유](./decisions/major-version-upgrade-policy.md)) 새 모듈을 만들 때도 버전을 맞춥니다.
+**Spring Boot는 4.2.1을 씁니다**([3.5에서 옮긴 이유](./decisions/spring-boot-4-migration-feasibility.md)). 새 모듈을 만들 때도 버전을 맞춥니다. JSON은 아직 Jackson 2(`com.fasterxml.jackson`)로 다루므로 `tools.jackson`(Jackson 3)을 섞어 쓰지 않습니다.
 
 ## 실행
 

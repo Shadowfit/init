@@ -3,7 +3,7 @@
   MediaPipe 를 건너뛰고 Spring+MySQL 적재 경로만 ghz 로 풀스로틀.
 
   사전조건 (README.md 참조):
-    - 백엔드 gRPC 가 :6565 에서 reflection 켜진 채 떠 있음 (application.yml grpc.server.reflection-enabled: true)
+    - 백엔드 gRPC 가 :6565 에서 reflection 켜진 채 떠 있음 (application.yml spring.grpc.server.reflection.enabled: true)
     - $env:INTERNAL_API_TOKEN 설정 (서버와 동일 값)
     - 세션 row 존재 — batch_multi.json 이 쓰는 901~1900. 없으면 전 요청이 SESSION_NOT_FOUND 다:
         docker exec -i shadowfit-mysql mysql -ushadowfit -pshadowfit shadowfit < ..\seed\seed-multi-sessions.sql

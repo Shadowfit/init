@@ -29,7 +29,7 @@
 
 ### 사전조건
 
-1. **백엔드 gRPC 가 :6565 에 떠 있음** — reflection 켜진 상태 (`application.yml` `grpc.server.reflection-enabled: true`).
+1. **백엔드 gRPC 가 :6565 에 떠 있음** — reflection 켜진 상태 (`application.yml` `spring.grpc.server.reflection.enabled: true`).
    ghz 가 reflection 으로 스키마 자동 인식 → proto 파일·import 경로 지정 불필요.
 > 🔴 **기본 페이로드는 `batch_multi.json` 이다 (2026-08-12, [#166](https://github.com/Shadowfit/init/issues/166)).**
 > 전 요청이 `session_id=801` 하나로 가면 모든 INSERT 가 같은 인덱스 리프로 몰려 커밋이 직렬화되고,

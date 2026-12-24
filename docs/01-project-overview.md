@@ -48,7 +48,7 @@ ShadowFit은 스마트폰 카메라로 운동 자세를 분석해 기준 동작�
 | 구분 | 기술 |
 |---|---|
 | 앱 | React Native 0.86 · Expo SDK 57 · TypeScript · MediaPipe |
-| 백엔드 | Java 21 · Spring Boot 3.5.16 (4.x로 올리지 않기로 결정) |
+| 백엔드 | Java 21 · Spring Boot 4.2.1 |
 | AI 서버 | Python 3.12 · FastAPI · DTW |
 | 관리자 웹 | React · Vite · TypeScript |
 | 데이터베이스 | MySQL 8.4 · Flyway |

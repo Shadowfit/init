@@ -45,7 +45,7 @@ export default function OutboxFailed() {
               <table className="data">
                 <thead><tr>
                   <th className="num">#</th><th>종류</th><th>대상</th><th className="num">재시도</th>
-                  <th>실패 원인</th><th>생성</th><th>다시 보낸 기록</th><th></th>
+                  <th>실패 원인</th><th>생성</th><th>다시 보낸 기록</th><th aria-label="작업" />
                 </tr></thead>
                 <tbody>
                   {data.content.length === 0 && <tr><td colSpan={8} className="empty">실패한 이벤트가 없어요.</td></tr>}

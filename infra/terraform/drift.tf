@@ -46,12 +46,19 @@ data "aws_iam_policy_document" "github_drift" {
     resources = ["*"]
   }
 
-  # 이 계정의 파라미터(웹훅 주소 등)는 못 읽는다. 공개 AMI 파라미터(arn:aws:ssm:…::parameter/aws/service/…, 계정 없음)는 plan 이 읽는다.
+  # 이 계정의 파라미터(비밀번호·토큰·웹훅 주소)는 못 읽는다. 예외는 아래 둘뿐이다.
+  #   1. 공개 AMI 파라미터(계정 칸이 빈 ARN) — ec2.tf 의 data 가 plan 때 읽는다.
+  #   2. 피드 사진 버킷 이름 — Terraform 이 만든 값이라 plan 이 실제 값과 비교한다. 비밀이 아니다.
+  #      막아 두면 plan 이 AccessDenied 로 끝나 어긋남을 하나도 못 본다(2026-12-24 첫 실행).
+  # Terraform 으로 파라미터를 더 만들면 여기에도 더한다. 비밀값은 Terraform 으로 만들지 않는다.
   statement {
-    sid       = "NoAccountParameters"
-    effect    = "Deny"
-    actions   = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath", "ssm:GetParameterHistory"]
-    resources = ["arn:aws:ssm:*:${data.aws_caller_identity.current.account_id}:parameter/*"]
+    sid     = "NoAccountParameters"
+    effect  = "Deny"
+    actions = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath", "ssm:GetParameterHistory"]
+    not_resources = [
+      "arn:aws:ssm:*::parameter/aws/service/*",
+      aws_ssm_parameter.feed_photo_bucket.arn,
+    ]
   }
 
   # 어긋남을 알람과 같은 토픽으로 보낸다 → Lambda → Discord.

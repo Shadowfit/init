@@ -4422,7 +4422,7 @@ export interface components {
         };
         SseEmitter: {
             /** Format: int64 */
-            timeout: number | null;
+            timeout: number;
         };
         /** @description 싱크로율 판정 기준 변경 */
         ThresholdUpdateDto: {

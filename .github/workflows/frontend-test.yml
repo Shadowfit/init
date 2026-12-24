@@ -29,6 +29,8 @@ on:
       # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
       - '.github/scripts/test_count_guard.py'
       - '.github/test-count-baseline.json'
+      - '.github/scripts/jest_coverage_summary.py'
+      - '.github/scripts/test_jest_coverage_summary.py'
   push:
     branches: [main]
     paths:
@@ -40,6 +42,8 @@ on:
       # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
       - '.github/scripts/test_count_guard.py'
       - '.github/test-count-baseline.json'
+      - '.github/scripts/jest_coverage_summary.py'
+      - '.github/scripts/test_jest_coverage_summary.py'
 
 # 같은 브랜치에 연속 푸시하면 이전 실행은 취소 — 러너 시간 낭비 방지
 concurrency:
@@ -130,12 +134,20 @@ jobs:
       # 뒤로가기 확인과 LoadError 가 걸려 있다(__tests__/, components/ui/__tests__/).
       - name: jest — 화면·컴포넌트
         working-directory: frontend
-        run: npm test -- --ci --json --outputFile=jest-results.json
+        run: npm test -- --ci --json --outputFile=jest-results.json --coverage --coverageReporters=json-summary
 
       # 테스트가 «조용히» 빠지는 것을 잡는다(§6-7) — 실행 수가 기준보다 적거나 건너뜀이 기준보다 많으면 실패.
       # 기준: .github/test-count-baseline.json. 테스트를 지우거나 조건부 테스트를 더할 때만 같은 PR 에서 고친다.
       - name: 테스트 수 검사 — jest (조용히 빠진 테스트)
         run: python3 .github/scripts/test_count_guard.py frontend-jest --jest-json frontend/jest-results.json
+
+      # 커버리지는 보고만 한다(기준 미달로 실패시키지 않음) — 백엔드와 같다(§6-5, 2026-12-24).
+      # 재는 폴더는 frontend/package.json 의 jest.collectCoverageFrom.
+      - name: 커버리지 요약 (jest)
+        if: always()
+        run: |
+          python3 .github/scripts/test_jest_coverage_summary.py
+          python3 .github/scripts/jest_coverage_summary.py frontend/coverage/coverage-summary.json frontend >> "$GITHUB_STEP_SUMMARY"
 
   # 웹 번들이 실제로 만들어지는지. tsc·jest 는 react-native-web 을 거치지 않아서, 웹에서만 깨지는 의존성 조합을 못 본다 —
   # 2026-12-22 묶음 상향이 react-native-web 을 0.22 로 올려 웹 번들이 실패했는데 위 검사는 전부 통과했다.

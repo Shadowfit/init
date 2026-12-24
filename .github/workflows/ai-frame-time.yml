@@ -1,0 +1,43 @@
+name: AI 처리 시간
+
+# 좌표 판정이 main 보다 느려졌는지 PR 에서 본다(§3-3). 같은 러너에서 main 과 PR 을 번갈아 재서 비율로 비교한다.
+# 경고만 내고 막지 않는다 — 러너에서 비율이 얼마나 흔들리는지 쌓인 뒤 막을지 정한다.
+
+on:
+  pull_request:
+    paths:
+      - 'ai-server/app/**'
+      - 'ai-server/tests/frame_time.py'
+      - 'ai-server/tests/rep_accuracy.py'
+      - '.github/workflows/ai-frame-time.yml'
+
+concurrency:
+  group: ai-frame-time-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: main 과 처리 시간 비교
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # PR 의 머지 커밋(main + 이 PR)과 그 첫 부모(main)를 받는다. 둘의 차이가 이 PR 이다.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - run: git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: ai-server/requirements.txt
+      # 양쪽 모두 PR 의 라이브러리로 잰다. 그래서 라이브러리만 올린 PR 이 느려진 것은 못 잡는다.
+      - run: pip install --require-hashes -r ai-server/requirements.txt
+
+      - name: 비교
+        working-directory: ai-server
+        run: python tests/frame_time.py --base "$RUNNER_TEMP/base/ai-server" >> "$GITHUB_STEP_SUMMARY"
