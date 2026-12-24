@@ -14,7 +14,7 @@ ShadowFit은 휴대폰 카메라로 운동 자세를 분석하는 앱입니다. 
 
 ## 2. 제약사항
 
-- Spring Boot는 3.5.16을 씁니다. 4.x로 올리지 않은 이유는 [버전 업그레이드 기준](./decisions/major-version-upgrade-policy.md)에 있습니다.
+- Spring Boot는 4.2.1을 씁니다. 3.5에서 옮긴 이유는 [Spring Boot 4 이전](./decisions/spring-boot-4-migration-feasibility.md)에 있습니다.
 - 사용자에게 보이는 문구는 한국어로만 제공합니다.
 - 로컬 부하 테스트는 2코어 PC 한 대에서 DB, 백엔드, 부하 생성기를 함께 실행했습니다. 초당 처리량 자체보다 변경 전후의 차이를 봅니다.
 - 관절 찾기와 카메라 처리에 네이티브 코드가 필요해 Expo Go를 쓸 수 없습니다.

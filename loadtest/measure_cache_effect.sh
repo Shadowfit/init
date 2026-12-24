@@ -48,7 +48,7 @@ boot() {   # $1 = ON|OFF, $2 = 로그 이름
   INTERNAL_API_TOKEN=cachefx-local JWT_SECRET=dev-only-insecure-jwt-secret-never-use-in-prod-0000 \
   DB_PASSWORD=cachefx-pw AI_SERVER_HOST=127.0.0.1 AI_SERVER_GRPC_PORT=1 AUTH_RATE_LIMIT_ENABLED=false \
   "$JAVA" -Xmx1g -jar "$JAR" --spring.profiles.active=dev \
-    --server.port=$PORT --management.server.port=$MGMT_PORT --grpc.server.port=$GRPC_PORT \
+    --server.port=$PORT --management.server.port=$MGMT_PORT --spring.grpc.server.port=$GRPC_PORT \
     --spring.datasource.url="jdbc:mysql://127.0.0.1:$DB_PORT/shadowfit?serverTimezone=Asia/Seoul&characterEncoding=UTF-8" \
     --spring.datasource.username=cachefx --spring.datasource.password=cachefx-pw \
     --logging.level.root=WARN --logging.level.org.hibernate.SQL=OFF \

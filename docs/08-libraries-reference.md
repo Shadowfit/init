@@ -25,10 +25,10 @@
 |---|---|---|
 | 기본 | `spring-boot-starter-web` · `data-jpa` · `security` · `validation` | REST API, DB, 인증, 입력 검증 |
 | 실시간 통신 | `spring-boot-starter-websocket` | 모임 실시간 알림 |
-| DB | `mysql-connector-j` · `flyway-core` · `flyway-mysql` | MySQL 연결과 스키마 변경 |
+| DB | `mysql-connector-j` · `spring-boot-starter-flyway` · `flyway-mysql` | MySQL 연결과 스키마 변경 |
 | 조회 | `querydsl-jpa` (`jakarta`) | 관리자 목록의 조건 검색. `jakarta`를 빠뜨리면 `javax`용 라이브러리가 설치됨 |
-| AI 서버 통신 | `grpc-client-spring-boot-starter` · `grpc-server-spring-boot-starter` | 분석 요청과 결과 수신 |
-| 장애 대응 | `resilience4j-spring-boot3` | AI 서버 호출에 서킷 브레이커 적용 |
+| AI 서버 통신 | `spring-boot-starter-grpc-client` · `spring-boot-starter-grpc-server` | 분석 요청과 결과 수신 |
+| 장애 대응 | `resilience4j-spring-boot4` | AI 서버 호출에 서킷 브레이커 적용 |
 | 스케줄러 | `shedlock-spring` | 서버가 여러 대일 때 같은 작업이 중복 실행되지 않게 함 |
 | 캐시 | `spring-boot-starter-cache` · `caffeine` | 서버 메모리 캐시. Redis는 쓰지 않음 |
 | 인증 | `jjwt` | JWT 발급과 확인 |
