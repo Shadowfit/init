@@ -1,60 +1,62 @@
-# AI 측 작업 요청 — TTS 피드백 분류·송신
+# AI 서버 작업 요청: TTS 피드백 분류와 전송
 
-> ## 🔴 2.5개월간 착수되지 않았다 (2026-08-08 코드 확인)
->
-> 이 문서 아래 배경 블록은 *"AI 담당자는 **pb2 재생성 + `spring_client` 함수 신설만** 진행하면 됨"* 이라고 적었다. **그 둘이 아직 안 됐다.**
->
-> | 확인 | 결과 |
-> |---|---|
-> | `ai-server/` 전체에서 `FeedbackBatch` · `feedback_batch` 사용 | **0건** |
-> | `ai-server/app/grpc/spring_client.py` 가 부르는 RPC | `report_pose_data_batch` · `report_complete_analysis` **둘뿐** |
-> | Spring 수신부 | ✅ 있다 — `ExerciseGrpcService.java:120` → `FeedbackLogService` |
-> | proto 양쪽 | ✅ 있다 — `exercise.proto:34` |
->
-> **즉 준비된 쪽은 다 준비돼 있고 호출자만 없다.** 그래서 TTS 피드백 기능 전체가 **시연용 더미로만 존재**한다.
->
-> 📌 **이 항목은 지금 AI 트랙 1순위로 잡혀 있다** — [`../tasks/30-ai-remaining-work.md`](../tasks/30-ai-remaining-work.md) §1: *"이미 만들어둔 것이 놀고 있다. proto·테이블·시드가 다 있는데 AI 가 안 불러서…"*
->
-> ⚠️ **그리고 이 문서의 «남은 일은 둘뿐» 이라는 서술도 이제 낙관적이다.** 그 판단은 2026-05-26 기준이고, 그 뒤 **결함 분류 로직 자체(8종 enum 판정)** 가 여전히 없다는 점이 §1 에서 다시 정리됐다. pb2 재생성은 기계적이지만 **무엇을 어떤 enum 으로 분류하는가는 설계가 남아 있다.**
->
-> 🔴 **재생성 시 함정 하나** — 생성 산출물이 `ai-server/` 루트와 `app/proto/` 두 곳에 있고 **실제로 로드되는 건 루트 쪽**이다([#132](https://github.com/Shadowfit/init/issues/132)). `.proto` 옆(`app/proto/`)에만 생성하면 **실행 코드는 옛 계약을 그대로 쓴다.**
+마지막 업데이트: 2026-05-26(gRPC 통일 결정 반영) · 시작 여부 확인: **2026-08-08**
 
-마지막 업데이트: 2026-05-26 (gRPC 통일 결정 반영) · 미착수 확인: **2026-08-08**
 대상: **ai-server 담당자**
-배경: [`../decisions/tts-design.md`](../decisions/tts-design.md) — 분기 1·2·3·7·8 결정 (2026-05-25). 8-A (단말 OS TTS) MVP 채택. AI 가 8종 enum 분류 + 세션 종료/세트 경계 batch 송신 담당.
 
-> **2026-05-26 추가 결정**: 피드백 batch 송신을 **REST → gRPC 단일화**. 기존 `POST /internal/feedback/batch` 폐기, gRPC `ReportFeedbackBatch` 로 통일. AI→Spring 콜백 채널이 이미 두 가지 gRPC (`SavePoseDataBatch`, `CompleteAnalysis`) 라 일관성·인증 채널 통일을 위해. **proto 양쪽 갱신·Spring 측 핸들러·REST 잔재 삭제는 이미 완료**. AI 담당자는 *pb2 재생성 + spring_client 함수 신설* 만 진행하면 됨.
+배경: [`../decisions/tts-design.md`](../decisions/tts-design.md)에서 2026-05-25에 분기 1, 2, 3, 7, 8을 결정했습니다. MVP에서는 휴대폰에 내장된 TTS를 씁니다(8-A). AI 서버는 자세 오류를 8종 enum으로 분류하고, 세트와 세션이 끝날 때 모아서 보냅니다.
+
+> ## 🔴 2026-08-08 확인: 2.5개월 동안 시작되지 않았습니다
+>
+> 아래 «2026-05-26 추가 결정»에는 *"AI 담당자는 **pb2 재생성과 `spring_client` 함수 추가만** 하면 된다"* 고 적었습니다. **두 가지 모두 아직 하지 않았습니다.**
+>
+> | 확인한 것 | 결과 |
+> |---|---|
+> | `ai-server/` 전체에서 `FeedbackBatch`, `feedback_batch` 사용 | **0건** |
+> | `ai-server/app/grpc/spring_client.py`가 호출하는 RPC | `report_pose_data_batch`, `report_complete_analysis` **2개뿐** |
+> | Spring 수신 코드 | ✅ 있음. `ExerciseGrpcService.java:120` → `FeedbackLogService` |
+> | 양쪽 proto | ✅ 있음. `exercise.proto:34` |
+>
+> **받는 쪽은 준비됐지만 보내는 코드가 없습니다.** 그래서 TTS 피드백은 **시연용 가짜 데이터로만** 동작합니다.
+>
+> 이 작업은 AI 서버의 남은 일 중 1순위입니다([`../tasks/30-ai-remaining-work.md`](../tasks/30-ai-remaining-work.md) §1).
+>
+> ⚠️ **«남은 일은 두 가지뿐»이라는 설명도 맞지 않습니다.** 2026-05-26 기준이고, **자세 오류를 8종으로 분류하는 코드 자체**가 아직 없습니다. pb2는 명령만 실행하면 다시 만들 수 있지만, **어떤 자세를 어떤 enum으로 분류할지는 더 설계해야 합니다.**
+>
+> 🔴 **pb2를 다시 만들 때 주의할 점:** 생성된 파일이 `ai-server/` 최상위 폴더와 `app/proto/` 두 곳에 있고, **실제로 읽는 것은 최상위 폴더의 파일**입니다([#132](https://github.com/Shadowfit/init/issues/132)). `app/proto/`에만 만들면 **실행할 때는 예전 형식을 그대로 씁니다.**
+
+> **2026-05-26 추가 결정:** 피드백을 보내는 방식을 **REST에서 gRPC로 통일했습니다.** `POST /internal/feedback/batch`를 없애고 gRPC `ReportFeedbackBatch`만 씁니다. AI 서버가 Spring을 호출하는 다른 두 기능(`SavePoseDataBatch`, `CompleteAnalysis`)이 이미 gRPC라, 호출과 인증 방식을 맞추기 위해서입니다. **양쪽 proto 수정, Spring 처리 코드, 기존 REST 삭제는 끝났습니다.** AI 담당자는 *pb2 재생성과 spring_client 함수 추가*를 하면 됩니다.
 
 ---
 
-## 0. 작업 패키지 요약
+## 0. 작업 요약
 
 | 항목 | 값 |
 |------|---|
-| AI 측 코드 변경량 | ~60줄 (BT-SET 포함, httpx→gRPC 로 줄어듬) |
-| 추정 시간 | 4~6h (분류 함수 튜닝 제외) |
-| 우선순위 | 🔴 시연 직결 — TTS 피드백 전체가 이 작업에 의존 |
-| 영향 (AI) | pb2 재생성, `squat_analyzer` 분류 로직, `session_state` 세트 카운터, `spring_client.report_feedback_batch` |
-| 선행 의존 | **완료**: Spring BE-13 + 2026-05-26 gRPC 통일 작업 (proto 갱신·핸들러·REST 삭제). AI 측 즉시 시작 가능 |
-| 통신 컨벤션 | **gRPC unary** (기존 `report_complete_analysis` 와 동일 패턴) |
+| AI 서버 코드 변경량 | 약 60줄(BT-SET 포함. httpx 대신 gRPC를 써서 줄어듦) |
+| 예상 시간 | 4~6시간(분류 기준 조정 제외) |
+| 우선순위 | 🔴 시연에 필요. TTS 피드백 전체가 이 작업에 달려 있음 |
+| 영향(AI) | pb2 재생성, `squat_analyzer` 분류 코드, `session_state` 세트 카운터, `spring_client.report_feedback_batch` |
+| 먼저 필요한 작업 | **완료**. Spring BE-13과 2026-05-26 gRPC 통일(proto 수정, 처리 코드, REST 삭제). AI 서버에서 바로 시작할 수 있음 |
+| 통신 방식 | **gRPC unary**(기존 `report_complete_analysis`와 같은 방식) |
 
 ---
 
-## 1. 왜 필요한가
+## 1. 필요한 이유
 
-1. 요구사항 §6 이 8종 enum (`KNEE_OUT`, `KNEE_IN`, `HIP_LOW`, `HIP_HIGH`, `BACK_BENT`, `SHOULDER_TILT`, `ELBOW_BENT`, `HEAD_DOWN`) 분류를 강제하나, 현재 `squat_analyzer._summarize_rep` 는 자유 문자열만 송신 (`"자세 양호" | "자세 보정 필요"`)
-2. 요구사항 §5 가 피드백 이벤트 batch 송신을 AI 책임으로 명시 (실시간 호출 금지, 세션 종료 시점). 송신 채널은 gRPC `ReportFeedbackBatch` 단일 (2026-05-26 통일)
-3. 분기 1 의 1-B (AI 분류) + 분기 2 의 2-A (AI 송신) + 분기 7 의 7-1 (HTTP response 확장) 결정 — 모두 AI 측 변경 필요
+1. 요구사항 §6은 자세 오류를 8종 enum(`KNEE_OUT`, `KNEE_IN`, `HIP_LOW`, `HIP_HIGH`, `BACK_BENT`, `SHOULDER_TILT`, `ELBOW_BENT`, `HEAD_DOWN`)으로 분류하도록 정했습니다. 지금 `squat_analyzer._summarize_rep`는 정해진 형식 없는 문자열(`"자세 양호" | "자세 보정 필요"`)만 보냅니다.
+2. 요구사항 §5는 AI 서버가 피드백을 모아 보내도록 정했습니다. 운동 중에 매번 호출하지 않고 세션이 끝날 때 보냅니다. 2026-05-26부터 gRPC `ReportFeedbackBatch`만 씁니다.
+3. AI 서버가 분류하고(분기 1의 1-B), AI 서버가 보내며(분기 2의 2-A), HTTP 응답에 결과를 추가하기로(분기 7의 7-1) 정했습니다. 모두 AI 서버를 고쳐야 합니다.
 
 ---
 
 ## 2. 코드 변경 (AI 담당자)
 
-### A. proto **갱신 완료 — pb2 재생성만 필요** ✅
+### A. proto **수정 완료. pb2만 다시 만들면 됩니다** ✅
 
-**proto 파일 자체는 Spring 측에서 양쪽 동기 갱신 완료** (`ai-server/app/proto/exercise.proto` + `backend/src/main/proto/exercise.proto`).
+**proto 파일은 Spring 쪽에서 두 곳 모두 고쳤습니다**(`ai-server/app/proto/exercise.proto`, `backend/src/main/proto/exercise.proto`).
 
-추가된 RPC + 메시지:
+추가한 RPC와 메시지:
 
 ```proto
 service ExerciseService {
@@ -81,7 +83,7 @@ message FeedbackBatchResponse {
 }
 ```
 
-**AI 담당자 작업**: pb2 재생성
+**AI 담당자가 할 일**: pb2 재생성
 
 ```bash
 cd ai-server
@@ -93,9 +95,9 @@ python -m grpc_tools.protoc \
 # 또는 기존 코드가 두 경로 (`./exercise_pb2.py` + `app/proto/exercise_pb2.py`) 를 사용중이라면 둘 다 갱신
 ```
 
-생성 후 import 경로 확인 (현재 코드는 `import exercise_pb2` 형태 — root level).
+만든 뒤 import 경로를 확인합니다. 현재 코드는 최상위 폴더의 파일을 `import exercise_pb2`로 읽습니다.
 
-### B. `PoseResponse.feedback_type` 신설 (분기 7-1) — 변경 없음
+### B. `PoseResponse.feedback_type` 추가 (분기 7-1). gRPC 통일과 무관하게 그대로 진행
 
 **위치**: `ai-server/app/models/pose.py`
 
@@ -108,9 +110,9 @@ class PoseResponse(BaseModel):
     feedback_type: str | None = None    # ← 신규. 정상이면 None
 ```
 
-`ai-server/app/api/endpoints/pose.py` 의 rep 완성 분기에서 `feedback_type` 채워서 응답.
+`ai-server/app/api/endpoints/pose.py`에서 1회를 마쳤을 때 `feedback_type`을 채워 응답합니다.
 
-### C. 스쿼트 4종 분류 함수 신설 (★) — 변경 없음
+### C. 스쿼트 자세 오류 4종 분류 함수 추가 (★). gRPC 통일과 무관하게 그대로 진행
 
 **위치**: `ai-server/app/core/squat_analyzer.py`
 
@@ -146,9 +148,9 @@ def classify_rep(landmarks, angles) -> str | None:
     return min(candidates, key=PRIORITY.get)
 ```
 
-priority 는 `mysql/data.sql:130-134` 의 seed 데이터와 정합.
+priority는 `mysql/data.sql:130-134`의 초기 데이터와 같습니다.
 
-### D. 판정 이벤트 누적 (세션 메모리) — 변경 없음
+### D. 판정 결과를 세션 메모리에 모으기. gRPC 통일과 무관하게 그대로 진행
 
 **위치**: `ai-server/app/grpc/session_state.py`
 
@@ -165,17 +167,15 @@ class SessionState:
         })
 ```
 
-rep 완료 + `classify_rep` 결과가 None 이 아닐 때 누적.
+1회를 마쳤고 `classify_rep`의 결과가 None이 아닐 때 추가합니다.
 
-### E. set-boundary batch + 휴식 retry (gRPC 통일 반영) (★)
+### E. 세트가 끝날 때마다 보내고 휴식 시간에 재시도 (gRPC 통일 반영) (★)
 
-**분기 2.A.BT (BT-SET) 채택**: 세트 경계마다 mini-batch 송신 + 세션 종료 시 final batch.
+**분기 2.A.BT에서 BT-SET을 선택했습니다.** 세트가 끝날 때마다 모아 보내고, 세션이 끝나면 마지막으로 한 번 더 보냅니다.
 
-**기존 (REST + httpx + asyncio) → 갱신 (gRPC + 동기 + threading)**:
+**REST, httpx, asyncio 대신 gRPC, 동기 호출, threading을 씁니다.** `spring_client.py`의 `report_complete_analysis`가 이미 *동기 gRPC와 threading.Thread*를 쓰고 있어 같은 방식으로 맞춥니다.
 
-기존 `spring_client.py` 의 `report_complete_analysis` 가 이미 *동기 gRPC + threading.Thread* 패턴이라, BT-SET 도 동일 패턴으로 통일하는 게 일관성 ↑. asyncio 무관.
-
-**위치**: `ai-server/app/grpc/spring_client.py` — 함수 신설
+**위치**: `ai-server/app/grpc/spring_client.py`에 함수 추가
 
 ```python
 from google.protobuf.timestamp_pb2 import Timestamp
@@ -238,7 +238,7 @@ def report_feedback_batch(
     # 최종 실패 시 events_buffer 유지 — 다음 set/final batch 시 함께 송신할지는 호출 측 정책
 ```
 
-**호출 측 (session_state.py)**:
+**호출하는 코드(session_state.py)**:
 
 ```python
 # threading 기반 — 운동 메인 루프 블로킹 회피
@@ -279,21 +279,22 @@ class SessionState:
         ).start()
 ```
 
-**손실 시나리오 종합 (BT-SET, gRPC)**:
-| 시나리오 | 동작 | 손실 |
+**상황별 데이터 손실(BT-SET, gRPC)**:
+
+| 상황 | 동작 | 손실 |
 |---|---|---|
-| 정상 운동 종료 | 세트마다 batch + final | 0 |
-| 세트 중간 강제 종료 | 진행 중 set 의 events 손실 | max 1 set |
-| 휴식 중 강제 종료 | 직전 set batch 는 retry 로 송신 완료 | 0 |
-| 네트워크 일시 단절 | 휴식 시간 retry 로 복구 | 0 (휴식 30~90s 내) |
-| Spring 5xx 일시 | gRPC retry 로 복구 | 0 |
-| AI 크래시·재시작 | 메모리 손실 | 전체 (옵션 C 디스크 결합 시 0) |
+| 운동을 정상 종료 | 세트마다 보내고 마지막에 한 번 더 전송 | 0 |
+| 세트 도중 강제 종료 | 진행 중이던 세트의 기록을 잃음 | 최대 1세트 |
+| 휴식 중 강제 종료 | 직전 세트는 재시도로 전송 완료 | 0 |
+| 네트워크가 잠시 끊김 | 휴식 시간에 재시도해 복구 | 0(휴식 30~90초 안) |
+| Spring이 잠시 5xx 응답 | gRPC 재시도로 복구 | 0 |
+| AI 서버가 죽거나 재시작 | 메모리에 있던 기록을 잃음 | 전체(옵션 C로 디스크에 저장하면 0) |
 
-### F. 세션 종료 신호 수신 (분기 2.A.ET → **✅ ET-H 확정 2026-05-26**)
+### F. 세션 종료 신호 받기 (분기 2.A.ET → **✅ 2026-05-26 ET-H로 결정**)
 
-**최종 결정 (2026-05-26)**: 클라는 Spring 의 `PATCH /sessions/{id}/end` **한 번만** 호출. Spring 이 afterCommit 으로 AI 에 gRPC `StopAnalysis` 송신. AI 측 코드는 **기존 `StopAnalysis` 핸들러 그대로 사용** — 신규 endpoint 불필요. 분석 문서: [`../decisions/session-end-trigger.md`](../decisions/session-end-trigger.md).
+**최종 결정(2026-05-26)**: 앱은 Spring의 `PATCH /sessions/{id}/end`를 **한 번만** 호출합니다. Spring은 DB 커밋 후(afterCommit) AI 서버에 gRPC `StopAnalysis`를 보냅니다. AI 서버는 **기존 `StopAnalysis` 처리 코드를 그대로 쓰므로** 새 endpoint가 필요 없습니다. 검토 내용은 [`../decisions/session-end-trigger.md`](../decisions/session-end-trigger.md)에 있습니다.
 
-**AI 담당자 작업**: 기존 `StopAnalysis` 핸들러 (`ai-server/app/grpc/exercise_servicer.py:98`) 안에 `state.on_session_end()` 호출 **1줄 추가**.
+**AI 담당자가 할 일**: 기존 `StopAnalysis`(`ai-server/app/grpc/exercise_servicer.py:98`) 안에 `state.on_session_end()` 호출을 **한 줄 추가**합니다.
 
 ```python
 def StopAnalysis(self, request, context):
@@ -311,57 +312,57 @@ def StopAnalysis(self, request, context):
     return exercise_pb2.StopResponse(success=True, ...)
 ```
 
-**중요**: ET-H 확정으로 *클라가 AI 에 직접 HTTP 호출하는 endpoint 신설 불필요*. 이전 handoff 의 "옵션 1/2" 분기 무효화.
+**중요**: ET-H로 결정했으므로 *앱이 AI 서버를 HTTP로 직접 호출하는 종료 endpoint는 만들지 않습니다*. 이전 요청서에 있던 "옵션 1/2"는 더 이상 유효하지 않습니다.
 
 ---
 
-## 3. 협의 안건 정리 (참고, 2026-05-26 갱신)
+## 3. 협의할 항목 (참고, 2026-05-26 갱신)
 
-`tts-design.md` §12.2 에 상세. 요약:
+자세한 내용은 `tts-design.md` §12.2에 있습니다.
 
-| 안건 | 합의 대상 | 상태 |
+| 항목 | 협의 대상 | 상태 |
 |---|---|---|
-| ~~`POST /internal/feedback/batch` payload schema~~ → **proto `FeedbackBatchRequest` 정의** | Spring 담당자 | ✅ 완료 (2026-05-26 gRPC 통일) |
-| proto `feedback_type` 8종 enum 표기 (UPPER_SNAKE) | Spring + Front 3자 | 🟢 박힘 (proto string + 화이트리스트) |
-| 임계값·priority 위치 | AI 단독 (공유 권장) | 🟡 |
-| 종료 신호 형식 (ET-A vs ET-B) | Front 담당자 | 🔴 코드와 doc 불일치 |
-| 재시도·멱등성·부분 실패 | Spring 담당자 | 🟢 INSERT IGNORE + uniqueKey 완료 |
-| 시간대·시간 형식 (Asia/Seoul) | 3자 | 🟢 박힘 |
-| 내부 토큰 관리 (gRPC `Authorization: Bearer`) | Spring 담당자 | 🟢 박힘 (`InternalAuthInterceptor`) |
+| ~~`POST /internal/feedback/batch` payload schema~~ → **proto `FeedbackBatchRequest` 정의** | Spring 담당자 | ✅ 완료(2026-05-26 gRPC 통일) |
+| proto `feedback_type` enum 8종 표기(UPPER_SNAKE) | Spring, 프론트, AI | 🟢 정함(proto 문자열 + 허용 목록) |
+| 분류 기준값과 priority를 둘 위치 | AI 담당자(결과 공유 권장) | 🟡 |
+| 종료 신호 형식(ET-A와 ET-B) | 프론트 담당자 | 🔴 코드와 문서가 다름 |
+| 재시도, 중복 처리, 일부 실패 | Spring 담당자 | 🟢 INSERT IGNORE와 uniqueKey로 완료 |
+| 시간대와 시간 형식(Asia/Seoul) | 세 담당자 모두 | 🟢 정함 |
+| 내부 토큰 관리(gRPC `Authorization: Bearer`) | Spring 담당자 | 🟢 정함(`InternalAuthInterceptor`) |
 
 ---
 
-## 4. 의식적으로 *안 해야 하는* 것
+## 4. *하지 않기로 한* 일
 
-| 안 해야 할 것 | 이유 |
+| 하지 않을 일 | 이유 |
 |---|---|
-| 8종 enum 중 스쿼트와 무관한 4종 (`HIP_LOW`, `SHOULDER_TILT`, `ELBOW_BENT`, `HEAD_DOWN`) 분류 | [[project-squat-first]] — 추후 운동 추가 시 |
-| `GOOD_FORM` 송신 | 요구사항 §6 8종 enum 에 없음. 분기 6-A |
-| 운동 중 매 rep 즉시 batch 송신 (BT-REP) | 분기 2.A.BT 거부. Spring 자원 비효율 + retry 예산 부족 |
-| LLM 호출로 분류 | 분기 1 의 1-B 결정. LLM 은 분류에 부적합 |
-| TTS 합성·발화 결정 | 클라+OS 책임 (분기 8: 8-A) |
-| Spring 의 `session_feedback_logs` 직접 insert | Spring 책임. AI 는 gRPC `ReportFeedbackBatch` 만 |
-| REST `POST /internal/feedback/batch` 호출 | **폐기됨** (2026-05-26). gRPC 만 |
+| 8종 중 스쿼트와 관계없는 4종(`HIP_LOW`, `SHOULDER_TILT`, `ELBOW_BENT`, `HEAD_DOWN`) 분류 | [[project-squat-first]]. 다른 운동을 추가할 때 진행 |
+| `GOOD_FORM` 전송 | 요구사항 §6의 8종 enum에 없음. 분기 6-A |
+| 운동 중 매회 바로 전송(BT-REP) | 분기 2.A.BT에서 제외. Spring 호출이 많아지고 재시도할 시간이 부족함 |
+| LLM으로 분류 | 분기 1의 1-B 결정. LLM이 분류에 맞지 않다고 봄 |
+| TTS 음성을 만들거나 언제 말할지 결정 | 앱과 OS가 담당(분기 8의 8-A) |
+| Spring의 `session_feedback_logs`에 직접 insert | Spring이 담당. AI 서버는 gRPC `ReportFeedbackBatch`만 호출 |
+| REST `POST /internal/feedback/batch` 호출 | **삭제됨**(2026-05-26). gRPC만 사용 |
 
 ---
 
-## 5. 검증
+## 5. 확인 방법
 
-| 항목 | 측정 |
+| 항목 | 확인할 내용 |
 |---|---|
-| 8종 분류 정확도 | 사용자 영상 5건 → 사람 판정 vs AI 분류 일치도 (스쿼트 활성 4종 한정) |
-| rep 단위 1발화 보장 | 한 rep 안에서 `feedback_type` 송신 개수 ≤ 1 |
-| batch 누락 | 세션 종료 시 `session_feedback_logs` 행 수 == AI 측 누적 카운터 (멱등 흡수 감안) |
-| gRPC retry 동작 | Spring 강제 5xx 응답 시 4회 attempt 로그 확인 |
-| 정상 rep 처리 | 결함 없을 시 `feedback_type=null` 응답, batch 미포함 |
+| 분류 정확도 | 사용자 영상 5건에서 사람의 판정과 AI 분류가 얼마나 일치하는지(스쿼트에 쓰는 4종만) |
+| 1회에 안내 1번 | 한 회에 `feedback_type`을 1개까지만 보내는지 |
+| 전송 누락 | 세션 종료 후 `session_feedback_logs` 행 수와 AI 서버가 센 개수가 같은지(중복 전송 제외) |
+| gRPC 재시도 | Spring이 일부러 5xx를 반환하게 하고 로그에 시도 4번이 남는지 |
+| 자세가 정상인 회 | `feedback_type=null`로 응답하고 전송 목록에 넣지 않는지 |
 
 ---
 
 ## 6. 관련 문서
 
-- [`../decisions/tts-design.md`](../decisions/tts-design.md) — TTS 전체 설계 (분기 1·2·3·7·8 결정)
-- [`../REQUIREMENTS.md`](../REQUIREMENTS.md) §5·6·8 — 요구사항 근거
-- [`../tasks/23-ai-tasks-detail.md`](../tasks/23-ai-tasks-detail.md) — AI 작업 항목
-- [`./ai-h2-auth-middleware.md`](./ai-h2-auth-middleware.md) — 선행 작업 (H2 인증 미들웨어, 별도 패키지)
-- `backend/src/main/java/com/shadowfit/service/exercise/ExerciseGrpcService.java:104` — gRPC `reportFeedbackBatch` 핸들러 (참고용)
-- `backend/src/main/java/com/shadowfit/service/exercise/FeedbackLogService.java` — proto 직접 수신·INSERT IGNORE 멱등성
+- [`../decisions/tts-design.md`](../decisions/tts-design.md): TTS 전체 설계(분기 1, 2, 3, 7, 8 결정)
+- [`../REQUIREMENTS.md`](../REQUIREMENTS.md) §5, 6, 8: 요구사항
+- [`../tasks/23-ai-tasks-detail.md`](../tasks/23-ai-tasks-detail.md): AI 작업 항목
+- [`./ai-h2-auth-middleware.md`](./ai-h2-auth-middleware.md): 먼저 끝내야 하는 작업(H2 인증 미들웨어, 별도 요청)
+- `backend/src/main/java/com/shadowfit/service/exercise/ExerciseGrpcService.java:104`: gRPC `reportFeedbackBatch` 처리 코드(참고용)
+- `backend/src/main/java/com/shadowfit/service/exercise/FeedbackLogService.java`: proto를 받아 저장. INSERT IGNORE로 중복 처리

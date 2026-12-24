@@ -66,38 +66,55 @@ flowchart TB
 
 ---
 
-## 백엔드·DB 성능 측정과 개선
+## 대표 문제 해결 3가지
 
-자세 데이터를 저장하는 `pose_data` 테이블에 합성 데이터를 최대 1억 행까지 넣고, 스키마 변경·삭제·복구·복제·쓰기 성능을 측정했습니다.
+### 1. AI 서버가 멈춰도 운동 종료 알림이 사라지지 않게 함
 
-| 작업 | 결과 | 측정 환경 | 기록 |
-| :--- | :--- | :--- | :---: |
-| 온라인 스키마 변경 | 쓰기가 멈추는 시간 **69초 → 0.36초** | EC2 · 1,000만 행 | [결과](./loadtest/results/online-ddl-aws-2026-08-12/README.md) |
-| 오래된 데이터 삭제 | 약 800만 행 삭제 **18.6분 → 1.8초** | 로컬 · 1억 행 | [결과](./docs/decisions/pose-data-partition-fk-tradeoff.md) |
-| 백업 복구 | 논리 백업 **21분**, 물리 백업 **174초** | EC2 · 1억 행 | [결과](./loadtest/results/backup-restore-aws-2026-08-13/README.md) |
-| 쓰기 처리량 | 초당 **267건 → 1,013건** | EC2 2대 · 세션 1개와 10개 비교 | [결과](./loadtest/results/session-spread-aws-2026-08-17/README.md) |
-| 저장량 축소 | 초당 요청 **222건 → 914건** | EC2 2대 · 5프레임 중 1개만 저장 | [결과](./loadtest/results/session-spread-aws-2026-08-17/P2-downsample-multisession.md) |
-| 복제 | 복제 지연 **약 60초**, 반동기 복제 시 처리량 **5.9% 감소** | EC2 2대 · 1,000만 행 | [결과](./loadtest/results/replication-aws-2026-08-22/README.md) |
-| 동시 세션 | **135개까지 p95 0.2초 이내**, 200개에서 포화 | EC2 c7i.xlarge · AI 워커 3개 | [결과](./loadtest/results/pose-frames-capacity-xlarge-ceiling-2026-12-17/README.md) |
+- **문제**: 운동을 끝내면 AI 서버에 알려야 결과를 받습니다. 그 순간 AI 서버와 연결이 끊기면 알림이 사라지고, 끝낸 운동이 실패로 남을 수 있었습니다.
+- **해결**: 세션 종료와 알림을 한 트랜잭션에 저장하고, 별도 작업이 성공할 때까지 간격을 늘려 가며 다시 보냅니다(Transactional Outbox). 10번 모두 실패하면 관리자가 다시 보냅니다.
+- **결과**: AI 서버를 멈춘 채 운동을 끝내도 종료 요청은 0.14초 안에 끝났습니다. AI 서버를 되살리자 10초 안에 알림이 전달되고 운동이 정상 완료됐습니다.
+- **한계**: 멈춘 것이 아니라 재시작된 AI 서버는 세션을 잊습니다. 이때는 알림이 전달돼도 결과를 받지 못합니다. 운동 중에 재시작된 경우는 3번에서 다룹니다.
 
-- **스키마 변경**: pt-online-schema-change를 써서 쓰기가 멈추는 시간을 줄였습니다. 대신 전체 작업 시간은 1.64배로 늘었고 binlog가 441MB 더 쌓였습니다.
-- **데이터 삭제**: 월별 파티션으로 나눠 `DELETE` 대신 `DROP PARTITION`으로 지웁니다. 파티션 테이블에는 외래 키를 쓸 수 없어, 탈퇴한 회원의 데이터를 지우는 기능을 따로 만들었습니다.
-- **쓰기 처리량**: 디스크보다 행 락 대기가 문제였습니다. 요청이 한 세션에 몰리면 30,000건 중 29,999건이 락을 기다렸고, 10개 세션으로 나누자 40건으로 줄었습니다.
-- **복구 시간 정정**: 물리 백업 복구는 처음에 9초로 측정됐습니다. 파일 시스템이 실제 복사를 건너뛴 결과여서 다시 측정해 174초로 고쳤습니다([정정 기록](./loadtest/results/restore-reflink-2026-08-14/README.md)).
+[ADR-0001](./docs/adr/0001-use-transactional-outbox-for-session-end-notification.md) · [장애 실험](./docs/decisions/outbox-reliable-messaging.md)
 
-> 모두 합성 데이터로 측정했습니다. DB 측정은 MySQL 8.0에서 진행했으며, 측정 시간은 장비에 따라 달라집니다. 수치별 조건은 [`one-pager.md`](./docs/portfolio/one-pager.md)에 있습니다.
+### 2. 쓰기가 느린 원인이 디스크가 아니라 락 대기인 것을 찾음
+
+- **문제**: 부하를 늘려도 자세 데이터의 저장 속도가 오르지 않았습니다. `fsync`를 줄이면 3.47배 빨라져 디스크가 원인이라고 결론 냈습니다.
+- **원인**: 부하 테스트가 모든 요청을 세션 하나에 보내고 있었습니다. 요청 30,000건 중 29,999건이 같은 행의 락을 기다렸습니다.
+- **결과**: 실제 사용처럼 10개 세션으로 나누자 락을 기다린 요청은 40건으로 줄고, 처리량은 초당 **267건에서 1,013건**이 됐습니다. 코드가 빨라진 것이 아니라 측정을 바로잡은 결과입니다.
+- **판단**: 여러 세션에서는 `fsync`를 줄여도 1.03배 차이뿐이었습니다. 데이터를 잃을 위험이 있는 이 설정은 적용하지 않았습니다.
+
+[세션 분산 측정](./loadtest/results/session-spread-aws-2026-08-17/README.md) · [정정 과정(#166)](https://github.com/Shadowfit/init/issues/166)
+
+### 3. 운동 중 AI 워커가 죽어도 이어서 셀 수 있게 함
+
+- **문제**: 운동 중에 AI 워커를 강제로 종료해 봤습니다. 워커는 6초 만에 다시 떴지만 세션은 45초가 지나도 돌아오지 않았고, 이미 끝낸 2회까지 결과에서 사라졌습니다.
+- **원인**: 좌표는 앱에서 AI 서버로 바로 갑니다. 백엔드는 장애를 알 수 없어, 만들어 둔 세션 재연결 기능이 한 번도 실행되지 않았습니다.
+- **해결**: 장애를 알 수 있는 앱이 재연결을 요청합니다. «세션 없음»이 5초 이어지면 요청하고, 세 번 해도 안 되면 멈추고 알려 줍니다.
+
+| 로컬에서 각 1회 실험 | 기다리기만 함 | 재연결 요청 |
+| :--- | :--- | :--- |
+| 회복 | 45초 동안 못 함 | 종료 후 **7.1초** |
+| 결과 | 실패, 2회 사라짐 | 완료, 5회 모두 기록 |
+
+- **한계**: 실험에서는 5초를 기다리지 않고 바로 재연결했습니다. 앱에서는 약 12초로 예상하며, 실기기에서는 아직 재지 않았습니다.
+
+[실험 기록](./loadtest/results/ai-worker-kill-session-2026-12-06/README.md)
 
 ---
 
-## 장애와 동시성 문제 해결
+## 그 밖의 측정과 해결
 
-| 문제 | 해결 방법 | 기록 |
+| 작업 | 결과 | 기록 |
 | :--- | :--- | :---: |
-| 세션은 끝났는데 AI 서버에 종료 알림이 가지 않을 수 있음 | 세션 변경과 알림을 한 트랜잭션에 저장하고, 전송에 실패하면 간격을 늘려 가며 재시도. 끝내 실패하면 관리자가 다시 전송 | [ADR-0001](./docs/adr/0001-use-transactional-outbox-for-session-end-notification.md) |
-| 같은 회원이 운동 시작을 동시에 두 번 요청하면 세션이 2개 생김 | MySQL `REPEATABLE READ`에서 이전 스냅숏을 읽는 것이 원인. 활성 세션을 확인할 때 `FOR SHARE`로 최신 값을 읽도록 수정 | [테스트](./backend/src/test/java/com/shadowfit/service/exercise/SessionStartSnapshotRaceTest.java) |
-| AI 완료 결과와 타임아웃 처리가 같은 세션을 동시에 수정 | 낙관적 락으로 충돌을 감지해 재시도하고, 충돌 횟수를 지표로 수집 | [장애 유형](./docs/portfolio/failure-modes.md) |
-| AI 워커 하나의 장애가 다른 워커 호출까지 막음 | gRPC deadline을 두고 서킷 브레이커를 워커별로 분리 | [ADR-0003](./docs/adr/0003-split-circuit-breaker-per-ai-worker.md) |
-| 여러 명이 동시에 운동하면 관절 추적이 섞임 | MediaPipe 검출기를 스레드 대신 세션마다 할당해 검출률을 약 30%에서 95.6%로 개선(4세션, 개발 장비). 관절 추출을 앱으로 옮긴 뒤에는 쓰지 않음 | [이슈 #164](https://github.com/Shadowfit/init/issues/164) |
+| 온라인 스키마 변경 | 쓰기가 멈추는 시간 **69초 → 0.36초** (EC2 · 1,000만 행) | [결과](./loadtest/results/online-ddl-aws-2026-08-12/README.md) |
+| 오래된 데이터 삭제 | 파티션 삭제로 약 800만 행 **18.6분 → 1.8초** (로컬 · 1억 행) | [결과](./docs/decisions/pose-data-partition-fk-tradeoff.md) |
+| 백업 복구 | 논리 백업 **21분**, 물리 백업 **174초** (EC2 · 1억 행) | [결과](./loadtest/results/backup-restore-aws-2026-08-13/README.md) |
+| 동시 세션 | **135개까지 p95 0.2초 이내**, 200개에서 포화 (EC2 · AI 워커 3개) | [결과](./loadtest/results/pose-frames-capacity-xlarge-ceiling-2026-12-17/README.md) |
+| 운동 시작 중복 | 동시에 두 번 눌러도 세션은 하나. 이전 스냅숏 대신 최신 값을 읽도록 `FOR SHARE` 적용 | [테스트](./backend/src/test/java/com/shadowfit/service/exercise/SessionStartSnapshotRaceTest.java) |
+| AI 워커 장애 전파 | 워커별로 서킷 브레이커를 나눠, 한 워커의 장애가 다른 워커 호출을 막지 않음 | [ADR-0003](./docs/adr/0003-split-circuit-breaker-per-ai-worker.md) |
+
+> 성능은 모두 합성 데이터로 측정했습니다. DB 측정은 MySQL 8.0에서 진행했으며, 시간은 장비에 따라 달라집니다. 복제와 저장량 축소를 포함한 전체 결과와 조건은 [성능 측정 요약](./docs/portfolio/one-pager.md)에, 다른 장애 사례는 [장애 유형 정리](./docs/portfolio/failure-modes.md)에 있습니다.
 
 ---
 

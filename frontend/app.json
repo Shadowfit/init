@@ -42,7 +42,18 @@
         {
           "cameraPermission": "운동 자세를 분석하기 위해 카메라를 사용합니다. 카메라 화면은 기기 안에서만 처리하고, 기기가 찾은 관절 위치만 서버로 보내 분석합니다.",
           "microphonePermission": false,
-          "recordAudioAndroid": false
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "extraProguardRules": "# barcodeScannerEnabled=false 로 뺀 라이브러리를 expo-camera 코드가 아직 가리킨다. 실행 중에는 있는지 보고 쓴다(CameraUtils.kt).\n-dontwarn com.google.mlkit.vision.**"
+          }
         }
       ],
       [
