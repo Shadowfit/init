@@ -1,58 +1,58 @@
-# 구현 갭 정리 (2026-07-20 코드 검증 기준)
+# 구현하지 않은 부분 정리 (2026-07-20 코드 확인 기준)
 
-작성: 2026-07-20 / **최종 갱신: 2026-07-28**(§2 다운샘플·§3 테스트 커버리지·§4 풀 사이징 항목이 실제 완료를 못 따라가던 드리프트 정정). 오늘 대화 중 실제 코드/문서로 재검증해서 확인한 미구현·미결정 항목 정리. `22-backend-tasks-detail.md`는 방대하지만 일부 항목이 실제 구현 상태를 못 따라가고 있어(예: 세션 피드백 조회 API는 실제로는 구현돼 있는데 그 문서엔 미구현으로 표시) 전체 신뢰는 어려움 — 이 문서는 오늘 직접 코드 확인한 것만 담음.
+작성: 2026-07-20 / **최종 갱신: 2026-07-28**(이미 끝낸 §2 다운샘플·§3 테스트 커버리지·§4 커넥션 풀 항목의 상태를 고침). 2026-07-20에 코드와 문서를 직접 확인해 구현하지 않았거나 정하지 않은 항목을 정리했습니다. `22-backend-tasks-detail.md`는 내용이 많지만 일부가 실제 구현 상태와 다릅니다(예: 세션 피드백 조회 API는 구현했지만 미구현으로 표시). 그래서 이 문서에는 직접 코드를 확인한 내용만 적었습니다.
 
 ---
 
-## 1. DB/백엔드 핵심 — 오늘 코드로 확인한 미구현
+## 1. DB/백엔드 핵심: 코드에서 확인한 미구현 항목
 
-- [x] **precompute-on-write** — **완료(2026-07-24)**. `WorstSectionCalculator`로 계산 로직 분리, `SessionService.applyComplete`가 세션 완료와 같은 트랜잭션에서 `reports`에 worst 구간 저장(`detailed_analysis` JSON). `ReportService.getSessionReport`는 이제 이 값을 우선 읽고, precompute 이전 리포트(시드 등 `detailed_analysis` 없음)만 하위호환으로 즉석 재계산. 세부 설계 결정 4가지는 [`report-read-path.md §9`](../decisions/report-read-path.md). 설계는 [`db-deep-dive.md §B-3`](../portfolio/db-deep-dive.md) ✅.
-- [x] **TTL 자동 만료 스케줄러** — **완료(2026-07-24)**. `PoseDataPartitionScheduler`(매일 새벽 4시) 신설 — 이번 달+지난 1개월 버퍼만 남기고 그 이전 파티션 `DROP PARTITION`(아카이빙 없음, 완전 폐기), `pfuture`가 실데이터를 안 떠안게 이번 달 기준 +2개월치 파티션을 `REORGANIZE`로 미리 생성. precompute-on-write가 선행돼 있어 원본 삭제돼도 리포트 요약은 보존됨. 세부 설계는 [`report-read-path.md §9-B`](../decisions/report-read-path.md).
-- [x] **개별 세션 삭제 기능** — **완료(2026-07-24)**. `DELETE /sessions/{sessionId}`(`SessionController`) → `SessionService.deleteSession` — 소유권 확인, `IN_PROGRESS`는 409(`SESSION_DELETE_NOT_ALLOWED`, AI 분석 중일 수 있어 종료 후에만 삭제 가능), `pose_data`는 명시적 동기 삭제(FK 없음), `reports`·`session_feedback_logs`는 FK CASCADE로 자동 정리(§5-1 설계 그대로: 세션 1건 규모라 동기 삭제로 충분, 회원 탈퇴 같은 비동기 불필요). 구현 중 **entity-schema drift 발견·수정**: `Report`/`SessionFeedbackLog`의 `session` 필드가 Hibernate `@OnDelete` 없이 매핑돼 있어 테스트(H2, JPA 엔티티 기반 DDL)엔 실 `schema.sql`의 `ON DELETE CASCADE`가 반영 안 되고 있었음 — `@OnDelete(action=CASCADE)` 추가로 정정. [`pose-data-partition-fk-tradeoff.md §1-1·§5-1`](../decisions/pose-data-partition-fk-tradeoff.md).
-- [x] **report 생성 멱등성** — `reports.session_id`에 UNIQUE(`uk_report_session`) 추가 완료(2026-07-24, `mysql/schema.sql`). 같은 날 precompute-on-write가 구현되면서 `SessionService.precomputeReport`가 실제 report 생성 경로가 됐고, `applyComplete`의 기존 멱등성 체크(이미 COMPLETED면 조기 반환)와 이 UNIQUE가 이중 방어를 이룸. [`db-deep-dive.md §C`](../portfolio/db-deep-dive.md).
+- [x] **저장할 때 미리 계산(precompute-on-write)**: **완료(2026-07-24)**. 계산 코드를 `WorstSectionCalculator`로 분리하고, `SessionService.applyComplete`에서 세션 완료와 같은 트랜잭션으로 `reports`에 worst 구간을 저장합니다(`detailed_analysis` JSON). `ReportService.getSessionReport`는 이 값을 먼저 읽습니다. 이전에 만들어 `detailed_analysis`가 없는 리포트(초기 데이터 등)만 조회할 때 다시 계산합니다. 설계에서 정한 4가지는 [`report-read-path.md §9`](../decisions/report-read-path.md), 설계는 [`db-deep-dive.md §B-3`](../portfolio/db-deep-dive.md) ✅에 있습니다.
+- [x] **TTL 자동 만료 스케줄러**: **완료(2026-07-24)**. 매일 새벽 4시에 실행하는 `PoseDataPartitionScheduler`를 만들었습니다. 이번 달과 지난 1개월만 남기고 이전 파티션을 `DROP PARTITION`으로 지웁니다(따로 보관하지 않음). `pfuture`에 실제 데이터가 들어가지 않게 이번 달부터 +2개월치 파티션을 `REORGANIZE`로 미리 만듭니다. 리포트에 필요한 값은 저장할 때 미리 계산하므로 원본을 지워도 요약은 남습니다. 자세한 설계는 [`report-read-path.md §9-B`](../decisions/report-read-path.md)에 있습니다.
+- [x] **개별 세션 삭제 기능**: **완료(2026-07-24)**. `DELETE /sessions/{sessionId}`(`SessionController`) → `SessionService.deleteSession`에서 본인 세션인지 확인합니다. `IN_PROGRESS`이면 AI가 분석 중일 수 있어 409(`SESSION_DELETE_NOT_ALLOWED`)를 반환하고, 종료한 뒤에만 지울 수 있습니다. `pose_data`에는 FK가 없어 코드에서 바로 지우고, `reports`·`session_feedback_logs`는 FK CASCADE로 지워집니다(§5-1 설계대로 세션 1건은 양이 적어 동기로 삭제하고, 회원 탈퇴처럼 비동기로 처리하지 않음). 구현하면서 **엔티티와 스키마가 다른 문제도 찾아 고쳤습니다.** `Report`/`SessionFeedbackLog`의 `session` 필드에 Hibernate `@OnDelete`가 없어, JPA 엔티티로 테이블을 만드는 H2 테스트에는 실제 `schema.sql`의 `ON DELETE CASCADE`가 적용되지 않았습니다. `@OnDelete(action=CASCADE)`를 추가했습니다. [`pose-data-partition-fk-tradeoff.md §1-1·§5-1`](../decisions/pose-data-partition-fk-tradeoff.md).
+- [x] **리포트 중복 생성 방지**: `reports.session_id`에 UNIQUE(`uk_report_session`)를 추가했습니다(2026-07-24, `mysql/schema.sql`). 같은 날 저장할 때 미리 계산하는 기능을 만들면서 `SessionService.precomputeReport`가 리포트를 만드는 곳이 됐습니다. `applyComplete`는 이미 COMPLETED면 바로 끝내고, UNIQUE도 있어 두 번 막습니다. [`db-deep-dive.md §C`](../portfolio/db-deep-dive.md).
 
-## 2. 판단 완료, 착수 여부만 미결정 → **둘 다 결착됨(2026-07-28 기준)**
+## 2. 판단은 끝났고 시작 여부만 남았던 항목 → **둘 다 정했습니다(2026-07-28 기준)**
 
-- [x] **다운샘플링(1초 다운샘플)** — **완료(2026-07-25, PR #53)**. 위치는 **B(Spring)**로 확정 — `PoseDataService.savePoseDataBatch`에서 R≈5 대표추출(윈도우별 `sync_rate` 최저 프레임만 저장). 같은 PR에서 HikariCP `maximum-pool-size` 10 → 15. 단 실측 재검증 결과 **다운샘플은 쓰기 천장의 해법이 아니었고**(천장은 풀 사이즈 + 단일세션 rig 아티팩트에 귀속), 저장·배치 효율 부수 카드로 강등된 상태로 착수한 것임. [`pose-ingest-downsampling.md §5-1·§7`](../decisions/pose-ingest-downsampling.md).
-- [ ] **Redis 도입** — "MVP 단계 MySQL 부족 미증명"으로 보류 확정(CLOSED). T1~T5 트리거 발생 시 재검토. [`redis-introduction.md`](../decisions/redis-introduction.md).
+- [x] **다운샘플링(1초 다운샘플)**: **완료(2026-07-25, PR #53)**. 적용할 곳은 **B안인 Spring** 으로 확정했습니다. `PoseDataService.savePoseDataBatch`에서 R≈5로 대표 프레임을 고릅니다(구간마다 `sync_rate`가 가장 낮은 프레임만 저장). 같은 PR에서 HikariCP `maximum-pool-size`를 10 → 15로 바꿨습니다. 다시 측정해 보니 **다운샘플은 쓰기 처리량이 막히는 문제의 해결책이 아니었습니다**(원인은 커넥션 풀 크기와 단일 세션 테스트 환경으로 봄). 저장량과 배치 효율을 개선하는 보조 수단으로 보고 진행했습니다. [`pose-ingest-downsampling.md §5-1·§7`](../decisions/pose-ingest-downsampling.md).
+- [ ] **Redis 도입**: MVP 단계에서 MySQL이 부족하다는 근거가 없어 보류를 확정했습니다(CLOSED). T1~T5 조건이 생기면 다시 검토합니다. [`redis-introduction.md`](../decisions/redis-introduction.md).
 
-## 3. 이미 스스로 인지한 약점
+## 3. 이미 알고 있던 약점
 
-- [x] **관측성** — **1차 완료(2026-07-28)**. correlation id 5단계 전파(HTTP·gRPC 진입점 발급/수용, MDC+`logback-spring.xml` 패턴, `@Async` TaskDecorator, Spring↔FastAPI 양방향 metadata, 스케줄러 tick 자체 발급) + 커스텀 메트릭 3종(상태 전이·낙관락 충돌·배치 행수). 기존 `log.` 호출 70여 건은 한 줄도 수정 안 함. JSON 구조화·분산추적은 규모상 의식적 제외. 설계·근거: [`observability-correlation-id.md`](../decisions/observability-correlation-id.md).
-- [ ] **모니터링/N+1 점검** — 관측성과 함께 🔴로 묶여 있던 항목 중 남은 부분. N+1 점검은 미착수.
-- [x] **테스트 커버리지** — **대폭 확장 완료(2026-07-26, PR #52)**. 5개 → **31개**(서비스 계층 전부 + 컨트롤러/통합 6개 + 보안 2개 + 관측성 4개). 확장 과정에서 **진짜 버그 5건 발견·수정**: `@Async` self-invocation(비동기가 실제로는 동기 실행), `@OnDelete` 누락 2건(entity-schema drift), 그 외 2건. 정직 단서: **커버리지 도구(JaCoCo)를 붙이지 않아 수치(%)는 없다** — "파일 수·계층 커버"까지만 주장할 것.
-- [ ] **외부 통합 다양성 부족** — OAuth2·S3·결제·푸시·검색 등 0개. [`25-portfolio-strategy.md`](./25-portfolio-strategy.md). **후보 비교(2026-08-01)**: [`external-integration-candidates.md`](../decisions/external-integration-candidates.md) — S3 1순위 / OAuth2 조건부 / 푸시·결제·검색 제외 추천, **1개만 할 것**. 미확정.
-- [ ] **AI→Spring 콜백 방향 장애 보호 없음** — 서킷브레이커/재시도가 Spring→AI 방향에만 있음, 반대 방향은 fire-and-forget(의도적 스코프 제외, `production-signal-checklist.md` §2-3-4-2).
+- [x] **관측성**: **1차 완료(2026-07-28)**. correlation id를 5단계로 전달합니다(HTTP·gRPC 진입점에서 발급하거나 받음, MDC+`logback-spring.xml` 패턴, `@Async` TaskDecorator, Spring↔FastAPI 양방향 metadata, 스케줄러 실행마다 발급). 직접 만든 메트릭 3종(상태 변경·낙관락 충돌·배치 행 수)도 추가했습니다. 기존 `log.` 호출 70여 건은 한 줄도 고치지 않았습니다. JSON 로그와 분산 추적은 프로젝트 규모를 고려해 뺐습니다. 설계와 근거: [`observability-correlation-id.md`](../decisions/observability-correlation-id.md).
+- [ ] **모니터링/N+1 점검**: 관측성과 함께 🔴로 묶었던 항목 중 남은 부분입니다. N+1 점검은 시작하지 않았습니다.
+- [x] **테스트 커버리지**: **크게 늘림(2026-07-26, PR #52)**. 5개 → **31개**(서비스 계층 전부 + 컨트롤러/통합 6개 + 보안 2개 + 관측성 4개). 테스트를 늘리면서 **실제 버그 5건을 찾아 고쳤습니다**: `@Async` self-invocation(비동기 메서드가 실제로는 동기로 실행됨), `@OnDelete` 누락 2건(엔티티와 스키마 차이), 그 외 2건. **커버리지 도구(JaCoCo)를 쓰지 않아 수치(%)는 없습니다.** "파일 수와 어느 계층을 테스트했는지"까지만 말할 수 있습니다.
+- [ ] **외부 서비스 연동 부족**: OAuth2·S3·결제·푸시·검색 등이 0개입니다. [`25-portfolio-strategy.md`](./25-portfolio-strategy.md). **후보 비교(2026-08-01)**: [`external-integration-candidates.md`](../decisions/external-integration-candidates.md)에서 S3를 1순위, OAuth2를 조건부로 추천하고 푸시·결제·검색은 뺐습니다. **1개만 하는 것을 추천합니다.** 확정하지 않았습니다.
+- [ ] **AI→Spring 콜백에 장애 보호 없음**: 서킷브레이커와 재시도가 Spring→AI 호출에만 있습니다. 반대 방향은 보내고 결과를 확인하지 않습니다(의도적으로 범위에서 제외, `production-signal-checklist.md` §2-3-4-2).
 
-## 4. 남겨둔 검증 작업(코드 아님, 실험)
+## 4. 남겨 둔 실험 (코드 작업 아님)
 
-- [ ] 🔶 **세션 분산도 스윕** (신규 2026-08-09, 보류 — 사용자 결정) — 4차 실측이 **부하가 몇 개 세션에 흩어져 있느냐가 결론을 통째로 바꾼다**는 것을 보였다: 단일 세션 220 RPS ↔ 100세션 649 RPS, 락 대기 8,056 ↔ 0~3([`../../loadtest/results/commit-count-2026-08-09/`](../../loadtest/results/commit-count-2026-08-09/), [#166](https://github.com/Shadowfit/init/issues/166)). **그런데 1 과 100 사이가 통째로 비어 있다.**
-  - 무엇을 모르나: 세션 수를 1 → 2 → 5 → 20 → 100 으로 흔들면 **어디서 경합이 풀리는지**. 지금은 «단일은 나쁘고 100은 괜찮다» 만 안다
-  - 왜 값이 있나: 실제 DAU 1,000 이 어느 쪽에 가까운지 모르는 채 *"다세션이 현실적"* 이라고만 쓰고 있다. **«100세션이면 충분히 분산» 이라는 것도 측정한 적 없다**
-  - 비용: EC2 4대 · 5판 · 30분 남짓 (rig 는 `commit-count-2026-08-09/` 에 그대로 있다 — `gen_batch_multi.py --sessions` 범위만 바꾸면 된다)
-  - ⚠️ **같이 고칠 것**: 이번 rig 는 판별 시간 창을 TSV 에 안 남겨 ghz 리포트에서 역산해야 했고(`analyze_metrics.py`), `buffer_pool_dirty_pages` 를 스크레이프에 안 넣어 «판 순서 효과» 의 새 후보를 검증 못 했다
-  - ✅ **설계·rig 완료 (2026-08-14)** — [`../decisions/session-spread-sweep.md`](../decisions/session-spread-sweep.md) ·
-    [rig](../../loadtest/results/session-spread-2026-08-13/README.md). 위 «같이 고칠 것» 2건은 rig 에 반영했고
-    (`spread.tsv` 의 시간 창·dirty pages), **번짐 반경 채널**(무관한 세션에 쓰는 writer)과
-    **從 커넥션 스윕**(네트워크 축)이 추가됐다. 탑승 목록에는 **P5** 로 올라갔다.
-    **착수는 아직** — 미결정 5건은 설계 §8
+- [ ] 🔶 **세션 수에 따른 처리량 측정** (2026-08-09 추가, 사용자 결정으로 보류). 네 번째 측정에서 **부하를 몇 개 세션에 나눠 보내는지에 따라 결론이 크게 달라졌습니다**: 단일 세션 220 RPS ↔ 100세션 649 RPS, 락 대기 8,056 ↔ 0~3([`../../loadtest/results/commit-count-2026-08-09/`](../../loadtest/results/commit-count-2026-08-09/), [#166](https://github.com/Shadowfit/init/issues/166)). **1과 100 사이는 측정하지 않았습니다.**
+  - 모르는 것: 세션 수를 1 → 2 → 5 → 20 → 100으로 바꿀 때 **어디서 경합이 풀리는지**. 지금은 1개일 때 느리고 100개일 때 괜찮다는 것만 압니다.
+  - 필요한 이유: 실제 DAU 1,000이 어느 쪽에 가까운지 모르면서 *"다세션이 현실적"* 이라고 쓰고 있습니다. **«100세션이면 충분히 나뉜다»는 것도 측정한 적이 없습니다.**
+  - 비용: EC2 4대 · 5번 측정 · 30분 정도(테스트 환경은 `commit-count-2026-08-09/`에 그대로 있음. `gen_batch_multi.py --sessions` 범위만 바꾸면 됨)
+  - ⚠️ **함께 고칠 것**: 이전 테스트에서는 측정별 시간 구간을 TSV에 남기지 않아 ghz 리포트에서 거꾸로 계산했고(`analyze_metrics.py`), `buffer_pool_dirty_pages`를 수집하지 않아 측정 순서가 결과에 영향을 준 원인을 확인하지 못했습니다.
+  - ✅ **설계와 테스트 환경 완료 (2026-08-14)**: [`../decisions/session-spread-sweep.md`](../decisions/session-spread-sweep.md) ·
+    [테스트 환경](../../loadtest/results/session-spread-2026-08-13/README.md). «함께 고칠 것» 2건을 반영했고
+    (`spread.tsv`의 시간 구간·dirty pages), **관계없는 세션에도 영향이 있는지 보는 측정**과
+    **커넥션 수를 바꾸는 측정**(네트워크)을 추가했습니다. 실험 목록에는 **P5**로 올렸습니다.
+    **아직 시작하지 않았습니다.** 정하지 않은 5건은 설계 §8에 있습니다.
 
-- [x] **소량 DELETE 반복 시 파편화 실험** — **완료(2026-08-09)**, [`loadtest/results/delete-fragmentation-2026-08-09/`](../../loadtest/results/delete-fragmentation-2026-08-09/README.md).
-  `outbox_events` 행 모양으로 200,000행 고정 · 25,000행/사이클. **FIFO 삭제는 누적 없음**(3회전 내내 1,348페이지,
-  재구축본보다 11% 조밀). **구멍 뚫기 삭제는 계단 한 번**(1,348 → 1,668, +24%) 후 평탄이고,
-  **그 계단은 구멍 밀도와 무관**하다(FAILED 비율 1%→20%, 20배 올려도 동일).
-  - 🔴 **이 항목이 가리키던 대상 서술이 틀려 있었다.** 문서 4곳이 `pose_data` 로 적었는데 근거는 *"세션 종료 시
-    다운샘플로 750행 삭제"* 였다. **다운샘플은 저장 «전» 에 걸린다**(`PoseDataService.java:78`) — 줄어든 행은
-    INSERT 되지도 삭제되지도 않는다. 다만 **~750행 규모의 소량 DELETE 자체는 실재**한다 —
-    **사용자의 세션 삭제**(`SessionService.java:392,404`)와 탈퇴(`PoseDataCleanupService.java:35`)다.
-  - ⚠️ **남은 미검증**: `pose_data` 는 행 모양(`joint_coordinates` JSON)이 훨씬 커 페이지당 행 수가 다르고,
-    삭제가 살아있는 파티션 안에서 일어나 **파티션 DROP 과의 상호작용**이 있다. 둘 다 재지 않았다.
-- [x] **풀 사이징 AWS 재검증** — **완료(2026-07-25)**. EC2 임시 인스턴스 2대(DB 전용 + 백엔드/ghz)로 분리 배포 실측 → **로컬 결론이 반전**: 고부하(c≥50)에서 풀=30이 풀=10 대비 확실히 우세하고 c=100은 풀=10이 붕괴(47% 타임아웃). "풀 무용"은 로컬 2코어 동거 환경 종속 결론이었음. pool=15·20 추가 측정으로 cliff를 10~15 사이로 좁혀 **실측 스위트스폿 ~15**(이론 공식 ≈5의 3배). 인프라는 측정 후 삭제. 남은 것은 pool=11~14 정밀 cliff 위치뿐. [`pose-ingest-downsampling.md §5-1(7)(8)`](../decisions/pose-ingest-downsampling.md).
-  - 🔴 **후속 (2026-08-08) — 위 결론의 전제가 우리 코드 변경으로 무효화됐다.** EC2 **3대**(obs 분리)로 c 10~100 × pool 5·20 격자를 재측정하니 **초당 ~205건 수준에서는 절벽이 없다**(풀 4배 차이에도 ~205 RPS 고정, 실패 0). **풀이 병목이 아닌 것은 확실하다** — `pool=20` 은 20개 중 2~3개만 쓰고(대기 0) `pool=5` 는 포화인데(95 대기) RPS 가 같다. 그리고 `DOWNSAMPLE_WINDOW` 를 1 로 되돌린 대조군에서 RPS 1.7배·p99 4.9배 차이를 확인했으니, **위 47% 붕괴는 «배치당 25행을 쓰던 코드»의 현상**이다.
-  - ⚠️ **정정 (같은 날 리뷰)**: 초판은 원인을 *"다운샘플이 병목을 백엔드 CPU 로 옮긴 것(백엔드 p90 128% vs MySQL 53%)"* 으로 적었으나 **두 수치 다 커밋된 원본에 없어**(MySQL 지표 미수집, 백엔드 CPU 는 0.51~0.56) **철회**했다. 그 자리에 1순위 용의자로 «부하기 커넥션 1개» 를 적었는데 **그것도 기각됐다 — 답은 아래.**
-  > ✅ **후속 — 천장의 정체가 밝혀졌고, 그 «1순위 용의자» 는 기각됐다** (2026-08-08 저녁, [`../../loadtest/results/ceiling-fsync-2026-08-08/`](../../loadtest/results/ceiling-fsync-2026-08-08/)).
+- [x] **소량 DELETE를 반복할 때의 파편화 실험**: **완료(2026-08-09)**, [`loadtest/results/delete-fragmentation-2026-08-09/`](../../loadtest/results/delete-fragmentation-2026-08-09/README.md).
+  `outbox_events`와 같은 행 구조로 200,000행을 유지하면서 한 번에 25,000행씩 지웠습니다. **오래된 순서로 지우면 파편화가 쌓이지 않습니다**(3번 반복하는 동안 1,348페이지 유지,
+  테이블을 다시 만든 것보다 11% 조밀). **중간중간 지우면 한 번 늘어난 뒤**(1,348 → 1,668, +24%) 더 늘지 않고,
+  **늘어나는 양은 남긴 행의 비율과 관계없습니다**(FAILED 비율 1%→20%, 20배 올려도 같음).
+  - 🔴 **이 항목에 적은 대상 테이블이 틀렸습니다.** 문서 4곳에서 `pose_data`라고 적고 *"세션 종료 시
+    다운샘플로 750행 삭제"* 를 이유로 들었습니다. **다운샘플은 저장하기 «전»에 합니다**(`PoseDataService.java:78`). 빠진 행은
+    INSERT도 DELETE도 하지 않습니다. 다만 **~750행을 지우는 일은 실제로 있습니다**:
+    **사용자의 세션 삭제**(`SessionService.java:392,404`)와 탈퇴(`PoseDataCleanupService.java:35`)입니다.
+  - ⚠️ **확인하지 않은 것**: `pose_data`는 행이 훨씬 커서(`joint_coordinates` JSON) 페이지당 행 수가 다르고,
+    남아 있는 파티션 안에서 지우므로 **파티션 DROP과도 영향을 주고받습니다.** 둘 다 측정하지 않았습니다.
+- [x] **커넥션 풀 크기 AWS 재검증**: **완료(2026-07-25)**. 임시 EC2 2대(DB 전용 + 백엔드/ghz)로 나눠 측정하자 **로컬과 반대 결과가 나왔습니다.** 부하가 높을 때(c≥50) 풀=30이 풀=10보다 확실히 빨랐고, c=100에서 풀=10은 47%가 타임아웃됐습니다. "풀 크기는 영향이 없다"는 결론은 2코어 로컬 PC에서 모두 함께 실행했을 때만 맞았습니다. pool=15·20을 더 측정해 성능이 급격히 떨어지는 지점을 10~15 사이로 좁혔고 **가장 좋은 값은 약 15**였습니다(이론 공식 ≈5의 3배). 서버는 측정 후 지웠습니다. 당시에는 pool=11~14에서 정확한 지점을 찾는 것만 남았습니다. [`pose-ingest-downsampling.md §5-1(7)(8)`](../decisions/pose-ingest-downsampling.md).
+  - 🔴 **후속 (2026-08-08): 우리 코드를 바꾸면서 위 결론의 전제가 달라졌습니다.** EC2 **3대**(모니터링 분리)에서 c 10~100 × pool 5·20을 다시 측정했더니 **초당 ~205건 수준에서는 성능이 급격히 떨어지는 지점이 없었습니다**(풀 크기가 4배 달라도 ~205 RPS, 실패 0). **커넥션 풀은 분명히 병목이 아니었습니다.** `pool=20`은 20개 중 2~3개만 쓰고(대기 0) `pool=5`는 모두 사용했지만(95 대기) RPS가 같았습니다. `DOWNSAMPLE_WINDOW`를 1로 되돌리자 RPS 1.7배·p99 4.9배 차이가 났으므로 **위의 47% 타임아웃은 «배치당 25행을 쓰던 코드»에서 생긴 문제**입니다.
+  - ⚠️ **정정 (같은 날 리뷰)**: 처음에는 *"다운샘플이 병목을 백엔드 CPU로 옮긴 것(백엔드 p90 128% vs MySQL 53%)"* 이 원인이라고 적었지만 **두 수치 모두 커밋한 원본에 없어**(MySQL 지표는 수집하지 않았고 백엔드 CPU는 0.51~0.56) **철회했습니다.** 대신 «부하 발생기의 커넥션 1개»를 가장 유력한 원인으로 적었는데 **이것도 아니었습니다. 답은 아래에 있습니다.**
+  > ✅ **후속: 처리량이 늘지 않던 원인을 찾았고, 유력하게 본 원인은 아니었습니다** (2026-08-08 저녁, [`../../loadtest/results/ceiling-fsync-2026-08-08/`](../../loadtest/results/ceiling-fsync-2026-08-08/)).
   >
-  > **답은 커밋 `fsync` 였다.** c=100 · pool=20 · `-n 12000` 고정, MySQL 내구성 설정만 바꿨다:
+  > **원인은 커밋할 때의 `fsync`였습니다.** c=100 · pool=20 · `-n 12000`을 유지하고 MySQL 내구성 설정만 바꿨습니다.
   >
   > | `innodb_flush_log_at_trx_commit` / `sync_binlog` | RPS | p50 |
   > |---|---|---|
@@ -60,45 +60,45 @@
   > | `1` / `0` | 411.5 | 240ms |
   > | `2` / `0` | **803.1** | 121ms |
   >
-  > 커밋마다 fsync 를 두 번(redo 플러시 + binlog 동기화) 돌고 있었고, EBS 가 네트워크 연결 디스크라 그 왕복이 처리량을 결정했다. **3.47배.**
+  > 커밋마다 fsync를 두 번(redo 플러시 + binlog 동기화) 했습니다. EBS는 네트워크로 연결된 디스크라 fsync에 걸리는 시간이 처리량을 결정했습니다. **차이는 3.47배입니다.**
   >
-  > 🔴 **그리고 위에 적은 «1순위 용의자» 는 측정으로 기각됐다** — `--connections` 만 흔들었더니 `1`→**230.2**, `4`→**208.0**, `16`→**210.9** 로 **안 움직인다**(16배로 늘려도 그대로거나 약간 낮다). 세 박스 CPU 도 전부 유휴였다(부하기 13~20% · 백엔드 27~37% · MySQL 50~59%) — **전부 놀면서 처리량이 고정이면 병목은 «계산» 이 아니라 «대기»** 이고, 그래서 커밋 경로를 의심한 것이 맞았다.
+  > 🔴 **가장 유력하다고 본 «부하 발생기의 커넥션»은 원인이 아니었습니다.** `--connections`만 `1`→**230.2**, `4`→**208.0**, `16`→**210.9**로 바꿔도 **처리량이 늘지 않았습니다**(16배로 늘려도 같거나 조금 낮음). 서버 세 대의 CPU도 모두 여유가 있었습니다(부하 발생기 13~20% · 백엔드 27~37% · MySQL 50~59%). **CPU가 남는데 처리량이 늘지 않으면 «계산»이 아니라 «대기»가 병목**이므로 커밋 과정을 확인했습니다.
   >
-  > 📌 **이것이 오전 관측을 전부 설명한다.** 풀 5 vs 20 이 같았던 것은 직렬화 지점이 커넥션이 아니라 **로그 플러시**였기 때문이고, `pool=20` 에서 2~3개만 쓰인 것은 커넥션당 DB 작업이 짧고 시간이 **커밋 대기**에 있었기 때문이다. 다운샘플이 절벽을 지운 이유도 같다 — R=1(25행)일 때는 커밋당 행 작업이 커서 풀이 레버였는데, R=5 로 줄자 **행 작업이 fsync 비용 아래로 내려갔다. 커밋 «횟수» 는 그대로다.**
+  > 📌 **오전에 측정한 결과도 모두 설명됩니다.** 풀 5와 20의 결과가 같았던 것은 커넥션이 아니라 **로그 플러시**에서 순서대로 기다렸기 때문입니다. `pool=20`에서 2~3개만 쓴 것은 커넥션마다 DB 작업이 짧고 대부분 **커밋을 기다렸기** 때문입니다. R=1(25행)일 때는 커밋마다 처리할 행이 많아 풀 크기가 영향을 줬지만, R=5로 줄이자 **행을 처리하는 시간이 fsync보다 짧아졌습니다. 커밋 «횟수»는 그대로입니다.**
   >
-  > ⚠️ **채택하지 않았다.** 3.47배는 **데이터 안전을 판 대가**이고 DAU 1,000 가정에서 231 RPS 는 한참 위다. 안 아픈 것을 고치며 안전을 깎는 셈이라 «천장의 위치를 안다» 로 닫았다. ~~내구성을 안 깎는 유일한 레버(여러 rep 을 한 트랜잭션으로 묶어 **커밋 횟수**를 줄이기)는 미측정이다.~~
+  > ⚠️ **운영에는 적용하지 않았습니다.** 3.47배 빨라지는 대신 **데이터를 잃을 위험이 커지고**, DAU 1,000을 가정하면 231 RPS로도 충분합니다. 필요하지 않은 성능 때문에 안전성을 낮추지 않고, 최대 처리량의 원인을 확인한 것으로 마쳤습니다. ~~내구성을 낮추지 않는 유일한 방법(여러 rep을 한 트랜잭션으로 묶어 **커밋 횟수**를 줄이기)은 측정하지 않았습니다.~~
   >
   > 🔴 **2026-08-09 정정 두 건** ([4차](../../loadtest/results/commit-count-2026-08-09/), [#166](https://github.com/Shadowfit/init/issues/166))
-  > 1. **3.47배는 «단일 핫세션» 조건의 값이다.** 페이로드만 다세션으로 바꾸면 **1.03배**로 사라진다
-  > 2. **«커밋 횟수 줄이기» 는 측정됐고, 기대와 반대였다** — 처리량 **−27~32%**, p99 **50배** 악화. 커밋을 줄이면 그룹 커밋에 묶일 상대도 줄어 `fsync/커밋` 이 0.15 → 0.71 로 오른다. **«유일한 레버» 가 아니라 «음의 레버» 다**
+  > 1. **3.47배는 «세션 하나에 부하가 몰린» 조건의 값입니다.** 여러 세션으로 나누면 **1.03배**로 거의 차이가 없습니다.
+  > 2. **커밋 횟수를 줄이는 방법도 측정했는데 예상과 반대였습니다.** 처리량이 **−27~32%**, p99가 **50배** 나빠졌습니다. 커밋이 줄면 그룹 커밋으로 함께 묶일 커밋도 줄어 `fsync/커밋`이 0.15 → 0.71로 올랐습니다. **개선하는 방법이 아니라 오히려 느려지는 방법이었습니다.**
   >
-  > ⚠️ `conn` 스윕 3판은 `fail=100` 이 찍혀 있다 — 지속시간 모드(`-z`) 종료 시 in-flight 가 끊기는 **알려진 아티팩트**(`load-test-strategy.md` §7.7)이고 판정에는 영향이 없다.
+  > ⚠️ `conn` 측정 3개에는 `fail=100`이 찍혀 있습니다. 시간을 정해 측정하는 모드(`-z`)가 끝날 때 처리 중인 요청이 끊기는 **알려진 현상**(`load-test-strategy.md` §7.7)이며 결론에는 영향이 없습니다.
   >
-  > 🔴 **그래서 «절벽이 없다» 의 뜻이 좁아진다** — 정확히는 **«fsync 가 천장이던 구간에서는»** 이다. 내구성을 완화해 803 RPS 를 내는 상태에서 풀 스윕을 다시 하면 **절벽이 다시 나타날 수 있다**(미측정). fsync 가 천장인 동안은 풀이 가려져 있었다.
-    → 위 줄의 *"남은 것은 pool=11~14 정밀 위치뿐"* 은 **해소가 아니라 소멸**이다(좁힐 절벽이 없다). 새로 열린 미결은 `maximum-pool-size` 값을 어떻게 할지 하나다. [`pool-cliff-vs-concurrency.md`](../decisions/pool-cliff-vs-concurrency.md) §8 · [`pose-ingest-downsampling.md §5-1(9)`](../decisions/pose-ingest-downsampling.md) · 원본 [`loadtest/results/pool-cliff-2026-08-08/`](../../loadtest/results/pool-cliff-2026-08-08/)
-    📌 **남는 교훈**: PR #53 이 다운샘플과 풀 사이징을 **같이** 넣었는데, 앞의 것이 뒤의 것의 근거를 지웠다. 그걸 3개월 뒤 재측정에서야 알았다.
+  > 🔴 **그래서 «성능이 급격히 떨어지는 지점이 없다»는 말은 «fsync가 처리량을 막는 동안»에만 맞습니다.** 내구성을 낮춰 803 RPS가 나오는 상태에서 풀 크기를 다시 바꿔 보면 **그 지점이 다시 나타날 수 있습니다**(측정하지 않음). fsync 때문에 풀 크기의 영향이 보이지 않았을 뿐입니다.
+    → 앞에 적은 *"pool=11~14에서 정확한 지점 찾기"* 는 **답을 찾은 것이 아니라 할 필요가 없어졌습니다**(찾을 지점이 없음). 대신 `maximum-pool-size`를 몇으로 할지 정해야 합니다. [`pool-cliff-vs-concurrency.md`](../decisions/pool-cliff-vs-concurrency.md) §8 · [`pose-ingest-downsampling.md §5-1(9)`](../decisions/pose-ingest-downsampling.md) · 원본 [`loadtest/results/pool-cliff-2026-08-08/`](../../loadtest/results/pool-cliff-2026-08-08/)
+    📌 **배운 점**: PR #53에 다운샘플과 커넥션 풀 변경을 **함께** 넣었는데, 다운샘플 때문에 풀 크기를 정한 근거가 맞지 않게 됐습니다. 이후 다시 측정하고 나서야 알았습니다.
 
-## 5. 2학기 계획 범위(지금 범위 밖)
+## 5. 2학기 계획 (지금 범위 밖)
 
-- [ ] **다른 운동 종목 확장**(런지·플랭크 등) — 지금은 스쿼트만. `project_squat_first` 방침.
-- [ ] **베타 테스트/실사용자 피드백** — `24-semester2-plan.md` 참고.
+- [ ] **다른 운동 종목 추가**(런지·플랭크 등): 지금은 스쿼트만 지원합니다. `project_squat_first` 방침.
+- [ ] **베타 테스트/실제 사용자 피드백**: `24-semester2-plan.md` 참고.
 
 ---
 
 ## 우선순위 제안
 
-인터뷰 준비 관점에서는 **1번(DB 핵심 미구현)**이 가장 중요했음 — 2026-07-24로 **4개 전부 완료**(report 멱등성·precompute-on-write·TTL 스케줄러·개별 세션 삭제). 2~3번은 "왜 아직 안 했는지"를 정직하게 설명할 수 있으면 충분. 4~5번은 지금 당장 급하지 않음.
+면접 준비에는 **1번 DB 핵심 미구현 항목**이 가장 중요했고, 2026-07-24에 **4개를 모두 끝냈습니다**(리포트 중복 방지·저장할 때 미리 계산·TTL 스케줄러·개별 세션 삭제). 2~3번은 "왜 아직 안 했는지" 솔직하게 설명할 수 있으면 충분합니다. 4~5번은 급하지 않습니다.
 
-**2026-07-28 기준 잔여 목록** (위 체크박스에서 아직 `[ ]`인 것만):
+**2026-07-28 기준 남은 항목** (이후 갱신한 내용 포함):
 
-| 항목 | 절 | 성격 |
+| 항목 | 절 | 상태 |
 |---|---|---|
-| Redis 도입 | §2 | 보류 확정(CLOSED) — 트리거 발생 시 재검토 |
-| 모니터링/N+1 점검 | §3 | 관측성 1차가 빠져나가면서 남은 조각. N+1은 미착수 |
-| 외부 통합 다양성(OAuth2·S3·푸시 등) | §3 | 착수 여부 미결정 — 후보 비교 완료([`external-integration-candidates.md`](../decisions/external-integration-candidates.md)), 선택은 미확정 |
-| AI→Spring 콜백 방향 장애 보호 | §3 | 의도적 스코프 제외 |
-| 소량 DELETE 파편화 실험 | §4 | ✅ 완료(2026-08-09) — FIFO 는 누적 없음, 구멍 뚫기는 계단 1회(+24%) 후 평탄. `pose_data` 행 모양·파티션 상호작용은 미검증 |
-| **세션 분산도 스윕** | §4 | 🔶 **보류(2026-08-09, 사용자 결정)** — 1 과 100 사이가 비어 있다. rig 는 그대로 있어 재개 비용이 낮다 |
-| 다른 운동 종목 확장 / 베타 테스트 | §5 | 2학기 범위 |
+| Redis 도입 | §2 | 보류 확정(CLOSED). 조건이 생기면 다시 검토 |
+| 모니터링/N+1 점검 | §3 | 관측성 1차를 끝내고 남은 부분. N+1은 시작 전 |
+| 외부 서비스 연동(OAuth2·S3·푸시 등) | §3 | 시작 여부 미정. 후보 비교는 끝냈고([`external-integration-candidates.md`](../decisions/external-integration-candidates.md)) 선택은 확정하지 않음 |
+| AI→Spring 콜백 장애 보호 | §3 | 의도적으로 범위에서 제외 |
+| 소량 DELETE 파편화 실험 | §4 | ✅ 완료(2026-08-09). 오래된 순서로 지우면 쌓이지 않고, 중간중간 지우면 한 번(+24%) 늘어난 뒤 유지. `pose_data`의 행 크기와 파티션 영향은 확인하지 않음 |
+| **세션 수에 따른 처리량 측정** | §4 | 🔶 **보류(2026-08-09, 사용자 결정)**. 1과 100 사이를 측정하지 않음. 테스트 환경이 그대로 있어 다시 시작하기 쉬움 |
+| 다른 운동 종목 추가 / 베타 테스트 | §5 | 2학기 범위 |
 
-이와 별개로 **보강 3축 중 남은 착수 순서(outbox vs 회복탄력성)**가 최상위 미결정 — [`portfolio-narrative.md §7`](../portfolio/portfolio-narrative.md).
+이와 별개로 **보강할 세 가지 중 남은 작업의 순서**(outbox vs 장애 대응)를 가장 먼저 정해야 합니다: [`portfolio-narrative.md §7`](../portfolio/portfolio-narrative.md).

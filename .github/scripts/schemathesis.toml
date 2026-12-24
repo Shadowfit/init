@@ -1,0 +1,12 @@
+# contract_fuzz.sh 가 읽는 설정. 5xx 는 모두 실패로 세되, «지금은 못 한다» 고 일부러 503 을 답하는 두 곳만 예외로 둔다.
+# 여기서도 500 은 그대로 실패다. 전체에 503 을 허용하면 뜻하지 않은 503 을 놓치므로 작업마다 적는다.
+
+[[operations]]
+# CI 스택에는 메일 서버 설정이 없다 (PASSWORD_RESET_UNAVAILABLE, A011)
+include-name = "POST /member/password/reset-request"
+checks.not_a_server_error.expected-statuses = ["2xx", "3xx", "4xx", "503"]
+
+[[operations]]
+# AI 가 그 세션을 받아 주지 않을 때 (SESSION_REATTACH_UNAVAILABLE, W009)
+include-name = "POST /sessions/{sessionId}/reattach"
+checks.not_a_server_error.expected-statuses = ["2xx", "3xx", "4xx", "503"]

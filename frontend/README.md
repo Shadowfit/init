@@ -1,89 +1,65 @@
-<div align="center">
+# ShadowFit 앱
 
-# ShadowFit — Frontend (React Native / Expo)
+스마트폰 카메라로 운동 자세를 분석하고, 운동하는 동안 횟수와 교정 안내를 들려주는 React Native 앱입니다.
 
-**카메라로 찍은 내 운동 자세를, 정답 동작과 실시간으로 비교해주는 홈트레이닝 앱의 클라이언트.**
+[ShadowFit](https://github.com/Shadowfit/init)은 3인 팀 졸업작품입니다. 이 폴더는 `Shadowfit/frontend` 저장소로 자동 복사됩니다. 전체 구조와 실행 방법은 [통합 저장소](https://github.com/Shadowfit/init)에 있습니다.
 
-</div>
+| 영역 | 기술 |
+| :--- | :--- |
+| 앱 | React Native 0.86 · React 19 · Expo SDK 57 · Expo Router · TypeScript |
+| 자세 인식 | MediaPipe. Android·iOS용 네이티브 모듈([`modules/pose-camera`](./modules/pose-camera)) |
+| 상태·통신 | Zustand · TanStack Query · Axios |
+| 테스트 | Jest(jest-expo) · Maestro |
 
 ---
 
-## 이 레포에 대해
-
-[ShadowFit](https://github.com/SMU-2026-1-capstone-project)은 3인 팀 캡스톤 프로젝트(React Native + Spring Boot + FastAPI)입니다. 이 레포는 그 팀 프로젝트의 개인 포크로, **프론트엔드(React Native) 모듈**을 담고 있습니다. 이 레포는 [Shadowfit/init](https://github.com/Shadowfit/init) 모노레포의 `frontend/` 모듈이 자동으로 미러링된 것이며, 전체 구조는 [조직 프로필](https://github.com/Shadowfit)을 참고하세요.
-
----
-
-## 📖 사용자 여정
+## 사용 흐름
 
 ```mermaid
 flowchart LR
     A["가입 · 로그인"] --> B["온보딩<br/>페르소나 선택"]
-    B --> C["메인 대시보드<br/>주간요약 · 달력"]
-    C --> D["운동 시작<br/>기준 동작 선택"]
-    D --> E["실시간 분석<br/>싱크로율 · 음성·효과음 피드백"]
-    E --> F["운동 종료"]
-    F --> G["세션 리포트 확인"]
-    G --> H["일지 작성"]
-    H --> C
+    B --> C["홈<br/>주간 요약 · 달력"]
+    C --> D["운동 선택<br/>스쿼트 · 런지"]
+    D --> E["운동<br/>횟수 · 음성 안내"]
+    E --> F["리포트"]
+    F --> G["메모 · 기분 기록"]
+    G --> C
 ```
-
-1. **가입 & 온보딩** — 이메일로 회원가입 후, 온보딩에서 페르소나(헬린이·헬창·다이어트·재활)를 선택합니다.
-2. **메인 대시보드** — 이번 주 운동 요약(총 운동시간·칼로리·요일별 그래프)과 달력으로 최근 운동 현황을 확인합니다.
-3. **운동 시작** — 운동(현재는 스쿼트)을 선택하면 등록된 기준 동작을 기준으로 세션이 시작됩니다.
-4. **실시간 분석** — 카메라로 촬영한 프레임을 AI 서버로 스트리밍하고, 실시간 싱크로율과 음성(TTS)·효과음(비프) 피드백을 받습니다.
-5. **운동 종료 & 결과 확인** — 세션 리포트에서 취약 구간과 직전 세션 대비 변화를 확인합니다.
-6. **기록 남기기** — 오늘의 운동에 메모와 기분을 남깁니다.
-
-## 🧩 아키텍처에서의 위치
-
-```mermaid
-graph LR
-    FE["📱 App"]
-    AI["🤖 AI Server"]
-    BE["⚙️ Spring Boot"]
-    DB[("🗄️ MySQL")]
-
-    FE -- "프레임 스트리밍" --> AI
-    AI -- "분석 콜백" --> BE
-    FE -- "세션 시작/중단" --> BE
-    BE --> DB
-```
-
-카메라 프레임은 AI 서버로 직접 스트리밍하고, 세션 시작/중단만 Spring을 거칩니다. 효과음 피드백은 분석 응답(rep 완료·자세 결함)과 «전신이 안 보임» 상태에 따라 앱이 짧은 비프음(`expo-audio`)을 직접 재생합니다(`utils/beep.ts`). 같은 응답으로 음성 안내도 합니다(`expo-speech`, `utils/speech.ts`) — 인정 회차는 «N회», 미인정은 AI 가 보낸 이유, 자세 결함은 세션 시작 때 받은 피드백 템플릿 문장을 말하고, 같은 안내는 4초 안에 되풀이하지 않습니다.
-
-## 실행 방법
-
-```bash
-npm install
-npx expo start
-```
-
-## 주요 기능
-
-- 카메라로 운동 자세 촬영 및 AI 서버로 실시간 프레임 스트리밍
-- 온보딩 페르소나(헬린이·헬창·다이어트·재활) 선택 — 페르소나별 피드백 톤 반영
-- 캘린더/리포트 화면에서 세션별 싱크로율·취약 구간·이전 세션 대비 변화 조회
-- 소리 운동 피드백 — 비프음 3종(rep 완료·자세 결함·전신 안 보임) + 음성 안내(인정 회차는 «N회», 미인정은 그 이유, 자세 결함은 피드백 템플릿 문장). 마이페이지에서 끄기·음성 속도
-- JWT 인증 연동 (로그인/온보딩)
-
-## 🛠 기술 스택
-
-![React Native](https://img.shields.io/badge/REACT_NATIVE_0.81-61DAFB?style=flat-square&logo=react&logoColor=black)
-![React](https://img.shields.io/badge/REACT_19-61DAFB?style=flat-square&logo=react&logoColor=black)
-![Expo](https://img.shields.io/badge/EXPO_SDK_54-000020?style=flat-square&logo=expo&logoColor=white)
-![Expo Router](https://img.shields.io/badge/EXPO_ROUTER_6-000020?style=flat-square&logo=expo&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TYPESCRIPT_5.9-3178C6?style=flat-square&logo=typescript&logoColor=white)
-![Zustand](https://img.shields.io/badge/ZUSTAND-443E38?style=flat-square&logo=react&logoColor=white)
-![TanStack Query](https://img.shields.io/badge/TANSTACK_QUERY-FF4154?style=flat-square&logo=reactquery&logoColor=white)
-![Axios](https://img.shields.io/badge/AXIOS-5A29E4?style=flat-square&logo=axios&logoColor=white)
-
-**Device 기능**: expo-camera, expo-audio(효과음), expo-speech(음성 안내), expo-haptics, expo-secure-store, react-native-calendars
 
 ---
 
-<div align="center">
+## 운동 화면이 동작하는 방식
 
-팀 프로젝트 원본은 [SMU-2026-1-capstone-project](https://github.com/SMU-2026-1-capstone-project)에서 확인할 수 있습니다.
+```mermaid
+flowchart LR
+    Cam["카메라"] --> MP["MediaPipe<br/>관절 찾기"]
+    MP -->|"좌표만 묶어서 전송"| AI["AI 서버"]
+    AI -->|"횟수 · 싱크로율 · 안내"| UI["화면 · 음성 · 효과음"]
+    UI -->|"운동 시작 / 종료 / 재연결"| API["Spring Boot"]
+```
 
-</div>
+- **영상은 서버로 보내지 않습니다.** 폰에서 관절을 찾고 좌표만 보냅니다. 웹에서는 브라우저가 같은 일을 합니다([ADR-0014](https://github.com/Shadowfit/init/blob/main/docs/adr/0014-detect-pose-on-device-keep-analysis-on-server.md)).
+- **좌표는 묶어서 보냅니다.** 5프레임이 모이거나 첫 프레임이 330ms를 기다리면 보냅니다. 네트워크가 느려 45프레임 넘게 쌓이면 오래된 것부터 버려, 안내가 몇 초씩 늦어지지 않게 합니다.
+- **기기 성능에 맞춰 모델을 고릅니다.** 운동 전 미리보기에서 속도를 재고, 초당 10프레임이 안 되면 가벼운 모델로 바꿉니다. 그래도 2프레임이 안 되면 지원하지 않는 기기라고 안내합니다.
+- **AI 서버가 세션을 잊으면 다시 연결합니다.** «세션 없음»이 5초 동안 이어지면 백엔드에 재연결을 요청합니다. 세 번 시도해도 안 되면 분석을 멈추고 알려 줍니다. 이 흐름의 회복 시간은 실기기에서 아직 재지 않았습니다.
+
+---
+
+## 주요 기능
+
+- **소리 안내**: 인정된 횟수, 세지 않은 이유, 자세 교정 문장을 음성으로 알려 줍니다. 마이페이지에서 끄거나 속도를 바꿀 수 있습니다.
+- **리포트**: 자세가 가장 많이 무너진 구간과 이전 운동과의 차이를 보여 줍니다.
+- **기록**: 달력에서 날짜별 운동과 메모, 기분을 확인합니다.
+- **모임**: 초대 코드로 모임을 만들고 기록을 나눕니다. 첫 출시 버전에서는 숨겨 둡니다.
+
+---
+
+## 실행과 테스트
+
+```bash
+npm ci
+npm run web      # 브라우저에서 실행
+npm test
+```
+
+스마트폰에서는 네이티브 모듈을 쓰므로 Expo Go로 자세를 분석할 수 없습니다. [개발용 앱 빌드 가이드](https://github.com/Shadowfit/init/blob/main/docs/20-eas-build-guide.md)를 참고해 주세요. 화면 흐름 테스트는 [`.maestro`](./.maestro/README.md)에 있습니다.
