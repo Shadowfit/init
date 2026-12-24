@@ -18,14 +18,14 @@
 | 파일 | 내용 | 동의 종류(`ConsentType`) |
 |---|---|---|
 | [개인정보 처리방침](./privacy-policy.md) | 수집 항목, 목적, 보유 기간, 위탁, 국외 이전, 이용자의 권리 | `PRIVACY`, `HEALTH_INFO` |
-| [이용약관](./terms-of-service.md) | 서비스 이용 조건 | `TERMS` |
+| [이용약관](./terms-of-service.md) | 서비스 이용 조건. 제6조는 커뮤니티 이용 규칙 | `TERMS`, `COMMUNITY` |
 
 ## 문서 버전과 동의 기록
 
-- 문서 버전은 `application.yml`의 `consent.version.terms`, `privacy`, `health-info`에 있습니다. 지금은 모두 `v1`입니다.
+- 문서 버전은 `application.yml`의 `consent.version.terms`, `privacy`, `health-info`, `community`에 있습니다. 지금은 모두 `v1`입니다.
 - 문서를 개정하면 설정의 버전도 올립니다. `GET /member/consents`가 새 버전에 동의하지 않은 항목을 `missing`으로 응답하고, 앱이 다시 동의를 받습니다.
 - 이전 버전에 동의한 기록은 지우지 않습니다. 언제 어떤 버전에 동의했는지 `member_consents`에 남깁니다.
-- `consent.enforce`를 켜면 필수 동의가 없는 가입과 온보딩을 서버가 거절합니다. 기본값은 꺼짐이며, 동의 화면이 있는 앱을 배포한 뒤 켭니다.
+- `consent.enforce`를 켜면 필수 동의가 없는 가입과 온보딩, 커뮤니티 동의가 없는 모임 이용을 서버가 거절합니다. 기본값은 꺼짐이며, 동의 화면이 있는 앱을 배포한 뒤 켭니다.
 
 ## 게시하기 전에 확인할 항목
 

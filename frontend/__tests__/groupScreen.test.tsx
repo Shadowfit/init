@@ -39,7 +39,7 @@ jest.mock('react-native-calendars', () => {
 jest.mock('@/utils/alert', () => ({ Alert: { alert: (...a: unknown[]) => mockAlert(...a) } }));
 jest.mock('@/utils/network', () => ({ useReloadOnReconnect: jest.fn() }));
 jest.mock('@/stores/authStore', () => ({
-  useAuthStore: (sel: (s: { user: { memberId: number } }) => unknown) => sel({ user: { memberId: 1 } }),
+  useAuthStore: (sel: (s: { user: { memberId: number }; communityAgreed: boolean }) => unknown) => sel({ user: { memberId: 1 }, communityAgreed: true }),
 }));
 jest.mock('@/components/social/CheerModal', () => () => null);
 jest.mock('@/components/social/FriendStatusList', () => {

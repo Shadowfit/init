@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api';
-import { day, dt, LEVEL, PERSONA, SESSION_STATUS } from '../format';
+import { SuspendModal, TargetActions } from '../components/MemberModeration';
+import { day, dt, LEVEL, PERSONA, SESSION_STATUS, suspension } from '../format';
 import type { MemberDetail, MemberListItem, Page, Persona, WorkoutLevel } from '../types';
 import { Badge, Drawer, ErrorBox, Modal, PageHead, Pager, Spinner, Sync, useLoad, useToast } from '../ui';
 
@@ -69,7 +70,7 @@ export default function Members() {
                   {data.content.length === 0 && <tr><td colSpan={5} className="empty">조건에 맞는 회원이 없어요.</td></tr>}
                   {data.content.map((m) => (
                     <tr key={m.id} className="clickable" onClick={() => setOpenId(m.id)}>
-                      <td><div className="cell-main">{m.username}</div><div className="cell-sub">{m.email}</div></td>
+                      <td><div className="cell-main">{m.username}{suspension(m.suspendedUntil) && <> <Badge tone="b-danger">정지 중</Badge></>}</div><div className="cell-sub">{m.email}</div></td>
                       <td>{PERSONA[m.selectedPersona]}</td>
                       <td>{m.workoutLevel ? LEVEL[m.workoutLevel] : <span className="cell-sub">—</span>}</td>
                       <td>{m.onboardingCompleted ? <Badge tone="b-ok">완료</Badge> : <Badge tone="b-neutral">미완료</Badge>}</td>
@@ -83,20 +84,24 @@ export default function Members() {
           </>
         )}
       </div>
-      {openId != null && <MemberDrawer id={openId} onClose={() => setOpenId(null)} onDeleted={() => { setOpenId(null); reload(); }} />}
+      {openId != null && <MemberDrawer id={openId} onClose={() => setOpenId(null)} onChanged={reload} onDeleted={() => { setOpenId(null); reload(); }} />}
     </>
   );
 }
 
-function MemberDrawer({ id, onClose, onDeleted }: { id: number; onClose: () => void; onDeleted: () => void }) {
-  const { data: m, error } = useLoad(() => api<MemberDetail>(`/admin/members/${id}`), [id]);
+function MemberDrawer({ id, onClose, onChanged, onDeleted }: { id: number; onClose: () => void; onChanged: () => void; onDeleted: () => void }) {
+  const { data: m, error, reload } = useLoad(() => api<MemberDetail>(`/admin/members/${id}`), [id]);
   const [deleting, setDeleting] = useState(false);
+  const [moderating, setModerating] = useState<'suspend' | 'unsuspend' | null>(null);
+  const [actionsVersion, setActionsVersion] = useState(0);
+  const suspended = suspension(m?.suspendedUntil);
   return (
     <Drawer title={m?.username ?? '회원'} sub={m?.email} onClose={onClose}>
       {error ? <div className="alert alert-danger">{error}</div> : !m ? <Spinner /> : (
         <>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {m.role === 'ADMIN' ? <Badge tone="b-ink" plain>관리자</Badge> : <Badge tone="b-neutral" plain>일반 회원</Badge>}
+            {suspended && <Badge tone="b-danger">{suspended}</Badge>}
             <Badge tone="b-info" plain>{PERSONA[m.selectedPersona]}</Badge>
             {m.workoutLevel && <Badge tone="b-neutral" plain>{LEVEL[m.workoutLevel]}</Badge>}
           </div>
@@ -143,6 +148,22 @@ function MemberDrawer({ id, onClose, onDeleted }: { id: number; onClose: () => v
               </table>
             )}
           </div>
+          {/* 정지·해제 — 관리자 계정은 서버가 거절한다(U011) */}
+          {m.role !== 'ADMIN' && (
+            <div>
+              <h4 className="section-title">신고와 정지</h4>
+              <div className="cell-sub">받은 신고 {m.receivedReportCount}건 · 검토 대기 {m.openReportCount}건 (회원·글·응원 신고를 합친 수)</div>
+              <div style={{ display: 'flex', gap: 8, margin: '8px 0' }}>
+                <button className="btn btn-outline" onClick={() => setModerating('suspend')}>{suspended ? '기간 바꾸기' : '정지'}</button>
+                {suspended && <button className="btn btn-primary" onClick={() => setModerating('unsuspend')}>정지 해제</button>}
+              </div>
+              <TargetActions type="MEMBER" id={m.id} version={actionsVersion} />
+            </div>
+          )}
+          {moderating && (
+            <SuspendModal kind={moderating} member={m} onClose={() => setModerating(null)}
+              onDone={() => { reload(); onChanged(); setActionsVersion((v) => v + 1); }} />
+          )}
           {/* 계정 삭제 요청 처리 — 앱을 못 쓰는 사용자가 메일로 요청했을 때(계정 삭제 페이지 «방법 3»). 관리자 계정은 서버가 거절한다. */}
           {m.role !== 'ADMIN' && (
             <div>

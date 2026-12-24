@@ -3,7 +3,7 @@ import * as SecureStore from '@/services/secureStorage';
 import { authService } from '@/services/authService';
 import { memberService } from '@/services/memberService';
 import { consentService } from '@/services/consentService';
-import type { ConsentType } from '@/types/consent';
+import type { ConsentStatus, ConsentType } from '@/types/consent';
 import { bumpSessionVersion } from '@/services/sessionVersion';
 import { devWarn } from '@/utils/devLog';
 import type {
@@ -27,6 +27,9 @@ interface AuthState {
   // 빈 배열 = 동의할 것이 없음 **또는 조회 실패**. 조회가 실패하면 막지 않는다 — 서버가 이 API 를 아직 모르거나
   // 네트워크가 나빠도 사용자가 화면에 갇히면 안 된다(동의의 강제는 서버가 하고, 여기는 안내다).
   consentMissing: ConsentType[] | null;
+  // 커뮤니티 이용 규칙(현재 버전)에 동의했나 — 모임 화면의 문(CommunityConsentGate)이 본다. null = 모름(조회 전·실패).
+  // consentMissing 과 달리 실패를 «동의함» 으로 치지 않는다: 모임만 막히고 운동 기능은 그대로라 갇히는 사람이 없다.
+  communityAgreed: boolean | null;
 
   login: (data: LoginRequest) => Promise<void>;
   signup: (data: SignupRequest) => Promise<void>;
@@ -46,6 +49,14 @@ interface AuthState {
   markOnboardingCompleted: () => void;
   // 마이페이지에서 수동 갱신용 (서버 데이터 다시 가져옴)
   refreshOnboardingStatus: () => Promise<void>;
+}
+
+/**
+ * 커뮤니티 이용 규칙의 현재 버전에 동의했는가. 서버가 이 동의를 모르는 옛 버전이면(current 에 없음) 받을 방법도 없으니 막지 않는다.
+ */
+function hasCommunityConsent(status: ConsentStatus): boolean {
+  const current = status.current?.COMMUNITY;
+  return current == null || status.agreed.some((a) => a.type === 'COMMUNITY' && a.version === current);
 }
 
 // 백엔드 OnboardingService.completeOnboarding 조건과 동일
@@ -98,6 +109,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isAuthenticated: false,
   onboardingCompleted: null,
   consentMissing: null,
+  communityAgreed: null,
 
   login: async (data) => {
     const res = await authService.login(data);
@@ -123,6 +135,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       isLoading: false,
       onboardingCompleted: null, // 조회 직전엔 null
       consentMissing: null,
+      communityAgreed: null,
     });
 
     // 온보딩 상태 조회 (실패해도 로그인 자체는 유지)
@@ -174,6 +187,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       isAuthenticated: false,
       onboardingCompleted: null,
       consentMissing: null,
+      communityAgreed: null,
     });
   },
 
@@ -192,6 +206,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           isAuthenticated: true,
           onboardingCompleted: null,
           consentMissing: null,
+          communityAgreed: null,
         });
 
         // 온보딩 상태 조회
@@ -222,6 +237,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isAuthenticated: false,
         onboardingCompleted: null,
         consentMissing: null,
+        communityAgreed: null,
         isLoading: false,
       });
     }
@@ -252,6 +268,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       isAuthenticated: false,
       onboardingCompleted: null,
       consentMissing: null,
+      communityAgreed: null,
       isLoading: false,
     });
   },
@@ -269,7 +286,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   refreshConsentStatus: async () => {
     try {
       const res = await consentService.getStatus();
-      set({ consentMissing: res.data.missing });
+      set({ consentMissing: res.data.missing, communityAgreed: hasCommunityConsent(res.data) });
     } catch {
       // 조회 실패는 «막지 않음» 으로 둔다(필드 주석 참고).
       set({ consentMissing: [] });

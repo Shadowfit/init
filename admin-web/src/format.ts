@@ -68,3 +68,10 @@ export function minutesBetween(a: ServerDate, b: ServerDate): number | null {
 }
 
 export const syncColor = (v: number) => (v >= 80 ? 'var(--ok)' : v >= 60 ? 'var(--warn)' : 'var(--danger)');
+
+/** 정지 상태(문서 40 R4) — 풀리는 시각이 지났으면 정지가 아니다(서버도 시각 비교로 판정한다). 9999년이면 영구. */
+export function suspension(until: ServerDate): string | null {
+  const d = toDate(until);
+  if (!d || d.getTime() <= Date.now()) return null;
+  return d.getFullYear() >= 9999 ? '영구 정지' : `정지 · ${dt(until)}까지`;
+}

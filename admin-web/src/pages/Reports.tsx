@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api, photoSrc } from '../api';
-import { dt, toDate } from '../format';
+import { ActionTable, SuspendModal, TARGET, TargetActions } from '../components/MemberModeration';
+import { dt, suspension, toDate } from '../format';
 import type { ModerationAction, Page, ReportTarget } from '../types';
 import { Badge, ErrorBox, Modal, PageHead, Pager, Spinner, useLoad, useToast } from '../ui';
 
@@ -15,15 +16,10 @@ import { Badge, ErrorBox, Modal, PageHead, Pager, Spinner, useLoad, useToast } f
 type Status = 'OPEN' | 'ACTIONED' | 'DISMISSED';
 type TargetType = ReportTarget['targetType'];
 
-const STATUS: Record<Status, string> = { OPEN: '검토 대기', ACTIONED: '조치함(삭제)', DISMISSED: '기각' };
-const TARGET: Record<TargetType, string> = { FEED_POST: '피드 글', CHEER: '응원', MEMBER: '회원' };
+const STATUS: Record<Status, string> = { OPEN: '검토 대기', ACTIONED: '조치함(삭제·정지)', DISMISSED: '기각' };
 const REASON: Record<string, string> = {
   SPAM: '스팸·홍보', ABUSE: '욕설·괴롭힘', SEXUAL: '성적인 내용', HATE: '혐오', PRIVACY: '개인정보 노출', OTHER: '기타',
 };
-const ACTION: Record<ModerationAction['action'], string> = {
-  REMOVE_CONTENT: '삭제', RESTORE_CONTENT: '복구', DISMISS_REPORT: '기각',
-};
-
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** 지금 공개 상태 — 자동 숨김(HIDDEN)·삭제(REMOVED)·공개(null). */
@@ -51,6 +47,7 @@ export default function Reports() {
   const toast = useToast();
   const [q, setQ] = useState<{ status: Status; type: '' | TargetType; page: number }>({ status: 'OPEN', type: '', page: 0 });
   const [pending, setPending] = useState<Pending | null>(null);
+  const [suspending, setSuspending] = useState<ReportTarget | null>(null);
   const [history, setHistory] = useState<ReportTarget | null>(null);
   // 조치하면 아래 «최근 조치 기록» 도 다시 읽는다
   const [actionsVersion, setActionsVersion] = useState(0);
@@ -62,7 +59,7 @@ export default function Reports() {
   return (
     <>
       <PageHead title="신고 검수"
-        sub="신고가 쌓이면 글·응원은 자동으로 숨겨져요. 보고 삭제하거나, 문제가 없으면 복구(기각)하세요. 오래 기다린 것부터 보여요. 모든 조치는 기록에 남아요." />
+        sub="신고가 쌓이면 글·응원은 자동으로 숨겨져요. 보고 삭제하거나, 문제가 없으면 복구(기각)하세요. 반복하는 회원은 정지할 수 있어요. 오래 기다린 것부터 보여요. 모든 조치는 기록에 남아요." />
       <div className="card">
         <div className="filters">
           <label className="field"><span>상태</span>
@@ -95,6 +92,7 @@ export default function Reports() {
                         <Preview t={t} />
                         <div className="cell-sub" style={{ marginTop: 6 }}>
                           {t.ownerUsername ?? '탈퇴한 회원'}{t.groupName ? ` · ${t.groupName}` : ''}
+                          {suspension(t.ownerSuspendedUntil) && <> <Badge tone="b-danger">{suspension(t.ownerSuspendedUntil)}</Badge></>}
                         </div>
                       </td>
                       <td>
@@ -120,6 +118,11 @@ export default function Reports() {
                           {q.status !== 'OPEN' && t.targetExists && t.moderationStatus === 'REMOVED' && (
                             <button className="btn btn-outline btn-sm" onClick={() => setPending({ target: t, kind: 'restore' })}>복구</button>
                           )}
+                          {t.ownerId != null && !suspension(t.ownerSuspendedUntil) && (
+                            <button className="btn btn-outline btn-sm" onClick={() => setSuspending(t)}>
+                              {t.targetType === 'MEMBER' ? '정지' : '작성자 정지'}
+                            </button>
+                          )}
                           <button className="btn btn-link btn-sm" onClick={() => setHistory(t)}>기록</button>
                         </div>
                       </td>
@@ -139,6 +142,10 @@ export default function Reports() {
         <ActionModal pending={pending} onClose={() => setPending(null)}
           onDone={(msg) => { toast(msg); reload(); setActionsVersion((v) => v + 1); }}
           onError={(msg) => { toast(msg, true); reload(); }} />
+      )}
+      {suspending?.ownerId != null && (
+        <SuspendModal kind="suspend" member={{ id: suspending.ownerId, username: suspending.ownerUsername ?? '회원' }}
+          onClose={() => setSuspending(null)} onDone={() => { reload(); setActionsVersion((v) => v + 1); }} />
       )}
       {history && <HistoryModal target={history} onClose={() => setHistory(null)} />}
     </>
@@ -214,7 +221,7 @@ function ActionModal({ pending, onClose, onDone, onError }: {
         : undo
           ? <p>지웠던 {TARGET[t.targetType]}을 다시 모두에게 보이게 해요. 이 조치도 기록에 남아요.</p>
           : member
-          ? <p>이 회원에 대한 검토 대기 신고를 «기각» 으로 닫아요. 회원 정지는 아직 없어요.</p>
+          ? <p>이 회원에 대한 검토 대기 신고를 «기각» 으로 닫아요. 조치가 필요하면 취소하고 «정지» 를 쓰세요.</p>
           : <p>숨김을 풀어 다시 보이게 하고, 검토 대기 신고를 «기각» 으로 닫아요. 기각된 신고는 다음 자동 숨김 판단에 세지 않아요.</p>}
       <label className="field" style={{ marginTop: 12 }}>
         <span>사유 (선택, 기록에 남아요)</span>
@@ -227,13 +234,9 @@ function ActionModal({ pending, onClose, onDone, onError }: {
 }
 
 function HistoryModal({ target, onClose }: { target: ReportTarget; onClose: () => void }) {
-  const { data, error, loading } = useLoad(
-    () => api<Page<ModerationAction>>('/admin/moderation-actions', { query: { targetType: target.targetType, targetId: target.targetId, size: 50 } }),
-    [target.targetType, target.targetId],
-  );
   return (
     <Modal title={`조치 기록 — ${TARGET[target.targetType]} #${target.targetId}`} onClose={onClose}>
-      {error ? <ErrorBox message={error} /> : loading && !data ? <Spinner /> : data && <ActionTable rows={data.content} showTarget={false} />}
+      <TargetActions type={target.targetType} id={target.targetId} />
     </Modal>
   );
 }
@@ -253,30 +256,6 @@ function RecentActions({ version }: { version: number }) {
           <Pager page={data.page} totalPages={data.totalPages} total={data.totalElements} onPage={setPage} />
         </>
       )}
-    </div>
-  );
-}
-
-function ActionTable({ rows, showTarget }: { rows: ModerationAction[]; showTarget: boolean }) {
-  return (
-    <div className="table-wrap">
-      <table className="data">
-        <thead><tr>
-          <th>시각</th><th>조치</th>{showTarget && <th>대상</th>}<th>관리자</th><th>사유</th>
-        </tr></thead>
-        <tbody>
-          {rows.length === 0 && <tr><td colSpan={showTarget ? 5 : 4} className="empty">기록이 없어요.</td></tr>}
-          {rows.map((a) => (
-            <tr key={a.id}>
-              <td className="date">{dt(a.createdAt)}</td>
-              <td><Badge tone={a.action === 'REMOVE_CONTENT' ? 'b-danger' : 'b-neutral'}>{ACTION[a.action] ?? a.action}</Badge></td>
-              {showTarget && <td className="mono">{TARGET[a.targetType]} #{a.targetId}</td>}
-              <td>{a.adminEmail}</td>
-              <td>{a.reason ?? <span className="cell-sub">—</span>}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }

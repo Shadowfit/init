@@ -6,6 +6,8 @@ import { router } from 'expo-router';
 import { currentSessionVersion } from './sessionVersion';
 import { metroProxyOrigin } from './devProxy';
 import { isTransientFailure } from './transientFailure';
+import { suspendedMessage } from './accountSuspended';
+import { Alert } from '@/utils/alert';
 
 // Expo dev 모드에서는 Metro 가 알려주는 호스트(=PC LAN IP)를 자동으로 사용한다.
 // 안드로이드 에뮬레이터는 호스트 PC 를 10.0.2.2 로 봐야 하므로 별도 처리.
@@ -99,7 +101,7 @@ declare module 'axios' {
   }
 }
 
-// 재발급 결과. **네 갈래여야 한다** (이슈 #170, 네 번째는 #848 후속).
+// 재발급 결과. **다섯 갈래여야 한다** (이슈 #170, unavailable 은 #848 후속, suspended 는 문서 40 R4).
 //
 // 예전에는 `string | null` 이라 «실패» 와 «세션이 바뀌어 버려진 결과» 가 똑같이 null 이었다.
 // 그 둘을 합치면 후자에서도 forceLogout 이 돌아 **새 세션이 로그아웃된다** — 고치려던 것과
@@ -108,6 +110,7 @@ type ReissueResult =
   | { status: 'ok'; accessToken: string }
   | { status: 'stale' }    // 세션이 바뀌었다 — 이 요청만 실패시키고 현재 세션은 건드리지 않는다
   | { status: 'unavailable' } // 서버가 잠시 못 받는다(네트워크 단절·타임아웃·5xx) — 세션은 두고 이 요청만 실패시킨다
+  | { status: 'suspended'; message: string } // 관리자가 정지한 계정 — 로그아웃하고 이유를 알린다
   | { status: 'failed' };  // 서버가 «이 토큰은 안 된다» 고 답했다 — 세션이 끝났다
 
 // 재발급이 진행 중이면 그 약속을 공유한다 (이슈 #135).
@@ -175,6 +178,8 @@ async function reissueOnce(): Promise<ReissueResult> {
         // 🔴 «서버가 못 받는다» 와 «토큰이 틀렸다» 를 가른다. 둘을 합치면 서버·DB 가 몇 초 흔들리는 사이 만료된
         //    access 의 재발급이 실패해 사용자가 로그아웃된다 — 백엔드가 DB 장애를 401 이 아니라 503 으로 바꾼 것(#848)이
         //    로그인 유지에 도움이 되려면 여기서도 같은 구분이 있어야 한다.
+        const suspended = suspendedMessage(e);
+        if (suspended) return { status: 'suspended', message: suspended };
         return isTransientFailure(e) ? { status: 'unavailable' } : { status: 'failed' };
       } finally {
         // 내 것일 때만 치운다. 세션이 바뀌어 새 promise 가 들어섰다면 그걸 지우면 안 된다.
@@ -185,6 +190,13 @@ async function reissueOnce(): Promise<ReissueResult> {
     })();
   }
   return reissuePromise;
+}
+
+async function endSuspendedSession(message: string): Promise<void> {
+  const { useAuthStore } = require('@/stores/authStore');
+  await useAuthStore.getState().forceLogout();
+  router.replace('/(auth)/login');
+  Alert.alert('이용이 정지된 계정이에요', message);
 }
 
 // 응답 인터셉터: 401 이면 **먼저 재발급을 시도**하고, 그래도 안 되면 강제 로그아웃 (이슈 #135).
@@ -208,6 +220,13 @@ api.interceptors.response.use(
     // 죽은 세션의 뒤늦은 401 로 현재 세션을 건드리면 안 된다.
     const fromLiveSession = config?._sessionVersion === currentSessionVersion();
 
+    // 정지된 계정 — 재발급해도 같으므로 바로 끝낸다. 동시에 여러 요청이 막혀도 첫 번째가 세션 버전을 올려 안내는 한 번만 뜬다.
+    const suspended = suspendedMessage(error);
+    if (suspended && hadAuthHeader && fromLiveSession) {
+      await endSuspendedSession(suspended);
+      return Promise.reject(error);
+    }
+
     if (status === 401 && hadAuthHeader && fromLiveSession && !config._retried) {
       // 재시도는 딱 한 번. 새 토큰으로도 401 이면 그건 만료가 아니라 권한 문제다.
       config._retried = true;
@@ -219,6 +238,11 @@ api.interceptors.response.use(
       }
       if (result.status === 'stale') {
         // 재발급이 도는 사이에 세션이 바뀌었다. 이 요청만 실패시키고 아래 로그아웃 경로는 타지 않는다.
+        return Promise.reject(error);
+      }
+      if (result.status === 'suspended') {
+        // 같은 재발급 결과를 여러 요청이 나눠 받는다 — 아직 이 세션일 때만 끝낸다
+        if (config._sessionVersion === currentSessionVersion()) await endSuspendedSession(result.message);
         return Promise.reject(error);
       }
       if (result.status === 'unavailable') {

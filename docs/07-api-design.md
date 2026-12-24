@@ -59,7 +59,9 @@ access 토큰은 30분, refresh 토큰은 7일 동안 유효합니다. 로그인
 { "accessToken": "eyJhbGci...", "refreshToken": "eyJhbGci...", "role": "USER" }
 ```
 
-가입할 때 관리자 권한을 요청해도 서버는 일반 회원으로 저장합니다. `GET /member/consents`의 `missing`에는 아직 동의하지 않은 약관이 들어갑니다.
+가입할 때 관리자 권한을 요청해도 서버는 일반 회원으로 저장합니다. `GET /member/consents`의 `missing`에는 아직 동의하지 않은 가입 필수 약관이 들어갑니다. 커뮤니티 이용 규칙(`COMMUNITY`)은 가입 필수가 아니어서 `missing`에 넣지 않고, 앱이 모임에 처음 들어갈 때 받습니다. 동의를 강제하도록 설정하면 이 동의 없이 모임을 만들거나 가입·공유·응원할 때 403(`U010`)입니다.
+
+정지된 회원의 로그인·재발급·API 요청은 모두 403(`A009`)이며, `message`에 언제까지인지 들어 있습니다.
 
 ## 운동
 
@@ -334,6 +336,8 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 |---|---|
 | `GET /admin/members` | 회원 목록. 가입일·검색어·페르소나·운동 수준·온보딩으로 검색 |
 | `GET·DELETE /admin/members/{memberId}` | 회원 상세·삭제 |
+| `POST /admin/members/{memberId}/suspend` | 회원 정지. `{ "period": "DAYS_7", "reason": "" }`, 기간은 `DAYS_7`·`DAYS_30`·`PERMANENT` |
+| `POST /admin/members/{memberId}/unsuspend` | 정지 해제 |
 | `GET /admin/sessions` | 세션 목록. 상태·종목·기간·회원으로 검색 |
 | `GET /admin/stats/overview` | 오늘 세션, 상태별 세션, 평균 싱크로율, 신규·활성 회원 |
 | `GET /admin/stats/daily?days=` | 날짜별 추이. 최대 90일 |
