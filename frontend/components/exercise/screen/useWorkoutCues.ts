@@ -82,7 +82,7 @@ export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, rea
   const say = useCallback((r: Parameters<typeof speechForResponse>[0]) => {
     // «조금 더 앉아보세요» 를 매 회 들으면 잔소리가 된다 — 얕은 회차가 이어지면 첫 회에만 붙이고, 깊게 앉았다가 다시
     // 얕아지면 또 말한다. 화면 토스트에는 매번 나온다. «Claude 선택(사용자 미확정)»
-    // 자세 결함(허리 숙임)도 같은 규칙이다. «Claude 선택(사용자 미확정)»
+    // 자세 결함(허리 숙임)도 같은 규칙이다.
     let spoken = r;
     if (r.rep_completed === true) {
       const defect = r.feedback_type ?? null;

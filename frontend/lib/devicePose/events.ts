@@ -12,7 +12,6 @@ export function cueForEvent(ev: FrameEvent): PoseDetectResponse {
       // 문구가 없으면 횟수로 대신한다 — message 가 비면 소리·음성이 둘 다 안 난다.
       const base = ev.message?.trim() || (ev.rep_count != null ? `${ev.rep_count}회` : null);
       // 한 회차에 안내는 하나만 — 허리 숙임과 얕은 깊이가 겹치면 다칠 위험이 큰 자세 결함을 먼저 알린다.
-      // «Claude 선택(사용자 미확정)»
       const type = ev.feedback_type ?? null;
       const goDeeper = type == null && ev.go_deeper === true;
       const reason = type != null ? FEEDBACK_TYPE_LABEL[type] : goDeeper ? GO_DEEPER_TEXT : null;
