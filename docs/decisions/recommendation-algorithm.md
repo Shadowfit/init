@@ -267,6 +267,7 @@ Handler_read_key=1, Handler_read_prev=2, Handler_read_next=0
 - **2026-08-30 (구현 완료)**: `GET /recommendations/next-session` 구현, PR #625. `Session.difficultyLevel`이 세션 생성 흐름에서 실제로 안 채워지는(항상 기본값 1) 것을 확인 — "직전 난이도에서 +1"의 "직전 난이도"를 DB에서 못 가져오므로, 상태를 어디에도 안 쌓는 순수 함수(프로필 기반 시작 level + 최근 3세션 평균으로 매 호출 새로 계산)로 구현했다. 세션 생성 흐름은 무변경("추천 API만" 스코프, 사용자 confirm). `docs/12-persona-difficulty.md`의 공식을 처음으로 백엔드에 반영. 테스트 12개, 전체 스위트 회귀 없음.
 - **2026-08-30**: 콜드스타트 기본값 확정 — `Member.workoutLevel`(5단계) → `12-persona-difficulty.md`의 `getDifficultyConfig(level, persona)` 시작 `level`로 매핑(STARTER=1/BEGINNER=3/INTERMEDIATE=5/ADVANCED=7/EXPERT=9). 이 공식(`targetReps`·`targetSyncRate`·`restTimeSec`) 자체는 그 문서에 이미 있던 것을 그대로 가져다 쓰는 것 — 백엔드에 실제로 들어가는 건 이번이 처음이다(지금까지 `Session.difficultyLevel`은 계산 없이 기본값 1로만 남아있었음). §9의 나머지 항목(스코프·알고리즘·임계값·API·인덱스·캐싱)은 여전히 미결.
 - **2026-12-19 (제안)**: §11 깊이 단계 설계안 — 각도 난이도를 «판정 완화» 가 아니라 «목표 깊이» 로 3단계(하프·패러렐·풀). 싱크로율이 깊이 모드와 무관하게 기준 영상 하나와 비교하는 것을 확인, 단계별 기준 영상을 추천. 쿼터는 카운터의 선 자세·바닥 밴드 겹침 제약으로 제외. 숫자는 대부분 Claude 선택(미확정) — 결정 대기.
+- **2026-12-25 (버그 수정)**: 측정되지 않은 세션(싱크로율 null)이 0점처럼 평균에 들어가 난이도를 내렸다(90%와 null → 45%). 최근 N개를 «측정된» 세션에서만 고른다. §10 의 실측은 이 조건이 없던 쿼리 기준이다.
 
 ---
 

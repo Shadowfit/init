@@ -321,6 +321,8 @@ FAILED 가 무한 누적되는 건 아니다 — 정상 운영에서 이 상태�
 | 재시도 | gRPC 에러/데드라인, **서킷 OPEN 스킵** | `PENDING` 유지 + `retry_count++` + `next_retry_at` 백오프 |
 | **터미널 실패** | 응답 `success=false`(AI에 세션 없음) | **`FAILED`**(재시도 안 함) + 지표 `outcome=ai-session-missing` |
 
+> 2026-12-25: 위 `FAILED` 는 **아웃박스 행**이다. 세션은 저장된 회차(pose_data)가 있으면 그것으로 `COMPLETED`, 없을 때만 `FAILED` 로 끝난다(`ExerciseAnalysisService.finishWithoutAi`).
+
 터미널 실패를 `SENT`로 찍지 않는 이유: **실제 결과 유실을 "전송 성공"으로 위장**하기 때문이다. 재시도하지 않는 이유: AI는 그 세션을 영영 모르므로(§3-2) 재시도가 원리상 무의미하다.
 
 ### 4-3. 확장성 경로 (반드시 같이 박제 — [[feedback_industry_level_standard]])
