@@ -27,7 +27,7 @@ describe('deriveReadiness — 카메라 프레임 실패', () => {
   });
 
   it('cameraFailed 를 안 주면 예전과 같다', () => {
-    expect(deriveReadiness({ ...base, aiError: true }).title).toBe('AI 서버 연결을 확인하고 있어요');
+    expect(deriveReadiness({ ...base, aiError: true }).title).toBe('연결이 불안정해요');
   });
 });
 

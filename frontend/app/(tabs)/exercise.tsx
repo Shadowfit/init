@@ -84,7 +84,7 @@ export default function ExerciseScreen() {
     }
   }, [params.exerciseId, isRecording, busy, sessionId, live.actions]);
 
-  const readiness = deriveReadiness({ isRecording, isLunge, gotResponse, aiError, offline, cameraFailed, lastSkip, visibilityCause, squat, lunge });
+  const readiness = deriveReadiness({ isRecording, ending: session.ending, isLunge, gotResponse, aiError, offline, cameraFailed, lastSkip, visibilityCause, squat, lunge });
   const liveSyncColor = syncColorOf(syncRate, thresholds);
 
   const { beep, say } = useWorkoutCues({
