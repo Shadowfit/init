@@ -12,6 +12,9 @@ import type { FeedbackTemplate } from '@/types/feedback';
 import { exerciseTypeOf } from './exerciseType';
 import type { LiveAnalysisActions } from './useLiveAnalysis';
 import { ensureHealthNoticeAcknowledged } from '@/lib/healthNotice';
+import { clearPendingEnd, endRetryDelay, loadPendingEnd, savePendingEnd } from '@/lib/pendingEnd';
+import { isTransientFailure } from '@/services/transientFailure';
+import { useAuthStore } from '@/stores/authStore';
 
 /** 세션을 열 때 고른 입력 방식. 화면이 매 렌더 최신 값을 넣고, 시작 순간의 값을 이 훅이 붙잡는다. */
 export type StartInput = { device: boolean };
@@ -25,6 +28,13 @@ type Args<I extends StartInput> = {
   /** 지금 시작하면 쓸 입력 방식(화면이 매 렌더 갱신). 시작 요청에 실어 AI 가 좌표 세션엔 검출기 자리를 안 잡게 한다. */
   startInputRef?: { current: I | null };
 };
+
+/**
+ * 종료 요청을 다시 보내면 될 실패인가 — 답이 없거나 5xx, 또는 로그인이 살아 있는데 받은 401.
+ * 뒤의 401 은 토큰 재발급이 망 때문에 못 끝난 것이다(api.ts «unavailable»). 정말 끝난 로그인이면 그 전에 로그아웃돼 있다.
+ */
+const canResendEnd = (e: any): boolean =>
+  isTransientFailure(e) || (e?.response?.status === 401 && useAuthStore.getState().isAuthenticated);
 
 /**
  * 운동 세션의 수명 — 시작·종료, 이어하기(#59), 뒤로가기 확인, 앱 전경/배경·화면 포커스, 운동 중 연결 끊김 안내.
@@ -67,6 +77,11 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
   const resumingRef = useRef(false);
   // relink 동시 호출 가드 — 재부착은 멱등하지만 응답이 오기 전에 같은 요청을 겹쳐 보낼 이유는 없다.
   const relinkingRef = useRef(false);
+  // 종료를 눌렀지만 서버에 아직 못 알린 세션. 값이 있는 동안 화면은 «종료 대기» 이고(프레임도 안 보낸다) 아래 효과가 다시 보낸다.
+  const [endingId, setEndingId] = useState<number | null>(null);
+  // 방금 시작 요청이 실패했는가 — 바로 알리지 않고 이어할 세션이 있는지부터 본다(tryResume). 답만 잃은 시작이면 세션은 만들어져 있다.
+  const startFailureRef = useRef(false);
+  const [startFailures, setStartFailures] = useState(0); // 값이 오르면 아래 효과가 이어할 세션을 다시 찾는다
 
   // ── 이어하기(#59) ────────────────────────────────────────────────────────
   // 진행 중이던 세션을 찾아 재부착한다. sessionId 를 이미 알고 있으면(같은 마운트 동안
@@ -75,10 +90,32 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
   const tryResume = useCallback(async () => {
     if (sessionId != null || isRecording || busy || resumingRef.current) return;
     resumingRef.current = true;
+    // 시작 실패는 «알릴 때» 읽는다 — 이 조회가 도는 사이에 시작이 실패했을 수도 있다.
+    const tellStartFailed = () => {
+      if (!startFailureRef.current) return;
+      Alert.alert('운동을 시작하지 못했어요', '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해주세요.');
+    };
     try {
       const active = await exercisesService.getActiveSession();
-      if (active.status === 204 || active.data?.sessionId == null) return; // 이어할 세션 없음
-      if (active.data.endTime != null) return; // 이미 종료 요청됨 — 이어하기 권하면 안 됨
+      const pendingEnd = await loadPendingEnd();
+      if (active.status === 204 || active.data?.sessionId == null) { // 이어할 세션 없음
+        if (pendingEnd != null) void clearPendingEnd();
+        tellStartFailed();
+        return;
+      }
+      if (active.data.endTime != null) { // 이미 종료 요청됨 — 이어하기 권하면 안 됨
+        if (pendingEnd != null) void clearPendingEnd();
+        if (startFailureRef.current) {
+          Alert.alert('방금 끝낸 운동을 정리하고 있어요', '잠시 후 다시 시작해주세요.');
+        }
+        return;
+      }
+      if (pendingEnd === active.data.sessionId) {
+        // 끝내기를 눌렀는데 알리지 못한 채 앱이 꺼졌던 운동 — 이어 하지 않고 종료를 마저 보낸다.
+        setSessionId(pendingEnd);
+        setEndingId(pendingEnd);
+        return;
+      }
 
       // 앱이 분석하지 않는 종목의 세션(E7) — 이어받으면 엉뚱하게 채점되거나 AI 가 거절한다. 그렇다고 두면
       // 새 운동 시작이 «이미 진행 중인 운동 세션» (409)으로 막혀, 서버 타임아웃(10분)까지 아무것도 못 한다.
@@ -128,12 +165,16 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
             'AI 서버 연결 실패',
             '잠시 후 다시 시도해주세요. 진행 중이던 운동 기록은 그대로 남아 있습니다.',
           );
+        } else {
+          tellStartFailed();
         }
-        // 404(남의 세션/없음/이미 끝남) 는 조용히 포기 — 평소대로 "시작" 버튼을 그대로 둔다.
+        // 404(남의 세션/없음/이미 끝남) 는 조용히 포기 — 평소대로 "시작" 버튼을 그대로 둔다(시작을 누른 참이었으면 위에서 알린다).
       }
     } catch {
-      // GET /sessions/active 실패 — 조용히 포기. 사용자는 그냥 새로 시작할 수 있다.
+      // GET /sessions/active 실패 — 조용히 포기(연결이 돌아오면 아래 효과가 다시 부른다). 시작을 누른 참이었으면 그건 알린다.
+      tellStartFailed();
     } finally {
+      startFailureRef.current = false;
       resumingRef.current = false;
     }
     // setExerciseId·live 는 렌더마다 같은 값이다(useState setter, useMemo 묶음).
@@ -179,12 +220,59 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
     });
     return () => sub.remove();
   }, []);
+  // 끊긴 채 화면을 열었으면 위 조회가 실패로 끝났다 — 연결이 돌아온 때도 다시 묻는다.
   useEffect(() => {
-    if (isForeground) tryResume();
-  }, [isForeground, tryResume]);
+    // 시작이 방금 실패했으면 끊긴 줄 알아도 부른다 — 그 안에서 실패를 알린다.
+    if (isForeground && (!offline || startFailureRef.current)) tryResume();
+  }, [isForeground, offline, tryResume, startFailures]);
+
+  // 서버가 종료를 받은 뒤의 화면 정리.
+  const finishSession = useCallback((id: number, openReport: boolean) => {
+    setEndingId(null);
+    setIsRecording(false);
+    // 비밀값은 세션과 함께 버린다 (#187). 리포트 화면으로 넘어가면 어차피 언마운트되지만,
+    // «끝난 세션의 자격증명이 메모리에 남아 있다» 를 화면 전환 타이밍에 기대지 않는다.
+    setSessionNonce(null);
+    setAiWorkerIndex(null);
+    setSessionId(null);
+    // 스쿼트·런지 모두 리포트로 이동한다 — 런지도 깊이·체간·보폭 점수가 리포트에 나온다.
+    if (openReport) router.replace(`/report/${id}` as any);
+  }, [router]);
+
+  // ── 못 알린 종료 다시 보내기 ────────────────────────────────────────────
+  // 끊긴 동안은 기다리고, 연결돼 있으면 간격을 늘려 가며 닿을 때까지 보낸다. 다른 탭에 가 있어도 보내되,
+  // 그때는 리포트로 끌고 가지 않는다(기록에서 볼 수 있다).
+  const focusedRef = useRef(isScreenFocused);
+  focusedRef.current = isScreenFocused;
+  useEffect(() => {
+    if (endingId == null || offline || !isForeground) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const attempt = async (n: number) => {
+      try {
+        await exercisesService.endSession(endingId);
+      } catch (e: any) {
+        if (stopped) return;
+        if (canResendEnd(e)) {
+          timer = setTimeout(() => { void attempt(n + 1); }, endRetryDelay(n + 1));
+          return;
+        }
+        // 서버가 거절했다(지워진 세션 등) — 더 보내도 같다.
+        devError('[session end] status=', e?.response?.status);
+        void clearPendingEnd();
+        finishSession(endingId, false);
+        Alert.alert('운동 세션 오류', e?.response?.data?.message ?? '운동을 종료하지 못했어요. 기록에서 확인해주세요.');
+        return;
+      }
+      void clearPendingEnd();
+      if (!stopped) finishSession(endingId, focusedRef.current);
+    };
+    timer = setTimeout(() => { void attempt(0); }, endRetryDelay(0));
+    return () => { stopped = true; clearTimeout(timer); };
+  }, [endingId, offline, isForeground, finishSession]);
 
   const handleToggleRecord = async () => {
-    if (busy) return;
+    if (busy || endingId != null) return;
 
     // AI 주소가 없거나 https 가 아니면 **시작 전에** 말한다 (이슈 #148).
     //
@@ -227,18 +315,39 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
       } else {
         // ── 종료: 백엔드 종료 통보 + 리포트로 이동 ──────────
         const id = sessionId;
-        if (id != null) await exercisesService.endSession(id);
-        setIsRecording(false);
-        // 비밀값은 세션과 함께 버린다 (#187). 리포트 화면으로 넘어가면 어차피 언마운트되지만,
-        // «끝난 세션의 자격증명이 메모리에 남아 있다» 를 화면 전환 타이밍에 기대지 않는다.
-        setSessionNonce(null);
-        setAiWorkerIndex(null);
-        setSessionId(null);
-        // 스쿼트·런지 모두 리포트로 이동한다 — 런지도 깊이·체간·보폭 점수가 리포트에 나온다.
-        if (id != null) router.replace(`/report/${id}` as any);
+        if (id != null) {
+          // 보내기 전에 남긴다 — 답을 기다리는 동안(최대 10초) 앱이 꺼져도 다음에 켰을 때 종료를 마저 보낸다.
+          await savePendingEnd(id);
+          try {
+            await exercisesService.endSession(id);
+          } catch (e) {
+            if (canResendEnd(e)) {
+              // 못 닿았다 — 사용자는 이미 끝냈다. 오류로 돌려보내지 않고 닿을 때까지 뒤에서 보낸다.
+              setEndingId(id);
+              return;
+            }
+            void clearPendingEnd();
+            throw e;
+          }
+          void clearPendingEnd();
+          finishSession(id, true);
+        } else {
+          setIsRecording(false);
+        }
       }
     } catch (e: any) {
       devError('[exercise session] status=', e?.response?.status, 'data=', e?.response?.data);
+      const inProgress = e?.response?.status === 409 && e?.response?.data?.code === 'W005';
+      if (!isRecording && (inProgress || isTransientFailure(e))) {
+        // 서버에 진행 중인 세션이 있거나(409), 답만 잃어 만들어졌을 수 있다. 여기서 알리지 않고 이어할 세션부터 찾는다 —
+        // startFailures 가 오르면 tryResume 이 돈다. «연결 끊김» 으로 멈춘 옛 세션 번호가 남아 있으면 그게 막히므로 비운다.
+        startFailureRef.current = true;
+        setStartFailures((n) => n + 1);
+        setSessionId(null);
+        setSessionNonce(null);
+        setAiWorkerIndex(null);
+        return;
+      }
       Alert.alert(
         '운동 세션 오류',
         e?.response?.data?.message ?? '세션 처리 중 오류가 발생했습니다',
@@ -254,7 +363,8 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
   // 운동 중에 그냥 나가면 세션이 서버에 «진행 중» 으로 남는다(이어하기 설계 때문에 일부러 안 끊는다).
   // 사용자가 «끝낸 줄 알았는데 안 끝난» 상태가 되지 않게, 운동 중이면 먼저 묻는다.
   const handleBack = useCallback(() => {
-    if (!isRecording) {
+    // 종료 대기 중이면 이미 끝낸 운동이다 — 다시 묻지 않는다. 종료는 화면을 나가도 이어서 보낸다.
+    if (!isRecording || endingId != null) {
       router.back();
       return;
     }
@@ -267,7 +377,7 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
       ],
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isRecording, router, sessionId, busy]);
+  }, [isRecording, router, sessionId, busy, endingId]);
 
   // 안드로이드 하드웨어 뒤로가기도 같은 확인을 거친다. 운동 중이고 이 화면이 보일 때만 가로챈다.
   useEffect(() => {
@@ -290,7 +400,7 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
   // AI 는 유입이 1시간 없을 때까지 세션을 들고 있고(SESSION_IDLE_TTL_SEC), 백엔드는 마지막 활동 뒤
   // 10분(exercise.session.timeout.idle-minutes 기본값)이 지나야 세션을 끝낸다.
   useEffect(() => {
-    if (!offline || !isRecording) return;
+    if (!offline || !isRecording || endingId != null) return;
     const t = setTimeout(() => {
       Alert.alert(
         '인터넷 연결이 30초째 끊겨 있어요',
@@ -303,11 +413,12 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
       );
     }, WORKOUT_OFFLINE_PROMPT_MS);
     return () => clearTimeout(t);
-  }, [offline, isRecording, router]);
+  }, [offline, isRecording, router, endingId]);
 
   return {
     takeStartedInput,
-    isRecording, setIsRecording, busy, thresholds,
+    // 종료 대기 중에는 시작·종료 버튼을 막고 프레임도 보내지 않는다.
+    isRecording, setIsRecording, busy: busy || endingId != null, ending: endingId != null, thresholds,
     sessionId, sessionNonce, aiWorkerIndex,
     isForeground, isScreenFocused,
     feedbackTemplatesRef,

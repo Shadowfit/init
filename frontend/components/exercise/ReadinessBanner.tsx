@@ -15,6 +15,8 @@ export interface Readiness {
 
 interface ReadinessInput {
   isRecording: boolean;
+  /** 종료를 눌렀지만 서버에 아직 알리지 못해 다시 보내는 중 */
+  ending?: boolean;
   isLunge: boolean;
   /** AI 응답을 한 번이라도 받았는가 */
   gotResponse: boolean;
@@ -42,6 +44,9 @@ interface ReadinessInput {
  * 낡았을 수 있어서(카운터가 마지막으로 본 값) «안 보임» 이 항상 먼저다.
  */
 export function deriveReadiness(i: ReadinessInput): Readiness {
+  if (i.ending) {
+    return { tone: 'wait', step: 0, title: '운동 종료를 기다리고 있어요', detail: '연결되면 자동으로 종료하고 리포트를 보여드려요. 지금까지 센 횟수는 그대로예요.' };
+  }
   if (!i.isRecording) {
     return { tone: 'idle', step: 0, title: '운동 시작 전', detail: '전신이 보이게 폰을 세워두고, 아래 버튼을 눌러 운동을 시작하세요.' };
   }
@@ -52,7 +57,7 @@ export function deriveReadiness(i: ReadinessInput): Readiness {
     return { tone: 'error', step: 1, title: '카메라 영상을 가져오지 못했어요', detail: '카메라 상태를 확인해주세요. 영상이 다시 들어오면 이어서 셉니다.' };
   }
   if (i.aiError) {
-    return { tone: 'error', step: 1, title: 'AI 서버 연결을 확인하고 있어요', detail: '같은 네트워크에 연결돼 있는지 확인해주세요.' };
+    return { tone: 'error', step: 1, title: '연결이 불안정해요', detail: '인터넷이 약하거나 서버가 잠시 바빠요. 연결되면 자동으로 이어서 셉니다.' };
   }
   if (!i.gotResponse) {
     return { tone: 'wait', step: 1, title: '카메라 연결 중…', detail: '잠시만 기다려주세요.' };
