@@ -120,9 +120,11 @@ jobs:
             exit 0
           fi
 
+          # 요청 시각은 달기 직전에 러너 시계로 적는다. 단 뒤에 그 댓글을 다시 조회하면 GitHub 이 아직 못 찾아
+          # 404 로 죽는 판이 있다(2026-12-24, #1169).
+          MY_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           URL=$(gh pr comment "$PR" --repo "$REPO" --body "@coderabbitai review")
           MY_ID=${URL##*-}
-          MY_TIME=$(gh api "repos/$REPO/issues/comments/$MY_ID" --jq .created_at)
           echo "PR #${PR} 에 리뷰 요청을 달았다 (변경 파일 ${CHANGED_FILES} 개) — $URL"
 
           # ④ **응답을 확인한다.** 여기까지가 이 워크플로의 일이다.

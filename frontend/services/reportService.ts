@@ -1,7 +1,9 @@
 import api from './api';
 import type {
   CalendarMainResponse,
+  IntensityTrendResponse,
   WeeklyActivityResponse,
+  WeeklyReportResponse,
   DailyActivityResponse,
   SessionReportResponse,
 } from '@/types/report';
@@ -16,6 +18,14 @@ export const reportService = {
   // 주간 활동 요약 + 오늘 운동 상세
   getWeeklySummary: () =>
     api.get<WeeklyActivityResponse>('/reports/weekly-summary'),
+
+  // 끝난 주의 리포트 + AI 총평. week: 그 주의 아무 날 "YYYY-MM-DD". 이번 주는 400(R002) — getWeeklySummary 를 쓴다
+  getWeeklyReport: (week: string) =>
+    api.get<WeeklyReportResponse>('/reports/weekly-report', { params: { week } }),
+
+  // 최근 4주 주별 평균 싱크로율·운동 시간 (백엔드 PatternAnalysisController)
+  getIntensityTrend: () =>
+    api.get<IntensityTrendResponse>('/patterns/intensity-trend'),
 
   // 특정 날짜 운동 목록 (달력 일자 클릭). date: "YYYY-MM-DD"
   getDaily: (date: string) =>

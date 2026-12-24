@@ -9,17 +9,22 @@ import {
   Dumbbell,
   Timer,
   Flame,
-  type LucideIcon,
 } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import { reportService } from '@/services/reportService';
 import LoadError from '@/components/ui/LoadError';
+import WeeklyStat from '@/components/activity/WeeklyStat';
+import SyncTrendCard from '@/components/activity/SyncTrendCard';
+import PastWeekReport from '@/components/activity/PastWeekReport';
+import { MAX_WEEKS_BACK, weekLabel, weekStartOf } from '@/components/activity/week';
 import { useReloadOnReconnect } from '@/utils/network';
 import type { WeeklyActivityResponse } from '@/types/report';
 
 export default function ActivityScreen() {
   const router = useRouter();
   const [data, setData] = useState<WeeklyActivityResponse | null>(null);
+  // 몇 주 전을 보고 있나. 0 = 이번 주
+  const [weeksAgo, setWeeksAgo] = useState(0);
   const [loading, setLoading] = useState(true);
   // 실패를 «기록 없음» 과 구분한다 — 안 그러면 네트워크가 끊긴 사용자가 0회·0분 화면을 보고 기록이 사라졌다고 오해한다.
   const [loadError, setLoadError] = useState(false);
@@ -40,6 +45,7 @@ export default function ActivityScreen() {
   useFocusEffect(load);
   useReloadOnReconnect(loadError && !data, load);
 
+  const weekStart = weekStartOf(weeksAgo);
   const dailyLogs = data?.dailyLogs ?? [];
   const maxMin = Math.max(...dailyLogs.map((d) => d.workoutMinutes), 1);
   // 오늘 인덱스 (없으면 첫 번째 항목)
@@ -59,18 +65,18 @@ export default function ActivityScreen() {
           <Text style={styles.title}>운동 기록</Text>
         </View>
 
-        {/* 주간 네비게이션 (현재 주만 표시 - 추후 이전/다음 주 기능 확장) */}
+        {/* 주간 네비게이션 — 0 이면 이번 주 화면, 그 전이면 끝난 주 리포트 */}
         <View style={styles.weekNav}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="이전 주" accessibilityState={{ disabled: true }} disabled>
-            <ChevronLeft size={16} color={COLORS.textMuted} strokeWidth={2} />
-          </TouchableOpacity>
-          <Text style={styles.weekRange}>{data?.dateRange ?? '이번 주'}</Text>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="다음 주" accessibilityState={{ disabled: true }} disabled>
-            <ChevronRight size={16} color={COLORS.textMuted} strokeWidth={2} />
-          </TouchableOpacity>
+          <WeekButton label="이전 주" disabled={weeksAgo >= MAX_WEEKS_BACK} onPress={() => setWeeksAgo((n) => n + 1)} Icon={ChevronLeft} />
+          <Text style={styles.weekRange} accessibilityLiveRegion="polite">
+            {weeksAgo > 0 ? weekLabel(weekStart) : data?.dateRange ?? '이번 주'}
+          </Text>
+          <WeekButton label="다음 주" disabled={weeksAgo === 0} onPress={() => setWeeksAgo((n) => n - 1)} Icon={ChevronRight} />
         </View>
 
-        {loading && !data ? (
+        {weeksAgo > 0 ? (
+          <PastWeekReport key={weekStart} weekStart={weekStart} />
+        ) : loading && !data ? (
           <View style={styles.loadingBox}>
             <ActivityIndicator color={COLORS.primary} />
           </View>
@@ -125,6 +131,8 @@ export default function ActivityScreen() {
               </View>
             </View>
 
+            <SyncTrendCard />
+
             {/* 운동 상세 */}
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>{detailLabel}</Text>
@@ -166,13 +174,18 @@ export default function ActivityScreen() {
   );
 }
 
-function WeeklyStat({ Icon, value, label }: { Icon: LucideIcon; value: string; label: string }) {
+function WeekButton({ label, disabled, onPress, Icon }: { label: string; disabled: boolean; onPress: () => void; Icon: typeof ChevronLeft }) {
   return (
-    <View style={styles.statCard}>
-      <Icon size={18} color={COLORS.primary} strokeWidth={2} />
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </View>
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.weekBtn, disabled && styles.weekBtnDisabled]}
+    >
+      <Icon size={20} color={COLORS.text} strokeWidth={2} />
+    </TouchableOpacity>
   );
 }
 
@@ -188,6 +201,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xxl,
     paddingVertical: SPACING.lg,
   },
+  weekBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  weekBtnDisabled: { opacity: 0.3 },
   weekRange: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
 
   statsRow: {
@@ -195,18 +210,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xxl,
     gap: SPACING.md,
   },
-  statCard: {
-    flex: 1,
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    padding: SPACING.md,
-    alignItems: 'center',
-  },
-  statValue: { fontSize: FONT_SIZE.xxl, fontWeight: '800', color: COLORS.text, marginTop: 4 },
-  statLabel: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginTop: 2 },
-
   section: { paddingHorizontal: SPACING.xxl, marginTop: SPACING.xxl },
   sectionTitle: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text, marginBottom: SPACING.md },
 
