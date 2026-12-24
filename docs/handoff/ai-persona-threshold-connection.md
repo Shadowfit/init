@@ -4,7 +4,7 @@
 
 대상: **AI(FastAPI) 담당자**. Python 코드 변경을 최소로 줄이던 방침을 2026-07-22에 완화하면서([`feedback_minimize_python_changes`]) 백엔드 담당자가 Claude와 함께 AI 서버까지 직접 고쳤습니다. AI 담당자는 바뀐 내용만 확인하면 됩니다.
 
-> 2026-08-08에 이 폴더의 문서를 코드와 비교했습니다. `SYNC_THRESHOLDS`는 `ai-server/app/utils/constants.py:44`에 0~100 단위로 있고, `squat_analyzer.py:367`이 `SYNC_THRESHOLDS.get(state.persona, SYNC_THRESHOLDS["BEGINNER"])`로 페르소나별 기준을 사용합니다.
+> 2026-08-08에 이 폴더의 문서를 코드와 비교했습니다. `SYNC_THRESHOLDS`는 `ai-server/app/utils/constants.py:44`에 0~100 단위로 있고, `squat_analyzer.py`(당시 367번째 줄)가 `SYNC_THRESHOLDS.get(state.persona, SYNC_THRESHOLDS["BEGINNER"])`로 페르소나별 기준을 사용합니다.
 >
 > 당시 문서 8개 중 고칠 내용이 없었던 것은 이 문서뿐입니다. 나머지는 이미 끝났는데 완료 표시가 없거나, 2.5개월 동안 시작하지 않았는데 그 사실이 적혀 있지 않았습니다. 요청서는 나중에 상태를 갱신해야 하지만, 이 문서는 작업한 사람이 한 일을 바로 적은 기록이라 차이가 없었습니다.
 
