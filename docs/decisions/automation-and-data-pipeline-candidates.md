@@ -259,7 +259,7 @@ Redis 는 미뤘다(ADR-0008). 캐시는 Caffeine 3개(`exercises`·`exerciseRef
 
 > **2026-12-23 적용(린트만, mypy 는 아직).** `ai-server-test.yml` 에 ruff — `E9,F,ASYNC,RUF006`. 위반 4건을 고쳐 0 에서 시작해 처음부터 막는 검사다.
 
-> **2026-12-24 mypy 적용.** 설정은 `ai-server/mypy.ini`. `app` 전체에서 위반 56건을 정리해 0 에서 시작했고 처음부터 막는다. 실제 문제는 하나 — `app/core/reference_store.py` 는 없는 이름을 import 해서 부르면 바로 실패한다. 쓰는 곳이 없어 검사에서만 뺐고, 지울지는 정하지 않았다.
+> **2026-12-24 mypy 적용.** 설정은 `ai-server/mypy.ini`. `app` 전체에서 위반 56건을 정리해 0 에서 시작했고 처음부터 막는다. 실제 문제는 하나 — `app/core/reference_store.py` 는 없는 이름을 import 해서 부르면 바로 실패한다. 쓰는 곳이 없어 지웠다.
 
 ### 3-8. ⚪ 기준 데이터의 출처 기록
 
