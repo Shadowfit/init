@@ -135,6 +135,66 @@ resource "aws_volume_attachment" "data" {
   instance_id = aws_instance.app.id
 }
 
+# ── 데이터 볼륨 매일 스냅숏 ──────────────────────────────────────────────
+# DB 덤프·binlog·파일 백업은 모두 호스트의 스크립트가 만든다. 이것은 AWS 가 볼륨째로 뜨므로 그 스크립트가 다 깨져도 남고,
+# DB 가 커져 덤프를 붓는 시간이 길어져도 볼륨을 붙이기만 하면 된다. 대신 최대 하루 전 상태다 — 5분 전까지는 덤프+binlog 로 되살린다.
+# 쓰는 중에 뜨므로 «전원이 갑자기 꺼진 디스크» 와 같다. MySQL 은 켜지면서 InnoDB 복구로 맞춘다.
+# 되살리는 법과 탈퇴 회원 처리: docs/21-backup-and-restore.md «디스크 스냅숏으로 복구».
+data "aws_iam_policy_document" "dlm_assume" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["dlm.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "dlm" {
+  name               = "${var.name}-dlm"
+  assume_role_policy = data.aws_iam_policy_document.dlm_assume.json
+}
+
+resource "aws_iam_role_policy_attachment" "dlm" {
+  role       = aws_iam_role.dlm.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSDataLifecycleManagerServiceRole"
+}
+
+resource "aws_dlm_lifecycle_policy" "data" {
+  description        = "${var.name} data volume daily snapshot"
+  execution_role_arn = aws_iam_role.dlm.arn
+  state              = "ENABLED"
+
+  policy_details {
+    resource_types = ["VOLUME"]
+    # 이 정책이 만든 스냅숏만 이 정책이 지운다. 손으로 뜬 스냅숏(2026-12-12)은 그대로 남는다.
+    target_tags = { Name = aws_ebs_volume.data.tags.Name }
+
+    schedule {
+      name = "daily"
+
+      # 18:40 UTC = 03:40 KST. 이 시각부터 한 시간 안에 시작한다. 덤프(03:10 ± 5분) 뒤라 그날 덤프도 함께 담긴다.
+      # Claude 선택(사용자 미확정): 시각.
+      create_rule {
+        interval      = 24
+        interval_unit = "HOURS"
+        times         = ["18:40"]
+      }
+
+      # Claude 선택(사용자 미확정): 7개 = 약 7일. 계정 삭제 안내문의 «백업 사본 최대 37일» 안이어야 한다.
+      # 개수로 지우므로 정책을 끄거나 볼륨을 지우면 마지막 것들이 남는다 — 그때는 손으로 지운다.
+      retain_rule {
+        count = 7
+      }
+
+      tags_to_add = { Name = "${var.name}-data-daily" }
+      copy_tags   = false
+    }
+  }
+
+  depends_on = [aws_iam_role_policy_attachment.dlm]
+}
+
 # ── 피드 사진 버킷 ──────────────────────────────────────────────────────
 # 비공개. 사진은 백엔드가 주소의 서명을 확인한 뒤 내려준다(FeedPhotoController) — S3 주소를 앱에 주지 않는다.
 resource "aws_s3_bucket" "feed_photos" {
