@@ -33,6 +33,9 @@ export type DailyStat = S['AdminDailyStatDto'];
 
 export type CommunityStats = S['AdminCommunityStatsDto'];
 
+/** 정지 기간 — POST /admin/members/{id}/suspend (문서 40 R4). */
+export type SuspendPeriod = S['AdminMemberSuspendRequestDto']['period'];
+
 export type MemberListItem = S['AdminMemberListItemDto'];
 
 export type MemberDetail = S['AdminMemberDetailDto'];

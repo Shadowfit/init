@@ -17,6 +17,8 @@ jest.mock('expo-router', () => {
   return { Redirect: ({ href }: { href: string }) => <T>{`redirect:${href}`}</T> };
 });
 
+jest.mock('@/components/social/CommunityConsentGate', () => ({ children }: { children: unknown }) => children); // 동의 문은 communityConsent.test.tsx 가 본다
+
 import CommunityRoute from '@/components/ui/CommunityRoute';
 
 it('꺼져 있으면 화면 대신 홈으로 보낸다', async () => {

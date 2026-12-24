@@ -1,3 +1,4 @@
+import { suspendedMessage } from '@/services/accountSuspended';
 import { devError } from '@/utils/devLog';
 import { useState } from 'react';
 import {
@@ -132,7 +133,7 @@ function LoginForm() {
       await login({ email: email.trim(), password });
     } catch (e: any) {
       const msg = e.response?.data?.message || '로그인에 실패했습니다';
-      Alert.alert('로그인 실패', msg);
+      Alert.alert(suspendedMessage(e) ? '이용이 정지된 계정이에요' : '로그인 실패', msg);
     } finally {
       setLoading(false);
     }

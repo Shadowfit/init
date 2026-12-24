@@ -333,6 +333,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/members/{memberId}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 회원 정지
+         * @description 7일·30일·영구. 다음 요청부터 로그인·토큰 갱신·API 가 403(A009)이고 그 사람의 글·응원이 안 보인다. 이미 정지 중이면 지금부터 새 기간으로 바꾼다. 관리자 계정은 409(U011). 조치 기록에 남는다.
+         */
+        post: operations["suspend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/members/{memberId}/unsuspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 회원 정지 해제
+         * @description 바로 로그인할 수 있고 글·응원이 다시 보인다. 정지 중이 아니면 아무것도 하지 않는다(204).
+         */
+        post: operations["unsuspend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/moderation-actions": {
         parameters: {
             query?: never;
@@ -2130,6 +2170,16 @@ export interface components {
             /** Format: date-time */
             lastSessionAt: string;
             onboardingCompleted: boolean;
+            /**
+             * Format: int64
+             * @description 그중 검토 전
+             */
+            openReportCount: number;
+            /**
+             * Format: int64
+             * @description 받은 신고 전체 — 회원 신고와 그 사람의 글·응원 신고를 합친 건수
+             */
+            receivedReportCount: number;
             /** @description 최근 세션 10개 (최신순) */
             recentSessions: components["schemas"]["RecentSession"][];
             /** @enum {string} */
@@ -2143,6 +2193,11 @@ export interface components {
             sessionCount: number;
             /** @enum {string|null} */
             sex: "MALE" | "FEMALE" | "NONE" | null;
+            /**
+             * Format: date-time
+             * @description 정지가 풀리는 시각 — null 이거나 지났으면 정지 아님, 9999-12-31 이면 영구
+             */
+            suspendedUntil: string | null;
             username: string;
             /** Format: double */
             weight: number | null;
@@ -2174,6 +2229,11 @@ export interface components {
              * @enum {string}
              */
             selectedPersona: "BEGINNER" | "ADVANCED" | "DIET" | "REHAB";
+            /**
+             * Format: date-time
+             * @description 정지가 풀리는 시각 — null 이거나 지났으면 정지 아님, 9999-12-31 이면 영구
+             */
+            suspendedUntil: string | null;
             /**
              * @description 회원명
              * @example hong
@@ -2216,6 +2276,12 @@ export interface components {
              * @enum {string}
              */
             workoutLevel?: "STARTER" | "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXPERT";
+        };
+        AdminMemberSuspendRequestDto: {
+            /** @enum {string} */
+            period: "DAYS_7" | "DAYS_30" | "PERMANENT";
+            /** @description 정지 사유(선택, 280자) — 조치 기록에 기간과 함께 남는다. 회원에게는 보이지 않는다 */
+            reason?: string;
         };
         /** @description 실패한 아웃박스 이벤트 */
         AdminOutboxFailedDto: {
@@ -2332,6 +2398,11 @@ export interface components {
             moderationStatus: "HIDDEN" | "REMOVED";
             /** Format: int64 */
             ownerId: number;
+            /**
+             * Format: date-time
+             * @description 정지가 풀리는 시각 — null 이거나 지났으면 정지 아님, 9999-12-31 이면 영구
+             */
+            ownerSuspendedUntil: string | null;
             ownerUsername: string;
             reasons: {
                 [key: string]: number;
@@ -2482,7 +2553,7 @@ export interface components {
             /** Format: date-time */
             agreedAt: string;
             /** @enum {string} */
-            type: "TERMS" | "PRIVACY" | "HEALTH_INFO";
+            type: "TERMS" | "PRIVACY" | "HEALTH_INFO" | "COMMUNITY";
             version: string;
         };
         /** @description AI 분석 활성화 여부 변경 요청 */
@@ -2575,7 +2646,7 @@ export interface components {
              * @example TERMS
              * @enum {string}
              */
-            type: "TERMS" | "PRIVACY" | "HEALTH_INFO";
+            type: "TERMS" | "PRIVACY" | "HEALTH_INFO" | "COMMUNITY";
             /**
              * @description 동의한 문서 버전 — 현재 버전과 같아야 한다
              * @example v1
@@ -2594,7 +2665,7 @@ export interface components {
                 [key: string]: string;
             };
             enforced: boolean;
-            missing: ("TERMS" | "PRIVACY" | "HEALTH_INFO")[];
+            missing: ("TERMS" | "PRIVACY" | "HEALTH_INFO" | "COMMUNITY")[];
         };
         ConsistencyResponseDto: {
             /** Format: int32 */
@@ -3258,7 +3329,7 @@ export interface components {
         };
         ModerationActionDto: {
             /** @enum {string} */
-            action: "REMOVE_CONTENT" | "RESTORE_CONTENT" | "DISMISS_REPORT";
+            action: "REMOVE_CONTENT" | "RESTORE_CONTENT" | "DISMISS_REPORT" | "SUSPEND" | "UNSUSPEND";
             adminEmail: string;
             /** Format: date-time */
             createdAt: string;
@@ -4650,6 +4721,54 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AdminMemberDeleteRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    suspend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memberId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminMemberSuspendRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unsuspend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memberId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ModerationRequestDto"];
             };
         };
         responses: {
