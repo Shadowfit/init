@@ -116,6 +116,7 @@ function LoginForm() {
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const [loading, setLoading] = useState(false);
   const login = useAuthStore((s) => s.login);
+  const router = useRouter();
 
   const validate = () => {
     const newErrors: typeof errors = {};
@@ -173,6 +174,14 @@ function LoginForm() {
         loading={loading}
         style={styles.submitBtn}
       />
+      <TouchableOpacity
+        accessibilityRole="link"
+        style={styles.resetLink}
+        onPress={() => router.push('/(auth)/reset-password')}
+        testID="login-reset"
+      >
+        <Text style={styles.resetLinkText}>비밀번호를 잊으셨나요?</Text>
+      </TouchableOpacity>
     </>
   );
 }
@@ -419,6 +428,18 @@ const styles = StyleSheet.create({
   },
   submitBtn: {
     marginTop: SPACING.lg,
+  },
+
+  resetLink: {
+    alignSelf: 'center',
+    justifyContent: 'center',
+    minHeight: 44,
+    marginTop: SPACING.md,
+  },
+  resetLinkText: {
+    fontSize: FONT_SIZE.sm,
+    color: COLORS.textSecondary,
+    textDecorationLine: 'underline',
   },
 
   // 약관 동의
