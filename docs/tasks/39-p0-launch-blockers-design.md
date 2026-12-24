@@ -110,7 +110,7 @@ member_consents(
 **앱 화면**
 - `login.tsx` 가입 폼: 체크박스(전체 동의 + 개별)와 문서 링크를 넣습니다.
 - 온보딩의 신체정보 단계로 가기 전에 건강정보 동의를 받습니다.
-- **카메라 사전 안내(pre-permission)**: 운동을 처음 시작할 때 OS 권한 팝업보다 먼저 안내 화면을 보여 줍니다. 내용은 "자세 분석을 위해 카메라 영상이 서버로 전송됩니다 / 저장 여부(A-0 결과대로) / 분석 목적 외 사용 없음"입니다. 확인을 누르면 `requestPermission()`을 호출합니다. 권한이 영구 거부된 경우 `Linking.openSettings()`로 설정 화면을 열어 줍니다(`exercise.tsx:500-514`).
+- **카메라 사전 안내(pre-permission)**: 운동을 처음 시작할 때 OS 권한 팝업보다 먼저 안내 화면을 보여 줍니다. 내용은 "자세 분석을 위해 카메라 영상이 서버로 전송됩니다 / 저장 여부(A-0 결과대로) / 분석 목적 외 사용 없음"입니다. 확인을 누르면 `requestPermission()`을 호출합니다. 권한이 영구 거부된 경우 `Linking.openSettings()`로 설정 화면을 열어 줍니다(`exercise.tsx`, 당시 500-514번째 줄).
 
 **처리방침에 꼭 들어갈 항목(구조)**: 수집 항목(계정, 신체정보, 운동 좌표, 카메라 프레임의 처리 방식), 목적, 보유·이용 기간(좌표 TTL = 월 파티션 기준, 계정은 탈퇴 즉시), 파기 절차·방법, 처리 위탁·국외 이전(D-7: Gemini 등), 이용자 권리(열람·삭제, **앱 내 탈퇴**), 안전성 확보 조치, 개인정보 보호책임자 연락처, 변경 이력.
 
@@ -147,7 +147,7 @@ member_consents(
 
 **`app.json`**: `name: "ShadowFit"`, `slug: "shadowfit"`, `scheme: "shadowfit"`, `ios.bundleIdentifier`, `android.package`(D-2)를 정합니다. 버전은 `1.0.0`이고 빌드 번호는 EAS가 올립니다(`eas.json`의 `appVersionSource: "remote"` + 프로덕션 프로파일 `autoIncrement`).
 **권한 문구**: `expo-camera` 플러그인의 `cameraPermission`에 한국어로 목적을 적습니다("운동 자세를 분석하기 위해 카메라를 사용합니다"). 마이크는 코드에서 쓰지 않으므로 요청하지 않습니다(`android.permissions`를 적어 불필요한 권한 제거).
-**`eas.json`**: 프로파일은 3개입니다. `development`(dev client), `preview`(내부 배포, 실서버 연결), `production`. 환경변수는 프로파일별로 넣습니다. `EXPO_PUBLIC_API_BASE_URL`(지금은 `api.ts:35`에 하드코딩되어 있어 **환경변수로 받게 바꿔야 함**), `EXPO_PUBLIC_AI_BASE_URL`(https, 릴리스에서는 이미 필수 `aiService.ts:297-311`)을 넣고, AI 공개 토큰은 B-4 설계를 적용하면 제거합니다.
+**`eas.json`**: 프로파일은 3개입니다. `development`(dev client), `preview`(내부 배포, 실서버 연결), `production`. 환경변수는 프로파일별로 넣습니다. `EXPO_PUBLIC_API_BASE_URL`(지금은 `api.ts:35`에 하드코딩되어 있어 **환경변수로 받게 바꿔야 함**), `EXPO_PUBLIC_AI_BASE_URL`(https, 릴리스에서는 이미 필수 `aiService.ts` 당시 297-311번째 줄)을 넣고, AI 공개 토큰은 B-4 설계를 적용하면 제거합니다.
 **스토어 양식**: 개인정보처리방침 URL, 계정 삭제 안내, Apple 개인정보 라벨 / 구글 Data safety(수집 항목: 이메일, 건강·피트니스 정보, 영상 처리 여부는 A-0 결과대로).
 **크래시 리포팅**: Sentry(앱·백엔드·AI)를 씁니다. **개인정보를 반드시 가려야 합니다.** 이메일·토큰·서버 응답 본문(`login.tsx:228` 등에서 지금 그대로 로그로 찍음)을 보내지 않도록 `beforeSend` 필터를 넣고 `__DEV__` 가드도 같은 작업에서 정리합니다.
 **비밀번호 재설정**(`reset-password.tsx` 가짜 구현, 2026-12-24에 실제로 구현함, [문서 41](41-password-reset.md)): 출시 범위에서는 **화면과 진입 링크를 제거**하는 것을 권합니다. 실제로 만들려면 메일 발송 인프라가 필요해 베타에는 과합니다. 제거하면 "비밀번호 분실 시 문의 메일" 안내로 대신합니다.
@@ -175,7 +175,7 @@ member_consents(
 
 ### B-4. AI 서버 인증 재설계
 
-지금은 **앱 번들에 들어가는 정적 공개 토큰** 하나로 `/pose`를 호출할 수 있습니다(`config.py:79-87`, 코드에도 "누구나 호출 가능"이라고 적혀 있음). 하지만 **세션별 비밀값(`session_nonce`, V8)** 이 이미 있고 AI가 `session_id`와 nonce가 맞는지 확인합니다(`pose.py:311-326`). 약점은 두 곳입니다. 세션 없이(`session_id=None`) 호출하면 풀 상한이 적용되지 않고(`pose.py:221`), 보관한 nonce가 `None`이면 통과시킵니다(`pose.py:299-310`).
+지금은 **앱 번들에 들어가는 정적 공개 토큰** 하나로 `/pose`를 호출할 수 있습니다(`config.py:79-87`, 코드에도 "누구나 호출 가능"이라고 적혀 있음). 하지만 **세션별 비밀값(`session_nonce`, V8)** 이 이미 있고 AI가 `session_id`와 nonce가 맞는지 확인합니다(`pose.py`, 당시 311-326번째 줄). 약점은 두 곳입니다. 세션 없이(`session_id=None`) 호출하면 풀 상한이 적용되지 않고(`pose.py`, 당시 221번째 줄), 보관한 nonce가 `None`이면 통과시킵니다(`pose.py`, 당시 299-310번째 줄).
 
 그래서 정적 공개 토큰을 없애고 **세션 기반 인증 하나로 통일**합니다.
 - `/pose`는 `session_id` + `session_nonce`를 **필수**로 받습니다. 레지스트리에 없는 세션, nonce 불일치, `None` nonce는 모두 거절합니다(옛 방식을 허용하는 분기 제거. 허용 이유로 주석에 적힌 상황이 아직 있는지 먼저 확인).
@@ -194,7 +194,7 @@ member_consents(
 
 ### B-6. 함께 고칠 작은 항목
 - `/api/v1/video/analyze` 라우트를 제거하고(`router.py:11`), 디코드 실패는 4xx로 돌려줍니다.
-- prod에서 gRPC reflection을 끄고(`application.yml:159`), CORS는 admin 도메인만 허용합니다(`WebConfig.java:84`). RN 앱은 CORS 대상이 아닙니다.
+- prod에서 gRPC reflection을 끄고(`application.yml:159`), CORS는 admin 도메인만 허용합니다(`WebConfig.java`, 당시 84번째 줄). RN 앱은 CORS 대상이 아닙니다.
 - **REQUIREMENTS.md §9의 "role을 가입 시 클라이언트가 지정"은 지금 코드와 다릅니다.** 이슈 #138 이후 서버가 role을 `USER`로 고정하고 회귀 테스트(`signup_withAdminRole_cannotAccessAdminApi`)도 있습니다(`MemberRequestDto` 주석, `MemberService.java:294-296`). 38번 문서의 B9는 열린 결함이 아니라 **문서를 고칠 항목**입니다.
 - 비밀번호 정책(서버·앱 모두 길이 6자만 확인)과 가입 DTO `@Email`·`@Size` 검증을 보완합니다.
 
