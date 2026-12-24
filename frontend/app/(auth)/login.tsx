@@ -44,7 +44,7 @@ const DEV_ROUTES: { label: string; Icon: LucideIcon; path: string }[] = [
   { label: '마이페이지', Icon: UserCircle2, path: '/(tabs)/mypage' },
   { label: '온보딩', Icon: Rocket, path: '/(onboarding)?edit=1' },
   { label: '운동 보고서', Icon: ClipboardList, path: '/report/1' },
-  { label: '공지사항', Icon: Megaphone, path: '/board/notice' },
+  { label: '공지사항', Icon: Megaphone, path: '/notices' },
 ];
 
 export default function LoginScreen() {

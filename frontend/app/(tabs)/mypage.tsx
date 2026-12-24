@@ -36,6 +36,8 @@ import type { OnboardingResponse } from '@/types/user';
 import type { TtsPreference } from '@/types/preference';
 import { COMMUNITY_ENABLED } from '@/constants/features';
 import { inquiryService } from '@/services/inquiryService';
+import { noticeService } from '@/services/noticeService';
+import { hasNewNotice } from '@/lib/noticeSeen';
 import { openLegalDocument } from '@/utils/legalLinks';
 import { showHealthNotice } from '@/lib/healthNotice';
 
@@ -68,12 +70,18 @@ export default function MyPageScreen() {
   const [profileError, setProfileError] = useState(false);
   const [profileReload, setProfileReload] = useState(0);
 
-  // 문의 답변이 왔는지 — 들어올 때마다 새로 본다(읽고 돌아오면 바로 사라져야 한다). 실패하면 표시만 안 한다.
+  // 문의 답변이 왔는지, 안 본 공지가 있는지. 답변은 들어올 때마다 새로 본다(읽고 돌아오면 바로 사라져야 한다). 실패하면 표시만 안 한다.
   const [unreadAnswers, setUnreadAnswers] = useState(0);
+  const [newNotice, setNewNotice] = useState(false);
   useFocusEffect(
     useCallback(() => {
       if (!user?.email) return;
       inquiryService.unreadCount().then((res) => setUnreadAnswers(res.data.count)).catch(() => {});
+      queryClient
+        .fetchQuery({ queryKey: queryKeys.notices, queryFn: noticeService.list, staleTime: STALE.profile })
+        .then(hasNewNotice)
+        .then(setNewNotice)
+        .catch(() => {});
     }, [user?.email]),
   );
 
@@ -300,12 +308,13 @@ export default function MyPageScreen() {
           )}
         </View>
 
-        {/* 고객 지원 — 문의·건강 안내·약관. 스토어 심사와 처리방침이 앱 안에서 찾을 수 있기를 요구한다. */}
+        {/* 고객 지원 — 공지·문의·건강 안내·약관. 스토어 심사와 처리방침이 앱 안에서 찾을 수 있기를 요구한다. */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>고객 지원</Text>
           <View />
         </View>
         {([
+          { Icon: Megaphone, label: '공지사항', badge: newNotice ? '새 공지' : undefined, onPress: () => router.push('/notices' as any) },
           { Icon: Mail, label: '문의하기', badge: unreadAnswers > 0 ? '답변 도착' : undefined, onPress: () => router.push('/inquiry' as any) },
           { Icon: ShieldAlert, label: '건강 관련 안내', onPress: showHealthNotice },
           // 차단은 커뮤니티 안에서만 생긴다 — 커뮤니티를 끈 빌드에는 보이지 않는다.
@@ -329,31 +338,6 @@ export default function MyPageScreen() {
             <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
           </TouchableOpacity>
         ))}
-
-        {/* 게시판 — 서버 API 가 없어 화면이 로컬 상태만 쓰는 목업이다(누구나 «공지» 를 써 올릴 수 있고 데이터가 저장되지 않는다).
-            그대로 사용자에게 보이면 가짜 공지·가짜 점검 안내가 노출되므로 개발 빌드에서만 연다. 실서비스로 열려면 공지 API 가 먼저 필요하다. */}
-        {__DEV__ && (
-          <>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>게시판</Text>
-            <View />
-          </View>
-
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={styles.menuItem}
-            activeOpacity={0.7}
-            onPress={() => router.push('/board/notice' as any)}
-          >
-            <View style={styles.menuLeft}>
-              <Megaphone size={18} color={COLORS.primary} strokeWidth={2} />
-              <Text style={styles.menuText}>공지사항</Text>
-            </View>
-            <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
-          </TouchableOpacity>
-
-          </>
-        )}
 
         {/* 로그아웃 */}
         <TouchableOpacity accessibilityRole="button" style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.7}>
