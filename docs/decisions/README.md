@@ -38,7 +38,7 @@
 - [slow-query-log.md](./slow-query-log.md) — 운영 MySQL 느린 쿼리 기록(0.5초)·SlowQueries 지표·3일 회전, 배포마다 MySQL이 다시 뜨는 것 발견 (적용·확정)
 - [db-socket-timeout.md](./db-socket-timeout.md) — DB가 응답하지 않을 때 기다리는 최대 시간(소켓 60초·연결 5초), Flyway 연결 분리 (적용·확정)
 - [binlog-shipping.md](./binlog-shipping.md) — 운영 binlog 5분 반출 + 시각 지정 복구(--binlogs --until), 잃는 데이터 하루 → 약 5분, 반출 멈춤 알람 (적용·확정)
-- [partition-hole-drop-significance-retest.md](./partition-hole-drop-significance-retest.md) — 파티션을 DROP으로 정리했을 때의 +13%가 의미 있는 차이인지 재측정 설계 (보류 — 설계 초안, 실행 여부 미결정)
+- [partition-hole-drop-significance-retest.md](./partition-hole-drop-significance-retest.md) — 구멍 난 파티션의 DROP이 13% 느린 것이 의미 있는 차이인지 재측정 (완료 — 2026-09-06, 영향 없음에 가까움)
 - [pool-cliff-vs-concurrency.md](./pool-cliff-vs-concurrency.md) — 풀 크기에 따라 처리량이 급감하는 지점이 동시성에 따라 달라지는가 (진행중 — 1순위로 의심한 원인은 아님, 커밋 내구성·rep 간격 등 미결정 다수)
 - [pose-batch-idempotency-implementation.md](./pose-batch-idempotency-implementation.md) — pose_data 멱등 구현(세션 단위) (확정 — 세션 단위 채택, 측정으로 원인 재확인)
 - [pose-batch-idempotency-vs-partition.md](./pose-batch-idempotency-vs-partition.md) — pose_data 적재 멱등성과 파티션 충돌(#188) (진행중 — 다음으로 참조무결성·멱등성 목록화가 필요)
@@ -48,7 +48,7 @@
 - [querydsl-adoption.md](./querydsl-adoption.md) — 동적 쿼리 계층(QueryDSL/Criteria) 도입 여부 (확정 — 여러 항목 확정, Criteria 직접 사용·Specification 병용은 하지 않기로 함)
 - [representative-frame-copy-and-raw-retention.md](./representative-frame-copy-and-raw-retention.md) — 리포트의 대표 자세 좌표를 원본 보존 기간과 상관없이 따로 저장하기 (확정 — V45로 구현, 원본 보존 기간 단축은 미결정)
 - [report-read-path.md](./report-read-path.md) — 리포트 읽기 경로 점검: 병목·부족한 점·로드맵 (미상)
-- [resolution-tiers.md](./resolution-tiers.md) — 해상도별 다단계 롤업 설계 (미상 — 문서 끝부분에 설계 방향만 있고 실행 여부는 알 수 없음)
+- [resolution-tiers.md](./resolution-tiers.md) — 해상도별 다단계 롤업 설계 (보류 — 설계만 함, 만들지는 사용자 확인 후 결정)
 - [row-shape-partition-interaction.md](./row-shape-partition-interaction.md) — pose_data 행 모양과 파티션이 서로 주는 영향 (보류 — 제목에 "미실행" 명시)
 - [schema-migration-tracking.md](./schema-migration-tracking.md) — 스키마 마이그레이션 적용 이력 추적 방법 (진행중 — #115에서 발견한 문제는 해결 확인, 일부 미검증)
 - [skewed-distribution-optimizer-estimates.md](./skewed-distribution-optimizer-estimates.md) — 데이터가 한쪽으로 몰리면 옵티마이저 추정·계획이 바뀌는가: 대상 쿼리(주간 JSON_TABLE·대시보드 skip scan)·몰리게 할 컬럼·통계 조건·시드 설계 (결정 전)
@@ -118,7 +118,7 @@
 - [grpc-vs-webclient.md](./grpc-vs-webclient.md) — gRPC vs WebClient 통신 방식 (보류 — 결정 로그가 "사용자 confirm 대기"로 비어 있음)
 - [grpc-webclient-empirical-comparison.md](./grpc-webclient-empirical-comparison.md) — gRPC vs WebClient 비교 측정 세 차례(EC2, 2026-09-10): nginx 홉 0.1~0.8ms, 대조군(k6)에서는 ghz와 반대 결론이 나옴. **채택 미결정, 코드는 브랜치에만 있음**
 - [grpc-webclient-production-client-round.md](./grpc-webclient-production-client-round.md) — 2차: 프로덕션 클라이언트로 지연 재측정 설계·결과
-- [grpc-webclient-transport-cost-breakdown.md](./grpc-webclient-transport-cost-breakdown.md) — 3차: 고정비 1.8ms 분해 설계·결과
+- [grpc-webclient-transport-cost-breakdown.md](./grpc-webclient-transport-cost-breakdown.md) — 3차: gRPC와 WebClient의 시간 차이 1.8ms가 어디서 오는지 측정 (완료 — 2026-09-10, 대부분 클라이언트 쪽. 채택은 미결정)
 - [latency-perception.md](./latency-perception.md) — Latency 단위(ms·s)의 의미와 컴포넌트별 값 (진행중 — 계속 갱신, 분기 7을 다시 검토할 조건 남음)
 - [observability-correlation-id.md](./observability-correlation-id.md) — 관측성 1차: correlation id 전파 + 커스텀 메트릭 (확정 — PR #54 머지 완료)
 - [measurement-status-contract.md](./measurement-status-contract.md) — 0회 세션의 «왜 0 인가»: 완료 통보에 측정 상태(NO_POSE·NOT_FULLY_VISIBLE·NO_REP)를 함께 보내기. 임계값 없이 AI 카운터로만 판정, 기본값 0=측정됨 (결정·구현됨)
@@ -133,7 +133,7 @@
 ## 인증·계정·보안
 
 - [admin-page-scope.md](./admin-page-scope.md) — 관리자 페이지 범위·필터 항목 (확정 — 별도 웹+페이지 번호 등 다수 확정)
-- [admin-role-provisioning.md](./admin-role-provisioning.md) — 관리자 권한을 주는 방법(가입 시 스스로 지정하던 방식 대체) (확정 — 서버 심사·별도 신청 테이블)
+- [admin-role-provisioning.md](./admin-role-provisioning.md) — 관리자 권한을 주는 방법(가입 시 스스로 지정하던 방식 대체) (확정 — 2026-10-09 신청 기능 없이 수동 SQL로만)
 - [attack-surface-review-2026-12-09.md](./attack-surface-review-2026-12-09.md) — 공격받을 수 있는 지점 점검: 입구 셋(api·ai·admin)과 부족한 방어, 코드 밖 보안 자동화 (보류 — 조치는 사용자 확인 뒤, AI 프레임 요청 제한이 앞단 뒤에서 꺼진 것은 결함)
 - [external-integration-candidates.md](./external-integration-candidates.md) — 외부 통합 후보 비교(OAuth2/S3/푸시/결제/검색) (보류 — 추천만, 확정 아님)
 - [hash-function-selection.md](./hash-function-selection.md) — 해시·체크섬 함수: 목적별 분류와 고르는 방법 (확정 — 참고용)
@@ -172,13 +172,13 @@
 - [complete-callback-late-retry.md](./complete-callback-late-retry.md) — CompleteAnalysis 콜백 유실 — «느린 재시도» (#799), 회차 좌표의 늦은 재시도 (확정 — 구현됨)
 - [failover-app-reconnect.md](./failover-app-reconnect.md) — DB 페일오버 때 앱이 새 DB 로 넘어가는 방법 — 측정 전 후보 정리 (미상)
 - [friend-status-streak-fanout-experiment-design.md](./friend-status-streak-fanout-experiment-design.md) — 친구 현황 streak 쿼리 팬아웃(N+1) 실측 설계 — `GET /friends` · `GET /groups/{id}/members/status` (미상)
-- [goal-domain-design.md](./goal-domain-design.md) — Decision: 운동 목표(Goal) 도메인 설계 (BE-06) (미상)
+- [goal-domain-design.md](./goal-domain-design.md) — 운동 목표(Goal) 도메인 설계 (BE-06) (확정 — 2026-08-30, 최근 7일 rolling window)
 - [group-full-user-journey-scenario.md](./group-full-user-journey-scenario.md) — 그룹 풀 유저저니 시나리오 부하 — 설계 (미상)
 - [group-websocket-capacity-deep-dive.md](./group-websocket-capacity-deep-dive.md) — 그룹 WebSocket 캐파시티 깊이 파기 — 지금 짠 코드가 실제로 어떻게 동작하나 (미상)
 - [group-websocket-heartbeat.md](./group-websocket-heartbeat.md) — Decision: 그룹 WebSocket에 heartbeat(ping/pong) 도입할지 (미상)
 - [lunge-and-set-backend.md](./lunge-and-set-backend.md) — 런지·세트·종목 선택 — 백엔드 3항목의 분기점 (미상)
 - [lunge-repetition-counting.md](./lunge-repetition-counting.md) — 전방 런지 반복 횟수 측정 (미상)
-- [multiuser-realtime-sync.md](./multiuser-realtime-sync.md) — Decision: 다중사용자 실시간 동기화(파트너·그룹운동·대전) — 채택 여부 (미상)
+- [multiuser-realtime-sync.md](./multiuser-realtime-sync.md) — 다중사용자 실시간 동기화(파트너·그룹운동·대전) (확정 — 2026-08-30 채택)
 - [mysql-8.4-upgrade.md](./mysql-8.4-upgrade.md) — MySQL 8.0.46 → 8.4.13 올리기 — 로컬 업그레이드 시험과 머지 전 백업 (제안)
 - [on-device-landmarks-input-design.md](./on-device-landmarks-input-design.md) — 폰에서 찾은 관절 좌표를 ai-server 가 받는 경로 — 상세 설계 (ADR-0014 1·3단계) (미상)
 - [on-device-pose-detection.md](./on-device-pose-detection.md) — 자세 인식을 폰으로 옮길 것인가: 서버비와 정확도로 비교한 A안·B안 (확정 — 2026-12-07 A안(관절 인식만 폰으로))

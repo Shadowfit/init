@@ -1,37 +1,37 @@
-# 해상도 티어 — 다중 그레인 롤업 설계 (continuous aggregate by hand)
+# 해상도별 다단계 롤업 설계 (continuous aggregate 직접 구현)
 
-상태: **설계 — 빌드/세부 결정은 사용자 confirm 후**
+상태: **설계만 함. 만들지와 세부 내용은 사용자가 확인한 뒤 정합니다**
 작성: 2026-06-14
-대상: 백엔드(Spring) 포폴. pose_data 시계열을 **여러 해상도(grain)로 롤업**하는 계층을 설계 — 시계열 정석(다운샘플·continuous aggregate)을 MySQL로 손구현. 데이터 "확장 4축" 중 **C(해상도 티어)** 1순위안의 구체화.
-연관: [`./report-read-path.md`](./report-read-path.md) §6(precompute), [`./portfolio-benchmark.md`](./portfolio-benchmark.md) §2.2(시계열 정정), [`../portfolio/portfolio-narrative.md`](../portfolio/portfolio-narrative.md) §2, [`./pose-ingest-downsampling.md`](./pose-ingest-downsampling.md), [`../portfolio/db-deep-dive.md`](../portfolio/db-deep-dive.md)
+대상: 백엔드(Spring) 포트폴리오. pose_data 시계열을 **여러 단위(grain)로 롤업**하는 계층을 설계했습니다. 시계열에서 흔히 쓰는 다운샘플과 continuous aggregate를 MySQL로 직접 구현합니다. 데이터 확장 방법 4가지 중 1순위인 **C(해상도 티어)를** 구체화한 문서입니다.
+관련 문서: [`./report-read-path.md`](./report-read-path.md) §6(precompute), [`./portfolio-benchmark.md`](./portfolio-benchmark.md) §2.2(시계열 정정), [`../portfolio/portfolio-narrative.md`](../portfolio/portfolio-narrative.md) §2, [`./pose-ingest-downsampling.md`](./pose-ingest-downsampling.md), [`../portfolio/db-deep-dive.md`](../portfolio/db-deep-dive.md)
 
-> ✅=있음, ★=빠진 고리/신규, 🔶=설계됨, ⬜=계획. **빌드 결정 마크는 사용자 confirm 후에만.**
+> ✅=있음, ★=새로 추가할 것, 🔶=설계됨, ⬜=계획. **무엇을 만들지는 사용자가 확인한 뒤에만 표시합니다.**
 
 ---
 
 ## 0. 한 줄 요약
 
-pose_data(프레임/세션 ~750행)를 **프레임 → 렙 → 세션 → 일 → 주/월** 5단으로 롤업한다. **위 두 단(렙·세션)은 세션 종료 시 on-write, 아래 두 단(일·주/월)은 스케줄 배치**로 갈라 계산 = continuous aggregate를 손으로 구현. 단순 롤업 테이블은 흔하므로, **정합성 드리프트·백필·멱등**까지 다뤄야 차별이 된다. 해상도를 *더* 높이는 길은 **(가) 더 미세한 시간 그레인**과 **(나) 시간 외 차원(관절·피드백·운동별) 큐브** 두 축이나, 우리 규모엔 **수확 체감**이라 패턴 시연이 목적이지 티어 개수 자랑이 아니다.
+pose_data(프레임/세션 ~750행)를 **프레임 → 렙 → 세션 → 일 → 주/월** 5단계로 롤업합니다. **렙·세션은 세션이 끝날 때 바로 계산하고(on-write), 일·주/월은 스케줄 배치로** 계산합니다. 롤업 테이블만 만드는 것은 흔하므로 **raw와 값이 달라지는 문제·백필·멱등**까지 다뤄야 차별점이 됩니다. 더 자세히 나누는 방법은 **(가) 더 짧은 시간 단위**와 **(나) 시간 외 차원(관절·피드백·운동별) 큐브** 두 가지입니다. 다만 지금 규모에서는 나눌수록 **얻는 것이 줄어듭니다.** 단계 수를 늘리는 것이 아니라 롤업 방식을 보여 주는 것이 목적입니다.
 
 ---
 
-## 1. 목표 계층 (grain · 행수 · 소스 · 계산 시점)
+## 1. 목표 계층 (grain · 행 수 · 소스 · 계산 시점)
 
 | 티어 | grain | 세션당 행수 | 소스 | 계산 시점 | 상태 |
 |---|---|---|---|---|---|
 | **pose_data** | 프레임 | ~750 | (적재) | 실시간 적재 | ✅ 있음 |
-| **session_reps** | 렙 | ~10~30 | pose_data 롤업 | 세션 종료 on-write | ★ 빠짐 |
+| **session_reps** | 렙 | ~10~30 | pose_data 롤업 | 세션 종료 on-write | ★ 없음 |
 | **reports** | 세션 | 1 | reps/frames 롤업 | 세션 종료(precompute) | 🔶 행 미생성(③) |
-| **daily_logs** | 일 | 1/일 | sessions 롤업 | 스케줄 배치 | ✅ 테이블만(집계 빈칸) |
+| **daily_logs** | 일 | 1/일 | sessions 롤업 | 스케줄 배치 | ✅ 테이블만 있음(집계 컬럼은 비어 있음) |
 | **reports** `WEEKLY/MONTHLY` | 주/월 | 1/주·월 | daily 롤업 | 스케줄 배치 | ⬜ enum만 준비 |
 
-핵심 분리: **렙·세션 = on-write / 일·주월 = 배치.** 이 경계가 설계의 뼈대.
+**렙·세션은 on-write, 일·주/월은 배치**로 계산합니다. 이 설계에서 가장 중요한 구분입니다.
 
 ---
 
-## 2. 빠진 고리 — `session_reps` (렙 티어)
+## 2. 새로 추가할 `session_reps` (렙 티어)
 
-프레임(750)과 세션(1) 사이가 비어 있다. 렙 단위를 넣으면 "다운샘플 1단"이 명시적으로 생기고, **사용자에게 보여줄 단위**(렙별 피드백)와도 도메인 정합.
+지금은 프레임(750)과 세션(1) 사이의 단계가 없습니다. 렙 단위를 넣으면 첫 번째 다운샘플 단계가 생기고, **사용자에게 보여 줄 단위**(렙별 피드백)와도 맞습니다.
 
 **테이블(안)**:
 ```sql
@@ -50,90 +50,90 @@ CREATE TABLE session_reps (
 );
 ```
 
-**유도**: pose_data 프레임을 **렙 경계로 그룹핑** → 렙당 min/avg/tempo 집계. `exercise_sessions.total_reps`로 렙 개수는 이미 안다. 경계 판정은 두 갈래(§6 결정):
-- **(a) AI가 렙 마커 제공** — 정확. 단 ai-server 계약 변경(메모리: Python 최소 변경·확인 후)
-- **(b) Spring에서 sync_rate/depth 패턴으로 렙 경계 검출** — ai 안 건드림, 단 검출 로직 필요
+**계산 방법**: pose_data 프레임을 **렙 경계로 묶어** 렙마다 min/avg/tempo를 집계합니다. 렙 개수는 `exercise_sessions.total_reps`에 이미 있습니다. 경계를 정하는 방법은 두 가지입니다(§6에서 결정).
+- **(a) AI가 렙 마커 제공**: 정확하지만 ai-server 계약을 바꿔야 합니다(메모리: Python은 최소한만, 확인 후 변경)
+- **(b) Spring에서 sync_rate/depth 패턴으로 렙 경계 검출**: ai-server는 바꾸지 않지만 검출 로직을 만들어야 합니다
 
 ---
 
-## 3. 계산 시점 — 설계의 핵심
+## 3. 계산 시점 (설계에서 가장 중요한 부분)
 
 | 묶음 | 시점 | 이유 | 기술 |
 |---|---|---|---|
-| rep + session | 세션 종료 **on-write** | 세션당 1회, raw가 따뜻할 때 한 번에 | precompute([`./report-read-path.md`](./report-read-path.md) §6) 확장 — `completeAnalysis`에서 reps+report 동시 생성 |
-| daily + weekly/monthly | **스케줄 배치** | 여러 세션 가로집계, 자정/주말 | **Spring Batch**(또는 `@Scheduled`) |
+| rep + session | 세션 종료 **on-write** | 세션당 1회. raw가 메모리에 있을 때 한 번에 계산 | precompute([`./report-read-path.md`](./report-read-path.md) §6) 확장. `completeAnalysis`에서 reps+report 동시 생성 |
+| daily + weekly/monthly | **스케줄 배치** | 여러 세션을 합쳐 자정/주말에 집계 | **Spring Batch**(또는 `@Scheduled`) |
 
-→ continuous aggregate를 손으로 구현. **Spring Batch는 채용 단골 키워드**([`./portfolio-benchmark.md`](./portfolio-benchmark.md))라 legibility도 챙김.
+→ continuous aggregate를 직접 구현하는 셈입니다. **Spring Batch는 채용 공고에 자주 나오는 키워드**([`./portfolio-benchmark.md`](./portfolio-benchmark.md))라 서류에서도 도움이 됩니다.
 
 ---
 
-## 4. 어려운 부분 = 포폴 깊이 (여기가 차별)
+## 4. 어려운 부분 (포트폴리오에서 차별점이 되는 곳)
 
-테이블 추가가 아니라 **롤업의 진짜 문제**를 다뤄야 깊이가 난다(벤치마크: 남들은 메커니즘에서 멈춤).
+테이블을 추가하는 데 그치지 않고 **롤업에서 실제로 생기는 문제**까지 다뤄야 합니다(포트폴리오 비교 결과, 대부분 동작 원리까지만 다룹니다).
 
 | 문제 | 설계 포인트 |
 |---|---|
-| **정합성 드리프트** | 롤업이 raw와 어긋남 → 재집계 트리거·검증(체크섬/카운트 대조) |
-| **백필(backfill)** | 집계 로직 바뀌면 과거 daily/weekly 재계산 — Spring Batch 재실행 |
-| **멱등성** | 배치 재실행 시 중복 집계 금지 — UPSERT/덮어쓰기 키(`uk_member_date` 활용) |
-| **늦은 데이터** | 세션이 자정 넘겨 끝나면 어느 daily에? — `occurred_at`/`end_time` 기준 귀속 규칙 |
+| **raw와 값이 달라짐** | 다시 집계하는 조건과 검증(체크섬/카운트 비교) |
+| **백필(backfill)** | 집계 로직 바뀌면 과거 daily/weekly 다시 계산. Spring Batch 재실행 |
+| **멱등성** | 배치 재실행 시 중복으로 집계하지 않게 UPSERT/덮어쓰기 키(`uk_member_date` 활용) |
+| **늦은 데이터** | 세션이 자정 넘겨 끝나면 어느 날짜로 집계할지. `occurred_at`/`end_time` 기준으로 규칙을 정함 |
 
-→ "롤업 테이블 만들었다"는 흔하고, **"백필·멱등·드리프트까지"가 드뭄.**
+→ 롤업 테이블을 만든 사례는 흔하지만 **백필·멱등·raw와의 차이까지 다룬 사례는 드뭅니다.**
 
 ---
 
-## 5. 해상도를 *더* 높이려면 — 두 축 (단, 수확 체감)
+## 5. 더 자세히 나누는 두 방법 (지금 규모에서는 얻는 것이 적음)
 
-"5단으로 끝이 아니라 더"의 길은 두 방향. **단 우리 규모(DAU 1,000 가정, 세션당 750)엔 패턴 시연이 목적이지 티어 개수 경쟁이 아님** — 무한정 쪼개면 over-engineering.
+5단계보다 더 나누는 방법은 두 가지입니다. **지금 규모(DAU 1,000 가정, 세션당 750)에서는 롤업 방식을 보여 주는 것이 목적이고 단계 수는 중요하지 않습니다.** 계속 나누면 과한 설계가 됩니다.
 
-### (가) 더 미세한 *시간* 그레인 (수직 ↓↑)
+### (가) 더 짧거나 긴 *시간* 단위
 
-| 추가 그레인 | 의미 | 가치 / 함정 |
+| 추가 단위 | 의미 | 장점 / 주의할 점 |
 |---|---|---|
-| **phase (렙 하위)** — 하강/바텀/상승 | 스쿼트 1렙을 국면으로 분해 | 🟢 도메인 organic(폼 분석은 국면별). intra-rep 해상도. 단 프레임에서 또 검출 필요 |
-| **set (렙 상위)** — 세트 묶음 | 여러 렙 = 1세트 | 🔶 운동 도메인엔 자연스러우나 현재 세션 모델에 세트 개념 없음 → 스키마 추가 |
-| **lifetime (주/월 상위)** — 분기·전체·PR | 회원 생애 누적·개인기록(PR) | 🔶 long-horizon. 단 시간 지평 볼륨(확장 D) 필요, 합성 한계 |
+| **phase (렙보다 작음)**: 하강/바텀/상승 | 스쿼트 1렙을 국면으로 나눔 | 🟢 폼 분석은 국면별로 하므로 잘 맞음. 렙 안의 변화를 볼 수 있음. 프레임에서 국면을 다시 검출해야 함 |
+| **set (렙보다 큼)**: 세트 묶음 | 여러 렙 = 1세트 | 🔶 운동에는 자연스럽지만 지금 세션 모델에 세트가 없어 스키마를 추가해야 함 |
+| **lifetime (주/월보다 큼)**: 분기·전체·PR | 회원의 전체 누적·개인기록(PR) | 🔶 오랜 기간의 데이터(확장 D)가 필요하고 합성 데이터로는 한계가 있음 |
 
-> 프레임보다 *아래*(더 미세)는 불가 — 프레임이 적재 최소 단위. 더 미세 = fps↑(볼륨이지 해상도 구조 아님).
+> 프레임보다 *더 작게*는 나눌 수 없습니다. 프레임이 저장하는 최소 단위입니다. 더 작게 하려면 fps를 올려야 하는데, 데이터 양이 늘 뿐 롤업 구조와는 관계가 없습니다.
 
-### (나) *시간 외* 차원 롤업 — 1D 체인 → 큐브 (수평 →)
+### (나) *시간 외* 차원으로 롤업 (큐브)
 
-시간만이 아니라 **다른 축으로도 집계**하면 OLAP 큐브처럼 입체화:
+시간뿐 아니라 **다른 기준으로도 집계**하면 OLAP 큐브가 됩니다.
 
 | 차원 | 롤업 예 | 가치 |
 |---|---|---|
-| **관절별(per-joint)** | 33 관절 중 어느 관절이 자주 틀리나(시간×관절) | 🟢 fat JSON(joint_coordinates)을 *처음으로 실사용* → over-fetch 서사와 연결 |
-| **피드백별(per-feedback)** | feedback_type별 빈도·추세(session_feedback_logs 활용) | 🟢 이미 있는 이벤트 로그 활용 |
-| **운동별(per-exercise)** | 운동 종류별 평균 sync(스쿼트 우선이라 지금은 단일) | ⬜ 멀티 운동 후속(메모리: 스쿼트 우선) |
+| **관절별(per-joint)** | 33 관절 중 어느 관절이 자주 틀리나(시간×관절) | 🟢 fat JSON(joint_coordinates)을 *처음으로 실제 사용*. over-fetch 측정과 이어짐 |
+| **피드백별(per-feedback)** | feedback_type별 빈도·추세(session_feedback_logs 활용) | 🟢 이미 있는 이벤트 로그를 씀 |
+| **운동별(per-exercise)** | 운동 종류별 평균 sync(스쿼트 우선이라 지금은 단일) | ⬜ 여러 운동을 지원한 뒤(메모리: 스쿼트 우선) |
 
-→ (나)가 (가)보다 **포폴 신선도 높음**: 단순 시간 다운샘플은 흔한데, **다차원 롤업(특히 관절별 = fat 컬럼 실사용)**은 드물고 우리 데이터에서만 가능.
+→ 포트폴리오에서는 (나)가 (가)보다 **더 새롭습니다.** 시간 다운샘플은 흔하지만 **여러 차원의 롤업(특히 fat 컬럼을 실제로 쓰는 관절별 롤업)은** 드물고, 이 프로젝트의 데이터에서만 할 수 있습니다.
 
-### 정직 라인
+### 주의
 
-- 티어/차원을 **많이 쌓는다고 깊이가 선형 증가 안 함** — 5단→9단이 9/5배 가치 아님. **패턴(다운샘플·큐브)을 보여주면 충분.**
-- 더 높이는 가치 순: **관절별 차원(나) > phase 그레인(가) > set/lifetime**(스키마·볼륨 추가 비용).
-
----
-
-## 6. 미결정 (사용자 confirm 필요)
-
-- [ ] **렙 경계**: (a) AI 마커 vs (b) Spring 검출 — ai-server 계약 손댈지(메모리 규칙)
-- [ ] **저장**: 신규 `session_reps` + `daily_logs` 빈 집계 컬럼 채우기 vs 다른 구조
-- [ ] **일/주월 계산**: Spring Batch vs `@Scheduled` 단순 잡
-- [ ] **착수 범위**: 렙 티어만(on-write) 먼저 vs 일·주월 배치까지
-- [ ] **해상도 더 높이기 채택 여부**: 관절별 큐브(나) / phase 그레인(가) — 어디까지가 ROI
+- 단계나 차원을 **늘린 만큼 가치가 커지지는 않습니다.** 5단계를 9단계로 늘려도 가치가 9/5배가 되지 않습니다. **방식(다운샘플·큐브)을 보여 주면 충분합니다.**
+- 더 한다면 **관절별 차원(나) > phase 단위(가) > set/lifetime** 순서입니다(set/lifetime은 스키마나 데이터가 더 필요합니다).
 
 ---
 
-## 7. 포폴 가치 한 줄
+## 6. 미결정 (사용자 확인 필요)
 
-> pose_data → 렙 → 세션 → 일 → 주/월 **5단 롤업**을 on-write+배치로 갈라 **continuous aggregate를 손구현**하고, **백필·멱등·드리프트**까지 다루면 시계열 정석 + Spring Batch 키워드 + 희소한 운영 깊이. 해상도를 더 높이면 **관절별 다차원 큐브**(fat 컬럼 실사용)가 가장 신선하나, 우리 규모엔 패턴 시연이 목적 — 티어 개수가 아님.
+- [ ] **렙 경계**: (a) AI 마커 vs (b) Spring 검출. ai-server 계약을 바꿀지(메모리 규칙)
+- [ ] **저장**: 새 `session_reps` + `daily_logs`의 빈 집계 컬럼 채우기 vs 다른 구조
+- [ ] **일/주월 계산**: Spring Batch vs `@Scheduled` 단순 작업
+- [ ] **시작 범위**: 렙 티어만(on-write) 먼저 vs 일·주월 배치까지
+- [ ] **더 자세히 나눌지**: 관절별 큐브(나) / phase 단위(가) 중 어디까지 할 만한가
+
+---
+
+## 7. 포트폴리오에서의 가치
+
+> pose_data → 렙 → 세션 → 일 → 주/월 **5단계 롤업**을 on-write와 배치로 나눠 **continuous aggregate를 직접 구현**하고 **백필·멱등·raw와의 차이**까지 다룹니다. 시계열 기본기와 Spring Batch 키워드에 더해, 드물게 다루는 운영 문제까지 보여 줄 수 있습니다. 더 한다면 **관절별 다차원 큐브**(fat 컬럼을 실제로 사용)가 가장 새롭습니다. 단계 수를 늘리는 것이 목적은 아닙니다.
 
 ---
 
 ## 8. 관련 문서
-- [`./report-read-path.md`](./report-read-path.md) — 읽기 경로(§6 precompute = session 티어 계산)
-- [`./portfolio-benchmark.md`](./portfolio-benchmark.md) — 채울 키워드(Spring Batch)·시계열 천장 정정
-- [`./pose-ingest-downsampling.md`](./pose-ingest-downsampling.md) — 적재 다운샘플(프레임 수 자체)
-- [`../portfolio/portfolio-narrative.md`](../portfolio/portfolio-narrative.md) §2 — DB 깊이 축
-- 코드: `ExerciseAnalysisService.java`(completeAnalysis = on-write 자리), `PoseDataRepository.java`, `mysql/schema.sql`(daily_logs·reports)
+- [`./report-read-path.md`](./report-read-path.md): 읽기 경로(§6 precompute = session 티어 계산)
+- [`./portfolio-benchmark.md`](./portfolio-benchmark.md): 채울 키워드(Spring Batch)·시계열 규모의 한계 정정
+- [`./pose-ingest-downsampling.md`](./pose-ingest-downsampling.md): 적재할 때의 다운샘플(프레임 수를 줄임)
+- [`../portfolio/portfolio-narrative.md`](../portfolio/portfolio-narrative.md) §2: DB를 깊게 다룬 부분
+- 코드: `ExerciseAnalysisService.java`(completeAnalysis에서 on-write 계산), `PoseDataRepository.java`, `mysql/schema.sql`(daily_logs·reports)
