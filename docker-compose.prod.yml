@@ -170,6 +170,9 @@ services:
       # 2026-12-09 전에는 이 줄과 볼륨이 없어서 사진이 컨테이너 안(/app/data/feed-photos)에 쌓였고, 재배포로 컨테이너를
       # 다시 만들 때마다 지워졌다(DB 의 피드 글만 남아 사진이 깨진다 — decisions/automation-and-data-pipeline-candidates.md §2-1).
       FEED_PHOTO_DIR: /data/feed-photos
+      # 있으면 새 사진은 S3 로 간다(위 폴더는 그 전에 올라온 사진을 읽고 지우는 데만 쓴다). 값은 terraform 이 SSM 에 넣는다.
+      FEED_PHOTO_S3_BUCKET: ${FEED_PHOTO_S3_BUCKET:-}
+      FEED_PHOTO_S3_REGION: ${FEED_PHOTO_S3_REGION:-ap-northeast-2}
     volumes:
       # 기준 영상 공유 — Spring 이 쓰고 shadowfit-ai 가 같은 경로로 읽는다(2026-09-17, dev 와 같은 구성).
       # 이미지가 아니라 호스트 폴더라 재배포해도 영상이 남는다. 전제는 같은 호스트.
