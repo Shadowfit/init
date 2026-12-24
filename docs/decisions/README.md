@@ -13,7 +13,7 @@
 
 - [ai-channel-pool-hardening.md](./ai-channel-pool-hardening.md) — AI 채널 풀의 장애 시 재배치·보강 (보류 — 부하 중 장애 빈도를 2회 측정했지만 답을 얻지 못해 인프라 이슈로 옮김)
 - [ai-coresidency-capacity.md](./ai-coresidency-capacity.md) — 다른 서비스와 함께 띄웠을 때의 AI 용량 측정(156세션은 단독으로 띄웠을 때의 값) (진행중 — 다음 측정 등록, 채택은 미결정)
-- [ai-cross-vm-affinity-probe.md](./ai-cross-vm-affinity-probe.md) — VM 간 세션 어피니티 축소 검증 (보류 — 설계만, AWS에서 실행하지 않음)
+- [ai-cross-vm-affinity-probe.md](./ai-cross-vm-affinity-probe.md) — VM 간 세션 어피니티 축소 검증 (확정 — 2026-08-28 EC2에서 실행, 정확성·장애 격리 통과)
 - [ai-horizontal-scaling.md](./ai-horizontal-scaling.md) — AI 수평 확장: 세션 상태를 어디에 둘 것인가 (보류 — 2대로 측정하지 않음, §8에 미측정 항목 다수)
 - [ai-load-budget.md](./ai-load-budget.md) — AI 서버가 감당할 부하와 기준값 측정 (미상)
 - [ai-multiprocess-deployment-review.md](./ai-multiprocess-deployment-review.md) — AI 다중 프로세스 배포 코드 리뷰 (확정 — fork+COW는 하지 않기로 결론)
@@ -29,7 +29,7 @@
 
 ## DB·스토리지
 
-- [covering-index-write-throughput.md](./covering-index-write-throughput.md) — 커버링 인덱스의 쓰기 처리량(ms) 측정 설계 (보류 — 설계 초안, 실행 여부 미결정)
+- [covering-index-write-throughput.md](./covering-index-write-throughput.md) — 커버링 인덱스의 쓰기 처리량(ms) 측정 (확정 — 측정 완료. 문장마다 커밋하면 처리량 차이 ~2%, 커밋을 묶으면 −9.9%. 인덱스 채택 여부는 미결정)
 - [durability-relaxation-inversion.md](./durability-relaxation-inversion.md) — 내구성 설정을 낮췄는데 더 느려지는 이유 (반증 — 그룹커밋 붕괴 가설(H1)이 다시 틀림, 이 조건에서는 낮춰도 이득 없음)
 - [mysql-vs-postgresql.md](./mysql-vs-postgresql.md) — MySQL vs PostgreSQL (확정 — MySQL 유지 권고, 측정 결과와 운영 여력을 근거로 다시 정리)
 - [online-ddl-vs-blocking-alter.md](./online-ddl-vs-blocking-alter.md) — 무중단 스키마 변경(pt-osc): 96분 걸린 차단 ALTER 재측정 (확정 — 측정 완료, 틀린 수치와 이를 인용한 5곳 수정 완료)
@@ -96,7 +96,7 @@
 - [report-generation-llm.md](./report-generation-llm.md) — 리포트 문장 생성: LLM을 어디에 쓸 것인가 (보류 — 스키마 초안만, "지금 적용 대상 아님"으로 명시)
 - [session-detector-ownership.md](./session-detector-ownership.md) — 검출기를 세션마다 둘지 스레드마다 둘지(#164) (확정 — ㄴ안 채택, 구현은 별도)
 - [session-end-trigger.md](./session-end-trigger.md) — 세션 종료 신호를 누가 보낼지 재검토(ET-A vs ET-B) (확정 — ET-H로 정정, 관련 문서 갱신 완료)
-- [session-lifecycle-checklist.md](./session-lifecycle-checklist.md) — 세션 생명주기(상태 관리) 설계 체크리스트 (미상)
+- [session-lifecycle-checklist.md](./session-lifecycle-checklist.md) — 세션 생명주기(상태 관리) 설계 체크리스트 (진행중 — 대부분 구현 완료, `CANCELLED` 상태를 남길지와 reports precompute가 남음)
 - [session-liveness-vs-elapsed-time.md](./session-liveness-vs-elapsed-time.md) — 세션이 살아 있는지를 경과 시간으로 볼지 마지막 활동으로 볼지 (확정 — 결정 유지, 남은 항목은 우선순위를 정할 때만 참고)
 - [session-resume-and-ai-state.md](./session-resume-and-ai-state.md) — 세션 재개(resume)와 AI 분석 상태 보존 (확정 — 구현+통합 검증 완료, PR #62)
 - [tts-design.md](./tts-design.md) — TTS 음성 안내 설계 (미상)
@@ -181,8 +181,8 @@
 - [multiuser-realtime-sync.md](./multiuser-realtime-sync.md) — Decision: 다중사용자 실시간 동기화(파트너·그룹운동·대전) — 채택 여부 (미상)
 - [mysql-8.4-upgrade.md](./mysql-8.4-upgrade.md) — MySQL 8.0.46 → 8.4.13 올리기 — 로컬 업그레이드 시험과 머지 전 백업 (제안)
 - [on-device-landmarks-input-design.md](./on-device-landmarks-input-design.md) — 폰에서 찾은 관절 좌표를 ai-server 가 받는 경로 — 상세 설계 (ADR-0014 1·3단계) (미상)
-- [on-device-pose-detection.md](./on-device-pose-detection.md) — 자세 인식을 폰으로 옮길 것인가 — 서버비와 정확도로 본 A안·B안 (미상)
-- [per-process-ceiling-box-generalization.md](./per-process-ceiling-box-generalization.md) — GIL·N=3 결론의 박스 일반화 (#589) — 뭘 어떻게 다르게 띄울까 (미상)
+- [on-device-pose-detection.md](./on-device-pose-detection.md) — 자세 인식을 폰으로 옮길 것인가: 서버비와 정확도로 비교한 A안·B안 (확정 — 2026-12-07 A안(관절 인식만 폰으로))
+- [per-process-ceiling-box-generalization.md](./per-process-ceiling-box-generalization.md) — GIL·N=3 결론이 다른 서버에서도 맞는가 (#589) (확정 — SMT를 끄면 N=2, SMT 조건이 같으면 vCPU 수에 비례. 일부 후속 측정은 미결정)
 - [pool-sizing-10-20-topology-comparison.md](./pool-sizing-10-20-topology-comparison.md) — 풀 사이징 10~20 — 2대 vs 3대 구성 비교 분석 (2026-09-04) (미상)
 - [pool-sizing-topology-isolation-design.md](./pool-sizing-topology-isolation-design.md) — 풀 사이징 — acquire 대기 절대값 차이의 원인 분리 (✅ 원인 확정: App 배포 방식 + 메커니즘 절반 확인: 브리지 네트워킹) (미상)
 - [pose-json-backfill-query.md](./pose-json-backfill-query.md) — `pose_data.joint_coordinates` 로 판정을 재검증하는 쿼리 — 포폴 카드로 만들 것인가, 무엇을 잴 것인가 (미상)
