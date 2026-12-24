@@ -1,0 +1,231 @@
+
+## adj600-1  ramp 남은 2008MB + 600MB
+  멈춤 145s: +51s부터 138s +205s부터 7s
+  커널이 죽임: +187s java
+  /a2-mysql OOMKilled=false exit=0 재시작=0 | /a2-ai OOMKilled=false exit=0 재시작=0 | /a2-nginx OOMKilled=false exit=0 재시작=0 | /a2-backend OOMKilled=false exit=0 재시작=1 | 
+  정상       보냈어야 할 678 중 성공 678 (100%), 실제 보낸 678 중 100% p95 0.05s
+  증가~놓기 전  보냈어야 할 3155 중 성공 794 (25%), 실제 보낸 3153 중 25% p95 0.14s
+  놓은 뒤     보냈어야 할 1800 중 성공 1419 (79%), 실제 보낸 1800 중 79% p95 0.06s
+  놓은 뒤 /health 회복까지 25s
+  최대 스왑 0MB, 최소 남은 메모리 25MB, 끝 흐름 점검 통과
+  저장 성공 1027, 그중 유실 0 / 실패 913, 그중 저장됨 0
+
+## adj600-2  ramp 남은 2232MB + 600MB
+  멈춤 165s: +48s부터 165s
+  커널이 죽임: +211s java
+  /a2-mysql OOMKilled=false exit=0 재시작=0 | /a2-ai OOMKilled=false exit=0 재시작=0 | /a2-nginx OOMKilled=false exit=0 재시작=0 | /a2-backend OOMKilled=false exit=0 재시작=1 | 
+  정상       보냈어야 할 679 중 성공 681 (100%), 실제 보낸 681 중 100% p95 0.05s
+  증가~놓기 전  보냈어야 할 3167 중 성공 738 (23%), 실제 보낸 1021 중 72% p95 0.09s
+  놓은 뒤     보냈어야 할 1801 중 성공 1257 (70%), 실제 보낸 3944 중 32% p95 1.09s
+  놓은 뒤 /health 회복까지 36s
+  최대 스왑 0MB, 최소 남은 메모리 55MB, 끝 흐름 점검 통과
+  저장 성공 954, 그중 유실 0 / 실패 990, 그중 저장됨 0
+
+## adj600-3  ramp 남은 2176MB + 600MB
+  멈춤 164s: +48s부터 164s
+  커널이 죽임: 없음
+  /a2-mysql OOMKilled=false exit=0 재시작=0 | /a2-ai OOMKilled=false exit=0 재시작=0 | /a2-nginx OOMKilled=false exit=0 재시작=0 | /a2-backend OOMKilled=false exit=0 재시작=0 | 
+  정상       보냈어야 할 678 중 성공 678 (100%), 실제 보낸 678 중 100% p95 0.04s
+  증가~놓기 전  보냈어야 할 3163 중 성공 748 (24%), 실제 보낸 751 중 100% p95 0.04s
+  놓은 뒤     보냈어야 할 1800 중 성공 4211 (234%), 실제 보낸 4211 중 100% p95 9.21s
+  놓은 뒤 /health 회복까지 8s
+  최대 스왑 0MB, 최소 남은 메모리 63MB, 끝 흐름 점검 통과
+  저장 성공 1943, 그중 유실 0 / 실패 1, 그중 저장됨 0
+
+## base300-1  ramp 남은 2154MB + 300MB
+  멈춤 96s: +89s부터 96s
+  커널이 죽임: +59s java
+  /a2-mysql OOMKilled=false exit=0 재시작=0 | /a2-ai OOMKilled=false exit=0 재시작=0 | /a2-nginx OOMKilled=false exit=0 재시작=0 | /a2-backend OOMKilled=false exit=0 재시작=1 | 
+  정상       보냈어야 할 678 중 성공 678 (100%), 실제 보낸 678 중 100% p95 0.04s
+  증가~놓기 전  보냈어야 할 2747 중 성공 846 (31%), 실제 보낸 1571 중 54% p95 0.22s
+  놓은 뒤     보냈어야 할 1800 중 성공 1665 (92%), 실제 보낸 2977 중 56% p95 0.05s
+  놓은 뒤 /health 회복까지 10s
+  최대 스왑 0MB, 최소 남은 메모리 28MB, 끝 흐름 점검 통과
+  저장 성공 1126, 그중 유실 0 / 실패 679, 그중 저장됨 0
+
+## base300-2  ramp 남은 2194MB + 300MB
+  멈춤 158s: +55s부터 158s
+  커널이 죽임: 없음
+  /a2-mysql OOMKilled=false exit=0 재시작=0 | /a2-ai OOMKilled=false exit=0 재시작=0 | /a2-nginx OOMKilled=false exit=0 재시작=0 | /a2-backend OOMKilled=false exit=0 재시작=0 | 
+  정상       보냈어야 할 678 중 성공 678 (100%), 실제 보낸 678 중 100% p95 0.04s
+  증가~놓기 전  보냈어야 할 3170 중 성공 839 (26%), 실제 보낸 845 중 99% p95 0.03s
+  놓은 뒤     보냈어야 할 1800 중 성공 4126 (229%), 실제 보낸 4126 중 100% p95 9.22s
+  놓은 뒤 /health 회복까지 10s
+  최대 스왑 0MB, 최소 남은 메모리 34MB, 끝 흐름 점검 통과
+  저장 성공 1945, 그중 유실 0 / 실패 2, 그중 저장됨 1
+
+## base300-3  ramp 남은 2168MB + 300MB
+  멈춤 157s: +55s부터 157s
+  커널이 죽임: 없음
+  /a2-mysql OOMKilled=false exit=0 재시작=0 | /a2-ai OOMKilled=false exit=0 재시작=0 | /a2-nginx OOMKilled=false exit=0 재시작=0 | /a2-backend OOMKilled=false exit=0 재시작=0 | 
+  정상       보냈어야 할 678 중 성공 678 (100%), 실제 보낸 678 중 100% p95 0.04s
+  증가~놓기 전  보냈어야 할 3162 중 성공 881 (28%), 실제 보낸 884 중 100% p95 0.20s
+  놓은 뒤     보냈어야 할 1800 중 성공 4078 (227%), 실제 보낸 4078 중 100% p95 8.98s
+  놓은 뒤 /health 회복까지 10s
+  최대 스왑 0MB, 최소 남은 메모리 51MB, 끝 흐름 점검 통과
+  저장 성공 1943, 그중 유실 0 / 실패 1, 그중 저장됨 0
+
+## base600-1  ramp 남은 1995MB + 600MB
+  멈춤 141s: +51s부터 35s +102s부터 106s
+  커널이 죽임: +85s java
+  /a2-mysql OOMKilled=false exit=0 재시작=0 | /a2-ai OOMKilled=false exit=0 재시작=0 | /a2-nginx OOMKilled=false exit=0 재시작=0 | /a2-backend OOMKilled=false exit=0 재시작=1 | 
+  정상       보냈어야 할 678 중 성공 678 (100%), 실제 보낸 678 중 100% p95 0.05s
+  증가~놓기 전  보냈어야 할 3114 중 성공 801 (26%), 실제 보낸 1883 중 43% p95 0.24s
+  놓은 뒤     보냈어야 할 1800 중 성공 1476 (82%), 실제 보낸 3031 중 49% p95 0.05s
+  놓은 뒤 /health 회복까지 21s
+  최대 스왑 0MB, 최소 남은 메모리 24MB, 끝 흐름 점검 통과
+  저장 성공 1049, 그중 유실 0 / 실패 879, 그중 저장됨 0
+
+## base600-2  ramp 남은 2217MB + 600MB
+  멈춤 164s: +49s부터 164s
+  커널이 죽임: +211s java
+  /a2-mysql OOMKilled=false exit=0 재시작=0 | /a2-ai OOMKilled=false exit=0 재시작=0 | /a2-nginx OOMKilled=false exit=0 재시작=0 | /a2-backend OOMKilled=false exit=0 재시작=1 | 
+  정상       보냈어야 할 678 중 성공 678 (100%), 실제 보낸 678 중 100% p95 0.04s
+  증가~놓기 전  보냈어야 할 3160 중 성공 744 (24%), 실제 보낸 953 중 78% p95 0.03s
+  놓은 뒤     보냈어야 할 1801 중 성공 1257 (70%), 실제 보낸 4009 중 31% p95 1.08s
+  놓은 뒤 /health 회복까지 36s
+  최대 스왑 0MB, 최소 남은 메모리 33MB, 끝 흐름 점검 통과
+  저장 성공 956, 그중 유실 0 / 실패 987, 그중 저장됨 1
+
+## base600-3  ramp 남은 2187MB + 600MB
+  멈춤 164s: +49s부터 164s
+  커널이 죽임: 없음
+  /a2-mysql OOMKilled=false exit=0 재시작=0 | /a2-ai OOMKilled=false exit=0 재시작=0 | /a2-nginx OOMKilled=false exit=0 재시작=0 | /a2-backend OOMKilled=false exit=0 재시작=0 | 
+  정상       보냈어야 할 680 중 성공 681 (100%), 실제 보낸 681 중 100% p95 0.04s
+  증가~놓기 전  보냈어야 할 3171 중 성공 747 (24%), 실제 보낸 753 중 99% p95 0.04s
+  놓은 뒤     보냈어야 할 1801 중 성공 4218 (234%), 실제 보낸 4218 중 100% p95 8.05s
+  놓은 뒤 /health 회복까지 9s
+  최대 스왑 0MB, 최소 남은 메모리 49MB, 끝 흐름 점검 통과
+  저장 성공 1945, 그중 유실 0 / 실패 2, 그중 저장됨 0
+
+## limit600-1  ramp 남은 2170MB + 600MB
+  멈춤 164s: +49s부터 164s
+  커널이 죽임: 없음
+  /a2-mysql OOMKilled=false exit=0 재시작=0 | /a2-ai OOMKilled=false exit=0 재시작=0 | /a2-nginx OOMKilled=false exit=0 재시작=0 | /a2-backend OOMKilled=false exit=0 재시작=0 | 
+  정상       보냈어야 할 678 중 성공 678 (100%), 실제 보낸 678 중 100% p95 0.04s
+  증가~놓기 전  보냈어야 할 3168 중 성공 763 (24%), 실제 보낸 769 중 99% p95 0.03s
+  놓은 뒤     보냈어야 할 1801 중 성공 4199 (233%), 실제 보낸 4199 중 100% p95 9.28s
+  놓은 뒤 /health 회복까지 9s
+  최대 스왑 0MB, 최소 남은 메모리 34MB, 끝 흐름 점검 통과
+  저장 성공 1944, 그중 유실 0 / 실패 2, 그중 저장됨 2
+
+## limit600-2  ramp 남은 2168MB + 600MB
+  멈춤 163s: +50s부터 163s
+  커널이 죽임: 없음
+  /a2-mysql OOMKilled=false exit=0 재시작=0 | /a2-ai OOMKilled=false exit=0 재시작=0 | /a2-nginx OOMKilled=false exit=0 재시작=0 | /a2-backend OOMKilled=false exit=0 재시작=0 | 
+  정상       보냈어야 할 679 중 성공 678 (100%), 실제 보낸 678 중 100% p95 0.04s
+  증가~놓기 전  보냈어야 할 3166 중 성공 886 (28%), 실제 보낸 889 중 100% p95 2.01s
+  놓은 뒤     보냈어야 할 1801 중 성공 4076 (226%), 실제 보낸 4076 중 100% p95 9.19s
+  놓은 뒤 /health 회복까지 9s
+  최대 스왑 0MB, 최소 남은 메모리 32MB, 끝 흐름 점검 통과
+  저장 성공 1944, 그중 유실 0 / 실패 1, 그중 저장됨 0
+
+## limit600-3  ramp 남은 2175MB + 600MB
+  멈춤 164s: +48s부터 164s
+  커널이 죽임: +95s java
+  /a2-mysql OOMKilled=false exit=0 재시작=0 | /a2-ai OOMKilled=false exit=0 재시작=0 | /a2-nginx OOMKilled=false exit=0 재시작=0 | /a2-backend OOMKilled=false exit=0 재시작=1 | 
+  정상       보냈어야 할 679 중 성공 678 (100%), 실제 보낸 678 중 100% p95 0.04s
+  증가~놓기 전  보냈어야 할 3160 중 성공 750 (24%), 실제 보낸 1566 중 48% p95 44.09s
+  놓은 뒤     보냈어야 할 1800 중 성공 1242 (69%), 실제 보낸 3396 중 37% p95 1.11s
+  놓은 뒤 /health 회복까지 38s
+  최대 스왑 0MB, 최소 남은 메모리 48MB, 끝 흐름 점검 통과
+  저장 성공 953, 그중 유실 0 / 실패 990, 그중 저장됨 0
+
+## plain300-1  ramp 남은 2173MB + 300MB
+  멈춤 157s: +56s부터 157s
+  커널이 죽임: 없음
+  /a2-mysql OOMKilled=false exit=0 재시작=0 | /a2-ai OOMKilled=false exit=0 재시작=0 | /a2-nginx OOMKilled=false exit=0 재시작=0 | /a2-backend OOMKilled=false exit=0 재시작=0 | 
+  정상       보냈어야 할 678 중 성공 678 (100%), 실제 보낸 678 중 100% p95 0.05s
+  증가~놓기 전  보냈어야 할 3165 중 성공 1030 (33%), 실제 보낸 1033 중 100% p95 2.52s
+  놓은 뒤     보냈어야 할 1801 중 성공 3935 (218%), 실제 보낸 3935 중 100% p95 8.43s
+  놓은 뒤 /health 회복까지 10s
+  최대 스왑 0MB, 최소 남은 메모리 39MB, 끝 흐름 점검 통과
+  저장 성공 1945, 그중 유실 0 / 실패 1, 그중 저장됨 1
+
+## plain300-2  ramp 남은 2147MB + 300MB
+  멈춤 158s: +55s부터 158s
+  커널이 죽임: 없음
+  /a2-mysql OOMKilled=false exit=0 재시작=0 | /a2-ai OOMKilled=false exit=0 재시작=0 | /a2-nginx OOMKilled=false exit=0 재시작=0 | /a2-backend OOMKilled=false exit=0 재시작=0 | 
+  정상       보냈어야 할 678 중 성공 678 (100%), 실제 보낸 678 중 100% p95 0.04s
+  증가~놓기 전  보냈어야 할 3167 중 성공 952 (30%), 실제 보낸 955 중 100% p95 1.49s
+  놓은 뒤     보냈어야 할 1801 중 성공 4013 (223%), 실제 보낸 4013 중 100% p95 9.20s
+  놓은 뒤 /health 회복까지 9s
+  최대 스왑 0MB, 최소 남은 메모리 49MB, 끝 흐름 점검 통과
+  저장 성공 1945, 그중 유실 0 / 실패 1, 그중 저장됨 0
+
+## plain300-3  ramp 남은 2157MB + 300MB
+  멈춤 0s: 
+  커널이 죽임: +59s python3
+  /a2-mysql OOMKilled=false exit=0 재시작=0 | /a2-ai OOMKilled=false exit=0 재시작=0 | /a2-nginx OOMKilled=false exit=0 재시작=0 | /a2-backend OOMKilled=false exit=0 재시작=0 | 
+  정상       보냈어야 할 678 중 성공 678 (100%), 실제 보낸 678 중 100% p95 0.04s
+  증가~놓기 전  보냈어야 할 900 중 성공 900 (100%), 실제 보낸 900 중 100% p95 0.10s
+  놓은 뒤     보냈어야 할 3600 중 성공 3600 (100%), 실제 보낸 3600 중 100% p95 0.03s
+  놓은 뒤 /health 계속 200
+  최대 스왑 0MB, 최소 남은 메모리 40MB, 끝 흐름 점검 통과
+  저장 성공 1790, 그중 유실 0 / 실패 0, 그중 저장됨 0
+
+## swap300-1  ramp 남은 1990MB + 300MB
+  멈춤 0s: 
+  커널이 죽임: 없음
+  /a2-mysql OOMKilled=false exit=0 재시작=0 | /a2-ai OOMKilled=false exit=0 재시작=0 | /a2-nginx OOMKilled=false exit=0 재시작=0 | /a2-backend OOMKilled=false exit=0 재시작=0 | 
+  정상       보냈어야 할 678 중 성공 678 (100%), 실제 보낸 678 중 100% p95 0.04s
+  증가~놓기 전  보냈어야 할 2708 중 성공 2706 (100%), 실제 보낸 2706 중 100% p95 0.03s
+  놓은 뒤     보냈어야 할 1800 중 성공 1800 (100%), 실제 보낸 1800 중 100% p95 0.03s
+  놓은 뒤 /health 계속 200
+  최대 스왑 302MB, 최소 남은 메모리 107MB, 끝 흐름 점검 통과
+  저장 성공 1792, 그중 유실 0 / 실패 0, 그중 저장됨 0
+
+## swap300-2  ramp 남은 2177MB + 300MB
+  멈춤 0s: 
+  커널이 죽임: 없음
+  /a2-mysql OOMKilled=false exit=0 재시작=0 | /a2-ai OOMKilled=false exit=0 재시작=0 | /a2-nginx OOMKilled=false exit=0 재시작=0 | /a2-backend OOMKilled=false exit=0 재시작=0 | 
+  정상       보냈어야 할 678 중 성공 678 (100%), 실제 보낸 678 중 100% p95 0.04s
+  증가~놓기 전  보냈어야 할 2707 중 성공 2706 (100%), 실제 보낸 2706 중 100% p95 0.03s
+  놓은 뒤     보냈어야 할 1800 중 성공 1800 (100%), 실제 보낸 1800 중 100% p95 0.03s
+  놓은 뒤 /health 계속 200
+  최대 스왑 435MB, 최소 남은 메모리 73MB, 끝 흐름 점검 통과
+  저장 성공 1793, 그중 유실 0 / 실패 0, 그중 저장됨 0
+
+## swap300-3  ramp 남은 2206MB + 300MB
+  멈춤 0s: 
+  커널이 죽임: 없음
+  /a2-mysql OOMKilled=false exit=0 재시작=0 | /a2-ai OOMKilled=false exit=0 재시작=0 | /a2-nginx OOMKilled=false exit=0 재시작=0 | /a2-backend OOMKilled=false exit=0 재시작=0 | 
+  정상       보냈어야 할 685 중 성공 684 (100%), 실제 보낸 684 중 100% p95 0.05s
+  증가~놓기 전  보냈어야 할 2711 중 성공 2712 (100%), 실제 보낸 2712 중 100% p95 0.03s
+  놓은 뒤     보냈어야 할 1800 중 성공 1800 (100%), 실제 보낸 1800 중 100% p95 0.03s
+  놓은 뒤 /health 계속 200
+  최대 스왑 495MB, 최소 남은 메모리 61MB, 끝 흐름 점검 통과
+  저장 성공 1796, 그중 유실 0 / 실패 0, 그중 저장됨 0
+
+## swap600-1  ramp 남은 2209MB + 600MB
+  멈춤 0s: 
+  커널이 죽임: 없음
+  /a2-mysql OOMKilled=false exit=0 재시작=0 | /a2-ai OOMKilled=false exit=0 재시작=0 | /a2-nginx OOMKilled=false exit=0 재시작=0 | /a2-backend OOMKilled=false exit=0 재시작=0 | 
+  정상       보냈어야 할 678 중 성공 675 (100%), 실제 보낸 675 중 100% p95 0.04s
+  증가~놓기 전  보냈어야 할 2708 중 성공 2709 (100%), 실제 보낸 2709 중 100% p95 0.03s
+  놓은 뒤     보냈어야 할 1800 중 성공 1800 (100%), 실제 보낸 1800 중 100% p95 0.03s
+  놓은 뒤 /health 계속 200
+  최대 스왑 788MB, 최소 남은 메모리 53MB, 끝 흐름 점검 통과
+  저장 성공 1793, 그중 유실 0 / 실패 0, 그중 저장됨 0
+
+## swap600-2  ramp 남은 2209MB + 600MB
+  멈춤 0s: 
+  커널이 죽임: 없음
+  /a2-mysql OOMKilled=false exit=0 재시작=0 | /a2-ai OOMKilled=false exit=0 재시작=0 | /a2-nginx OOMKilled=false exit=0 재시작=0 | /a2-backend OOMKilled=false exit=0 재시작=0 | 
+  정상       보냈어야 할 678 중 성공 678 (100%), 실제 보낸 678 중 100% p95 0.04s
+  증가~놓기 전  보냈어야 할 2708 중 성공 2709 (100%), 실제 보낸 2709 중 100% p95 0.03s
+  놓은 뒤     보냈어야 할 1800 중 성공 1800 (100%), 실제 보낸 1800 중 100% p95 0.03s
+  놓은 뒤 /health 계속 200
+  최대 스왑 777MB, 최소 남은 메모리 52MB, 끝 흐름 점검 통과
+  저장 성공 1792, 그중 유실 0 / 실패 0, 그중 저장됨 0
+
+## swap600-3  ramp 남은 2223MB + 600MB
+  멈춤 0s: 
+  커널이 죽임: 없음
+  /a2-mysql OOMKilled=false exit=0 재시작=0 | /a2-ai OOMKilled=false exit=0 재시작=0 | /a2-nginx OOMKilled=false exit=0 재시작=0 | /a2-backend OOMKilled=false exit=0 재시작=0 | 
+  정상       보냈어야 할 679 중 성공 678 (100%), 실제 보낸 678 중 100% p95 0.04s
+  증가~놓기 전  보냈어야 할 2709 중 성공 2709 (100%), 실제 보낸 2709 중 100% p95 0.03s
+  놓은 뒤     보냈어야 할 1800 중 성공 1800 (100%), 실제 보낸 1800 중 100% p95 0.03s
+  놓은 뒤 /health 계속 200
+  최대 스왑 789MB, 최소 남은 메모리 61MB, 끝 흐름 점검 통과
+  저장 성공 1793, 그중 유실 0 / 실패 0, 그중 저장됨 0

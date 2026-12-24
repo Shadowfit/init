@@ -1,0 +1,9 @@
+both-1 죽인 수 2 → 떠 있는 워커 1, 컨테이너 running, 감지 1
+both-2 죽인 수 2 → 떠 있는 워커 1, 컨테이너 running, 감지 1
+both-3 죽인 수 2 → 떠 있는 워커 1, 컨테이너 running, 감지 1
+both-4 죽인 수 2 → 떠 있는 워커 1, 컨테이너 running, 감지 1
+both-5 죽인 수 2 → 떠 있는 워커 1, 컨테이너 running, 감지 1
+apart-1 죽인 수 2 → 떠 있는 워커 2, 컨테이너 running, 감지 2
+apart-2 죽인 수 2 → 떠 있는 워커 2, 컨테이너 running, 감지 2
+apart-3 죽인 수 2 → 떠 있는 워커 2, 컨테이너 running, 감지 2
+GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)
