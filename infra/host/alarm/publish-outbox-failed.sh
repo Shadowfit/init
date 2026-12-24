@@ -14,6 +14,7 @@
 # 관리자가 볼 일과 서버 오류 (2026-12-24). 게이지가 없으면 그 지표만 건너뛴다. *New 는 직전 실행 뒤 늘어난 수 — 알람은 여기에 건다:
 #   ModerationPending·ModerationPendingNew   검토 대기 신고(자동 숨김된 글·응원, 신고된 회원) — §5-7-1, ModerationMetrics
 #   ModerationOldestMinutes                  그중 가장 오래 기다린 시간(분) — 24시간 대응 약속 전에 한 번 더 알린다
+#   InquiryPending·InquiryPendingNew·InquiryOldestMinutes  답변을 기다리는 1:1 문의 — 문서 42, InquiryMetrics
 #   ReferenceUnfinished·ReferenceUnfinishedNew  기준 영상 처리 실패·멈춤 — §3-2, ReferenceExtractionMetrics
 #   OrphanFiles·OrphanFilesNew               행 없는 사진·영상 파일 — §2-2, OrphanFileMonitor(하루 1회)
 #   HttpRequests·Http5xx                     백엔드가 받은 요청 수와 5xx 응답 수(둘 다 증가분) — §1-10
@@ -103,6 +104,9 @@ STATE_DIR="$(dirname "$STATE_FILE")"
 level ModerationPending "$(sum_of shadowfit_moderation_pending)"
 oldest="$(sum_of shadowfit_moderation_oldest_pending_minutes)"
 [[ -n "$oldest" ]] && extra+=("MetricName=ModerationOldestMinutes,Value=$oldest,Unit=Count")
+level InquiryPending "$(sum_of shadowfit_inquiry_pending)"
+oldest="$(sum_of shadowfit_inquiry_oldest_pending_minutes)"
+[[ -n "$oldest" ]] && extra+=("MetricName=InquiryOldestMinutes,Value=$oldest,Unit=Count")
 level ReferenceUnfinished "$(sum_of shadowfit_reference_unfinished)"
 level OrphanFiles "$(sum_of shadowfit_files_orphan)"
 counter HttpRequests "$(sum_of http_server_requests_seconds_count)"
