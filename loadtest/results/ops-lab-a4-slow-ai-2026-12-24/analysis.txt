@@ -1,0 +1,561 @@
+
+## d0-1  normal@0s → slow 0@31s → recover@121s → end@211s
+  start    16건 p50 0.06 p95 0.08초 실패 0 | 45건 p50 0.04 p95 0.07초 실패 0 | 45건 p50 0.04 p95 0.06초 실패 0
+  reattach 16건 p50 0.08 p95 0.12초 실패 0 | 45건 p50 0.06 p95 0.09초 실패 0 | 45건 p50 0.05 p95 0.08초 실패 0
+  end      16건 p50 0.04 p95 0.09초 실패 0 | 45건 p50 0.03 p95 0.06초 실패 0 | 45건 p50 0.03 p95 0.05초 실패 0
+  list     155건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  active   155건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  서킷 aiServer-0 - → closed +-12s
+  서킷 aiServer-1 - → closed +-12s
+  최대 executor_queued_tasks  taskScheduler: [11.0, 11.0, 11.0]
+  최대 hikaricp_connections_active: [2.0, 1.0, 2.0]
+  최대 tomcat_threads_busy_threads  http-nio-8080: [2.0, 1.0, 2.0]
+  AI 호출 "ok" "reattach": 112, "ok" "start": 112, "ok" "stop": 111
+  종료 알림 정상에 생긴 15건: 전달 15건 (기다린 시간 중앙 0 최대 1초), 포기 0건
+  종료 알림 느림에 생긴 45건: 전달 45건 (기다린 시간 중앙 0 최대 1초), 포기 0건
+  종료 알림 회복에 생긴 45건: 전달 45건 (기다린 시간 중앙 0 최대 1초), 포기 0건
+  3초 넘게 밀린 종료 알림 없음
+  자동 재부착 행 0건
+  세션 정상에 시작 15건 중 실패 0, 느림에 시작 45건 중 실패 0, 회복에 시작 45건 중 실패 0
+
+## d0-2  normal@0s → slow 0@31s → recover@121s → end@211s
+  start    15건 p50 0.06 p95 0.13초 실패 0 | 45건 p50 0.05 p95 0.11초 실패 0 | 45건 p50 0.04 p95 0.06초 실패 0
+  reattach 15건 p50 0.08 p95 0.13초 실패 0 | 45건 p50 0.07 p95 0.16초 실패 0 | 45건 p50 0.06 p95 0.12초 실패 0
+  end      16건 p50 0.05 p95 0.09초 실패 0 | 45건 p50 0.04 p95 0.07초 실패 0 | 45건 p50 0.04 p95 0.06초 실패 0
+  list     155건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  active   155건 p50 0.01 p95 0.04초 실패 0 | 450건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  서킷 aiServer-0 - → closed +-12s
+  서킷 aiServer-1 - → closed +-12s
+  최대 executor_queued_tasks  taskScheduler: [11.0, 11.0, 11.0]
+  최대 hikaricp_connections_active: [3.0, 4.0, 1.0]
+  최대 tomcat_threads_busy_threads  http-nio-8080: [3.0, 3.0, 1.0]
+  AI 호출 "ok" "reattach": 112, "ok" "start": 112, "ok" "stop": 111
+  종료 알림 정상에 생긴 16건: 전달 16건 (기다린 시간 중앙 1 최대 1초), 포기 0건
+  종료 알림 느림에 생긴 45건: 전달 45건 (기다린 시간 중앙 1 최대 1초), 포기 0건
+  종료 알림 회복에 생긴 45건: 전달 45건 (기다린 시간 중앙 1 최대 1초), 포기 0건
+  3초 넘게 밀린 종료 알림 없음
+  자동 재부착 행 0건
+  세션 정상에 시작 16건 중 실패 0, 느림에 시작 45건 중 실패 0, 회복에 시작 45건 중 실패 0
+
+## d0-3  normal@0s → slow 0@30s → recover@120s → end@210s
+  start    15건 p50 0.07 p95 0.27초 실패 0 | 45건 p50 0.05 p95 0.08초 실패 0 | 45건 p50 0.04 p95 0.06초 실패 0
+  reattach 15건 p50 0.08 p95 0.29초 실패 0 | 45건 p50 0.06 p95 0.10초 실패 0 | 45건 p50 0.06 p95 0.09초 실패 0
+  end      15건 p50 0.05 p95 0.23초 실패 0 | 45건 p50 0.04 p95 0.07초 실패 0 | 45건 p50 0.03 p95 0.06초 실패 0
+  list     150건 p50 0.01 p95 0.04초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  active   150건 p50 0.01 p95 0.04초 실패 0 | 450건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  서킷 aiServer-0 - → closed +-12s
+  서킷 aiServer-1 - → closed +-12s
+  최대 executor_queued_tasks  taskScheduler: [11.0, 11.0, 11.0]
+  최대 hikaricp_connections_active: [1.0, 2.0, 0.0]
+  최대 tomcat_threads_busy_threads  http-nio-8080: [2.0, 2.0, 1.0]
+  AI 호출 "ok" "reattach": 112, "ok" "start": 112, "ok" "stop": 111
+  종료 알림 정상에 생긴 15건: 전달 15건 (기다린 시간 중앙 0 최대 1초), 포기 0건
+  종료 알림 느림에 생긴 45건: 전달 45건 (기다린 시간 중앙 0 최대 1초), 포기 0건
+  종료 알림 회복에 생긴 45건: 전달 45건 (기다린 시간 중앙 0 최대 1초), 포기 0건
+  3초 넘게 밀린 종료 알림 없음
+  자동 재부착 행 0건
+  세션 정상에 시작 15건 중 실패 0, 느림에 시작 45건 중 실패 0, 회복에 시작 45건 중 실패 0
+
+## d1-1  normal@0s → slow 1@30s → recover@120s → end@210s
+  start    15건 p50 0.05 p95 0.41초 실패 0 | 45건 p50 0.05 p95 0.11초 실패 0 | 45건 p50 0.04 p95 0.06초 실패 0
+  reattach 15건 p50 0.09 p95 0.40초 실패 0 | 45건 p50 1.06 p95 1.12초 실패 0 | 45건 p50 0.06 p95 0.10초 실패 0
+  end      15건 p50 0.05 p95 0.08초 실패 0 | 45건 p50 0.04 p95 0.08초 실패 0 | 45건 p50 0.03 p95 0.06초 실패 0
+  list     150건 p50 0.01 p95 0.06초 실패 0 | 450건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  active   150건 p50 0.01 p95 0.06초 실패 0 | 450건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.03초 실패 0
+  서킷 aiServer-0 - → closed +-12s
+  서킷 aiServer-1 - → closed +-12s
+  최대 executor_queued_tasks  taskScheduler: [11.0, 11.0, 11.0]
+  최대 hikaricp_connections_active: [2.0, 2.0, 2.0]
+  최대 tomcat_threads_busy_threads  http-nio-8080: [2.0, 2.0, 3.0]
+  AI 호출 "ok" "reattach": 112, "ok" "start": 112, "ok" "stop": 111
+  종료 알림 정상에 생긴 15건: 전달 15건 (기다린 시간 중앙 1 최대 1초), 포기 0건
+  종료 알림 느림에 생긴 45건: 전달 45건 (기다린 시간 중앙 3 최대 4초), 포기 0건
+  종료 알림 회복에 생긴 45건: 전달 45건 (기다린 시간 중앙 1 최대 2초), 포기 0건
+  3초 넘게 밀린 종료 알림이 마지막으로 나간 때: 지연이 풀린 뒤 -14초
+  자동 재부착 행 0건
+  세션 정상에 시작 15건 중 실패 0, 느림에 시작 45건 중 실패 0, 회복에 시작 45건 중 실패 0
+
+## d1-2  normal@0s → slow 1@30s → recover@120s → end@210s
+  start    15건 p50 0.05 p95 0.40초 실패 0 | 45건 p50 0.05 p95 0.08초 실패 0 | 45건 p50 0.04 p95 0.06초 실패 0
+  reattach 15건 p50 0.09 p95 0.36초 실패 0 | 45건 p50 1.06 p95 1.09초 실패 0 | 45건 p50 0.06 p95 0.09초 실패 0
+  end      15건 p50 0.04 p95 0.15초 실패 0 | 45건 p50 0.04 p95 0.07초 실패 0 | 45건 p50 0.03 p95 0.05초 실패 0
+  list     150건 p50 0.01 p95 0.05초 실패 0 | 450건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  active   150건 p50 0.02 p95 0.04초 실패 0 | 450건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  서킷 aiServer-0 - → closed +-12s
+  서킷 aiServer-1 - → closed +-12s
+  최대 executor_queued_tasks  taskScheduler: [11.0, 11.0, 11.0]
+  최대 hikaricp_connections_active: [2.0, 4.0, 3.0]
+  최대 tomcat_threads_busy_threads  http-nio-8080: [2.0, 4.0, 5.0]
+  AI 호출 "ok" "reattach": 112, "ok" "start": 112, "ok" "stop": 111
+  종료 알림 정상에 생긴 15건: 전달 15건 (기다린 시간 중앙 1 최대 1초), 포기 0건
+  종료 알림 느림에 생긴 45건: 전달 45건 (기다린 시간 중앙 3 최대 3초), 포기 0건
+  종료 알림 회복에 생긴 45건: 전달 45건 (기다린 시간 중앙 1 최대 2초), 포기 0건
+  3초 넘게 밀린 종료 알림 없음
+  자동 재부착 행 0건
+  세션 정상에 시작 15건 중 실패 0, 느림에 시작 45건 중 실패 0, 회복에 시작 45건 중 실패 0
+
+## d1-3  normal@0s → slow 1@30s → recover@120s → end@210s
+  start    15건 p50 0.05 p95 0.09초 실패 0 | 45건 p50 0.05 p95 0.07초 실패 0 | 45건 p50 0.04 p95 0.06초 실패 0
+  reattach 15건 p50 0.08 p95 0.14초 실패 0 | 45건 p50 1.06 p95 1.09초 실패 0 | 45건 p50 0.07 p95 0.10초 실패 0
+  end      15건 p50 0.04 p95 0.09초 실패 0 | 45건 p50 0.03 p95 0.06초 실패 0 | 45건 p50 0.03 p95 0.05초 실패 0
+  list     150건 p50 0.01 p95 0.04초 실패 0 | 450건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  active   150건 p50 0.01 p95 0.05초 실패 0 | 450건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  서킷 aiServer-0 - → closed +-12s
+  서킷 aiServer-1 - → closed +-12s
+  최대 executor_queued_tasks  taskScheduler: [11.0, 11.0, 11.0]
+  최대 hikaricp_connections_active: [4.0, 3.0, 4.0]
+  최대 tomcat_threads_busy_threads  http-nio-8080: [3.0, 3.0, 5.0]
+  AI 호출 "ok" "reattach": 112, "ok" "start": 112, "ok" "stop": 111
+  종료 알림 정상에 생긴 15건: 전달 15건 (기다린 시간 중앙 1 최대 1초), 포기 0건
+  종료 알림 느림에 생긴 45건: 전달 45건 (기다린 시간 중앙 3 최대 3초), 포기 0건
+  종료 알림 회복에 생긴 45건: 전달 45건 (기다린 시간 중앙 1 최대 1초), 포기 0건
+  3초 넘게 밀린 종료 알림 없음
+  자동 재부착 행 0건
+  세션 정상에 시작 15건 중 실패 0, 느림에 시작 45건 중 실패 0, 회복에 시작 45건 중 실패 0
+
+## d3-1  normal@0s → slow 3@30s → recover@120s → end@210s
+  start    15건 p50 0.05 p95 0.13초 실패 0 | 45건 p50 0.04 p95 0.09초 실패 0 | 45건 p50 0.04 p95 0.05초 실패 0
+  reattach 15건 p50 0.08 p95 0.21초 실패 0 | 45건 p50 3.06 p95 3.10초 실패 0 | 45건 p50 0.06 p95 0.09초 실패 0
+  end      15건 p50 0.04 p95 0.12초 실패 0 | 45건 p50 0.04 p95 0.06초 실패 0 | 45건 p50 0.03 p95 0.05초 실패 0
+  list     150건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  active   150건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  서킷 aiServer-0 - → closed +-12s
+  서킷 aiServer-1 - → closed +-12s
+  최대 executor_queued_tasks  taskScheduler: [11.0, 11.0, 11.0]
+  최대 hikaricp_connections_active: [2.0, 0.0, 1.0]
+  최대 tomcat_threads_busy_threads  http-nio-8080: [2.0, 2.0, 2.0]
+  AI 호출 "ok" "reattach": 112, "ok" "start": 112, "ok" "stop": 111
+  종료 알림 정상에 생긴 15건: 전달 15건 (기다린 시간 중앙 1 최대 1초), 포기 0건
+  종료 알림 느림에 생긴 45건: 전달 45건 (기다린 시간 중앙 20 최대 36초), 포기 0건
+  종료 알림 회복에 생긴 45건: 전달 45건 (기다린 시간 중앙 0 최대 4초), 포기 0건
+  3초 넘게 밀린 종료 알림이 마지막으로 나간 때: 지연이 풀린 뒤 +4초
+  자동 재부착 행 0건
+  세션 정상에 시작 15건 중 실패 0, 느림에 시작 45건 중 실패 0, 회복에 시작 45건 중 실패 0
+
+## d3-2  normal@0s → slow 3@30s → recover@120s → end@210s
+  start    15건 p50 0.06 p95 0.08초 실패 0 | 45건 p50 0.05 p95 0.06초 실패 0 | 45건 p50 0.04 p95 0.07초 실패 0
+  reattach 15건 p50 0.07 p95 0.12초 실패 0 | 45건 p50 3.06 p95 3.09초 실패 0 | 45건 p50 0.06 p95 0.10초 실패 0
+  end      15건 p50 0.04 p95 0.06초 실패 0 | 45건 p50 0.04 p95 0.06초 실패 0 | 45건 p50 0.03 p95 0.05초 실패 0
+  list     150건 p50 0.01 p95 0.02초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  active   150건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  서킷 aiServer-0 - → closed +-12s
+  서킷 aiServer-1 - → closed +-12s
+  최대 executor_queued_tasks  taskScheduler: [11.0, 11.0, 11.0]
+  최대 hikaricp_connections_active: [2.0, 1.0, 2.0]
+  최대 tomcat_threads_busy_threads  http-nio-8080: [3.0, 3.0, 2.0]
+  AI 호출 "ok" "reattach": 112, "ok" "start": 112, "ok" "stop": 111
+  종료 알림 정상에 생긴 15건: 전달 15건 (기다린 시간 중앙 0 최대 1초), 포기 0건
+  종료 알림 느림에 생긴 45건: 전달 45건 (기다린 시간 중앙 20 최대 36초), 포기 0건
+  종료 알림 회복에 생긴 45건: 전달 45건 (기다린 시간 중앙 0 최대 4초), 포기 0건
+  3초 넘게 밀린 종료 알림이 마지막으로 나간 때: 지연이 풀린 뒤 +4초
+  자동 재부착 행 0건
+  세션 정상에 시작 15건 중 실패 0, 느림에 시작 45건 중 실패 0, 회복에 시작 45건 중 실패 0
+
+## d3-3  normal@0s → slow 3@30s → recover@120s → end@210s
+  start    15건 p50 0.06 p95 0.37초 실패 0 | 45건 p50 0.04 p95 0.06초 실패 0 | 45건 p50 0.04 p95 0.06초 실패 0
+  reattach 15건 p50 0.09 p95 0.39초 실패 0 | 45건 p50 3.06 p95 3.08초 실패 0 | 45건 p50 0.07 p95 0.10초 실패 0
+  end      15건 p50 0.05 p95 0.08초 실패 0 | 45건 p50 0.04 p95 0.05초 실패 0 | 45건 p50 0.03 p95 0.05초 실패 0
+  list     150건 p50 0.01 p95 0.04초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  active   150건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  서킷 aiServer-0 - → closed +-12s
+  서킷 aiServer-1 - → closed +-12s
+  최대 executor_queued_tasks  taskScheduler: [11.0, 11.0, 11.0]
+  최대 hikaricp_connections_active: [1.0, 2.0, 4.0]
+  최대 tomcat_threads_busy_threads  http-nio-8080: [2.0, 3.0, 5.0]
+  AI 호출 "ok" "reattach": 112, "ok" "start": 112, "ok" "stop": 111
+  종료 알림 정상에 생긴 15건: 전달 15건 (기다린 시간 중앙 1 최대 1초), 포기 0건
+  종료 알림 느림에 생긴 45건: 전달 45건 (기다린 시간 중앙 21 최대 37초), 포기 0건
+  종료 알림 회복에 생긴 45건: 전달 45건 (기다린 시간 중앙 1 최대 4초), 포기 0건
+  3초 넘게 밀린 종료 알림이 마지막으로 나간 때: 지연이 풀린 뒤 +4초
+  자동 재부착 행 0건
+  세션 정상에 시작 15건 중 실패 0, 느림에 시작 45건 중 실패 0, 회복에 시작 45건 중 실패 0
+
+## d6-1  normal@0s → slow 6@30s → recover@120s → end@210s
+  start    15건 p50 0.05 p95 0.08초 실패 0 | 45건 p50 0.04 p95 0.07초 실패 0 | 45건 p50 0.04 p95 0.06초 실패 0
+  reattach 15건 p50 0.07 p95 0.12초 실패 0 | 45건 p50 0.04 p95 5.05초 실패 {'503': 45} | 45건 p50 0.06 p95 0.10초 실패 {'503': 2}
+  end      15건 p50 0.04 p95 0.06초 실패 0 | 45건 p50 0.03 p95 0.06초 실패 0 | 45건 p50 0.03 p95 0.04초 실패 0
+  list     150건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  active   150건 p50 0.01 p95 0.04초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  서킷 aiServer-0 - → closed +-12s
+  서킷 aiServer-1 - → closed +-12s
+  서킷 aiServer-1 closed → open +41s
+  서킷 aiServer-0 closed → open +47s
+  서킷 aiServer-1 open → half_open +51s
+  서킷 aiServer-0 open → half_open +57s
+  서킷 aiServer-1 half_open → open +57s
+  서킷 aiServer-0 half_open → open +63s
+  서킷 aiServer-1 open → half_open +67s
+  서킷 aiServer-0 open → half_open +73s
+  서킷 aiServer-1 half_open → open +73s
+  서킷 aiServer-0 half_open → open +79s
+  서킷 aiServer-1 open → half_open +84s
+  서킷 aiServer-0 open → half_open +89s
+  서킷 aiServer-1 half_open → open +89s
+  서킷 aiServer-0 half_open → open +95s
+  서킷 aiServer-1 open → half_open +99s
+  서킷 aiServer-0 open → half_open +105s
+  서킷 aiServer-1 half_open → open +105s
+  서킷 aiServer-0 half_open → open +111s
+  서킷 aiServer-1 open → half_open +115s
+  서킷 aiServer-0 open → closed +121s
+  서킷 aiServer-1 half_open → open +121s
+  서킷 aiServer-1 open → closed +132s
+  최대 executor_queued_tasks  taskScheduler: [11.0, 11.0, 11.0]
+  최대 hikaricp_connections_active: [1.0, 2.0, 2.0]
+  최대 tomcat_threads_busy_threads  http-nio-8080: [1.0, 4.0, 4.0]
+  AI 호출 "grpc-error" "reattach": 16, "grpc-error" "start": 16, "grpc-error" "stop": 12, "ok" "reattach": 65, "ok" "start": 65, "ok" "stop": 111
+  종료 알림 정상에 생긴 15건: 전달 15건 (기다린 시간 중앙 0 최대 1초), 포기 0건
+  종료 알림 느림에 생긴 45건: 전달 24건 (기다린 시간 중앙 82 최대 156초), 포기 21건
+  종료 알림 회복에 생긴 45건: 전달 41건 (기다린 시간 중앙 0 최대 11초), 포기 4건
+  3초 넘게 밀린 종료 알림이 마지막으로 나간 때: 지연이 풀린 뒤 +74초
+  자동 재부착 행 100건
+  세션 정상에 시작 15건 중 실패 0, 느림에 시작 45건 중 실패 18, 회복에 시작 45건 중 실패 2
+
+## d6-2  normal@0s → slow 6@30s → recover@120s → end@210s
+  start    15건 p50 0.06 p95 0.22초 실패 0 | 45건 p50 0.04 p95 0.06초 실패 0 | 45건 p50 0.04 p95 0.06초 실패 0
+  reattach 15건 p50 0.08 p95 0.21초 실패 0 | 45건 p50 0.04 p95 5.06초 실패 {'503': 44} | 45건 p50 0.06 p95 0.10초 실패 {'503': 4}
+  end      15건 p50 0.05 p95 0.18초 실패 0 | 45건 p50 0.03 p95 0.04초 실패 0 | 45건 p50 0.03 p95 0.06초 실패 0
+  list     150건 p50 0.01 p95 0.04초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  active   150건 p50 0.01 p95 0.04초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  서킷 aiServer-0 - → closed +-12s
+  서킷 aiServer-1 - → closed +-12s
+  서킷 aiServer-0 closed → open +43s
+  서킷 aiServer-1 closed → open +45s
+  서킷 aiServer-0 open → half_open +53s
+  서킷 aiServer-1 open → half_open +55s
+  서킷 aiServer-0 half_open → open +60s
+  서킷 aiServer-1 half_open → open +64s
+  서킷 aiServer-0 open → half_open +69s
+  서킷 aiServer-1 open → half_open +74s
+  서킷 aiServer-0 half_open → open +75s
+  서킷 aiServer-1 half_open → open +81s
+  서킷 aiServer-0 open → half_open +86s
+  서킷 aiServer-0 half_open → open +91s
+  서킷 aiServer-1 open → half_open +91s
+  서킷 aiServer-1 half_open → open +97s
+  서킷 aiServer-0 open → half_open +102s
+  서킷 aiServer-0 half_open → open +107s
+  서킷 aiServer-1 open → half_open +107s
+  서킷 aiServer-1 half_open → open +114s
+  서킷 aiServer-0 open → half_open +117s
+  서킷 aiServer-0 half_open → open +124s
+  서킷 aiServer-1 open → closed +124s
+  서킷 aiServer-0 open → half_open +133s
+  서킷 aiServer-0 half_open → closed +134s
+  최대 executor_queued_tasks  taskScheduler: [11.0, 11.0, 11.0]
+  최대 hikaricp_connections_active: [1.0, 2.0, 2.0]
+  최대 tomcat_threads_busy_threads  http-nio-8080: [2.0, 3.0, 3.0]
+  AI 호출 "grpc-error" "reattach": 16, "grpc-error" "start": 16, "grpc-error" "stop": 12, "ok" "reattach": 64, "ok" "start": 64, "ok" "stop": 111
+  종료 알림 정상에 생긴 15건: 전달 15건 (기다린 시간 중앙 1 최대 1초), 포기 0건
+  종료 알림 느림에 생긴 45건: 전달 24건 (기다린 시간 중앙 85 최대 159초), 포기 21건
+  종료 알림 회복에 생긴 45건: 전달 40건 (기다린 시간 중앙 1 최대 18초), 포기 5건
+  3초 넘게 밀린 종료 알림이 마지막으로 나간 때: 지연이 풀린 뒤 +77초
+  자동 재부착 행 106건
+  세션 정상에 시작 15건 중 실패 0, 느림에 시작 45건 중 실패 19, 회복에 시작 45건 중 실패 2
+
+## d6-3  normal@0s → slow 6@30s → recover@120s → end@210s
+  start    15건 p50 0.06 p95 0.42초 실패 0 | 45건 p50 0.04 p95 0.06초 실패 0 | 45건 p50 0.04 p95 0.07초 실패 0
+  reattach 15건 p50 0.08 p95 0.38초 실패 0 | 45건 p50 0.04 p95 5.07초 실패 {'503': 45} | 45건 p50 0.05 p95 0.08초 실패 {'503': 2}
+  end      15건 p50 0.04 p95 0.38초 실패 0 | 45건 p50 0.03 p95 0.05초 실패 0 | 45건 p50 0.03 p95 0.06초 실패 0
+  list     150건 p50 0.01 p95 0.04초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  active   150건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  서킷 aiServer-0 - → closed +-12s
+  서킷 aiServer-1 - → closed +-12s
+  서킷 aiServer-1 closed → open +41s
+  서킷 aiServer-0 closed → open +42s
+  서킷 aiServer-1 open → half_open +51s
+  서킷 aiServer-0 open → half_open +52s
+  서킷 aiServer-1 half_open → open +57s
+  서킷 aiServer-0 half_open → open +61s
+  서킷 aiServer-1 open → half_open +67s
+  서킷 aiServer-0 open → half_open +71s
+  서킷 aiServer-1 half_open → open +72s
+  서킷 aiServer-0 half_open → open +79s
+  서킷 aiServer-1 open → half_open +82s
+  서킷 aiServer-0 open → half_open +89s
+  서킷 aiServer-1 half_open → open +90s
+  서킷 aiServer-0 half_open → open +96s
+  서킷 aiServer-1 open → half_open +100s
+  서킷 aiServer-0 open → half_open +106s
+  서킷 aiServer-1 half_open → open +106s
+  서킷 aiServer-0 half_open → open +111s
+  서킷 aiServer-1 open → half_open +116s
+  서킷 aiServer-0 open → half_open +121s
+  서킷 aiServer-1 half_open → open +121s
+  서킷 aiServer-0 half_open → closed +122s
+  서킷 aiServer-1 open → closed +131s
+  최대 executor_queued_tasks  taskScheduler: [11.0, 11.0, 11.0]
+  최대 hikaricp_connections_active: [1.0, 2.0, 1.0]
+  최대 tomcat_threads_busy_threads  http-nio-8080: [0.0, 3.0, 1.0]
+  AI 호출 "grpc-error" "reattach": 15, "grpc-error" "start": 15, "grpc-error" "stop": 12, "ok" "reattach": 65, "ok" "start": 65, "ok" "stop": 111
+  종료 알림 정상에 생긴 15건: 전달 15건 (기다린 시간 중앙 0 최대 1초), 포기 0건
+  종료 알림 느림에 생긴 45건: 전달 23건 (기다린 시간 중앙 86 최대 161초), 포기 22건
+  종료 알림 회복에 생긴 45건: 전달 41건 (기다린 시간 중앙 0 최대 11초), 포기 4건
+  3초 넘게 밀린 종료 알림이 마지막으로 나간 때: 지연이 풀린 뒤 +75초
+  자동 재부착 행 98건
+  세션 정상에 시작 15건 중 실패 0, 느림에 시작 45건 중 실패 19, 회복에 시작 45건 중 실패 2
+
+## s3-1  normal@0s → slow 3@30s → recover@120s → end@210s
+  start    15건 p50 0.06 p95 0.11초 실패 0 | 45건 p50 0.04 p95 0.06초 실패 0 | 45건 p50 0.04 p95 0.06초 실패 0
+  reattach 15건 p50 0.09 p95 0.12초 실패 0 | 45건 p50 0.04 p95 3.08초 실패 {'503': 30} | 45건 p50 0.05 p95 0.09초 실패 {'503': 6}
+  end      15건 p50 0.05 p95 0.09초 실패 0 | 45건 p50 0.04 p95 0.06초 실패 0 | 45건 p50 0.03 p95 0.05초 실패 0
+  list     150건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  active   150건 p50 0.01 p95 0.04초 실패 0 | 450건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  서킷 aiServer-0 - → closed +-12s
+  서킷 aiServer-1 - → closed +-12s
+  서킷 aiServer-1 closed → open +39s
+  서킷 aiServer-0 closed → open +41s
+  서킷 aiServer-1 open → half_open +49s
+  서킷 aiServer-0 open → half_open +51s
+  서킷 aiServer-1 half_open → open +56s
+  서킷 aiServer-0 half_open → open +57s
+  서킷 aiServer-1 open → half_open +65s
+  서킷 aiServer-0 open → half_open +67s
+  서킷 aiServer-1 half_open → open +72s
+  서킷 aiServer-0 half_open → open +74s
+  서킷 aiServer-1 open → half_open +82s
+  서킷 aiServer-0 open → half_open +84s
+  서킷 aiServer-1 half_open → open +87s
+  서킷 aiServer-0 half_open → open +89s
+  서킷 aiServer-1 open → half_open +97s
+  서킷 aiServer-0 open → half_open +99s
+  서킷 aiServer-1 half_open → open +104s
+  서킷 aiServer-0 half_open → open +106s
+  서킷 aiServer-1 open → half_open +113s
+  서킷 aiServer-0 open → half_open +116s
+  서킷 aiServer-1 half_open → open +119s
+  서킷 aiServer-0 half_open → open +122s
+  서킷 aiServer-1 open → half_open +129s
+  서킷 aiServer-1 half_open → closed +131s
+  서킷 aiServer-0 open → half_open +132s
+  서킷 aiServer-0 half_open → closed +133s
+  최대 executor_queued_tasks  taskScheduler: [11.0, 11.0, 11.0]
+  최대 hikaricp_connections_active: [0.0, 2.0, 2.0]
+  최대 tomcat_threads_busy_threads  http-nio-8080: [0.0, 4.0, 3.0]
+  AI 호출 "ok" "reattach": 76, "ok" "start": 76, "ok" "stop": 111
+  종료 알림 정상에 생긴 15건: 전달 15건 (기다린 시간 중앙 1 최대 1초), 포기 0건
+  종료 알림 느림에 생긴 45건: 전달 26건 (기다린 시간 중앙 27 최대 141초), 포기 19건
+  종료 알림 회복에 생긴 45건: 전달 40건 (기다린 시간 중앙 1 최대 10초), 포기 5건
+  3초 넘게 밀린 종료 알림이 마지막으로 나간 때: 지연이 풀린 뒤 +67초
+  자동 재부착 행 131건
+  세션 정상에 시작 15건 중 실패 0, 느림에 시작 45건 중 실패 20, 회복에 시작 45건 중 실패 4
+
+## s3-2  normal@0s → slow 3@30s → recover@120s → end@210s
+  start    15건 p50 0.05 p95 0.42초 실패 0 | 45건 p50 0.04 p95 0.07초 실패 0 | 45건 p50 0.04 p95 0.06초 실패 0
+  reattach 15건 p50 0.07 p95 0.46초 실패 0 | 45건 p50 0.04 p95 3.10초 실패 {'503': 31} | 45건 p50 0.05 p95 0.09초 실패 {'503': 5}
+  end      15건 p50 0.04 p95 0.38초 실패 0 | 45건 p50 0.03 p95 0.05초 실패 0 | 45건 p50 0.03 p95 0.05초 실패 0
+  list     150건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  active   150건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  서킷 aiServer-0 - → closed +-12s
+  서킷 aiServer-1 - → closed +-12s
+  서킷 aiServer-1 closed → open +39s
+  서킷 aiServer-0 closed → open +41s
+  서킷 aiServer-1 open → half_open +49s
+  서킷 aiServer-0 open → half_open +51s
+  서킷 aiServer-1 half_open → open +55s
+  서킷 aiServer-0 half_open → open +57s
+  서킷 aiServer-1 open → half_open +65s
+  서킷 aiServer-0 open → half_open +67s
+  서킷 aiServer-1 half_open → open +71s
+  서킷 aiServer-0 half_open → open +72s
+  서킷 aiServer-1 open → half_open +80s
+  서킷 aiServer-0 open → half_open +83s
+  서킷 aiServer-1 half_open → open +87s
+  서킷 aiServer-0 half_open → open +89s
+  서킷 aiServer-1 open → half_open +97s
+  서킷 aiServer-0 open → half_open +99s
+  서킷 aiServer-1 half_open → open +103s
+  서킷 aiServer-0 half_open → open +105s
+  서킷 aiServer-1 open → half_open +113s
+  서킷 aiServer-0 open → half_open +115s
+  서킷 aiServer-1 half_open → open +118s
+  서킷 aiServer-0 half_open → open +121s
+  서킷 aiServer-1 open → half_open +128s
+  서킷 aiServer-1 half_open → closed +129s
+  서킷 aiServer-0 open → half_open +131s
+  서킷 aiServer-0 half_open → closed +132s
+  최대 executor_active_threads  grpc-callback: [0.0, 0.0, 2.0]
+  최대 executor_queued_tasks  taskScheduler: [11.0, 11.0, 11.0]
+  최대 hikaricp_connections_active: [3.0, 1.0, 3.0]
+  최대 tomcat_threads_busy_threads  http-nio-8080: [3.0, 2.0, 4.0]
+  AI 호출 "ok" "reattach": 76, "ok" "start": 76, "ok" "stop": 111
+  종료 알림 정상에 생긴 15건: 전달 15건 (기다린 시간 중앙 0 최대 1초), 포기 0건
+  종료 알림 느림에 생긴 45건: 전달 26건 (기다린 시간 중앙 42 최대 143초), 포기 19건
+  종료 알림 회복에 생긴 45건: 전달 40건 (기다린 시간 중앙 0 최대 10초), 포기 5건
+  3초 넘게 밀린 종료 알림이 마지막으로 나간 때: 지연이 풀린 뒤 +66초
+  자동 재부착 행 126건
+  세션 정상에 시작 15건 중 실패 0, 느림에 시작 45건 중 실패 20, 회복에 시작 45건 중 실패 4
+
+## s3-3  normal@0s → slow 3@30s → recover@120s → end@210s
+  start    15건 p50 0.06 p95 0.15초 실패 0 | 45건 p50 0.04 p95 0.06초 실패 0 | 45건 p50 0.04 p95 0.07초 실패 0
+  reattach 15건 p50 0.08 p95 0.40초 실패 0 | 45건 p50 0.03 p95 3.09초 실패 {'503': 30} | 45건 p50 0.05 p95 0.08초 실패 {'503': 6}
+  end      15건 p50 0.05 p95 0.13초 실패 0 | 45건 p50 0.04 p95 0.05초 실패 0 | 45건 p50 0.03 p95 0.06초 실패 0
+  list     150건 p50 0.01 p95 0.04초 실패 0 | 450건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  active   150건 p50 0.01 p95 0.04초 실패 0 | 450건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.03초 실패 0
+  서킷 aiServer-0 - → closed +-12s
+  서킷 aiServer-1 - → closed +-12s
+  서킷 aiServer-1 closed → open +40s
+  서킷 aiServer-0 closed → open +41s
+  서킷 aiServer-1 open → half_open +50s
+  서킷 aiServer-0 open → half_open +51s
+  서킷 aiServer-1 half_open → open +56s
+  서킷 aiServer-0 half_open → open +58s
+  서킷 aiServer-1 open → half_open +66s
+  서킷 aiServer-0 open → half_open +68s
+  서킷 aiServer-1 half_open → open +71s
+  서킷 aiServer-0 half_open → open +73s
+  서킷 aiServer-1 open → half_open +81s
+  서킷 aiServer-0 open → half_open +84s
+  서킷 aiServer-1 half_open → open +87s
+  서킷 aiServer-0 half_open → open +89s
+  서킷 aiServer-1 open → half_open +97s
+  서킷 aiServer-0 open → half_open +99s
+  서킷 aiServer-1 half_open → open +104s
+  서킷 aiServer-0 half_open → open +105s
+  서킷 aiServer-1 open → half_open +114s
+  서킷 aiServer-0 open → half_open +115s
+  서킷 aiServer-1 half_open → open +119s
+  서킷 aiServer-0 half_open → open +122s
+  서킷 aiServer-1 open → half_open +129s
+  서킷 aiServer-1 half_open → closed +130s
+  서킷 aiServer-0 open → half_open +132s
+  서킷 aiServer-0 half_open → closed +133s
+  최대 executor_queued_tasks  taskScheduler: [11.0, 11.0, 11.0]
+  최대 hikaricp_connections_active: [1.0, 3.0, 1.0]
+  최대 tomcat_threads_busy_threads  http-nio-8080: [2.0, 4.0, 2.0]
+  AI 호출 "ok" "reattach": 76, "ok" "start": 76, "ok" "stop": 111
+  종료 알림 정상에 생긴 15건: 전달 15건 (기다린 시간 중앙 1 최대 1초), 포기 0건
+  종료 알림 느림에 생긴 45건: 전달 26건 (기다린 시간 중앙 37 최대 142초), 포기 19건
+  종료 알림 회복에 생긴 45건: 전달 40건 (기다린 시간 중앙 1 최대 9초), 포기 5건
+  3초 넘게 밀린 종료 알림이 마지막으로 나간 때: 지연이 풀린 뒤 +68초
+  자동 재부착 행 126건
+  세션 정상에 시작 15건 중 실패 0, 느림에 시작 45건 중 실패 20, 회복에 시작 45건 중 실패 4
+
+## s6-1  normal@0s → slow 6@30s → recover@120s → end@210s
+  start    15건 p50 0.06 p95 0.08초 실패 0 | 45건 p50 0.04 p95 0.09초 실패 0 | 45건 p50 0.04 p95 0.06초 실패 0
+  reattach 15건 p50 0.08 p95 0.12초 실패 0 | 45건 p50 0.04 p95 5.06초 실패 {'503': 44} | 45건 p50 0.06 p95 0.09초 실패 {'503': 3}
+  end      15건 p50 0.05 p95 0.10초 실패 0 | 45건 p50 0.03 p95 0.06초 실패 0 | 45건 p50 0.03 p95 0.05초 실패 0
+  list     150건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  active   150건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  서킷 aiServer-0 - → closed +-12s
+  서킷 aiServer-1 - → closed +-12s
+  서킷 aiServer-1 closed → open +41s
+  서킷 aiServer-0 closed → open +47s
+  서킷 aiServer-1 open → half_open +52s
+  서킷 aiServer-0 open → half_open +57s
+  서킷 aiServer-1 half_open → open +57s
+  서킷 aiServer-0 half_open → open +63s
+  서킷 aiServer-1 open → half_open +67s
+  서킷 aiServer-0 open → half_open +73s
+  서킷 aiServer-1 half_open → open +73s
+  서킷 aiServer-0 half_open → open +80s
+  서킷 aiServer-1 open → half_open +83s
+  서킷 aiServer-0 open → half_open +90s
+  서킷 aiServer-1 half_open → open +90s
+  서킷 aiServer-0 half_open → open +95s
+  서킷 aiServer-1 open → half_open +99s
+  서킷 aiServer-0 open → half_open +106s
+  서킷 aiServer-1 half_open → open +106s
+  서킷 aiServer-0 half_open → open +111s
+  서킷 aiServer-1 open → half_open +116s
+  서킷 aiServer-0 open → half_open +121s
+  서킷 aiServer-1 half_open → open +121s
+  서킷 aiServer-0 half_open → closed +122s
+  서킷 aiServer-1 open → half_open +131s
+  서킷 aiServer-1 half_open → closed +132s
+  최대 executor_active_threads  taskScheduler: [0.0, 2.0, 1.0]
+  최대 executor_queued_tasks  taskScheduler: [11.0, 11.0, 11.0]
+  최대 hikaricp_connections_active: [1.0, 2.0, 2.0]
+  최대 tomcat_threads_busy_threads  http-nio-8080: [1.0, 3.0, 2.0]
+  AI 호출 "grpc-error" "reattach": 16, "grpc-error" "start": 16, "grpc-error" "stop": 12, "ok" "reattach": 65, "ok" "start": 65, "ok" "stop": 111
+  종료 알림 정상에 생긴 15건: 전달 15건 (기다린 시간 중앙 1 최대 1초), 포기 0건
+  종료 알림 느림에 생긴 45건: 전달 26건 (기다린 시간 중앙 86 최대 159초), 포기 19건
+  종료 알림 회복에 생긴 45건: 전달 41건 (기다린 시간 중앙 1 최대 11초), 포기 4건
+  3초 넘게 밀린 종료 알림이 마지막으로 나간 때: 지연이 풀린 뒤 +73초
+  자동 재부착 행 109건
+  세션 정상에 시작 15건 중 실패 0, 느림에 시작 45건 중 실패 18, 회복에 시작 45건 중 실패 2
+
+## s6-2  normal@0s → slow 6@30s → recover@120s → end@210s
+  start    15건 p50 0.06 p95 0.10초 실패 0 | 45건 p50 0.04 p95 0.12초 실패 0 | 45건 p50 0.04 p95 0.07초 실패 0
+  reattach 15건 p50 0.08 p95 0.38초 실패 0 | 45건 p50 0.04 p95 5.05초 실패 {'503': 44} | 45건 p50 0.05 p95 0.12초 실패 {'503': 5}
+  end      15건 p50 0.05 p95 0.07초 실패 0 | 45건 p50 0.04 p95 0.11초 실패 0 | 45건 p50 0.04 p95 0.06초 실패 0
+  list     150건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  active   150건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  서킷 aiServer-0 - → closed +-12s
+  서킷 aiServer-1 - → closed +-12s
+  서킷 aiServer-1 closed → open +41s
+  서킷 aiServer-0 closed → open +43s
+  서킷 aiServer-1 open → half_open +52s
+  서킷 aiServer-0 open → half_open +53s
+  서킷 aiServer-1 half_open → open +58s
+  서킷 aiServer-0 half_open → open +63s
+  서킷 aiServer-1 open → half_open +67s
+  서킷 aiServer-0 open → half_open +73s
+  서킷 aiServer-1 half_open → open +74s
+  서킷 aiServer-0 half_open → open +80s
+  서킷 aiServer-1 open → half_open +84s
+  서킷 aiServer-0 open → half_open +90s
+  서킷 aiServer-1 half_open → open +93s
+  서킷 aiServer-0 half_open → open +95s
+  서킷 aiServer-1 open → half_open +103s
+  서킷 aiServer-0 open → half_open +105s
+  서킷 aiServer-1 half_open → open +110s
+  서킷 aiServer-0 half_open → open +113s
+  서킷 aiServer-1 open → half_open +119s
+  서킷 aiServer-0 open → half_open +123s
+  서킷 aiServer-0 half_open → closed +125s
+  서킷 aiServer-1 half_open → open +125s
+  서킷 aiServer-1 open → half_open +135s
+  서킷 aiServer-1 half_open → closed +136s
+  최대 executor_queued_tasks  taskScheduler: [11.0, 11.0, 11.0]
+  최대 hikaricp_connections_active: [2.0, 2.0, 3.0]
+  최대 tomcat_threads_busy_threads  http-nio-8080: [4.0, 3.0, 2.0]
+  AI 호출 "grpc-error" "reattach": 15, "grpc-error" "start": 15, "grpc-error" "stop": 12, "ok" "reattach": 63, "ok" "start": 63, "ok" "stop": 111
+  종료 알림 정상에 생긴 15건: 전달 15건 (기다린 시간 중앙 1 최대 1초), 포기 0건
+  종료 알림 느림에 생긴 45건: 전달 23건 (기다린 시간 중앙 87 최대 162초), 포기 22건
+  종료 알림 회복에 생긴 45건: 전달 39건 (기다린 시간 중앙 1 최대 11초), 포기 6건
+  3초 넘게 밀린 종료 알림이 마지막으로 나간 때: 지연이 풀린 뒤 +76초
+  자동 재부착 행 102건
+  세션 정상에 시작 15건 중 실패 0, 느림에 시작 45건 중 실패 21, 회복에 시작 45건 중 실패 2
+
+## s6-3  normal@0s → slow 6@30s → recover@120s → end@210s
+  start    15건 p50 0.06 p95 0.14초 실패 0 | 45건 p50 0.04 p95 0.07초 실패 0 | 45건 p50 0.03 p95 0.05초 실패 0
+  reattach 15건 p50 0.09 p95 0.16초 실패 0 | 45건 p50 0.04 p95 5.04초 실패 {'503': 44} | 45건 p50 0.05 p95 0.07초 실패 {'503': 5}
+  end      15건 p50 0.05 p95 0.12초 실패 0 | 45건 p50 0.03 p95 0.05초 실패 0 | 45건 p50 0.03 p95 0.04초 실패 0
+  list     150건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  active   150건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.03초 실패 0 | 450건 p50 0.01 p95 0.02초 실패 0
+  서킷 aiServer-0 - → closed +-12s
+  서킷 aiServer-1 - → closed +-12s
+  서킷 aiServer-1 closed → open +42s
+  서킷 aiServer-0 closed → open +47s
+  서킷 aiServer-1 open → half_open +52s
+  서킷 aiServer-0 open → half_open +57s
+  서킷 aiServer-1 half_open → open +58s
+  서킷 aiServer-0 half_open → open +64s
+  서킷 aiServer-1 open → half_open +68s
+  서킷 aiServer-0 open → half_open +74s
+  서킷 aiServer-1 half_open → open +74s
+  서킷 aiServer-0 half_open → open +80s
+  서킷 aiServer-1 open → half_open +84s
+  서킷 aiServer-0 open → half_open +90s
+  서킷 aiServer-1 half_open → open +90s
+  서킷 aiServer-0 half_open → open +96s
+  서킷 aiServer-1 open → half_open +100s
+  서킷 aiServer-0 open → half_open +106s
+  서킷 aiServer-1 half_open → open +107s
+  서킷 aiServer-0 half_open → open +113s
+  서킷 aiServer-1 open → half_open +117s
+  서킷 aiServer-0 open → half_open +123s
+  서킷 aiServer-1 half_open → open +124s
+  서킷 aiServer-0 half_open → closed +125s
+  서킷 aiServer-1 open → closed +134s
+  최대 executor_queued_tasks  taskScheduler: [11.0, 11.0, 11.0]
+  최대 hikaricp_connections_active: [1.0, 2.0, 2.0]
+  최대 tomcat_threads_busy_threads  http-nio-8080: [1.0, 3.0, 1.0]
+  AI 호출 "grpc-error" "reattach": 16, "grpc-error" "start": 16, "grpc-error" "stop": 12, "ok" "reattach": 63, "ok" "start": 64, "ok" "stop": 111
+  종료 알림 정상에 생긴 15건: 전달 15건 (기다린 시간 중앙 1 최대 1초), 포기 0건
+  종료 알림 느림에 생긴 45건: 전달 26건 (기다린 시간 중앙 84 최대 157초), 포기 19건
+  종료 알림 회복에 생긴 45건: 전달 39건 (기다린 시간 중앙 0 최대 20초), 포기 6건
+  3초 넘게 밀린 종료 알림이 마지막으로 나간 때: 지연이 풀린 뒤 +72초
+  자동 재부착 행 101건
+  세션 정상에 시작 15건 중 실패 0, 느림에 시작 45건 중 실패 19, 회복에 시작 45건 중 실패 3
