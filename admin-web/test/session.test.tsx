@@ -61,3 +61,33 @@ test('403 은 로그아웃이 아니라 권한 안내다', async () => {
   await waitFor(() => expect(screen.getByText('관리자 권한이 필요해요.')).toBeTruthy());
   expect(screen.queryByText(LOGIN)).toBeNull();
 });
+
+test('로그아웃 요청은 토큰을 실어 보낸다 — 없으면 서버의 refresh 가 안 지워진다', async () => {
+  signInAsAdmin();
+  const access = localStorage.getItem('sf_admin_access');
+  const s = fakeServer(() => undefined);
+  open('/members');
+  await userEvent.click(await screen.findByRole('button', { name: /로그아웃/ }));
+  await waitFor(() => expect(s.calls.find((c) => c.path === '/member/logout')?.auth).toBe(`Bearer ${access}`));
+  expect(localStorage.getItem('sf_admin_refresh')).toBeNull();
+});
+
+test('access 가 만료된 채 로그아웃해도 재발급해서 폐기하고, 새 토큰은 저장하지 않는다', async () => {
+  signInAsAdmin();
+  const s = fakeServer((c) => {
+    if (c.path === '/member/reissue') return { body: { accessToken: 'new', refreshToken: 'refresh-2' } };
+    if (c.path === '/member/logout' && c.auth !== 'Bearer new') return { status: 401, body: {} };
+    return undefined;
+  });
+  open('/members');
+  await userEvent.click(await screen.findByRole('button', { name: /로그아웃/ }));
+  await waitFor(() => expect(s.calls.filter((c) => c.path === '/member/logout').at(-1)?.auth).toBe('Bearer new'));
+  expect(localStorage.getItem('sf_admin_refresh')).toBeNull();
+});
+
+test.each([503, 429])('재발급이 %i 이면 로그인을 지우지 않는다 — 서버 일시 장애는 만료가 아니다', async (status) => {
+  signInAsAdmin();
+  fakeServer((c) => (c.path === '/member/reissue' ? { status, body: {} } : { status: 401, body: {} }));
+  await expect(api('/a')).rejects.toMatchObject({ status: 503 });
+  expect(localStorage.getItem('sf_admin_refresh')).toBe('refresh-1');
+});

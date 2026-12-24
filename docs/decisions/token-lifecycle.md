@@ -285,6 +285,8 @@ refresh_token
 
 📌 **이 대가를 테스트에 드러내 뒀다** — `TokenReissueIntegrationTest.secondLogin_invalidatesFirstSession` 이 «두 번째 기기 세션까지 끊긴다» 를 단언한다. 뒤집으려면 `MemberService.reissue` 의 (3) 분기 하나만 바꾸면 되고, 그 단언이 같이 바뀐다.
 
+📌 **2026-12-25 정정** — 그때까지 이 정책은 운영 코드에서 **실제로는 동작하지 않았다.** refresh 행을 지운 뒤 던지는 예외가 삭제까지 롤백했고, 위 테스트는 클래스 단위 `@Transactional` 이라 롤백을 못 봤다. `reissue` 에 `noRollbackFor` 를 붙였고, 커밋까지 보는 회귀 테스트는 `SessionAndGroupIntegrityRaceTest` 에 있다.
+
 ### 4-4. 구현하면서 나온 것 — 설계에 없던 결함 하나
 
 🔴 **로그인이 유예창을 열어줬다.** 처음엔 로그인도 `rotate()` 를 타게 했는데, 그러면 앞 기기 토큰이 정확히 «직전 세대 + 유예 안» 조건에 걸린다 → **앞 기기가 재발급으로 새 세션의 refresh token 을 받아간다.** 1인 1세션을 세워놓고 정확히 반대로 동작한다.
