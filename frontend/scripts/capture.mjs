@@ -277,9 +277,9 @@ try {
   await go('/board/notice');
   await waitText('서비스 점검 안내');
   await shot('notice');
-  await go('/board/qna');
-  await waitText('기준 영상 변경이 안 돼요');
-  await shot('qna');
+  await go('/inquiry');
+  await waitText('문의하기');
+  await shot('inquiry');
 
   console.log(`완료 — ${n}장`);
   if (faked.length) console.log(`  (서버로 안 보내고 막은 쓰기 요청 ${faked.length}건: ${[...new Set(faked)].join(', ')})`);

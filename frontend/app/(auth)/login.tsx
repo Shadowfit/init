@@ -13,6 +13,7 @@ import {
 import { Alert } from '@/utils/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { openSupportEmail, SUPPORT_EMAIL } from '@/utils/support';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import TabSwitch from '@/components/ui/TabSwitch';
 import Input from '@/components/ui/Input';
@@ -33,7 +34,6 @@ import {
   Rocket,
   ClipboardList,
   Megaphone,
-  HelpCircle,
   type LucideIcon,
 } from '@/components/ui/icons';
 
@@ -45,7 +45,6 @@ const DEV_ROUTES: { label: string; Icon: LucideIcon; path: string }[] = [
   { label: '온보딩', Icon: Rocket, path: '/(onboarding)?edit=1' },
   { label: '운동 보고서', Icon: ClipboardList, path: '/report/1' },
   { label: '공지사항', Icon: Megaphone, path: '/board/notice' },
-  { label: 'Q&A', Icon: HelpCircle, path: '/board/qna' },
 ];
 
 export default function LoginScreen() {
@@ -182,6 +181,12 @@ function LoginForm() {
       >
         <Text style={styles.resetLinkText}>비밀번호를 잊으셨나요?</Text>
       </TouchableOpacity>
+      {/* 정지됐거나 이메일을 잊은 사람은 앱 안의 문의를 못 쓴다. 주소가 없는 빌드에서는 안 보인다. */}
+      {SUPPORT_EMAIL && (
+        <TouchableOpacity accessibilityRole="link" style={styles.resetLink} onPress={() => { void openSupportEmail(); }}>
+          <Text style={styles.resetLinkText}>로그인할 수 없나요? 메일로 문의하기</Text>
+        </TouchableOpacity>
+      )}
     </>
   );
 }

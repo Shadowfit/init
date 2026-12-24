@@ -1,0 +1,82 @@
+/** 1:1 문의(문서 42) — 보내기, 실패하면 쓴 내용 유지, 답변 보기와 읽음 처리, 불러오기 실패. */
+import React from 'react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+const mockList = jest.fn();
+const mockCreate = jest.fn();
+const mockRead = jest.fn();
+const mockAlert = jest.fn();
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual('react');
+  return { useRouter: () => ({ back: jest.fn() }), useFocusEffect: (cb: () => void) => useEffect(cb, [cb]) };
+});
+jest.mock('@/utils/alert', () => ({ Alert: { alert: (...a: unknown[]) => mockAlert(...a) } }));
+jest.mock('@/utils/network', () => ({ useReloadOnReconnect: () => {} }));
+jest.mock('@/services/inquiryService', () => ({
+  inquiryService: { list: () => mockList(), create: (d: unknown) => mockCreate(d), markRead: (t: string) => mockRead(t) },
+}));
+
+import InquiryScreen from '@/app/inquiry';
+
+const inquiry = (over: object) => ({
+  id: 1, category: 'BUG', content: '횟수가 안 세져요', createdAt: '2026-12-24T09:00:00', answer: null, answeredAt: null, unread: false, ...over,
+});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockRead.mockResolvedValue({});
+});
+
+it('처음이면 바로 쓸 수 있고, 종류와 내용을 채워야 보내진다', async () => {
+  mockList.mockResolvedValue({ data: [] });
+  mockCreate.mockResolvedValue({ data: inquiry({}) });
+  await render(<InquiryScreen />);
+  await waitFor(() => expect(screen.getByTestId('inquiry-content')).toBeTruthy());
+
+  await fireEvent.changeText(screen.getByTestId('inquiry-content'), '  횟수가 안 세져요 ');
+  await fireEvent.press(screen.getByTestId('inquiry-send'));
+  expect(mockCreate).not.toHaveBeenCalled();
+
+  await fireEvent.press(screen.getByRole('radio', { name: '오류 신고' }));
+  await fireEvent.press(screen.getByTestId('inquiry-send'));
+  await waitFor(() => expect(screen.getByText('답변 대기')).toBeTruthy());
+  expect(mockCreate).toHaveBeenCalledWith({ category: 'BUG', content: '횟수가 안 세져요' });
+  expect(screen.queryByTestId('inquiry-content')).toBeNull();
+  expect(mockRead).not.toHaveBeenCalled();
+});
+
+it('보내지 못하면 서버가 준 이유를 보여 주고 쓴 내용을 남긴다', async () => {
+  mockList.mockResolvedValue({ data: [] });
+  mockCreate.mockRejectedValue({ response: { status: 409, data: { code: 'IQ001', message: '답변을 기다리는 문의가 많아요' } } });
+  await render(<InquiryScreen />);
+  await waitFor(() => expect(screen.getByTestId('inquiry-content')).toBeTruthy());
+  await fireEvent.changeText(screen.getByTestId('inquiry-content'), '문의 내용');
+  await fireEvent.press(screen.getByRole('radio', { name: '계정' }));
+  await fireEvent.press(screen.getByTestId('inquiry-send'));
+  await waitFor(() => expect(mockAlert).toHaveBeenCalledWith('문의를 보내지 못했어요', '답변을 기다리는 문의가 많아요'));
+  expect(screen.getByTestId('inquiry-content').props.value).toBe('문의 내용');
+});
+
+it('답변을 보여 주고, 보인 것 중 가장 늦은 답변까지만 읽음으로 보낸다', async () => {
+  mockList.mockResolvedValue({ data: [
+    inquiry({ id: 3 }),
+    inquiry({ id: 2, answer: '두 번째 답', answeredAt: '2026-12-24T11:00:00', unread: true }),
+    inquiry({ id: 1, answer: '첫 번째 답', answeredAt: '2026-12-24T10:00:00', unread: true }),
+  ] });
+  await render(<InquiryScreen />);
+  await waitFor(() => expect(screen.getByText('두 번째 답')).toBeTruthy());
+  expect(screen.getAllByText('새 답변')).toHaveLength(2);
+  expect(mockRead).toHaveBeenCalledTimes(1);
+  expect(mockRead).toHaveBeenCalledWith('2026-12-24T11:00:00');
+  expect(screen.queryByTestId('inquiry-content')).toBeNull(); // 이미 문의가 있으면 «문의 쓰기» 를 눌러야 열린다
+  await fireEvent.press(screen.getByTestId('inquiry-write'));
+  expect(screen.getByTestId('inquiry-content')).toBeTruthy();
+});
+
+it('불러오지 못하면 «문의가 없다» 로 보이지 않고 다시 시도할 수 있다', async () => {
+  mockList.mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce({ data: [inquiry({})] });
+  await render(<InquiryScreen />);
+  await waitFor(() => expect(screen.getByText('문의 내역을 불러오지 못했어요.')).toBeTruthy());
+  await fireEvent.press(screen.getByText('다시 시도'));
+  await waitFor(() => expect(screen.getByText('횟수가 안 세져요')).toBeTruthy());
+});

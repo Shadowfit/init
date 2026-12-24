@@ -301,6 +301,15 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 
 같은 대상을 다시 신고하거나 차단해도 한 번만 저장합니다. 글·응원 신고의 `targetId` 는 피드 응답의 `id` 입니다(`seq` 가 아닙니다).
 
+### 문의
+
+| API | 설명 |
+|---|---|
+| `POST /inquiries` | 1:1 문의 보내기. 답변 대기 5건이거나 하루 10건을 넘으면 409 `IQ001` |
+| `GET /inquiries` | 내 문의와 답변, 최근 100건 |
+| `GET /inquiries/unread-count` | 안 읽은 답변 수 |
+| `POST /inquiries/read` | `seenUntil`까지 달린 답변을 읽음으로 바꿈 |
+
 ### WebSocket
 
 ```text
@@ -347,7 +356,7 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 
 목록은 `page`, `size`(최대 100), `sort`, `asc`로 넘깁니다. 전체 건수도 함께 세기 때문에 조건에 따라 테이블 전체를 읽을 수 있습니다. 측정 결과는 [관리자 화면 범위](./decisions/admin-page-scope.md)에 있습니다.
 
-### 모임·신고·전송 실패
+### 모임·신고·문의·전송 실패
 
 | API | 설명 |
 |---|---|
@@ -357,6 +366,8 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 | `POST /admin/reports/targets/{targetType}/{targetId}/remove` | 신고된 대상 삭제 |
 | `POST /admin/reports/targets/{targetType}/{targetId}/restore` | 신고 기각·복구 |
 | `GET /admin/moderation-actions` | 조치 기록 |
+| `GET /admin/inquiries?status=` | 1:1 문의 목록. `OPEN`(기본) 또는 `ANSWERED` |
+| `PUT /admin/inquiries/{id}/answer` | 답변. 다시 쓰면 덮어씀 |
 | `GET /admin/outbox/failed` / `POST /admin/outbox/{id}/requeue` | 전송에 실패한 메시지 목록 / 다시 보내기 |
 
 일부 관리자 API는 날짜를 `[2026,10,9,20,21,0]` 배열로, 나머지는 `"2026-10-09T20:21:00"` 문자열로 돌려줍니다. 관리자 웹은 두 형식을 모두 처리합니다. 관리자 계정을 만드는 방법은 [관리자 권한 부여](./decisions/admin-role-provisioning.md)에 있습니다.

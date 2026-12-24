@@ -289,6 +289,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/inquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 문의 목록
+         * @description OPEN(기본)은 오래 기다린 것부터, ANSWERED 는 최근에 답한 것부터.
+         */
+        get: operations["list_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inquiries/{id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 답변 (다시 쓰면 덮어쓴다)
+         * @description 고친 답변도 회원에게 «답변 도착» 으로 다시 보인다. 없는 문의 404(IQ002).
+         */
+        put: operations["answer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/members": {
         parameters: {
             query?: never;
@@ -1200,6 +1240,67 @@ export interface paths {
          * @description 끝낸 세션을 이 모임 피드에 SESSION_SHARED 글로 올린다. multipart — sessionId(필수), caption(선택, 200자), photo(선택, jpg·png·webp 10MB). 같은 운동을 같은 모임에 두 번 올리면 409(G012) — 다른 모임에는 올릴 수 있다. 내 것이 아니거나 끝나지 않은 세션 404(G013), 사진 형식 400(G014), 모임 멤버가 아니면 403. 공개 항목은 종목·유효 횟수·운동 시간뿐(싱크로율 비공개).
          */
         post: operations["share"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 내 문의 목록
+         * @description 최근 것부터 100건. 답변이 있으면 함께 온다.
+         */
+        get: operations["mine"];
+        put?: never;
+        /**
+         * 문의하기
+         * @description 답변을 기다리는 문의가 5건이거나 하루 10건을 넘으면 409(IQ001).
+         */
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquiries/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 답변 읽음 (멱등)
+         * @description seenUntil 까지 달린 내 답변을 읽음으로 바꾼다.
+         */
+        post: operations["read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquiries/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 안 읽은 답변 수 */
+        get: operations["unreadCount_1"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2182,6 +2283,26 @@ export interface components {
              * @description 공유 글(SESSION_SHARED) 수
              */
             sharedPostCount: number;
+        };
+        AdminInquiryDto: {
+            answer: string | null;
+            /** @description 회원이 답변을 읽었다 */
+            answerRead: boolean;
+            /** Format: date-time */
+            answeredAt: string | null;
+            /** @description 답한 관리자 */
+            answeredBy: string | null;
+            /** @enum {string} */
+            category: "ACCOUNT" | "WORKOUT" | "BUG" | "SUGGESTION" | "OTHER";
+            content: string;
+            /** Format: date-time */
+            createdAt: string;
+            email: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            memberId: number;
+            username: string;
         };
         AdminMemberDeleteRequestDto: {
             confirmEmail: string;
@@ -3177,6 +3298,41 @@ export interface components {
             /** @description 그룹 이름 */
             name: string;
         };
+        InquiryAnswerRequestDto: {
+            /** @description 답변(1000자). 이미 답했으면 덮어쓴다 */
+            answer: string;
+        };
+        InquiryCreateRequestDto: {
+            /**
+             * @description ACCOUNT · WORKOUT · BUG · SUGGESTION · OTHER
+             * @enum {string}
+             */
+            category: "ACCOUNT" | "WORKOUT" | "BUG" | "SUGGESTION" | "OTHER";
+            /** @description 문의 내용(1000자) */
+            content: string;
+        };
+        InquiryDto: {
+            /** @description 답변. 없으면 null(답변 대기) */
+            answer: string | null;
+            /** Format: date-time */
+            answeredAt: string | null;
+            /** @enum {string} */
+            category: "ACCOUNT" | "WORKOUT" | "BUG" | "SUGGESTION" | "OTHER";
+            content: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int64 */
+            id: number;
+            /** @description 아직 안 읽은 답변이 있다 */
+            unread: boolean;
+        };
+        InquiryReadRequestDto: {
+            /**
+             * Format: date-time
+             * @description 화면에 보인 답변 중 가장 늦은 answeredAt. 그 뒤에 달리거나 고쳐진 답변은 안 읽음으로 남는다
+             */
+            seenUntil: string;
+        };
         IntensityTrendResponseDto: {
             sufficientData: boolean;
             weeklyTrend: components["schemas"]["WeeklyIntensity"][];
@@ -3610,6 +3766,35 @@ export interface components {
         PageResponseAdminGroupListItemDto: {
             /** @description 현재 페이지 내용 */
             content: components["schemas"]["AdminGroupListItemDto"][];
+            /**
+             * Format: int32
+             * @description 현재 페이지 번호 (0부터)
+             * @example 0
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 페이지 크기
+             * @example 20
+             */
+            size: number;
+            /**
+             * Format: int64
+             * @description 조건에 맞는 전체 건수
+             * @example 1234
+             */
+            totalElements: number;
+            /**
+             * Format: int32
+             * @description 전체 페이지 수
+             * @example 62
+             */
+            totalPages: number;
+        };
+        /** @description 페이징 목록 응답 */
+        PageResponseAdminInquiryDto: {
+            /** @description 현재 페이지 내용 */
+            content: components["schemas"]["AdminInquiryDto"][];
             /**
              * Format: int32
              * @description 현재 페이지 번호 (0부터)
@@ -4161,6 +4346,10 @@ export interface components {
             maxSyncRate: number;
             minSyncRate: number;
         };
+        UnreadAnswerCountDto: {
+            /** Format: int64 */
+            count: number;
+        };
         /** @description 운동세션 시작 req dto(앱->스프링) */
         VideoRequestDto: {
             /**
@@ -4707,6 +4896,54 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_2: {
+        parameters: {
+            query?: {
+                status?: "OPEN" | "ANSWERED";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseAdminInquiryDto"];
+                };
+            };
+        };
+    };
+    answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InquiryAnswerRequestDto"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -5901,6 +6138,92 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Item"];
+                };
+            };
+        };
+    };
+    mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InquiryDto"][];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InquiryCreateRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InquiryDto"];
+                };
+            };
+        };
+    };
+    read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InquiryReadRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unreadCount_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UnreadAnswerCountDto"];
                 };
             };
         };
