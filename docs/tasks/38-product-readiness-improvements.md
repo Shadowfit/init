@@ -204,7 +204,7 @@
 
 | # | 항목 | 근거 | 할 일 |
 |---|---|---|---|
-| A1 | 개인정보 동의·약관·처리방침 화면 없음. 앱이 약 3fps로 **얼굴이 담길 수 있는 프레임을 서버에 전송**하는데 고지가 없습니다 | `frontend/app/(tabs)/exercise.tsx:341-408`, `app/(auth)/login.tsx:185-300`, 문서 0건 | 처리방침·약관 작성, 가입 동의 체크, 영상 전송·보관 고지, 키·몸무게 별도 동의 |
+| A1 | 개인정보 동의·약관·처리방침 화면 없음. 앱이 약 3fps로 **얼굴이 담길 수 있는 프레임을 서버에 전송**하는데 고지가 없습니다 | `frontend/app/(tabs)/exercise.tsx`(당시 341-408번째 줄), `app/(auth)/login.tsx:185-300`, 문서 0건 | 처리방침·약관 작성, 가입 동의 체크, 영상 전송·보관 고지, 키·몸무게 별도 동의 |
 | A2 | 회원 탈퇴 UI 없음 (API만 있고 호출하는 곳 0) — 앱스토어 5.1.1(v) 반려 사유 | `frontend/services/authService.ts:23-24`, `mypage.tsx` | 탈퇴 버튼·확인 화면 연결 |
 | A3 | 탈퇴가 개인정보를 완전히 못 지움 | 아래 A3 상세 | 아래 참조 |
 | A4 | `eas.json` 없음, bundle id/package/buildNumber 없음, name·slug가 `frontend` 템플릿 그대로 | `frontend/app.json:1-37` | EAS 프로파일, 식별자, 앱 이름·아이콘 |
@@ -222,7 +222,7 @@
 
 | # | 항목 | 근거 | 할 일 |
 |---|---|---|---|
-| B1 | **refresh 토큰을 access 토큰으로 사용 가능.** 토큰 종류 claim이 없어 7일짜리 refresh가 API 접근에 그대로 통합니다 | `JwtAuthFilter.java:220-231`, `JwtUtil.java:75-97` | `typ` claim 추가 + 필터에서 access만 허용 + 테스트 |
+| B1 | **refresh 토큰을 access 토큰으로 사용 가능.** 토큰 종류 claim이 없어 7일짜리 refresh가 API 접근에 그대로 통합니다 | `JwtAuthFilter.java`(당시 220-231번째 줄), `JwtUtil.java:75-97` | `typ` claim 추가 + 필터에서 access만 허용 + 테스트 |
 | B2 | 로그인이 계정 존재 여부를 노출 (없으면 404 `U001`, 틀리면 401 `A005`) | `MemberService.java:112,115` | 동일 응답으로 통일 |
 | B3 | 토큰 생성마다 **이메일을 INFO 로그**에 남김 | `JwtUtil.java:80` | 로그 제거 (`JwtAuthFilter`는 #411로 이미 제거됨) |
 | B4 | AI 서버 `/pose` 인증이 **앱 번들에 들어가는 공개 토큰 하나** — 누구나 호출 가능. 토큰 비교가 상수시간이 아님. rate limit 없음 | `ai-server/app/middleware/auth.py:49-59`, `config.py:79-87`, 이슈 #187 | 사용자 JWT 기반 인증 또는 세션 발급 토큰, `hmac.compare_digest`, nginx `limit_req` |
@@ -281,8 +281,8 @@
 | F1 | 앱 테스트 사실상 0건, 인증 경합 로직(`api.ts`, `sessionVersion.ts`)에 테스트 없음. `lib/motion/run-tests.cjs`(약 105개)는 CI에 연결 안 됨 | `frontend/components/__tests__`, `lib/motion/` |
 | F2 | 오프라인 감지 없음, 화면 다수가 `console.warn`만 남기고 사용자에게 아무 표시 없음, 자동 재시도 없음 | `groups.tsx:48`, `index.tsx:97` 등 |
 | F3 | 로그가 `__DEV__` 가드 없이 서버 응답 본문을 출력 | `login.tsx:228`, `exercise.tsx:263` 등 |
-| F4 | 운동 중 뒤로가기가 세션을 종료하지 않음, 격자·전체화면 버튼은 눌러도 동작하지 않음 | `exercise.tsx:530-540` |
-| F5 | 정지 사진 촬영 방식이라 프레임 속도·배터리에 한계. 실기기 성능 검증 결과 **미확인**(`react-native-vision-camera` 도입 미결정) | `exercise.tsx:341-408`, `docs/20-eas-build-guide.md` |
+| F4 | 운동 중 뒤로가기가 세션을 종료하지 않음, 격자·전체화면 버튼은 눌러도 동작하지 않음 | `exercise.tsx`(당시 530-540번째 줄) |
+| F5 | 정지 사진 촬영 방식이라 프레임 속도·배터리에 한계. 실기기 성능 검증 결과 **미확인**(`react-native-vision-camera` 도입 미결정) | `exercise.tsx`(당시 341-408번째 줄), `docs/20-eas-build-guide.md` |
 | F6 | 접근성 라벨 거의 없음 | 전체 약 9곳 |
 | F7 | TODO 5건: 비밀번호 재설정 3건, 공지·QnA 더미 데이터 2건 | `reset-password.tsx`, `app/board/notice.tsx:24`, `qna.tsx:27` |
 
