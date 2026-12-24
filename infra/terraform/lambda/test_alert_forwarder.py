@@ -4,11 +4,13 @@
 """
 import json
 import os
+import re
 import sys
 import types
 import unittest
 import urllib.error
 from email.message import Message
+from pathlib import Path
 from unittest import mock
 
 # boto3 가 없는 환경(CI·개발 장비)에서도 import 되게 한다. 실제 호출은 시험에서 치환한다.
@@ -43,6 +45,62 @@ class FormatTest(unittest.TestCase):
 
     def test_missing_fields_do_not_crash(self):
         self.assertIn("(이름 없음)", fw.format_message({}))
+
+
+class RunbookLinkTest(unittest.TestCase):
+    ENV = {"AWS_LAMBDA_FUNCTION_NAME": "shadowfit-prod-alert-forwarder"}
+
+    def test_alarm_links_to_its_section(self):
+        with mock.patch.dict(os.environ, self.ENV):
+            text = fw.format_message({**ALARM, "AlarmName": "shadowfit-prod-outbox-failed-new"})
+        self.assertIn("docs/alarm-runbook.md#outbox-failed-new>", text)
+
+    def test_unknown_prefix_links_to_top(self):
+        with mock.patch.dict(os.environ, self.ENV):
+            self.assertTrue(fw.runbook_link("other-alarm").endswith("alarm-runbook.md"))
+        with mock.patch.dict(os.environ, {"AWS_LAMBDA_FUNCTION_NAME": ""}):
+            self.assertTrue(fw.runbook_link("shadowfit-prod-api-down").endswith("alarm-runbook.md"))
+
+    def test_recovery_has_no_link(self):
+        self.assertNotIn("대응:", fw.format_message({**ALARM, "NewStateValue": "OK"}))
+
+    def test_link_survives_discord_truncation(self):
+        with mock.patch.dict(os.environ, self.ENV):
+            text = fw.format_message({**ALARM, "AlarmName": "shadowfit-prod-api-down", "NewStateReason": "x" * 5000})
+        self.assertIn("#api-down>", fw.build_payload("https://discord.com/api/webhooks/1/x", text)["content"])
+
+
+def terraform_alarm_names(tf_dir: Path) -> set[str]:
+    """*.tf 의 알람 이름(접두사 뺀 것). for_each 알람은 그 locals 맵의 키로 펼친다."""
+    source = "\n".join(p.read_text(encoding="utf-8") for p in sorted(tf_dir.glob("*.tf")))
+    names = set()
+    blocks = re.findall(r'^resource "aws_cloudwatch_metric_alarm" "(\w+)" \{\n(.*?)^\}', source, re.S | re.M)
+    for resource, body in blocks:
+        name = re.search(r'^\s*alarm_name\s*=\s*"\$\{var\.name\}-(.+)"\s*$', body, re.M)
+        if not name:
+            raise AssertionError(f"{resource}: alarm_name 을 못 읽었다 — 이 시험의 해석을 고칠 것")
+        if "${each.key}" not in name[1]:
+            names.add(name[1])
+            continue
+        local = re.search(r"^\s*for_each\s*=\s*local\.(\w+)", body, re.M)
+        table = local and re.search(rf"^  {local[1]}\s*= \{{\n(.*?)^  \}}", source, re.S | re.M)
+        keys = re.findall(r"^    ([\w-]+)\s*=", table[1], re.M) if table else []
+        if not keys:
+            raise AssertionError(f"{resource}: for_each 의 키를 못 읽었다 — 이 시험의 해석을 고칠 것")
+        names.update(name[1].replace("${each.key}", k) for k in keys)
+    return names
+
+
+class RunbookCoverageTest(unittest.TestCase):
+    """알람을 더하고 대응 문서를 잊으면 링크가 문서 맨 위로만 간다 — PR 에서 잡는다."""
+
+    def test_every_alarm_has_a_section(self):
+        tf_dir = Path(__file__).resolve().parents[1]
+        runbook = tf_dir.parents[1] / "docs" / "alarm-runbook.md"
+        sections = set(re.findall(r"^### (\S+)$", runbook.read_text(encoding="utf-8"), re.M))
+        alarms = terraform_alarm_names(tf_dir)
+        self.assertGreaterEqual(len(alarms), 27, "알람을 너무 적게 찾았다 — 해석이 깨졌을 수 있다")
+        self.assertEqual(alarms - sections, set(), "docs/alarm-runbook.md 에 ### 절을 추가할 것")
 
 
 class PayloadTest(unittest.TestCase):

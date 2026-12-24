@@ -67,6 +67,8 @@
 
 > **1-7·1-12 — 2026-12-23 코드만(apply 전).** `infra/terraform/visibility.tf`: 알람 전달 Lambda 의 `Errors` 를 **Lambda 를 거치지 않는 이메일**로 알리고(`alert_fallback_email` 을 줘야 생긴다), 대시보드 한 장을 만든다. 같은 파일에 §1-20 ERROR 급증 알람(임계 10줄/5분은 잰 값이 아니다)과 §1-23 저장 쿼리 3개. **사람이 할 것:** `terraform apply`, 구독 확인 메일 누르기. 월 1회 시험 알람은 아직 없다.
 >
+> **1-12 대응 문서 — 2026-12-24 코드만(apply 전).** [`docs/alarm-runbook.md`](../alarm-runbook.md) 에 알람마다 절을 두고, 알람 전달 Lambda 가 🔴 메시지에 그 절의 링크를 붙인다. 링크를 알람 설명(.tf)이 아니라 Lambda 에서 만드는 이유: 알람 28개의 설명을 고치지 않아도 되고, 절이 빠진 알람은 Lambda 시험이 PR 에서 잡는다. 절차는 실제 장애에 써 보지 않았다.
+>
 > **이미지 취약점 — 2026-12-23 적용.** CD 의 Trivy 는 새로 올릴 때만 돌아서, `image-scan-weekly.yml` 이 올라가 있는 세 이미지를 매주 다시 검사하고 CRITICAL 이 있으면 이슈로 남긴다.
 >
 > **1-15 — 2026-12-23 적용.** `rollback-compat.yml`: 새 마이그레이션이 든 PR 에서 main 의 코드·시험은 그대로 두고 마이그레이션 폴더만 PR 것으로 바꿔 실 MySQL 시험(`MySqlContainerSupport` 상속 18개 클래스)을 돌린다. 열을 지우거나 이름을 바꾸면 Hibernate `validate` 에서 걸린다. 일부러 하는 것이면 마이그레이션에 `-- rollback-check: ok <이유>`.
@@ -390,6 +392,8 @@ PR 에서 도는 것은 이미지 빌드(`tsc -b && vite build`, `cd-admin-web.y
 | 🔶 | 5-7-5. 기반 이미지 취약점 | `caddy:2.10-alpine` CRITICAL(Trivy, #995). §3-6 의 «재검토 날짜를 단 무시 목록 + 막는 검사로 전환» 을 같이 적용한다 |
 
 > **5-7-1·5-7-2·5-7-3 — 2026-12-24 적용(apply·운영 배포 전).** 5-7-1: 게이지(`ModerationMetrics`)는 있었는데 **CloudWatch 로 올리는 곳이 없었다.** 호스트 스크립트가 올리고, 새 건이 생길 때와 12시간 넘게 기다린 건이 있을 때 알린다. 5-7-2: `weekly_ops_report.py` — 월 09:05 KST, 개수만(이름·이메일은 읽지 않는다). 5-7-3: 린트가 아니라 화면 확인만 — `full-stack-daily.yml` 이 데모 시드를 넣고 `npm run capture` 를 돌린다.
+>
+> **5-7-3 린트 — 2026-12-24 적용.** `admin-web/.oxlintrc.json`, `admin-web-test.yml`. ESLint 가 아니라 앱과 같은 oxlint. 오류 0 에서 시작해 막는 검사다(React Compiler 준비 규칙 3건은 경고로만).
 
 ---
 
@@ -434,6 +438,8 @@ PR 에서 도는 것은 이미지 빌드(`tsc -b && vite build`, `cd-admin-web.y
 JaCoCo 도 pytest-cov 도 없어 **어디가 시험되지 않았는지 숫자로 안 보인다.** 실패 기준으로 쓰지 않고 보고서만 PR 에 붙인다. 신고·정지처럼 새로 들어오는 코드가 빈 채로 머지되는 것을 보는 용도다.
 
 > **2026-12-24 ai-server 적용.** `ai-server-test.yml` 이 coverage.py 로 줄·분기를 재서 실행 요약에 표로 남긴다. 기준 미달로 막지 않는다.
+
+> **앱 — 2026-12-24 적용(보고만).** `frontend-test.yml` 의 jest 가 커버리지를 재고 `.github/scripts/jest_coverage_summary.py` 가 단계 요약에 폴더별로 적는다. node 시험이 맡는 파일은 jest 가 재지 못해 표에서 뺀다. 백엔드는 JaCoCo 로 이미 보고한다.
 
 ### 6-6. 🔶 실기기 확인을 릴리스 절차로
 

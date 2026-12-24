@@ -26,7 +26,7 @@ export default function Categories() {
         {error ? <ErrorBox message={error} /> : loading && !data ? <Spinner /> : data && (
           <div className="table-wrap">
             <table className="data">
-              <thead><tr><th>이름</th><th className="num">종목 수</th><th>만든 날</th><th /></tr></thead>
+              <thead><tr><th>이름</th><th className="num">종목 수</th><th>만든 날</th><th aria-label="작업" /></tr></thead>
               <tbody>
                 {data.cats.map((c) => (
                   <tr key={c.id}>

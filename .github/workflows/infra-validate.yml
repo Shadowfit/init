@@ -11,6 +11,7 @@ on:
   pull_request:
     paths:
       - 'infra/terraform/**'
+      - 'docs/alarm-runbook.md'   # 알람마다 절이 있는지 Lambda 시험이 본다
       - '.github/workflows/infra-validate.yml'
       - '.github/scripts/deploy_notify.py'
       - '.github/scripts/test_deploy_notify.py'
@@ -29,6 +30,7 @@ on:
     branches: [main]
     paths:
       - 'infra/terraform/**'
+      - 'docs/alarm-runbook.md'   # 알람마다 절이 있는지 Lambda 시험이 본다
       - '.github/workflows/infra-validate.yml'
       - '.github/scripts/deploy_notify.py'
       - '.github/scripts/test_deploy_notify.py'

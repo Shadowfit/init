@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // 앱(frontend/.oxlintrc.json)과 같은 도구·같은 기준. ESLint 가 아닌 이유도 같다 — TypeScript 7 을 typescript-eslint 가 지원하지 않는다.
+  // ⚠️ Claude 선택(사용자 미확정, 2026-12-24): 아래에서 끄거나 경고로 낮춘 규칙 전부.
+  "plugins": ["react", "typescript", "jsx-a11y", "import", "unicorn", "oxc"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "warn",
+    "no-unused-vars": ["error", { "ignoreRestSiblings": true, "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
+    // 표의 «작업» 칸은 버튼이 td > div > button 으로 들어 있다. 기본 깊이로는 버튼 글자까지 못 내려가 이름이 없다고 한다.
+    "jsx-a11y/control-has-associated-label": ["error", { "depth": 4 }],
+    // role="dialog"·role="status" 는 올바른 접근성 표시다. <dialog> 로 바꾸면 여닫는 방식까지 달라진다.
+    "jsx-a11y/prefer-tag-over-role": "off",
+    // 입력이 하나인 모달을 열면 그 칸에 바로 쓰게 하는 것은 의도한 동작이다.
+    "jsx-a11y/no-autofocus": "off",
+    // React Compiler 준비 규칙 — 이 앱은 React Compiler 를 쓰지 않는다. 앱과 같이 경고로 보이게만 둔다.
+    "react/refs": "warn",
+    "react/set-state-in-effect": "warn",
+    "react/purity": "warn"
+  },
+  "ignorePatterns": ["node_modules/**", "dist/**"]
+}

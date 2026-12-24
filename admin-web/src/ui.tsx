@@ -69,7 +69,7 @@ export function Pager({ page, totalPages, total, onPage }: { page: number; total
 export function Modal({ title, children, footer, onClose }: { title: string; children: ReactNode; footer?: ReactNode; onClose: () => void }) {
   useEscape(onClose);
   return (
-    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="overlay" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="card modal" role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-head">
           <h3>{title}</h3>
@@ -86,7 +86,7 @@ export function Drawer({ title, sub, children, onClose }: { title: ReactNode; su
   useEscape(onClose);
   return (
     <>
-      <div className="drawer-overlay" onClick={onClose} />
+      <div className="drawer-overlay" role="presentation" onClick={onClose} />
       <aside className="drawer" role="dialog" aria-modal="true">
         <div className="drawer-head">
           <div>
