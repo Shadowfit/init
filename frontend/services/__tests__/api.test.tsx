@@ -25,6 +25,9 @@ jest.mock('@/services/secureStorage', () => ({
 const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({ router: { replace: (...a: unknown[]) => mockReplace(...a) } }));
 
+const mockAlert = jest.fn();
+jest.mock('@/utils/alert', () => ({ Alert: { alert: (...a: unknown[]) => mockAlert(...a) } }));
+
 const mockForceLogout = jest.fn(async () => {});
 const mockApplyReissued = jest.fn();
 jest.mock('@/stores/authStore', () => ({
@@ -223,6 +226,41 @@ describe('인증 헤더가 없던 요청', () => {
     await expect(api.post('/member/login', { email: 'a', password: 'b' })).rejects.toBeTruthy();
 
     expect(calls.map((c) => c.url)).toEqual(['/member/login']);
+    expect(mockForceLogout).not.toHaveBeenCalled();
+  });
+});
+
+describe('정지된 계정(403 A009, 문서 40 R4)', () => {
+  const SUSPENDED = { status: 403, data: { code: 'A009', message: '이용이 정지된 계정입니다. 2027년 1월 1일 09:00까지 이용할 수 없습니다.' } };
+
+  /** 실제 forceLogout 처럼 세션 버전을 올린다 — 안내가 한 번만 뜨는 근거라 가짜도 같게 둔다. */
+  beforeEach(() => mockForceLogout.mockImplementation(async () => { bumpSessionVersion(); }));
+  afterEach(() => mockForceLogout.mockImplementation(async () => {}));
+
+  it('동시에 여러 요청이 막혀도 재발급 없이 한 번만 로그아웃하고 이유를 알린다', async () => {
+    mockServer = async () => SUSPENDED;
+
+    await Promise.allSettled([api.get('/a'), api.get('/b')]);
+
+    expect(calls.some((c) => c.url === '/member/reissue')).toBe(false);
+    expect(mockForceLogout).toHaveBeenCalledTimes(1);
+    expect(mockAlert).toHaveBeenCalledTimes(1);
+    expect(mockAlert).toHaveBeenCalledWith('이용이 정지된 계정이에요', SUSPENDED.data.message);
+  });
+
+  it('access 가 만료된 뒤 재발급에서 정지를 알게 돼도 똑같이 한 번 알린다', async () => {
+    mockServer = async (c) => (isReissue(c) ? SUSPENDED : { status: 401 });
+
+    await Promise.allSettled([api.get('/a'), api.get('/b')]);
+
+    expect(mockForceLogout).toHaveBeenCalledTimes(1);
+    expect(mockAlert).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenCalledWith('/(auth)/login');
+  });
+
+  it('다른 403 은 로그아웃이 아니다', async () => {
+    mockServer = async () => ({ status: 403, data: { code: 'G002', message: '그룹 멤버만' } });
+    await expect(api.get('/x')).rejects.toBeTruthy();
     expect(mockForceLogout).not.toHaveBeenCalled();
   });
 });

@@ -17,6 +17,7 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('@/constants/features', () => ({ get COMMUNITY_ENABLED() { return mockCommunity.on; } }));
+jest.mock('@/components/social/CommunityConsentGate', () => ({ children }: { children: unknown }) => children); // 동의 문은 communityConsent.test.tsx 가 본다
 jest.mock('@/utils/alert', () => ({ Alert: { alert: (...a: unknown[]) => mockAlert(...a) } }));
 jest.mock('@/utils/network', () => ({ useReloadOnReconnect: jest.fn() }));
 jest.mock('@/services/moderationService', () => ({

@@ -165,6 +165,7 @@
 
 - [ai-frame-path-backpressure.md](./ai-frame-path-backpressure.md) — Decision: 프레임 경로 백프레셔 설계 — 재시도·순서보장·유실감지가 없는 자리를 어떻게 메울까 (미상)
 - [ai-glue-code-orjson.md](./ai-glue-code-orjson.md) — 글루 코드 경량화 — orjson 스왑이 프로세스 1개 처리량을 올리나 (2026-09-02) (미상)
+- [ai-reference-extraction-process.md](./ai-reference-extraction-process.md) — 기준 영상 추출을 실시간 워커에서 떼어 내기 (구현함, 배포 전)
 - [ai-worker-routing-load-imbalance.md](./ai-worker-routing-load-imbalance.md) — AI 워커 라우팅 부하 불균형 — 그룹 동시 운동 시나리오에서 실제로 문제인가 (미상)
 - [architecture-improvement-candidates.md](./architecture-improvement-candidates.md) — 아키텍처·설계 개선 후보 — 서버 한 대 구조와 코드 설계에서 무엇을, 언제 바꿀 것인가 (미상)
 - [complete-callback-late-retry.md](./complete-callback-late-retry.md) — CompleteAnalysis 콜백 유실 — «느린 재시도» (#799) (미상)
@@ -195,4 +196,4 @@
 - [weekly-monthly-stat-preaggregation.md](./weekly-monthly-stat-preaggregation.md) — Decision: 주간/월간 통계 사전집계 — 뭘 어떻게 미리 계산할지 (미상)
 
 ---
-총 148개 파일. 작성 시점: 2026-09-04, 늦게 오른 문서 추가: 2026-12-10. 이제 PR 마다 CI(`docs-check`)가 색인 누락을 막는다.
+총 149개 파일. 작성 시점: 2026-09-04, 늦게 오른 문서 추가: 2026-12-10. 이제 PR 마다 CI(`docs-check`)가 색인 누락을 막는다.
