@@ -1,9 +1,11 @@
 import { View, Text, TouchableOpacity } from 'react-native';
-import { useRouter, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Target } from '@/components/ui/icons';
 import { COLORS } from '@/constants/Colors';
 import { Alert } from '@/utils/alert';
+import { queryClient, queryKeys } from '@/lib/queryClient';
+import { useFocusQuery } from '@/lib/useFocusQuery';
 import { goalService } from '@/services/goalService';
 import type { WorkoutGoal } from '@/types/goal';
 import { styles } from './styles';
@@ -14,34 +16,19 @@ import { styles } from './styles';
  */
 export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean }) {
   const router = useRouter();
-  const [goal, setGoal] = useState<WorkoutGoal | null>(null);
-  const [goalLoading, setGoalLoading] = useState(false);
+  const { data, loading: goalLoading, failed: goalError, reload } = useFocusQuery({
+    queryKey: queryKeys.goals,
+    queryFn: () => goalService.getGoals().then((res) => res.data.find((item) => item.goalType === 'WEEKLY_SESSIONS') ?? null),
+    enabled: isAuthenticated,
+  });
+  const goal = data ?? null;
+  // 저장·삭제 응답을 캐시에 바로 넣는다. 받는 중이던 옛 값이 뒤늦게 덮지 않도록 먼저 취소한다.
+  const setGoal = async (next: WorkoutGoal | null) => {
+    await queryClient.cancelQueries({ queryKey: queryKeys.goals });
+    queryClient.setQueryData(queryKeys.goals, next);
+  };
   const [goalSaving, setGoalSaving] = useState(false);
-  const [goalError, setGoalError] = useState(false);
   const [goalEditing, setGoalEditing] = useState(false);
-
-  // 운동 약속 — 로그인 상태에서만 조회
-  useFocusEffect(
-    useCallback(() => {
-      if (!isAuthenticated) {
-        setGoal(null);
-        setGoalError(false);
-        setGoalLoading(false);
-        return;
-      }
-      let active = true;
-      setGoalLoading(true);
-      goalService.getGoals()
-        .then((res) => {
-          if (!active) return;
-          setGoal(res.data.find((item) => item.goalType === 'WEEKLY_SESSIONS') ?? null);
-          setGoalError(false);
-        })
-        .catch(() => { if (active) setGoalError(true); })
-        .finally(() => { if (active) setGoalLoading(false); });
-      return () => { active = false; };
-    }, [isAuthenticated]),
-  );
 
   const saveGoal = async (targetValue: number) => {
     if (!isAuthenticated) {
@@ -54,8 +41,7 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
       const response = goal
         ? await goalService.updateGoal(goal.id, targetValue)
         : await goalService.createWeeklySessionsGoal(targetValue);
-      setGoal(response.data);
-      setGoalError(false);
+      await setGoal(response.data);
       setGoalEditing(false);
     } catch (error: any) {
       Alert.alert('목표를 저장하지 못했습니다', error?.response?.data?.message ?? '연결을 확인하고 다시 시도해주세요.');
@@ -78,13 +64,12 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
           setGoalDeleting(true);
           try {
             await goalService.deleteGoal(goalId);
-            setGoal(null);
+            await setGoal(null);
             setGoalEditing(false);
-            setGoalError(false);
           } catch (error: any) {
             if (error?.response?.status === 404) {
               // 이미 지워졌다(다른 기기에서 등) — 화면도 «목표 없음» 으로 맞춘다.
-              setGoal(null);
+              await setGoal(null);
               setGoalEditing(false);
             } else {
               Alert.alert('목표를 삭제하지 못했습니다', error?.response?.data?.message ?? '연결을 확인하고 다시 시도해주세요.');
@@ -95,19 +80,6 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
         },
       },
     ]);
-  };
-
-  const retryGoal = async () => {
-    setGoalLoading(true);
-    try {
-      const response = await goalService.getGoals();
-      setGoal(response.data.find((item) => item.goalType === 'WEEKLY_SESSIONS') ?? null);
-      setGoalError(false);
-    } catch {
-      setGoalError(true);
-    } finally {
-      setGoalLoading(false);
-    }
   };
 
   return (
@@ -135,7 +107,7 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
         </>
       )}
       {goalError ? (
-        <TouchableOpacity accessibilityRole="button" onPress={() => void retryGoal()} style={styles.goalEditButton}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => reload()} style={styles.goalEditButton}>
           <Text style={styles.goalEditText}>다시 불러오기</Text>
         </TouchableOpacity>
       ) : isAuthenticated && (goalEditing || !goal) ? (

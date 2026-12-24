@@ -1,21 +1,18 @@
-import { useCallback, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Sparkles } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import Button from '@/components/ui/Button';
 import LoadError from '@/components/ui/LoadError';
 import { recommendationService } from '@/services/recommendationService';
 import { toNextSessionView } from '@/utils/nextSession';
-import { devWarn } from '@/utils/devLog';
-import type { NextSessionRecommendation } from '@/types/recommendation';
+import { queryKeys } from '@/lib/queryClient';
+import { useFocusQuery } from '@/lib/useFocusQuery';
 
 interface Props {
   /** 로그인 상태에서만 부른다 — 추천은 회원 프로필과 완료 세션으로 계산한다 */
   enabled: boolean;
 }
-
-type Status = 'idle' | 'loading' | 'error' | 'ready';
 
 /**
  * 홈의 «다음 스쿼트 추천» 카드 — GET /recommendations/next-session.
@@ -29,56 +26,26 @@ type Status = 'idle' | 'loading' | 'error' | 'ready';
  */
 export default function NextSessionCard({ enabled }: Props) {
   const router = useRouter();
-  const [status, setStatus] = useState<Status>('idle');
-  const [rec, setRec] = useState<NextSessionRecommendation | null>(null);
-  const [reload, setReload] = useState(0);
+  const { data: rec, failed, reload } = useFocusQuery({
+    queryKey: queryKeys.nextSession,
+    queryFn: () => recommendationService.getNextSession().then((res) => res.data),
+    enabled,
+  });
 
-  useFocusEffect(
-    useCallback(() => {
-      if (!enabled) {
-        setStatus('idle');
-        setRec(null);
-        return;
-      }
-      let cancelled = false;
-      setStatus((prev) => (prev === 'ready' ? prev : 'loading')); // 이미 보이는 값은 지우지 않고 갱신한다
-      recommendationService
-        .getNextSession()
-        .then((res) => {
-          if (cancelled) return;
-          setRec(res.data);
-          setStatus('ready');
-        })
-        .catch((e) => {
-          if (cancelled) return;
-          devWarn('[next-session] status=', e?.response?.status);
-          // 이미 받은 값이 있으면 그대로 두고, 처음부터 실패한 경우에만 오류 화면을 낸다.
-          setStatus((prev) => (prev === 'ready' ? prev : 'error'));
-        });
-      return () => {
-        cancelled = true;
-      };
-    }, [enabled, reload]),
-  );
+  if (!enabled) return null;
 
-  if (!enabled || status === 'idle') return null;
-
-  if (status === 'error') {
+  // 이미 받은 값이 있으면 그대로 두고, 처음부터 실패한 경우에만 오류 화면을 낸다.
+  if (!rec) {
     return (
       <View style={styles.card}>
-        <LoadError
-          message="다음 스쿼트 추천을 불러오지 못했어요."
-          onRetry={() => setReload((n) => n + 1)}
-        />
-      </View>
-    );
-  }
-
-  if (status === 'loading' || !rec) {
-    return (
-      <View style={styles.card}>
-        <Heading />
-        <Text style={styles.reason}>추천을 불러오는 중...</Text>
+        {failed ? (
+          <LoadError message="다음 스쿼트 추천을 불러오지 못했어요." onRetry={reload} />
+        ) : (
+          <>
+            <Heading />
+            <Text style={styles.reason}>추천을 불러오는 중...</Text>
+          </>
+        )}
       </View>
     );
   }

@@ -45,25 +45,31 @@ on:
 concurrency:
   group: deploy-prod
   cancel-in-progress: false
+  # 기본값(single)은 대기 중인 실행을 하나만 두고, 새 실행이 오면 **대기하던 것을 취소한다**. 한 커밋이 이미지 셋을
+  # 다 바꾸면 배포가 셋 연달아 생기는데, 그 가운데 것이 조용히 사라져 옛 이미지가 남을 수 있었다(2026-12-24).
+  queue: max
 
 permissions:
   id-token: write
   contents: read
+  actions: read   # 같은 커밋의 다른 이미지가 아직 굽는 중인지 본다(deploy_pair.py)
 
 jobs:
   deploy:
     name: 호스트에 반영
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 65   # 배포 20분 + 짝 이미지 대기 최대 40분(deploy_pair.py)
     if: >-
       vars.DEPLOY_ENABLED == 'true' &&
       (github.event_name == 'workflow_dispatch' ||
        github.event.workflow_run.conclusion == 'success')
     outputs:
-      backend: ${{ steps.plan.outputs.backend }}
-      ai: ${{ steps.plan.outputs.ai }}
+      backend: ${{ steps.pair.outputs.backend || steps.plan.outputs.backend }}
+      ai: ${{ steps.pair.outputs.ai || steps.plan.outputs.ai }}
       admin: ${{ steps.plan.outputs.admin }}
       detail: ${{ steps.ssm.outputs.detail }}
+      downtime: ${{ steps.ssm.outputs.downtime }}
+      bundle_sha: ${{ steps.bundle.outputs.sha }}
 
     steps:
       - name: 무엇을 배포하는지 정한다
@@ -125,6 +131,16 @@ jobs:
           fi
           echo "이미지 ${RUN_SHA::8} · 번들 $(git rev-parse --short HEAD)"
 
+      # proto 를 바꾼 커밋처럼 backend·ai-server 가 함께 바뀌면 둘을 한 번에 배포한다(§1-16).
+      - name: 같은 커밋의 짝 이미지
+        id: pair
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_NAME: ${{ github.event.workflow_run.name }}
+        run: python3 .github/scripts/deploy_pair.py "$RUN_SHA" "$RUN_NAME" | tee -a "$GITHUB_OUTPUT"
+
       - name: AWS 자격 (OIDC)
         uses: aws-actions/configure-aws-credentials@v6
         with:
@@ -149,10 +165,12 @@ jobs:
             infra/host/erasure \
             infra/host/db \
             infra/host/conf \
+            infra/host/rollout \
             infra/host/smoke \
             infra/host/systemd
           aws s3 cp bundle.tgz "s3://$BUCKET/$key" --only-show-errors
           echo "key=$key" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       # 호스트를 교체하면(terraform -replace) 인스턴스 ID 가 바뀐다. 태그(Name·Project)로 찾고,
       # 못 찾을 때만 저장소 변수 DEPLOY_INSTANCE_ID 로 물러선다 (2026-12-05 복구 훈련에서 손으로 고친 것).
@@ -189,8 +207,8 @@ jobs:
           BUCKET: ${{ vars.DEPLOY_BUCKET }}
           INSTANCE: ${{ steps.host.outputs.id }}
           KEY: ${{ steps.bundle.outputs.key }}
-          BACKEND: ${{ steps.plan.outputs.backend }}
-          AI: ${{ steps.plan.outputs.ai }}
+          BACKEND: ${{ steps.pair.outputs.backend || steps.plan.outputs.backend }}
+          AI: ${{ steps.pair.outputs.ai || steps.plan.outputs.ai }}
           ADMIN: ${{ steps.plan.outputs.admin }}
         run: |
           # 입력값은 env 로만 받는다 — 스크립트 문자열에 직접 끼워 넣지 않는다.
@@ -234,6 +252,9 @@ jobs:
             *"롤백 완료"*)   detail="rolled_back" ;;
           esac
           echo "detail=$detail" >> "$GITHUB_OUTPUT"
+          # 롤백까지 갔으면 두 줄이다 — 이어 붙인다.
+          downtime=$(printf '%s\n' "$out" | sed -n 's/.*중단 시간: //p' | paste -sd'/' - || true)
+          echo "downtime=$downtime" >> "$GITHUB_OUTPUT"
 
           echo "최종 상태: $status"
           [ "$status" = "Success" ]
@@ -243,10 +264,11 @@ jobs:
         run: |
           {
             echo "## 배포"
-            echo "- backend: \`${{ steps.plan.outputs.backend || '유지' }}\`"
-            echo "- ai-server: \`${{ steps.plan.outputs.ai || '유지' }}\`"
+            echo "- backend: \`${{ steps.pair.outputs.backend || steps.plan.outputs.backend || '유지' }}\`"
+            echo "- ai-server: \`${{ steps.pair.outputs.ai || steps.plan.outputs.ai || '유지' }}\`"
             echo "- admin-web: \`${{ steps.plan.outputs.admin || '유지' }}\`"
             echo "- 번들: \`${{ steps.bundle.outputs.key }}\`"
+            echo "- 중단 시간: ${{ steps.ssm.outputs.downtime || '못 쟀다' }}"
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ── 결과 알림 (§1-13) ────────────────────────────────────────────────────────
@@ -306,6 +328,7 @@ jobs:
           AI: ${{ needs.deploy.outputs.ai }}
           ADMIN: ${{ needs.deploy.outputs.admin }}
           COMMITS: ${{ steps.prs.outputs.list }}
+          DOWNTIME: ${{ needs.deploy.outputs.downtime }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           TOPIC: ${{ vars.ALERT_TOPIC_ARN }}
           NAME: ${{ vars.DEPLOY_INSTANCE_NAME || 'shadowfit-prod' }}
@@ -320,3 +343,52 @@ jobs:
           echo "$msg" | python3 -c 'import json,sys; print(json.load(sys.stdin)["text"])'
           aws sns publish --topic-arn "$TOPIC" --message "$msg" --query MessageId --output text \
             || { echo "::error::배포 결과를 SNS 로 보내지 못했다(토픽 $TOPIC) — 알림이 가지 않았다"; exit 1; }
+
+  # ── 릴리스 기록 (§1-18) ──────────────────────────────────────────────────────
+  # «운영에 무엇이 언제부터 떠 있나» 를 저장소의 Releases 에서 보게 한다. 배포한 이미지가 바뀐 성공만 남긴다.
+  # ⚠️ Claude 선택(사용자 미확정, 2026-12-24): notify 와 따로 둔 job — 쓰기 권한(contents: write)을 AWS 자격과 섞지 않으려고.
+  release:
+    name: 릴리스 기록
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: >-
+      needs.deploy.result == 'success' &&
+      (needs.deploy.outputs.backend || needs.deploy.outputs.ai || needs.deploy.outputs.admin)
+    permissions:
+      contents: write
+    steps:
+      - name: prod-날짜-번호 릴리스
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TARGET: ${{ needs.deploy.outputs.bundle_sha }}
+          BACKEND: ${{ needs.deploy.outputs.backend }}
+          AI: ${{ needs.deploy.outputs.ai }}
+          ADMIN: ${{ needs.deploy.outputs.admin }}
+          DOWNTIME: ${{ needs.deploy.outputs.downtime }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          day="prod-$(TZ=Asia/Seoul date +%Y%m%d)"
+          last=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$day-" --paginate --jq '.[].ref' | sed 's/.*-//' | sort -n | tail -1)
+          tag="$day-$(( ${last:-0} + 1 ))"
+          prev=$(gh release list --limit 50 --json tagName --jq '[.[].tagName | select(startswith("prod-"))][0] // empty')
+          # 같은 커밋의 짝 배포(deploy_pair.py)는 같은 태그로 한 번 더 돈다 — 그 이미지들이 이미 직전 릴리스에 있으면 새로 만들지 않는다.
+          if [ -n "$prev" ]; then
+            body=$(gh release view "$prev" --json body --jq .body)
+            new=""
+            for t in "$BACKEND" "$AI" "$ADMIN"; do case "$body" in *"$t"*) ;; *) new=1 ;; esac; done
+            [ -n "$new" ] || { echo "$prev 과 같은 이미지 — 릴리스를 만들지 않는다"; exit 0; }
+          fi
+          {
+            echo "- backend: \`${BACKEND:-유지}\`"
+            echo "- ai-server: \`${AI:-유지}\`"
+            echo "- admin-web: \`${ADMIN:-유지}\`"
+            echo "- 중단 시간: ${DOWNTIME:-못 쟀다}"
+            echo "- [배포 실행]($RUN_URL)"
+            echo
+          } > notes.md
+          # 포함된 PR 목록은 GitHub 가 직전 prod 릴리스와 비교해 만든다. 첫 릴리스는 비교할 것이 없어 뺀다.
+          extra=()
+          [ -n "$prev" ] && extra=(--generate-notes --notes-start-tag "$prev")
+          gh release create "$tag" --target "$TARGET" --title "$tag" --notes-file notes.md "${extra[@]}"

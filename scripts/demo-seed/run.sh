@@ -10,11 +10,14 @@ HERE="$ROOT/scripts/demo-seed"
 WORK="${TMPDIR:-/tmp}/shadowfit-demo-seed"
 PASSWORD='Shadow1234!'
 API="${API:-http://localhost:8080}"
-mysql_exec() { docker exec -i shadowfit-mysql mysql --default-character-set=utf8mb4 -u shadowfit -pshadowfit shadowfit "$@" 2> >(grep -Ev "Using a password|World-writable" >&2); }
+# 다른 이름·비밀번호로 띄운 스택(CI 의 full-stack-daily.yml 등)에도 쓸 수 있게 한다.
+MYSQL_CONTAINER="${MYSQL_CONTAINER:-shadowfit-mysql}"
+DB_PASSWORD="${DB_PASSWORD:-shadowfit}"
+mysql_exec() { docker exec -i "$MYSQL_CONTAINER" mysql --default-character-set=utf8mb4 -u shadowfit -p"$DB_PASSWORD" shadowfit "$@" 2> >(grep -Ev "Using a password|World-writable" >&2); }
 
 mkdir -p "$WORK"
 echo "1) 백업 → $WORK/backup.sql"
-docker exec shadowfit-mysql mysqldump -u shadowfit -pshadowfit --single-transaction shadowfit > "$WORK/backup.sql" 2>/dev/null
+docker exec "$MYSQL_CONTAINER" mysqldump -u shadowfit -p"$DB_PASSWORD" --single-transaction shadowfit > "$WORK/backup.sql" 2>/dev/null
 
 echo "2) BCrypt 해시 얻기 (임시 가입 → 해시 읽기)"
 TMP_EMAIL="seed-hash-$$@shadowfit.local"

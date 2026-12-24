@@ -8,6 +8,7 @@ deploy.yml 의 notify job 이 부르고, 결과 JSON 을 SNS(알람과 같은 �
   OUTCOME     success | rolled_back | rollback_failed | failed | cancelled | build_failed
   BACKEND·AI·ADMIN  배포한 이미지 태그(비면 «유지»)
   BUILD_NAME  build_failed 일 때 실패한 CD 워크플로 이름
+  DOWNTIME    컨테이너를 바꾸는 동안 못 쓴 시간(§1-17). 없으면 뺀다.
   RUN_URL     이 배포 실행의 주소
   COMMITS     «#번호 제목» 줄들(직전 성공 배포 뒤 main 에 들어온 PR). 없으면 비운다.
 표준 라이브러리만 쓴다.
@@ -45,6 +46,9 @@ def build(env: dict) -> dict:
         tags = [(name, env.get(key, "")) for name, key in (("backend", "BACKEND"), ("ai-server", "AI"), ("admin-web", "ADMIN"))]
         changed = [f"{name} `{short(t)}`" for name, t in tags if t]
         lines.append("이미지: " + (", ".join(changed) if changed else "태그 변경 없음(설정만)"))
+
+    if env.get("DOWNTIME"):
+        lines.append(f"중단 시간: {env['DOWNTIME']}")
 
     prs = [l.strip() for l in env.get("COMMITS", "").splitlines() if l.strip()]
     if prs:

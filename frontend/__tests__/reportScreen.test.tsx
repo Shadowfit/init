@@ -8,13 +8,14 @@
  * 라우터·서버는 가짜로 대체한다. 파일 위치가 app/ 밖인 이유는 exerciseBack.test.tsx 참고.
  */
 import React from 'react';
-import { render, screen, waitFor, act } from '@testing-library/react-native';
+import { cleanup, render, screen, waitFor, act } from '@testing-library/react-native';
 
 const mockGetReport = jest.fn();
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn(), replace: jest.fn(), push: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => ({ id: '7' }),
+  useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
 }));
 jest.mock('expo-print', () => ({ printAsync: jest.fn(), printToFileAsync: jest.fn() }));
 jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(), shareAsync: jest.fn() }));
@@ -37,6 +38,7 @@ jest.mock('@/services/exercisesService', () => ({
   },
 }));
 
+import { queryClient } from '@/lib/queryClient';
 import ReportScreen from '@/app/report/[id]';
 
 const REPORT = {
@@ -66,6 +68,8 @@ const REPORT = {
   aiSafetyReport: '무릎 정렬에 주의하세요',
 };
 
+// 화면을 먼저 내린다 — 떠 있는 채로 캐시를 비우면 정리 타이머(gcTime)가 남아 jest 가 끝나지 않는다.
+afterEach(async () => { await cleanup(); queryClient.clear(); });
 beforeEach(() => {
   jest.clearAllMocks();
   jest.useRealTimers();

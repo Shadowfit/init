@@ -233,6 +233,10 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 | `*-container-restarts` · `*-container-oom` | 같은 호스트 타이머가 올리는 `ShadowFit/ContainerRestarts`(컨테이너별 RestartCount 증가분)·`OomKills`(커널 기록의 «out of memory: Killed process» 줄) | 5분 안에 1번이라도 |
 | `*-cpu-credit-borrowing` (t 계열만) | EC2 `CPUSurplusCreditBalance` — 기본 허용치를 넘어 크레딧을 빌려 쓰는 중 | 1시간 연속 |
 | `*-cpu-credit-charged` (t 계열만) | EC2 `CPUSurplusCreditsCharged` — 추가 요금이 실제로 붙음 | 1시간 합계 > 0 |
+| `*-cpu-high` | EC2 `CPUUtilization` | 90% 초과 15분 |
+| `*-moderation-pending` · `*-moderation-overdue` | 검토 대기 신고(outbox 지표와 같은 스크립트, 1분) | 새 건이 생김 · 12시간 넘게 대기 |
+| `*-reference-unfinished` · `*-orphan-files` | 기준 영상 처리 실패·멈춤 · 행 없는 사진·영상 파일 | 새로 늘어남 |
+| `*-http-5xx` | 백엔드가 돌려준 5xx 수 | 5분에 5건 이상 |
 
 - **헬스 체크 알람이 us-east-1 에 있는 이유**: Route 53 헬스 체크 지표는 거기에만 생긴다. 그래서 같은 이름의 SNS 토픽을 us-east-1 에도 두고 서울의 Lambda 가 구독한다.
 - **도메인**: `site_domain` 변수(비우면 고정 IP 의 sslip.io). 도메인을 사면 SSM `SITE_DOMAIN` 과 함께 바꾼다.
@@ -242,7 +246,7 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 - **재시작·OOM 알람(2026-12-17)**: `mem_limit` 을 넘은 컨테이너는 몇 초 만에 다시 떠서 헬스 체크로는 안 보이고, 진행 중이던 세션만 끊긴다. ai-server 는 워커 하나만 죽고 컨테이너는 살아 있을 수 있어 커널 기록도 센다. 배포는 컨테이너를 새로 만들 뿐 RestartCount 를 늘리지 않아 배포로는 안 울린다. 어느 컨테이너인지는 `journalctl -u shadowfit-host-metric` 에 남는다.
 - **메모리 지표(2026-12-24, 알람 없음)**: 같은 타이머가 `ShadowFit/MemAvailableMiB`·`SwapUsedMiB` 를 올린다. OOM 알람은 죽은 뒤에 울리므로 그 전의 추세를 본다. 운영에서 평소 값을 본 뒤 알람 기준과 MySQL `mem_limit`(지금 없음)을 정한다.
 - **CPU 크레딧 알람(2026-12-17)**: 운영을 t3.medium(unlimited)으로 내리면서 더했다(`loadtest/results/pose-frames-capacity-burstable-2026-12-17` 결론). 부팅·배포로 빌리는 건 15분 안팎이라(재기동 실측) «빌려 씀» 은 1시간 연속일 때만 울린다. c7i 같은 고정 성능 타입이면 만들지 않는다.
-- 비용: 헬스 체크 2개(HTTPS)·알람 10개·지표 5개로 월 몇 달러.
+- 비용: 헬스 체크 2개(HTTPS)·알람 10개·지표 5개로 월 몇 달러(2026-12-24 에 알람 6개·지표 9개가 더해졌다 — 무료 한도(각 10개)를 넘은 만큼 알람 개당 약 $0.1, 지표 개당 약 $0.3).
 
 **2026-12-05 실제 시험**
 - `*-ai-down`: `docker stop shadowfit-ai-nginx` → 약 4분 뒤 ALARM(🔴), 다시 시작 → 약 5분 뒤 OK(🟢). 두 번 다 Lambda 오류 없이 전달.
