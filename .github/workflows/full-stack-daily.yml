@@ -50,6 +50,9 @@ jobs:
             -e "s|^INTERNAL_API_TOKEN=.*|INTERNAL_API_TOKEN=$(rand)|" \
             .env
           echo "DB_PASSWORD=$db_pw" >> "$GITHUB_ENV"
+          # 백엔드는 uid 10001 로 돈다. 폴더를 Docker 가 만들면 root 것이라 사진·영상을 못 써 500 이 난다(운영은 deploy.sh 가 맞춘다).
+          mkdir -p backend/data/feed-photos backend/data/reference-videos
+          chmod 777 backend/data/feed-photos backend/data/reference-videos   # 데모 시드(러너 사용자)도 여기에 쓴다
           docker compose up -d --build mysql shadowfit-backend shadowfit-ai ai-nginx
           for _ in $(seq 1 60); do
             if docker compose exec -T shadowfit-backend wget -qO- http://localhost:9090/actuator/health >/dev/null 2>&1 \

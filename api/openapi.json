@@ -1167,7 +1167,8 @@
           },
           "name" : {
             "description" : "그룹 이름",
-            "minLength" : 1,
+            "maxLength" : 100,
+            "minLength" : 0,
             "type" : "string"
           }
         },
@@ -1221,6 +1222,8 @@
             "type" : "string"
           },
           "memo" : {
+            "maxLength" : 16383,
+            "minLength" : 0,
             "type" : "string"
           },
           "mood" : {
@@ -2454,11 +2457,15 @@
             "description" : "키 (cm 단위)",
             "example" : 180.0,
             "format" : "double",
+            "maximum" : 9999.9,
+            "minimum" : 0,
             "type" : "number"
           },
           "preferredUrl" : {
             "description" : "선택한 스쿼트 기준 영상 URL",
             "example" : "https://www.youtube.com/watch?v=q6hBSSis_60",
+            "maxLength" : 500,
+            "minLength" : 0,
             "type" : "string"
           },
           "selectedPersona" : {
@@ -2471,6 +2478,8 @@
             "description" : "몸무게 (kg 단위)",
             "example" : 75.5,
             "format" : "double",
+            "maximum" : 9999.9,
+            "minimum" : 0,
             "type" : "number"
           },
           "workoutLevel" : {
