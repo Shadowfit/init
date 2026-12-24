@@ -73,6 +73,7 @@ jest.mock('@/services/exercisesService', () => ({
 }));
 
 import ExerciseScreen from '@/app/(tabs)/exercise';
+import { exercisesService } from '@/services/exercisesService';
 import { queryClient } from '@/lib/queryClient';
 import { emitFrame, framesOk, resetHarness } from '@/testing/poseCameraHarness';
 
@@ -135,6 +136,23 @@ describe('운동 중 음성 안내', () => {
 
     expect(mockSpeak.mock.calls.map(([text]) => text))
       .toEqual(['1회. 조금 더 앉아보세요', '2회', '3회', '4회. 조금 더 앉아보세요']);
+  });
+
+  it('허리 숙임은 페르소나 문장으로 말하고, 이어지면 첫 회에만, 폈다가 다시 숙이면 또 말한다', async () => {
+    jest.useFakeTimers();
+    const text = '허리를 곧게 펴주세요';
+    (exercisesService.getFeedbackTemplates as jest.Mock)
+      .mockResolvedValueOnce({ data: [{ feedbackType: 'BACK_BENT', message: text, priority: 5 }] });
+    const rep = (n: number, bent: boolean) => (
+      { t_ms: n * 100, type: 'REP_COMPLETED' as const, rep_count: n, message: 'x', feedback_type: bent ? 'BACK_BENT' as const : null });
+    mockDetectFrames.mockResolvedValueOnce(framesOk({
+      rep_count: 4, events: [rep(1, true), rep(2, true), rep(3, false), rep(4, true)],
+    })).mockResolvedValue(framesOk({ rep_count: 4 }));
+    await startWorkout();
+    await runUntilSent();
+
+    expect(mockSpeak.mock.calls.map(([t]) => t)).toEqual([`1회. ${text}`, '2회', '3회', `4회. ${text}`]);
+    expect(screen.getByText('x · 등 굽음')).toBeTruthy();
   });
 
   it('미인정이면 AI 가 보낸 이유를 말하고, 같은 이유는 4초 안에 되풀이하지 않는다', async () => {

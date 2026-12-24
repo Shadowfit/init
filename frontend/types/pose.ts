@@ -32,8 +32,7 @@ export interface SquatProgress {
 
 // 프레임 판정 응답의 «화면 반응» 모양 — 사진 경로(/pose, 2026-12-20 삭제)의 응답이었고, 지금은 /pose/frames 응답의 사건을
 // lib/devicePose/events.ts cueForEvent 가 이 모양으로 바꿔 소리·음성·진동 규칙(utils/beep·speech)에 넘긴다.
-// AI 는 완료/깊이 미확인 스쿼트 안내를 message 로 보낸다. feedback_type 은 현재
-// PoseResponse 에 없으므로 향후 구조화 유형을 추가할 때까지 optional 호환 필드다.
+// AI 는 완료/깊이 미확인 스쿼트 안내를 message 로 보낸다. feedback_type 은 자세 결함이 있던 인정 회차에만 온다.
 // 프레임이 판정에 못 들어간 사유 (이슈 #267). AI PoseSkipReason 과 1:1 이다.
 //   RATE_LIMITED         서버가 의도적으로 잘랐다 — 세션이 건강해도 나온다
 //   NO_POSE·LOW_VISIBILITY   입력 문제 — 프레임은 왔는데 쓸 수가 없다
@@ -120,6 +119,8 @@ export interface FrameEvent {
   message?: string | null;
   /** REP_COMPLETED 전용(스쿼트) — 세긴 했지만 얕았다(#256). 구버전 서버는 없음. */
   go_deeper?: boolean;
+  /** REP_COMPLETED 전용(스쿼트) — 이 회차의 자세 결함. 지금 서버가 보내는 것은 BACK_BENT 하나다. 구버전 서버는 없음. */
+  feedback_type?: AiFeedbackType | null;
 }
 
 export interface PoseFramesResponse {

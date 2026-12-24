@@ -8,10 +8,9 @@
  * 무엇을 말하나 (AI `/pose` 응답 한 건 기준):
  *   rep 인정        «3회»                    — AI 문구(«스쿼트 깊이를 확인하고 1회 기록했어요.»)는 매 회 듣기엔 길다
  *   얕은 rep 인정   «3회. 조금 더 앉아보세요» — 싱크로율이 깎인 가장 큰 이유가 깊이일 때(AI go_deeper, #256)
+ *   자세 결함 rep   «3회. 허리를 곧게 펴주세요» — 피드백 템플릿 문장(페르소나별). 세션 시작 때 받은
+ *                   GET /exercises/{id}/feedback-templates 이고, 없으면 화면 라벨(FEEDBACK_TYPE_LABEL)로 대신한다
  *   rep 미인정      AI 문구 그대로            — «왜 안 셌는지» 가 핵심이라 줄이지 않는다
- *   자세 결함 cue   피드백 템플릿 문장         — 세션 시작 때 받은 GET /exercises/{id}/feedback-templates.
- *                                             템플릿이 없으면 화면 라벨(FEEDBACK_TYPE_LABEL)로 대신한다
- * 지금 AI 응답에는 feedback_type 이 실리지 않는다(types/pose.ts). 실리기 시작하면 코드 변경 없이 말한다.
  */
 
 export interface SpeechCue {
@@ -67,7 +66,7 @@ export interface SpeechTemplate {
 
 /**
  * 응답 한 건이 무엇을 말해야 하는가. 없으면 null.
- * 우선순위는 화면 토스트(exercise.tsx)와 같다 — message(rep 단위)가 있으면 그것, 없을 때만 feedback_type.
+ * 인정 회차는 횟수 뒤에 이유를 하나만 붙인다 — 자세 결함이 있으면 그것, 없으면 얕은 깊이(cueForEvent 와 같은 순서).
  */
 export function speechForResponse(
   r: SpeechResponse,
@@ -75,22 +74,21 @@ export function speechForResponse(
   labels: Readonly<Record<string, string>>,
 ): SpeechCue | null {
   const message = r.message?.trim();
+  const type = r.feedback_type;
+  const defect = type ? templates.find((t) => t.feedbackType === type)?.message?.trim() || labels[type] : undefined;
   if (message) {
     if (r.rep_completed === true) {
       // 횟수를 모르면 AI 문구로 대신한다. 키에 횟수를 넣어 «3회» 다음 «4회» 가 쿨다운에 막히지 않게 한다.
       if (r.rep_count != null && r.rep_count > 0) {
         const count = `${r.rep_count}회`;
-        return { key: `rep:${r.rep_count}`, text: r.go_deeper ? `${count}. ${GO_DEEPER_TEXT}` : count };
+        const reason = defect || (r.go_deeper ? GO_DEEPER_TEXT : null);
+        return { key: `rep:${r.rep_count}`, text: reason ? `${count}. ${reason}` : count };
       }
       return { key: `msg:${message}`, text: message };
     }
     return { key: `msg:${message}`, text: message };
   }
-  const type = r.feedback_type;
-  if (type) {
-    const text = templates.find((t) => t.feedbackType === type)?.message?.trim() || labels[type];
-    if (text) return { key: `cue:${type}`, text };
-  }
+  if (defect) return { key: `cue:${type}`, text: defect };
   return null;
 }
 
