@@ -30,7 +30,7 @@
 ## DB·스토리지
 
 - [covering-index-write-throughput.md](./covering-index-write-throughput.md) — 커버링 인덱스의 쓰기 처리량(ms) 측정 (확정 — 측정 완료. 문장마다 커밋하면 처리량 차이 ~2%, 커밋을 묶으면 −9.9%. 인덱스 채택 여부는 미결정)
-- [durability-relaxation-inversion.md](./durability-relaxation-inversion.md) — 내구성 설정을 낮췄는데 더 느려지는 이유 (반증 — 그룹커밋 붕괴 가설(H1)이 다시 틀림, 이 조건에서는 낮춰도 이득 없음)
+- [durability-relaxation-inversion.md](./durability-relaxation-inversion.md) — 내구성 설정을 낮췄는데 더 느려지는 이유 (반증 — AWS에서 다시 재니 더 느려지는 현상이 재현되지 않음)
 - [mysql-vs-postgresql.md](./mysql-vs-postgresql.md) — MySQL vs PostgreSQL (확정 — MySQL 유지 권고, 측정 결과와 운영 여력을 근거로 다시 정리)
 - [online-ddl-vs-blocking-alter.md](./online-ddl-vs-blocking-alter.md) — 무중단 스키마 변경(pt-osc): 96분 걸린 차단 ALTER 재측정 (확정 — 측정 완료, 틀린 수치와 이를 인용한 5곳 수정 완료)
 - [large-table-ddl-in-deploy.md](./large-table-ddl-in-deploy.md) — 큰 테이블 DDL과 배포(부팅 중 Flyway·5분 헬스 대기·자동 롤백): INSTANT만 배포에 포함, Flyway 락 대기 10초 (적용·확정)
@@ -49,7 +49,7 @@
 - [representative-frame-copy-and-raw-retention.md](./representative-frame-copy-and-raw-retention.md) — 리포트의 대표 자세 좌표를 원본 보존 기간과 상관없이 따로 저장하기 (확정 — V45로 구현, 원본 보존 기간 단축은 미결정)
 - [report-read-path.md](./report-read-path.md) — 리포트 읽기 경로 점검: 병목·부족한 점·로드맵 (미상)
 - [resolution-tiers.md](./resolution-tiers.md) — 해상도별 다단계 롤업 설계 (보류 — 설계만 함, 만들지는 사용자 확인 후 결정)
-- [row-shape-partition-interaction.md](./row-shape-partition-interaction.md) — pose_data 행 모양과 파티션이 서로 주는 영향 (보류 — 제목에 "미실행" 명시)
+- [row-shape-partition-interaction.md](./row-shape-partition-interaction.md) — pose_data 행 모양과 파티션이 서로 주는 영향 (확정 — Q1·Q2 측정 완료, 영향 없음에 가까움)
 - [schema-migration-tracking.md](./schema-migration-tracking.md) — 스키마 마이그레이션 적용 이력 추적 방법 (진행중 — #115에서 발견한 문제는 해결 확인, 일부 미검증)
 - [skewed-distribution-optimizer-estimates.md](./skewed-distribution-optimizer-estimates.md) — 데이터가 한쪽으로 몰리면 옵티마이저 추정·계획이 바뀌는가: 대상 쿼리(주간 JSON_TABLE·대시보드 skip scan)·몰리게 할 컬럼·통계 조건·시드 설계 (결정 전)
 - [session-index-composition.md](./session-index-composition.md) — exercise_sessions 인덱스 구성: 나누지 않고 합치기 (확정 — 2026-08-07 사용자 확인, 마이그레이션 반영)
@@ -113,7 +113,7 @@
 - [api-improvement-opportunities.md](./api-improvement-opportunities.md) — 지금까지 만든 API 점검 (확정 — 9개 항목 모두 커밋 반영 완료)
 - [resource-ownership-403-vs-404.md](./resource-ownership-403-vs-404.md) — 다른 사람의 리소스에 403과 404 중 무엇을 반환할지 (확정 — 2026-09-23 C 채택: 개인 소유 404·그룹 403, 로그는 구분하지 않음)
 - [architecture-review-2026-08-11.md](./architecture-review-2026-08-11.md) — 아키텍처 회고: 결함·다시 설계한다면·점수 (확정 — 새로 찾은 결함은 바로 수정, 결함 ⑤는 철회)
-- [circuit-breaker-worker-aggregation.md](./circuit-breaker-worker-aggregation.md) — 서킷브레이커가 워커 3개의 실패율을 합쳐 계산하는 문제(#556) (진행중 — 워킹트리에 반영, 커밋은 요청받으면 진행)
+- [circuit-breaker-worker-aggregation.md](./circuit-breaker-worker-aggregation.md) — 서킷브레이커가 워커 3개의 실패율을 합쳐 계산하는 문제(#556) (확정 — 워커별로 서킷을 나눠 구현, main 반영)
 - [grpc-integration-checklist.md](./grpc-integration-checklist.md) — gRPC 좌표 송수신(AI↔Backend) 설계 체크리스트 (진행중 — 일부 완료, 관련 이슈 열려 있음)
 - [grpc-vs-webclient.md](./grpc-vs-webclient.md) — gRPC vs WebClient 통신 방식 (보류 — 현행 유지 추천, 사용자 확인 대기)
 - [grpc-webclient-empirical-comparison.md](./grpc-webclient-empirical-comparison.md) — gRPC vs WebClient 비교 측정 세 차례(EC2, 2026-09-10): nginx 홉 0.1~0.8ms, 대조군(k6)에서는 ghz와 반대 결론이 나옴. **채택 미결정, 코드는 브랜치에만 있음**
@@ -135,7 +135,7 @@
 - [admin-page-scope.md](./admin-page-scope.md) — 관리자 페이지 범위·필터 항목 (확정 — 별도 웹+페이지 번호 등 다수 확정)
 - [admin-role-provisioning.md](./admin-role-provisioning.md) — 관리자 권한을 주는 방법(가입 시 스스로 지정하던 방식 대체) (확정 — 2026-10-09 신청 기능 없이 수동 SQL로만)
 - [attack-surface-review-2026-12-09.md](./attack-surface-review-2026-12-09.md) — 공격받을 수 있는 지점 점검: 입구 셋(api·ai·admin)과 부족한 방어, 코드 밖 보안 자동화 (보류 — 조치는 사용자 확인 뒤, AI 프레임 요청 제한이 앞단 뒤에서 꺼진 것은 결함)
-- [external-integration-candidates.md](./external-integration-candidates.md) — 외부 통합 후보 비교(OAuth2/S3/푸시/결제/검색) (보류 — 추천만, 확정 아님)
+- [external-integration-candidates.md](./external-integration-candidates.md) — 외부 통합 후보 비교(OAuth2/S3/푸시/결제/검색) (보류 — 추천만, 이후 S3·푸시는 다른 기능에서 사용)
 - [hash-function-selection.md](./hash-function-selection.md) — 해시·체크섬 함수: 목적별 분류와 고르는 방법 (확정 — 참고용)
 - [oauth-implementation-considerations.md](./oauth-implementation-considerations.md) — OAuth2 소셜 로그인을 넣기 전에 정할 것 (보류 — D1 포함 11건 모두 미결정, "아무것도 확정 안 함")
 - [token-lifecycle.md](./token-lifecycle.md) — 토큰 수명 설계(#135·#136·#137) (확정 — 블랙리스트 제거·access 30분 등 확정, 구현 완료)
@@ -165,9 +165,9 @@
 정하기 전까지 상태는 위 기준대로 **미상**으로 둡니다. 제목은 각 문서의 첫 제목을 그대로 옮겼습니다. 카테고리를 정하면 위 절로 옮깁니다.
 
 - [ai-frame-path-backpressure.md](./ai-frame-path-backpressure.md) — Decision: 프레임 경로 백프레셔 설계 — 재시도·순서보장·유실감지가 없는 자리를 어떻게 메울까 (미상)
-- [ai-glue-code-orjson.md](./ai-glue-code-orjson.md) — 글루 코드 경량화 — orjson 스왑이 프로세스 1개 처리량을 올리나 (2026-09-02) (미상)
+- [ai-glue-code-orjson.md](./ai-glue-code-orjson.md) — 글루 코드 경량화: orjson으로 바꾸면 프로세스 1개의 처리량이 오르나 (반증 — 효과는 확인했지만 2026-12-24에 보안 경고로 제거)
 - [ai-reference-extraction-process.md](./ai-reference-extraction-process.md) — 기준 영상 추출을 실시간 워커에서 떼어 내기 (구현함, 배포 전)
-- [ai-worker-routing-load-imbalance.md](./ai-worker-routing-load-imbalance.md) — AI 워커 라우팅 부하 불균형 — 그룹 동시 운동 시나리오에서 실제로 문제인가 (미상)
+- [ai-worker-routing-load-imbalance.md](./ai-worker-routing-load-imbalance.md) — AI 워커 라우팅 부하 불균형: 그룹이 동시에 운동하면 실제로 문제가 되는가 (보류 — 분석만, 함께 시작하는 UX를 만들 때 다시 검토)
 - [architecture-improvement-candidates.md](./architecture-improvement-candidates.md) — 아키텍처·설계 개선 후보: 서버 한 대 구조와 코드 설계에서 무엇을 언제 바꿀지 (보류 — 항목별 결정, 일부 구현. RDS는 쓰지 않기로 확정)
 - [complete-callback-late-retry.md](./complete-callback-late-retry.md) — CompleteAnalysis 콜백 유실 — «느린 재시도» (#799), 회차 좌표의 늦은 재시도 (확정 — 구현됨)
 - [failover-app-reconnect.md](./failover-app-reconnect.md) — DB 페일오버 때 앱이 새 DB에 다시 연결하는 방법: 후보와 측정 (측정 완료 — 2026-11-08, 운영에 쓸 방법은 미결정)
