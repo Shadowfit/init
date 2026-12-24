@@ -240,6 +240,10 @@ Redis 는 미뤘다(ADR-0008). 캐시는 Caffeine 3개(`exercises`·`exerciseRef
 
 프레임당 처리 시간(서버급 15~17.6ms, EC2 m6i.large 20~24ms)은 `loadtest/` 로 **사람이 AWS 에서 재서 얻은 값**이다([`ai-load-budget.md`](./ai-load-budget.md)). `app/core/` 를 바꾼 PR 에서 느려져도 지금은 알 수 없다. 고정 프레임 수십 장으로 탐지·분석을 N 번 돌려 ms 를 재는 작업을 CI 에 둔다. GitHub 러너는 값이 흔들리므로 절대값으로 판정하지 않고, **같은 작업 안에서 main 과 PR 을 번갈아 재서 비율로 비교**한다. 처음에는 30% 넘게 느려지면 경고만 내고, 흔들림 폭을 본 뒤 기준을 정한다. `app/core/**`·`requirements.txt` 가 바뀐 PR 에서만 돈다.
 
+> **2026-12-24 적용(경고만).** `ai-frame-time.yml` 이 `ai-server/app` 을 바꾼 PR 에서 `ai-server/tests/frame_time.py` 로 main 과 PR 을 번갈아 재고, 1.3배를 넘으면 경고한다.
+> 위 15~24ms 는 서버가 사진에서 관절을 찾던 때의 값이다. 그 경로는 #1127 로 없어져서, 지금은 `POST /pose/frames` 의 좌표 처리(각도·횟수·싱크로율, 한 장에 1ms 안팎)를 잰다.
+> **안 재는 것**: 기준 영상 추출(MediaPipe), 라이브러리만 올린 PR(양쪽을 같은 라이브러리로 잰다), Spring 전송.
+
 ### 3-4. 🟢 실제 컨테이너 시험 — 워커 재기동과 요청 제한
 
 워커 재기동(D5)은 가짜 uvicorn 시험 9건(`tests/entrypoint_supervise_test.sh`)으로만 확인했다. `loadtest/measure_ai_worker_kill_recovery.sh` 가 있지만 **실제 컨테이너로는 아직 안 돌렸다**(tasks/38 D5). CI 에서 compose 로 ai-server·ai-nginx 를 띄워 워커 하나를 죽이고, 정해진 시간 안에 healthcheck 가 다시 healthy 가 되는지 본다.
