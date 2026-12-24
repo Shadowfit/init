@@ -37,7 +37,7 @@
 | ⑤ | 타임아웃/데드라인 | `withDeadlineAfter(GRPC_CALL_TIMEOUT_SECONDS)` — 응답 없이 멈춰도 `DEADLINE_EXCEEDED`가 되어 서킷브레이커가 실패로 셈 | ✅ 있음(Spring→AI만) |
 | ⑤ | 서킷브레이커 | Resilience4j로 `extractReferenceData`·`startAnalysis`·`stopAnalysis`·`reattachAnalysis` **4개** 호출 보호(재부착은 `ExerciseAnalysisService.java:339-356`). CLOSED→OPEN→HALF_OPEN 상태가 모두 바뀌는지 Docker(`docker stop`/`docker pause`)로 확인(`production-signal-checklist.md` §2-3-3, §2-3-4) | ✅ 측정 완료 |
 | ⑥ | 전달 보장·멱등성 | Spring→AI: **`StopAnalysis`만 outbox로 at-least-once**(`OutboxEventType.STOP_ANALYSIS`). `startAnalysis`·`extractReferenceData`는 아직 fire-and-forget. AI→Spring: **콜백마다 다릅니다**(아래 §2-2) | 🔶 경로마다 다름 |
-| ⑦ | 방향별 차이 | ③~⑥ 모두 **Spring→AI 방향만** 보호됨. AI→Spring 콜백은 계약에는 3개지만 **실제로 호출되는 것은 `savePoseDataBatch`·`completeAnalysis` 2개**다(`reportFeedbackBatch`는 호출하는 코드가 없음, §2-3). Spring이 느려지면 AI를 보호할 장치가 없음. 타임아웃·서킷브레이커는 AI 코드를 범위에서 빼기로 해 넣지 않음(`production-signal-checklist.md` §2-3-4-2) | 🔶 알고 남겨 둠 |
+| ⑦ | 방향별 차이 | ③~⑥ 모두 **Spring→AI 방향만** 보호됨. AI→Spring 콜백은 계약에는 3개지만 **실제로 호출되는 것은 `savePoseDataBatch`·`completeAnalysis` 2개**(`reportFeedbackBatch`는 호출하는 코드가 없음, §2-3). Spring이 느려지면 AI를 보호할 장치가 없음. 타임아웃·서킷브레이커는 AI 코드를 범위에서 빼기로 해 넣지 않음(`production-signal-checklist.md` §2-3-4-2) | 🔶 알고 남겨 둠 |
 | — | 메시지 크기 제한 | 따로 설정하지 않음(gRPC 기본 4MB). rep당 5~30프레임 배치라 지금 규모에서는 문제 없음 | ⬜ 미설정, 리스크 낮음 |
 | — | 스트리밍 vs unary | **7개** RPC 모두 **unary**(`stream` 키워드 없음). 프레임을 실시간 스트림으로 보내지 않고 rep 단위 batch로 모으는 설계(②)와 맞음 | ✅ 의도한 선택 |
 | — | 계약 대비 구현 | 7개 중 **2개는 한쪽만 구현**돼 있습니다: `ExtractReferenceData`(AI가 스텁), `ReportFeedbackBatch`(AI에 호출자 없음). §2-3 | 🔶 계약과 동작이 다름 |
