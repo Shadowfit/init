@@ -286,6 +286,14 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@sentry/react-native"
         update-types: ["version-update:semver-minor"]
+      # 🔴 웹 관절 찾기 라이브러리는 자동으로 올리지 않는다(2026-12-24). 이유 둘:
+      #    ① 안드로이드(modules/pose-camera/android/build.gradle)·iOS(PoseCamera.podspec)와 같은 판이어야 세 플랫폼의
+      #       관절 좌표가 같은 모델·후처리에서 나온다. npm 만 올리면 웹만 달라진다.
+      #    ② 1.5.0 은 CJS 판에도 `import(t.toString())` 이 있어 Metro 가 웹 번들을 못 만든다(#1151, metro.config.js 주석).
+      #    올릴 때는 세 플랫폼과 PoseCameraView.web.tsx 의 판 번호를 함께 바꾼다.
+      #    update-types 를 적은 것은 버전 상향만 막고 보안 업데이트 PR 은 계속 받기 위해서다.
+      - dependency-name: "@mediapipe/tasks-vision"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
 
   # ══════════════════════════════════════════════════════════════════════════
   # admin-web (Vite / React 18)

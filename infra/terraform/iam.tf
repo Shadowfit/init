@@ -73,6 +73,21 @@ data "aws_iam_policy_document" "host" {
     }
   }
 
+  # 피드 사진(백엔드 FeedPhotoBucket). 탈퇴·관리자 삭제 때 지워야 하므로 백업 버킷과 달리 삭제 권한이 있다.
+  statement {
+    sid       = "FeedPhotoObjects"
+    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    resources = ["${aws_s3_bucket.feed_photos.arn}/*"]
+  }
+
+  # 목록 권한이 없으면 S3 는 없는 사진에 404 대신 403 을 준다 — 앱에서 «없음» 과 «권한 오류» 를 가를 수 없다.
+  # 매일 고아 파일 점검(OrphanFileMonitor)도 이 권한으로 목록을 읽는다.
+  statement {
+    sid       = "FeedPhotoMissingIs404"
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.feed_photos.arn]
+  }
+
   # 컨테이너 로그(docker awslogs 드라이버 — docker-compose.prod.yml). 스트림은 컨테이너마다 docker 가 만든다.
   statement {
     sid       = "ShipContainerLogs"
