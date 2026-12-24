@@ -83,7 +83,7 @@
 **우선**: ⚪ | **추정**: 운동당 4h+ | **상태**: 🟦 보류 | **담당**: 원작자 | **의존**: 새 운동 추가 결정
 
 ### 현재 상태
-- 📁 스쿼트 분석기: `ai-server/app/core/squat_analyzer.py:236-330`의 `StreamingSquatAnalyzer` 클래스
+- 📁 스쿼트 분석기: `ai-server/app/core/squat_analyzer.py`(당시 236~330번째 줄)의 `StreamingSquatAnalyzer` 클래스
 - 📁 운동 종류 인자: `StreamingSquatAnalyzer.__init__(exercise_type="squat", ...)`. 인자는 받지만 **실제로는 스쿼트만 처리**
 - 📁 각도 정의: `ai-server/app/utils/constants.py`의 `EXERCISE_ANGLES` dict에 스쿼트만 있음
 - 📁 각도 추출: `ai-server/app/core/angle_calculator.py:25-31`의 `extract_angles(landmarks, exercise_type)`가 `EXERCISE_ANGLES.get(exercise_type)`로 운동을 구분(일부는 이미 여러 운동에 쓸 수 있음)

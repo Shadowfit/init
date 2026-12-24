@@ -23,7 +23,7 @@
 |----|------|-----|--------|------|------|------|
 | ~~FE-01~~ | ~~`exerciseService` 신설 (startSession / stopSession)~~ | — | — | — | | ✅ **완료.** `services/`에 `exercisesService`·`aiService`·`reportService`·`memberService`·`preferenceService`·`authService` 7종 |
 | ~~FE-02~~ | ~~녹화 버튼 핸들러 — startSession / 종료 호출~~ | — | — | — | | ✅ **완료.** `exercise.tsx:89` `startSession`, `exercisesService`의 세션 종료(`/end`) |
-| **FE-03** | `exercise.tsx`의 DEV 패널(수동 syncRate) 제거 | 🟡 | — | 30m | | 📋 **남음.** `exercise.tsx:355`에 `__DEV__ && isRecording` 조건으로 아직 있습니다. `__DEV__` 조건 덕분에 배포본에는 나오지 않으므로 우선순위를 🔴→🟡로 낮춥니다 |
+| **FE-03** | `exercise.tsx`의 DEV 패널(수동 syncRate) 제거 | 🟡 | — | 30m | | 📋 **남음.** `exercise.tsx`(당시 355번째 줄)에 `__DEV__ && isRecording` 조건으로 아직 있습니다. `__DEV__` 조건 덕분에 배포본에는 나오지 않으므로 우선순위를 🔴→🟡로 낮춥니다 |
 | ~~FE-04~~ | ~~카메라 프레임 캡처·인코딩~~ | — | — | — | | ✅ **완료.** `takePictureAsync`(`exercise.tsx:80`), ~3fps(330ms) |
 | ~~FE-05~~ | ~~프레임 송신 → AI `POST /pose` 직결~~ | — | — | — | | ✅ **완료.** `aiService`, `EXPO_PUBLIC_INTERNAL_API_TOKEN` 헤더 |
 | **FE-06** | 운동 결과 화면: 종료 후 rep 수·sync_rate·feedback 표시 | 🔴 | — | 4h | | 🔶 **확인 필요.** `report/[id].tsx`가 있지만 세션 종료 직후의 결과 화면과 같은 것인지 확인하지 않았습니다 |
