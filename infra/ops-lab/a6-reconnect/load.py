@@ -31,7 +31,7 @@ def member(i):
     return call("POST", "/member/login", {"email": mail, "password": pw})[1]["accessToken"]
 
 
-f, up = open(OUT, "w"), None
+f, up, back = open(OUT, "w"), None, None
 
 
 async def get(path, tok):
@@ -68,16 +68,25 @@ async def person(n, tok):
             await asyncio.sleep(1)
         elif ARM == "jitter":
             await asyncio.sleep(random.uniform(0, min(30, 2 ** (k - 1))))
-        elif up.is_set():
-            await asyncio.sleep(1)  # 돌아온 뒤에 또 실패하면 1초 뒤
+        elif back.is_set():
+            await asyncio.sleep(1)  # 처음 돌아온 뒤에 또 실패하면 1초 뒤
         else:
-            await up.wait()
+            await back.wait()
+        if time.time() > T1:
+            return
 
 
 async def health():
+    was_down = False
     while time.time() < T1:
         st = await get("/health", "x")
-        up.set() if st == 200 else up.clear()
+        if st == 200:
+            if was_down:
+                back.set()
+            up.set()
+        else:
+            was_down = True
+            up.clear()
         await asyncio.sleep(0.2)
 
 
@@ -90,8 +99,8 @@ async def lag():  # 부하기가 스스로 밀린 시간. 크면 그 판의 응�
 
 
 async def main():
-    global up
-    up = asyncio.Event()
+    global up, back
+    up, back = asyncio.Event(), asyncio.Event()  # back 은 중단 뒤 처음 돌아온 때 한 번만 켜진다
     h, g = asyncio.create_task(health()), asyncio.create_task(lag())
     await asyncio.sleep(max(0, T0 - time.time()))
     n, th = 0, []

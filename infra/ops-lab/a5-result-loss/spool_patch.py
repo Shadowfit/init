@@ -36,7 +36,9 @@ if _os.environ.get("LAB_SPOOL_DIR"):
     def report_complete_analysis_request(req):
         md = call_metadata()
         if _try_complete(req, md, req.session_id, 1, "recovered_late") == "exhausted":
-            _schedule_late_retry(req, md, req.session_id, time.monotonic() + settings.COMPLETE_RETRY_WINDOW_SEC)
+            metrics.late_retry_pending(+1)  # 예약이 끝날 때 -1 되므로 먼저 올린다
+            if not _schedule_late_retry(req, md, req.session_id, time.monotonic() + settings.COMPLETE_RETRY_WINDOW_SEC):
+                metrics.late_retry_pending(-1)
 
     # 목록은 뜰 때 한 번만 읽는다 — 그 뒤에 생기는 파일은 이 프로세스가 보내는 중인 것이다
     _left = sorted(_SPOOL.glob("*.pb"))

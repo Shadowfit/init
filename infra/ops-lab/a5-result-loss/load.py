@@ -41,6 +41,9 @@ def one(i):
         if call("POST", ai, {**base, "frames": [{"t_ms": 0, "lm": frames[0]}]}).get("skip_reason") not in smoke.NOT_YET_ASSIGNED:
             break
         time.sleep(0.5)
+    else:
+        gate.abort()
+        raise RuntimeError(f"AI 가 세션 {s['sessionId']} 을 배정받지 못했다 — 이 판을 버린다")
     gate.wait()
     t0, reps = time.monotonic(), 0
     if i == 0:

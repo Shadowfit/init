@@ -48,7 +48,7 @@ for out in sys.argv[1:]:
         for s, nm in enumerate(("정상", "느림", "회복")):
             r = [x for x in o if x["event_type"] == "STOP_ANALYSIS" and seg(ts(x["created_at"])) == s]
             w = sorted(ts(x["sent_at"]) - ts(x["created_at"]) for x in r if x["sent_at"] != "NULL")
-            print(f"  종료 알림 {nm}에 생긴 {len(r)}건: 전달 {len(w)}건 (기다린 시간 중앙 {w[len(w)//2]:.0f} 최대 {w[-1]:.0f}초), 포기 {sum(x['status'] == 'FAILED' for x in r)}건")
+            print(f"  종료 알림 {nm}에 생긴 {len(r)}건: 전달 {len(w)}건 " + (f"(기다린 시간 중앙 {w[len(w)//2]:.0f} 최대 {w[-1]:.0f}초)" if w else "(기다린 시간 표본 없음)") + f", 포기 {sum(x['status'] == 'FAILED' for x in r)}건, 덤프 때 아직 대기 {sum(x['status'] in ('PENDING', 'PROCESSING') for x in r)}건")
         sent = [ts(x["sent_at"]) for x in o if x["event_type"] == "STOP_ANALYSIS" and x["sent_at"] != "NULL" and ts(x["sent_at"]) - ts(x["created_at"]) > 3]
         print(f"  3초 넘게 밀린 종료 알림이 마지막으로 나간 때: 지연이 풀린 뒤 {max(sent) - T[2]:+.0f}초" if sent else "  3초 넘게 밀린 종료 알림 없음")
         print(f"  자동 재부착 행 {sum(x['event_type'] == 'REATTACH_ANALYSIS' for x in o)}건")

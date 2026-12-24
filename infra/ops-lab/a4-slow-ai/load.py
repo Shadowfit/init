@@ -60,8 +60,8 @@ def workout(tok):
 n, t0, th = 0, time.time(), []
 go = lambda fn, *a: (th.append(threading.Thread(target=fn, args=a, daemon=True)), th[-1].start())
 while not os.path.exists(OUT + ".stop"):
-    if n % 10 == 0 and n // 10 < USERS - 1:
-        go(workout, TOK[n // 10])
+    if n % 10 == 0:  # 끝낸 회원부터 다시 쓴다(운동은 10초 남짓이고 한 바퀴는 2*(USERS-1)초다)
+        go(workout, TOK[n // 10 % (USERS - 1)])
     go(timed, "list", "-", "GET", "/exercises", None, TOK[-1])
     go(timed, "active", "-", "GET", "/sessions/active", None, TOK[-1])
     n += 1

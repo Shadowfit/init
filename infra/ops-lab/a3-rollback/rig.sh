@@ -13,7 +13,13 @@
 set -euo pipefail; export PATH=/usr/local/bin:$PATH  # sudo 의 PATH 에는 /usr/local/bin 이 없다 — 대역 aws 가 먼저 잡혀야 한다
 HERE=$(cd "$(dirname "$0")" && pwd); W=/root/a3; REPO=/root/init; OUT=${OUT:-$W/out}; R=localhost:5000/init
 C="shadowfit-backend shadowfit-backend-surge shadowfit-ai shadowfit-mysql"
-[ "$(curl -s -m 2 -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 60' | xargs -I{} curl -s -m 2 -H 'X-aws-ec2-metadata-token: {}' http://169.254.169.254/latest/meta-data/instance-id)" != "${PROD_INSTANCE_ID:?운영 서버의 인스턴스 ID 를 넣는다 — 거기서 돌면 멈추려고}" ] || { echo "운영 호스트다 — 멈춘다"; exit 1; }
+# 이 스크립트는 /mnt/shadowfit 을 지운다. 어느 서버인지 확실하지 않으면(조회 실패·빈 값·형식이 다름) 멈춘다.
+: "${PROD_INSTANCE_ID:?운영 서버의 인스턴스 ID 를 넣는다 — 거기서 돌면 멈추려고}"
+is_id(){ [[ $1 =~ ^i-[0-9a-f]{8,17}$ ]]; }
+is_id "$PROD_INSTANCE_ID" || { echo "PROD_INSTANCE_ID 형식이 아니다 — 멈춘다"; exit 1; }
+MY_ID=$(curl -fs -m 2 -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 60' | xargs -I{} curl -fs -m 2 -H 'X-aws-ec2-metadata-token: {}' http://169.254.169.254/latest/meta-data/instance-id) || MY_ID=
+is_id "$MY_ID" || { echo "어느 서버인지 확인하지 못했다 — 멈춘다"; exit 1; }
+[ "$MY_ID" != "$PROD_INSTANCE_ID" ] || { echo "운영 호스트다 — 멈춘다"; exit 1; }
 mkdir -p "$W" "$OUT"
 
 setup(){ local V=v2.29.7 P=/usr/local/lib/docker/cli-plugins U; U=https://github.com/docker/compose/releases/download/$V/docker-compose-linux-x86_64 # 운영과 같은 판
@@ -79,6 +85,7 @@ run(){ local arm=$1 k=$2 b=good1 a="" rc=0; D="$OUT/$arm-$k"; [ -e "$D" ] && { e
   case $arm in good) b=good2;; nostart|flow|migflow) b=$arm;; ainostart) b=""; a=nostart;; *) exit 1;; esac
   reset; deploy good1 good1 > "$D/first.log" 2>&1 || { tail -40 "$D/first.log"; echo "첫 배포 실패"; exit 1; }
   for _ in $(seq 30); do [ "$(hit api)$(hit ai)" = 200200 ] && break; sleep 1; done
+  [ "$(hit api)$(hit ai)" = 200200 ] || { echo "첫 배포 뒤 앞단이 정상이 아니다 — 이 판을 버린다"; exit 1; }
   sampler & local s=$!; trap "kill $s 2>/dev/null || true" EXIT
   ev normal; sleep 20; ev deploy; deploy "$b" "$a" > "$D/stdout.log" 2> "$D/stderr.log" || rc=$?; ev "done $rc"; sleep 20; ev end
   kill $s 2>/dev/null || true; trap - EXIT

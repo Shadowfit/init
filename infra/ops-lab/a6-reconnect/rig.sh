@@ -26,7 +26,7 @@ for k in ${ROUNDS:-1 2 3}; do for arm in "$@"; do t=$((T0 + n*SLOT)); n=$((n+1))
   if [ "$MODE" = target ]; then
     clean; at $t; up; at $((t+130)); sampler & s=$!; ev(){ echo -e "$(date +%s.%N | cut -c1-14)\t$*" >> "$D/events.tsv"; }
     ev normal; at $((t+170)); docker kill a6-backend >/dev/null; ev killed; at $((t+230)); docker start a6-backend >/dev/null; ev started
-    for _ in $(seq 600); do curl -fs -m 2 http://127.0.0.1:8080/health >/dev/null 2>&1 && break; sleep 0.2; done; ev healthy
+    for _ in $(seq 600); do curl -fs -m 2 http://127.0.0.1:8080/health >/dev/null 2>&1 && { ev healthy; break; }; sleep 0.2; done; grep -q healthy "$D/events.tsv" || echo "$arm-$k 는 돌아오지 못했다 — 분석에서 뺀다"
     at $((t+390)); ev end; kill $s 2>/dev/null || true; docker logs a6-backend 2>&1 | gzip > "$D/backend.log.gz"
   else at $((t+20)); python3 "$HERE/load.py" "http://$IP:8080" "$arm" "$D/requests.tsv" $((t+130)) $((t+390)) > "$D/load.log" 2>&1 || echo "$arm-$k 부하기 실패"; fi
   echo "판 끝 $arm-$k"; done; done

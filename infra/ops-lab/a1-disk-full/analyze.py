@@ -1,4 +1,5 @@
 """판마다: 구간별 성공률·p95, 첫 실패까지, 복구까지, 유실·«실패 응답인데 저장됨» 을 센다."""
+import gzip
 import sys
 from pathlib import Path
 
@@ -10,7 +11,8 @@ def pct(v, p):
 
 for d in sorted(p for p in Path(sys.argv[1]).iterdir() if (p / "events.tsv").exists()):
     ev = [(float(a[0]), " ".join(a[1:])) for a in (l.split("\t") for l in (d / "events.tsv").read_text().splitlines())]
-    rq = [l.split("\t") for l in (d / "requests.tsv").read_text(encoding="utf-8").splitlines()]
+    f = d / "requests.tsv"  # 보관본(out.tar.gz)에는 .gz 만 있다
+    rq = [l.split("\t") for l in (f.read_text(encoding="utf-8") if f.exists() else gzip.open(f"{f}.gz", "rt", encoding="utf-8").read()).splitlines()]
     rq = [(float(a[0]), a[1], a[2], int(a[3]), float(a[4]), a[5]) for a in rq]
     ok = lambda r: 200 <= r[3] < 300
     print(f"\n## {d.name}")

@@ -20,7 +20,7 @@ for d in sorted(p for p in Path(sys.argv[1]).iterdir() if (p / "containers.txt")
         s = [r for r in rq if at[a] <= float(r[0]) < at[b]]
         want = (at[b] - at[a]) * 15
         lat = sorted(float(r[4]) for r in s) or [0]
-        print(f"  {name:8s} 보냈어야 할 {want:.0f} 중 성공 {sum(map(ok, s))} ({100 * sum(map(ok, s)) / want:.0f}%) p95 {lat[int(len(lat) * .95)]:.2f}s")
+        print(f"  {name:8s} 보냈어야 할 {want:.0f} 중 성공 {sum(map(ok, s))} ({100 * sum(map(ok, s)) / want:.0f}%), 실제 보낸 {len(s)} 중 {100 * sum(map(ok, s)) / max(1, len(s)):.0f}% p95 {lat[int(len(lat) * .95)]:.2f}s")
     after = [int(a[0]) for a in sm if int(a[0]) >= at["recover"] and a[7] != "200"]
     print(f"  놓은 뒤 /health 회복까지 {max(after) - at['recover'] + 1:.0f}s" if after else "  놓은 뒤 /health 계속 200")
     print(f"  최대 스왑 {max(int(a[2]) for a in sm)}MB, 최소 남은 메모리 {min(int(a[1]) for a in sm)}MB, 끝 흐름 점검 {(d / 'flow.txt').read_text(encoding='utf-8').split()[-1]}")

@@ -32,9 +32,12 @@ run(){ local arm=$1 k=$2 json='{}'; D="$OUT/$arm-$k"; [ -e "$D" ] && { echo "$D 
   clean; up "$json"
   python3 "$HERE/load.py" "$D/requests.tsv" > "$D/load.log" 2>&1 & local l=$!
   for _ in $(seq 120); do [ -e "$D/requests.tsv.ready" ] && break; kill -0 $l || { cat "$D/load.log"; exit 1; }; sleep 1; done
+  [ -e "$D/requests.tsv.ready" ] || { kill $l; echo "부하기 준비가 끝나지 않았다"; exit 1; }
   sampler & local s=$!; trap "kill $s $l 2>/dev/null || true" EXIT
   sleep 12; ev normal; sleep "$NORM"; echo "${arm:1}" > "$W/ctl/delay"; ev "slow ${arm:1}"; sleep "$SLOW"; echo 0 > "$W/ctl/delay"; ev recover; sleep "$REC"; ev end
-  touch "$D/requests.tsv.stop"; wait $l || true; kill $s 2>/dev/null || true; trap - EXIT
+  touch "$D/requests.tsv.stop"; wait $l || true
+  for _ in $(seq 60); do [ "$(sql -N -e "SELECT COUNT(*) FROM outbox_events WHERE status IN ('PENDING','PROCESSING')")" = 0 ] && break; sleep 1; done; sleep 3  # 마지막 종료 처리가 끝난 뒤에 덤프한다
+  kill $s 2>/dev/null || true; trap - EXIT
   sql -e "SELECT * FROM outbox_events" > "$D/outbox_rows.tsv"; sql -e "SELECT * FROM exercise_sessions" > "$D/sessions.tsv"
   docker logs a4-backend 2>&1 | gzip > "$D/backend.log.gz"; docker logs a4-ai 2>&1 | gzip > "$D/ai.log.gz"; docker logs a4-slow > "$D/proxy.log" 2>&1
   clean; echo "판 끝 $arm-$k"; }

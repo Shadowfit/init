@@ -49,7 +49,7 @@ run(){ local arm=$1 k=$2 hogadj=-1000 my=() kind over; kind=${arm%%[0-9]*}; over
   case $kind in limit) my=(--memory 768m --memory-swap 768m);; adj) my=(--oom-score-adj -500);; plain) hogadj=0;; base|swap) ;; *) exit 1;; esac
   swapoff -a; rm -f "$W/swap"; clean; up "${my[@]}"
   if [ "$kind" = swap ]; then dd if=/dev/zero of="$W/swap" bs=1M count=2048 status=none; chmod 600 "$W/swap"; mkswap "$W/swap" >/dev/null; swapon "$W/swap"; fi
-  python3 "$HERE/probe.py" "$D/requests.tsv" "$arm$k" & local probe=$!
+  python3 "$HERE/../a1-disk-full/probe.py" "$D/requests.tsv" "$arm$k" & local probe=$!; sleep 1; kill -0 $probe || { echo "부하기가 뜨지 않았다"; exit 1; }
   sampler & local s1=$!; trap 'kill '"$probe $s1"' 2>/dev/null || true' EXIT
   sleep 15; ev normal; sleep "$NORM"; scores > "$D/scores.txt"
   local avail; avail=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo); ev "ramp 남은 ${avail}MB + ${over}MB"
