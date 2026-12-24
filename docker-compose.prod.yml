@@ -97,7 +97,7 @@ services:
     networks:
       - shadowfit-net
 
-  shadowfit-backend:
+  shadowfit-backend: &backend
     # IMAGE_REPO 를 두는 이유: 포크나 다른 조직에서도 그대로 쓰이게 하기 위해서다.
     # 기본값은 이 저장소의 GHCR 경로(소문자 — GHCR 요구사항).
     image: ${BACKEND_IMAGE:-ghcr.io/shadowfit/init/backend}:${IMAGE_TAG:-latest}
@@ -199,6 +199,19 @@ services:
       start_period: 90s
     networks:
       - shadowfit-net
+
+  # 배포 때만 잠깐 뜨는 여벌 — 본체를 바꾸는 동안 요청을 받는다(infra/host/rollout/backend-surge.sh). 평소에는 프로파일이 꺼져 있다.
+  # 설정은 본체와 같고, 같은 네트워크 이름(shadowfit-backend)을 써서 앞단·AI 가 주소를 바꾸지 않고 여벌에 닿는다.
+  shadowfit-backend-surge:
+    <<: *backend
+    container_name: shadowfit-backend-surge
+    profiles: ["surge"]
+    restart: "no"
+    ports: []
+    networks:
+      shadowfit-net:
+        aliases:
+          - shadowfit-backend
 
   shadowfit-ai:
     image: ${AI_IMAGE:-ghcr.io/shadowfit/init/ai-server}:${IMAGE_TAG:-latest}

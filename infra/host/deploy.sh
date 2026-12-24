@@ -156,6 +156,8 @@ write_override() {
 services:
   shadowfit-backend:
     image: $IMAGE_REPO/backend:$1
+  shadowfit-backend-surge:
+    image: $IMAGE_REPO/backend:$1
   shadowfit-ai:
     image: $IMAGE_REPO/ai-server:$2
   mysql:
@@ -240,15 +242,46 @@ smoke() {
   fi
 }
 
+# 백엔드 무중단 교체(여벌 하나를 겹쳐 띄운다). SCHEMA_UNCHANGED 는 아래 «마이그레이션 직전 백업» 이 정한다.
+source "$REL/infra/host/rollout/backend-surge.sh"
+
 # 🔴 이 함수는 `if rollout ...` 안에서 불리므로 set -e 가 꺼진다. 각 단계를 && 로 이어야
 #    `pull` 이 실패했을 때 "옛 컨테이너가 아직 healthy" 라는 이유로 성공으로 판정되지 않는다.
+# 컨테이너를 바꾸는 동안 사용자가 몇 초 못 썼나 (자동화 후보 §1-17). 1초마다 백엔드·AI 를 쳐서 실패한 초를 센다.
+# 바깥이 아니라 호스트에서 재므로 앞단(edge) 재기동은 안 들어간다. 재는 것이 실패해도 배포에는 영향이 없다.
+watch_downtime() { # 결과 파일
+  local b=0 a=0 b_down a_down start
+  while :; do
+    start=$SECONDS b_down=0 a_down=0
+    # 401 이어도 떠 있는 것이다. 본체를 바꾸는 동안은 여벌이 요청을 받는다.
+    curl -s -o /dev/null --max-time 2 http://127.0.0.1:8080/ || backend_surge_answers || b_down=1
+    curl -fs -o /dev/null --max-time 2 http://127.0.0.1:8000/health || a_down=1 # nginx 의 502 는 못 쓰는 것이다
+    sleep 1
+    b=$((b + b_down * (SECONDS - start))) a=$((a + a_down * (SECONDS - start)))
+    echo "backend ${b}초 · ai ${a}초" > "$1"
+  done
+}
 rollout() {
   ADMIN_ENABLED="${3:-}"
-  write_override "$1" "$2" "${3:-}" \
-    && dc pull \
-    && dc up -d --remove-orphans \
-    && wait_healthy \
-    && smoke
+  write_override "$1" "$2" "${3:-}" && dc pull && backend_surge_up || return 1
+  local rc=0 out watcher
+  out="$(mktemp)"
+  watch_downtime "$out" 9>&- &
+  watcher=$!
+  replace_all || rc=1
+  kill "$watcher" 2>/dev/null || true
+  wait "$watcher" 2>/dev/null || true
+  log "중단 시간: $(cat "$out")"
+  rm -f "$out"
+  [ $rc = 0 ] && smoke
+}
+
+# 여벌은 교체가 실패해도 지운다 — 남으면 메모리를 계속 쓰고, 롤백한 뒤에도 새 버전이 요청을 받는다.
+replace_all() {
+  local rc=0
+  { dc up -d --remove-orphans && wait_healthy; } || rc=1
+  backend_surge_down
+  return $rc
 }
 
 # ── 복구 전용: MySQL 만 ─────────────────────────────────────────────────────
@@ -379,6 +412,21 @@ else
   log "⚠️ 쿼리 주간 보고 타이머 설치 실패 — 느린 쿼리 보고가 오지 않는다(배포에는 영향 없음)"
 fi
 
+# ── 주간 운영 요약 타이머 (자동화 후보 §5-7-2·§4-9) ──────────────────────────────────────
+# slow_query_report.py 의 함수를 쓰므로 같은 폴더에 둔다.
+install_weekly_ops_report() {
+  install -m 0755 "$REL/infra/host/db/weekly_ops_report.py" "$ROOT/db/weekly_ops_report.py" \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-weekly-ops-report.service" /etc/systemd/system/ \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-weekly-ops-report.timer"   /etc/systemd/system/ \
+    && systemctl daemon-reload \
+    && systemctl enable --now shadowfit-weekly-ops-report.timer
+}
+if install_weekly_ops_report; then
+  log "주간 운영 요약 타이머 설치 완료: $(systemctl list-timers shadowfit-weekly-ops-report.timer --no-legend | head -1)"
+else
+  log "⚠️ 주간 운영 요약 타이머 설치 실패 — 월요일 요약이 오지 않는다(배포에는 영향 없음)"
+fi
+
 # ── binlog 반출 타이머 (docs/decisions/binlog-shipping.md) ───────────────────────────────
 install_binlog_ship() {
   [ -f "$REL/infra/host/db/ship-binlogs.sh" ] || { log "binlog 반출 건너뜀 — 번들에 ship-binlogs.sh 가 없다"; return 0; }
@@ -403,11 +451,13 @@ fi
 
 # ── 새 마이그레이션이 있으면 먼저 백업 ──────────────────────────────────────
 # 롤백은 이미지만 되돌리므로 스키마·데이터를 되돌릴 지점을 여기서 만든다. 못 만들면 아무것도 바꾸지 않고 멈춘다.
-if ! BACKUP_S3_URI="${BACKUP_S3_URI:-}" BACKUP_DIR="${BACKUP_DIR:-/var/backups/shadowfit}" \
+SCHEMA_UNCHANGED_FILE="$(mktemp)"
+if ! SCHEMA_UNCHANGED_FILE="$SCHEMA_UNCHANGED_FILE" BACKUP_S3_URI="${BACKUP_S3_URI:-}" BACKUP_DIR="${BACKUP_DIR:-/var/backups/shadowfit}" \
      bash "$REL/scripts/backup/pre-migration-backup.sh" "$IMAGE_REPO/backend:$BACKEND_TAG"; then
   log "배포 중단 — 마이그레이션 직전 백업을 뜨지 못했다. 떠 있는 서비스는 그대로다. 디스크·MySQL 상태를 보고 다시 배포할 것"
   exit 1
 fi
+SCHEMA_UNCHANGED="$(cat "$SCHEMA_UNCHANGED_FILE")"; rm -f "$SCHEMA_UNCHANGED_FILE"
 
 log "배포: backend=$BACKEND_TAG ai=$AI_TAG admin-web=${ADMIN_TAG:-없음} (이전: backend=${CUR_BACKEND_TAG:-없음} ai=${CUR_AI_TAG:-없음} admin-web=${CUR_ADMIN_TAG:-없음})"
 if rollout "$BACKEND_TAG" "$AI_TAG" "$ADMIN_TAG"; then

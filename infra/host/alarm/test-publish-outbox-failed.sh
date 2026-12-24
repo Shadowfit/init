@@ -8,6 +8,7 @@
 # 2. 증가분: 3 → 5 면 OutboxFailedNew=2, 5 → 4(정리로 감소)면 0.
 # 3. 지표 줄이 없으면 지표를 올리지 않고 실패한다.
 # 4. 데이터 규칙 게이지(§4-8)는 규칙별 줄을 더해 DataRuleViolations 로 올리고, 없으면 그 지표만 건너뛴다.
+# 5. 관리자 할 일 게이지: 수준값과 증가분. 6. 요청·5xx 카운터: 처음은 0(기준), 그 뒤 증가분, 재기동으로 줄면 지금 값.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -69,6 +70,33 @@ printf '%s\n' 'shadowfit_data_rule_violations{application="shadowfit",rule="memb
   'shadowfit_data_rule_violations{application="shadowfit",rule="stale_in_progress_session"} 1.0' > "$WORK/rules"
 run
 if tail -1 "$WORK/aws.log" | grep -q "DataRuleViolations,Value=3,"; then ok "2 + 0 + 1 = 3"; else bad "합계: $(tail -1 "$WORK/aws.log")"; fi
+rm -f "$WORK/rules"
+
+last() { tail -1 "$WORK/aws.log" | grep -o "MetricName=$1,Value=[0-9]*" | sed 's/.*=//' || true; }
+want() { local got; got="$(last "$1")"; if [ "$got" = "$2" ]; then ok "$3 ($1=${got:-없음})"; else bad "$3 — $1 기대 '$2', 실제 '$got'"; fi; }
+
+echo "5. 관리자 할 일"
+run; want ModerationPending "" "게이지 없음 → 건너뜀"
+gauges() { printf '%s\n' "shadowfit_moderation_pending{application=\"shadowfit\"} $1.0" \
+  "shadowfit_moderation_oldest_pending_minutes{application=\"shadowfit\"} 750.0" \
+  "shadowfit_reference_unfinished{application=\"shadowfit\"} $2.0" \
+  "shadowfit_files_orphan{application=\"shadowfit\",store=\"feed_photo\"} 2.0" \
+  "shadowfit_files_orphan{application=\"shadowfit\",store=\"reference_video\"} 1.0" > "$WORK/rules"; }
+gauges 1 1; run
+want ModerationPendingNew 1 "처음 1건"; want ModerationOldestMinutes 750 "가장 오래 기다린 분"; want OrphanFiles 3 "저장소 둘의 합"
+gauges 3 1; run
+want ModerationPendingNew 2 "1 → 3 = 2"; want ReferenceUnfinished 1 "그대로"; want ReferenceUnfinishedNew 0 "새 실패 없음"
+gauges 0 0; run
+want ModerationPendingNew 0 "처리되어 줄면 0"
+
+echo "6. 요청 수와 5xx"
+http() { printf '%s\n' "http_server_requests_seconds_count{method=\"GET\",status=\"200\",uri=\"/a\"} $1" \
+  "http_server_requests_seconds_count{method=\"GET\",status=\"503\",uri=\"/a\"} $2" \
+  "http_server_requests_seconds_count{method=\"GET\",status=\"404\",uri=\"/500\"} 1" \
+  "http_server_requests_seconds_sum{method=\"GET\",status=\"500\",uri=\"/a\"} 99" > "$WORK/rules"; }
+http 1.0E3 4; run; want Http5xx 0 "처음은 기준만"; want HttpRequests 0 "처음은 기준만"
+http 1.02E3 7; run; want Http5xx 3 "4 → 7 = 3"; want HttpRequests 23 "지수 표기도 읽는다"
+http 10 2; run; want Http5xx 2 "재기동으로 줄면 지금 값"
 rm -f "$WORK/rules"
 
 echo

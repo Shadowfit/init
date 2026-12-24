@@ -144,3 +144,63 @@ resource "aws_cloudwatch_metric_alarm" "outbox_metric_missing" {
   alarm_actions       = [aws_sns_topic.alerts.arn]
   ok_actions          = [aws_sns_topic.alerts.arn]
 }
+
+# 3) 관리자가 볼 일 (2026-12-24, §5-7-1·§3-2·§2-2). 증가분(*New)에 건다 — 1번과 같은 이유로, 처리 전에 두 번째 건이 생겨도 다시 알린다.
+#    지표는 1번과 같은 스크립트가 올리므로 끊기면 2번이 알린다.
+#    ⚠️ Claude 선택(사용자 미확정, 2026-12-24): 신고 대기 12시간(ModerationMetrics 주석의 값), 5xx 5분에 5건(잰 값이 아니다).
+locals {
+  app_alarms = {
+    moderation-pending = {
+      metric    = "ModerationPendingNew"
+      statistic = "Sum"
+      threshold = 0
+      ok        = false
+      text      = "검토할 신고가 새로 생겼다(누적 신고로 자동 숨김된 글·응원, 신고된 회원). 관리자 웹 «신고» 에서 복구하거나 삭제한다"
+    }
+    moderation-overdue = {
+      metric    = "ModerationOldestMinutes"
+      statistic = "Maximum"
+      threshold = 720
+      ok        = true
+      text      = "신고 하나가 12시간 넘게 검토되지 않았다 — 24시간 안에 대응하기로 했다. 관리자 웹 «신고»"
+    }
+    reference-unfinished = {
+      metric    = "ReferenceUnfinishedNew"
+      statistic = "Sum"
+      threshold = 0
+      ok        = false
+      text      = "기준 영상 처리가 실패했거나 1시간 넘게 멈췄다. 관리자 웹 «운동» 상세의 실패 사유를 보고 다시 올린다"
+    }
+    orphan-files = {
+      metric    = "OrphanFilesNew"
+      statistic = "Sum"
+      threshold = 0
+      ok        = false
+      text      = "가리키는 행이 없는 사진·영상 파일이 생겼다(탈퇴 회원 사진일 수 있다). 백엔드 로그 «파일과 DB 가 어긋난다» · «삭제 실패»"
+    }
+    http-5xx = {
+      metric    = "Http5xx"
+      statistic = "Sum"
+      threshold = 4
+      ok        = true
+      text      = "백엔드가 5분 동안 5xx 를 5번 넘게 돌려줬다. 확인: docker logs --since 10m shadowfit-backend"
+    }
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "app" {
+  for_each = local.app_alarms
+
+  alarm_name          = "${var.name}-${each.key}"
+  alarm_description   = each.value.text
+  namespace           = "ShadowFit"
+  metric_name         = each.value.metric
+  statistic           = each.value.statistic
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = each.value.threshold
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = each.value.ok ? [aws_sns_topic.alerts.arn] : []
+}
