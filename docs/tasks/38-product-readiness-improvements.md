@@ -39,7 +39,7 @@
 | A4 | 🔶 | `eas.json`(development·preview·production, `autoIncrement`)·`name`/`slug`/`scheme` ✅. **`bundleIdentifier`·`package` 미정**(문서 39 D-2) |
 | A5 | ✅ | 카메라 권한 문구 + 영구 거부 시 `Linking.openSettings`(`exercise.tsx:545`) |
 | A6 | 🔶 | 빌드 때 `EXPO_PUBLIC_API_BASE_URL` 주입·릴리스 http 차단(#877), 가짜 `api.shadowfit.com` 제거. **운영 도메인 미정** |
-| A7 | ✅ | 가짜 재설정 화면·진입 링크 제거(`reset-password.tsx` 없음). 12-11: 마이페이지 «문의하기»(`utils/support.ts`, 메일 주소는 `EXPO_PUBLIC_SUPPORT_EMAIL` — **주소 미정**) |
+| A7 | ✅ | 가짜 재설정 화면·진입 링크 제거(`reset-password.tsx` 없음). 12-11: 마이페이지 «문의하기»(`utils/support.ts`, 메일 주소는 `EXPO_PUBLIC_SUPPORT_EMAIL` — **주소 미정**). 2026-12-24 앱 안 1:1 문의([문서 42](42-inquiry.md)) |
 | A8 | 🔶 | **#960(12-02)**: `@sentry/react-native`·`expo-updates` 도입(`frontend/lib/sentry.ts`). 익명 에러만(`sendDefaultPii: false`, 세션 추적·화면 캡처 끔, `utils/sentryScrub` 가 본문·토큰·이메일·사진 제거). **`EXPO_PUBLIC_SENTRY_DSN` 이 없으면 꺼진 채 빌드된다 — 계정·DSN 이 아직 없어 실제로는 켜져 있지 않다.** 처리방침 위탁·국외이전 항목에 Sentry 추가 필요(39 D-7) (12-04) |
 | B1 | ✅ | `JwtUtil` `typ` claim, `JwtAuthFilter` 가 refresh 를 거부 |
 | B2 | ✅ | 계정 없음·비밀번호 불일치를 같은 코드로, 더미 해시로 응답 시간도 맞춤(`MemberService`) |
@@ -79,9 +79,9 @@
 | F4 | 🔶 | 운동 중 뒤로가기(소프트·하드)가 종료 확인을 거친다(`handleBack`). 격자·전체화면 버튼은 재확인 못 함 |
 | F5 | 🔶 | **폰에서 관절 찾기**(ADR-0014): `frontend/modules/pose-camera`(Expo 로컬 모듈, MediaPipe Pose Landmarker 15fps)로 좌표만 묶어 보낸다(#1042), 미리보기 속도로 full → lite → 사진 방식을 고른다(#1043), 서버 쪽 좌표 입력 `POST /pose/frames`(#1038)·입력 방식 기록(#1039). 사진 방식은 대체 경로로 남았다. **확인된 것은 iOS 시뮬레이터 빌드까지** — 실기기 속도·발열·iOS 실제 동작은 미확인(Apple 개발자 계정 필요) (12-11) |
 | F6 | 🔶 | 접근성 라벨 41곳(`accessibilityLabel`, `app`·`components`; 11-26: 28곳, 11-18: 약 9곳). **#962**: 이름 없던 아이콘 버튼 22개·입력창·스위치 (12-04) |
-| F7 | ✅ | TODO 2건(공지·QnA)만 남음. 진입점은 `__DEV__`, **딥링크 차단은 #936 으로 머지됨**(릴리스에서 `DevOnlyRoute` 가 홈으로 리다이렉트, 실제 릴리스 빌드에서 딥링크를 열어 본 적은 없음). 서버 API 는 없다(실서비스 전 필요) |
+| F7 | ✅ | TODO 는 공지 1건만 남음(Q&A 목업은 1:1 문의로 바꿨다, [문서 42](42-inquiry.md)). 진입점은 `__DEV__`, **딥링크 차단은 #936 으로 머지됨**(릴리스에서 `DevOnlyRoute` 가 홈으로 리다이렉트, 실제 릴리스 빌드에서 딥링크를 열어 본 적은 없음). 공지 서버 API 는 없다(실서비스 전 필요) |
 | G1 | ✅ | **#964**: 관리자 웹 배포 구성 — 이미지(`admin-web/Dockerfile`·`Caddyfile`), 운영 compose `admin-web`(`127.0.0.1:8090` 에만 게시), 배포 스크립트 (12-04). 앞단 Caddy 의 `admin.<SITE_DOMAIN>` 으로 공개(C2), 12-05 «CD — admin-web 이미지» 성공 뒤 자동 배포 성공 (12-06) |
-| G3 | 🔶 | **#976**: 신고·누적 자동 숨김·관리자 검수 API(`AdminModerationController`)와 조치 기록(`moderation_actions`). 회원 정지·해제(문서 40 R4, 2026-12-24). 권한 변경·공지·QnA 관리 없음, 조치 기록 밖의 관리자 감사 로그 없음 (12-06) |
+| G3 | 🔶 | **#976**: 신고·누적 자동 숨김·관리자 검수 API(`AdminModerationController`)와 조치 기록(`moderation_actions`). 회원 정지·해제(문서 40 R4, 2026-12-24). 문의 답변 화면(문서 42). 권한 변경·공지 관리 없음, 조치 기록 밖의 관리자 감사 로그 없음 (12-06) |
 | G2 | ❓ | 재확인 못 함 |
 
 ### 2026-12-07 추가 점검 — 위 표에 없던 항목
@@ -117,7 +117,7 @@
 | 상태 | 항목 | 근거 |
 |---|---|---|
 | 🔶 | 푸시가 실제로 안 간다 — 백엔드 발송(`ExpoPushClient`)·토큰 API(`PushTokenController`)는 있는데 앱이 토큰을 등록하지 않는다(`expo-notifications` 없음) → 12-12 앱이 로그인·동의·온보딩 뒤 토큰 등록, 알림 누르면 알림함. **남은 것(사람): EAS 프로젝트 ID·안드로이드 FCM 자격 증명, 실기기 수신 확인** | `frontend/lib/push.ts` |
-| 🔶 | 문의 창구 없음(A7 의 «대체 안내» 와 같은 갭) → 12-11 마이페이지 «고객 지원» 에 «문의하기»(메일). **받을 메일 주소는 사람이 정해 빌드 env 에 넣을 것**. 소셜 로그인을 넣으면 iOS 는 Apple 로그인도 필요 | `frontend/utils/support.ts` |
+| 🔶 | 문의 창구 없음(A7 의 «대체 안내» 와 같은 갭) → 12-11 마이페이지 «고객 지원» 에 «문의하기»(메일) → 2026-12-24 앱 안 1:1 문의([문서 42](42-inquiry.md)). 메일은 로그인할 수 없는 사람용으로 남는다. **받을 메일 주소는 사람이 정해 빌드 env 에 넣을 것**. 소셜 로그인을 넣으면 iOS 는 Apple 로그인도 필요 | `frontend/utils/support.ts` |
 | ✅ | 건강 면책 문구가 약관에만 있다 — «재활» 페르소나가 의료 서비스로 보일 수 있어 앱 안에도 필요 → 12-11 첫 운동 전 한 번 확인 + 마이페이지 «건강 관련 안내» | `frontend/lib/healthNotice.ts` |
 | 🔶 | 분석 가능한 종목이 스쿼트·런지 둘. 플랭크는 DB 에 있지만 분석기가 없다(`analyzer_registry.py` `{1: squat, 2: lunge}`) | 아키텍처 후보 §6 «종목을 규칙 데이터로» |
 | 🔶 | 사용자 행동 분석 없음(Sentry 는 오류만) — 가입 → 첫 운동 → 7일 재방문을 못 본다 | |
@@ -148,7 +148,7 @@
 | ✅ | 금칙어 필터(문서 40 R5) — 캡션·응원·닉네임·모임 이름·설명 저장 때 거절. Apple 1.2 의 «부적절 콘텐츠를 거르는 수단» | `ProfanityFilter` + `resources/moderation/banned-words.txt`·`allowed-words.txt`. 가입 닉네임·모임 생성·공유 캡션·피드 응원·친구 응원 5곳에서 400 `M001`. 가입 화면은 아이디 칸 아래, 나머지는 기존 실패 팝업에 서버 문구가 뜬다 |
 | ✅ | ~~회원 기간 정지·해제(문서 40 R4)~~ → 2026-12-24 7일·30일·영구, 관리자 웹 회원 상세·신고 화면에서. 실제 서버에서는 아직 안 눌러 봤다 | `AdminModerationService.suspend`, V46 |
 | ✅ | ~~커뮤니티 약관 동의(문서 40 R6)~~ → 2026-12-24 모임 첫 진입 때 앱이 받고 서버도 확인한다(`consent.enforce` 켰을 때). 규칙 문구는 미확정 | `ConsentType.COMMUNITY`, `CommunityConsentGate.tsx` |
-| ❌ | 문의 창구·공지·QnA 서버 API(A7·F7 과 같은 갭) | `controller/` 에 해당 컨트롤러 없음 |
+| 🔶 | 문의 창구·공지·QnA 서버 API(A7·F7 과 같은 갭) | 문의는 2026-12-24 앱 안 1:1 문의([문서 42](42-inquiry.md)). 공지 API 는 없다 |
 | 🔶 | 비밀번호 재설정 — 2026-12-24 서버·앱 구현. **메일 발송 업체를 정해 `MAIL_*` 를 넣어야 동작한다**(그 전에는 503). 실제 메일은 아직 안 보내 봤다 | [`41-password-reset.md`](41-password-reset.md), V47 |
 
 **결함**
@@ -167,7 +167,7 @@
 | 🔶 | 관리자 감사 로그 — 신고 조치 기록(`moderation_actions`) 밖의 관리자 행동(글·모임 삭제, 권한 변경)은 안 남는다(G3) | |
 | 🔶 | spring-webmvc CRITICAL 2건 — 위 «보안» 표의 같은 항목. 수정본이 Spring Boot 4 에만 있어 메이저 업그레이드가 필요하다 | Dependabot, [`../decisions/major-version-upgrade-policy.md`](../decisions/major-version-upgrade-policy.md) |
 
-**정리.** Spring 에 남아 있던 큰 덩어리 둘은 끝났다 — 체중 문제는 2026-12-23, 문서 40 ③(정지·필터·커뮤니티 동의)은 2026-12-24. Spring 쪽 출시 차단은 문의와 비밀번호 재설정의 메일 업체 결정만 남는다(문서 41).
+**정리.** Spring 에 남아 있던 큰 덩어리 둘은 끝났다 — 체중 문제는 2026-12-23, 문서 40 ③(정지·필터·커뮤니티 동의)은 2026-12-24. 문의도 같은 날 끝났다(문서 42). Spring 쪽 출시 차단은 비밀번호 재설정의 메일 업체 결정만 남는다(문서 41).
 
 **admin-web 쪽 (같은 날 확인)**
 
@@ -351,7 +351,7 @@
 4. **TLS·프록시(C2)**: Caddy + `forward-headers-strategy` + rate limit 통합 테스트를 한 묶음으로.
 5. **빌드·관측(A4·A8)**: bundle id 확정 후 EAS 빌드, Sentry(개인정보 마스킹 포함).
 6. **AI 인증 마무리(B4·B5)**: 정적 공개 토큰 제거 3단계, 세션 없는 `/pose` 경로.
-7. **앱 마무리**: 푸시 알림(`expo-notifications` 미설치 — 친구 재촉·응원이 폰에 안 온다), 마이페이지·출석 달력 로딩 실패, 운동 중 연결 끊김, 공지·QnA 실제 API 또는 연락 채널(문의 메일).
+7. **앱 마무리**: 푸시 알림(`expo-notifications` 미설치 — 친구 재촉·응원이 폰에 안 온다), 마이페이지·출석 달력 로딩 실패, 운동 중 연결 끊김, 공지 실제 API, 문의 메일 주소(문의 자체는 문서 42).
 8. **병행**: 알람 범위 확대(백업 실패·백엔드 다운·pending 적체), 베타 10명 모집 → E 계열 정확도 데이터.
 
 ### 원문 (2026-11-18)

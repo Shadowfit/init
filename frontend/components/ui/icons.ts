@@ -33,7 +33,6 @@ export { default as Flame } from 'lucide-react-native/icons/flame';
 export { default as Grid3x3 } from 'lucide-react-native/icons/grid-3x3';
 export { default as Heart } from 'lucide-react-native/icons/heart';
 export { default as HeartPulse } from 'lucide-react-native/icons/heart-pulse';
-export { default as HelpCircle } from 'lucide-react-native/icons/help-circle';
 export { default as Home } from 'lucide-react-native/icons/home';
 export { default as ImagePlus } from 'lucide-react-native/icons/image-plus';
 export { default as KeyRound } from 'lucide-react-native/icons/key-round';

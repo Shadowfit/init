@@ -1,0 +1,113 @@
+import { useState } from 'react';
+import { api } from '../api';
+import { dt } from '../format';
+import type { Inquiry, Page } from '../types';
+import { Badge, ErrorBox, Modal, PageHead, Pager, Spinner, useLoad, useToast } from '../ui';
+
+/** 1:1 문의 — 문서 42. 오래 기다린 것부터 보고 답한다. 답은 회원의 앱에 «답변 도착» 으로 보인다(메일·푸시는 가지 않는다). */
+
+type Status = 'OPEN' | 'ANSWERED';
+const STATUS: Record<Status, string> = { OPEN: '답변 대기', ANSWERED: '답변함' };
+const CATEGORY: Record<Inquiry['category'], string> = {
+  ACCOUNT: '계정', WORKOUT: '운동·자세 분석', BUG: '오류 신고', SUGGESTION: '제안', OTHER: '기타',
+};
+const ANSWER_MAX = 1000; // 서버 InquiryAnswerRequestDto.answer @Size(max = 1000)
+
+export default function Inquiries() {
+  const toast = useToast();
+  const [q, setQ] = useState<{ status: Status; page: number }>({ status: 'OPEN', page: 0 });
+  const [target, setTarget] = useState<Inquiry | null>(null);
+  const { data, error, loading, reload } = useLoad(
+    () => api<Page<Inquiry>>('/admin/inquiries', { query: { status: q.status, page: q.page, size: 20 } }),
+    [q.status, q.page],
+  );
+
+  return (
+    <>
+      <PageHead title="문의" sub="회원이 앱에서 보낸 1:1 문의예요. 오래 기다린 것부터 보여요. 답하면 회원의 마이페이지에 «답변 도착» 이 떠요." />
+      <div className="card">
+        <div className="filters">
+          <label className="field"><span>상태</span>
+            <select id="inquiry-status" className="select" value={q.status} onChange={(e) => setQ({ status: e.target.value as Status, page: 0 })}>
+              {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </label>
+        </div>
+        {error ? <ErrorBox message={error} /> : loading && !data ? <Spinner /> : data && (
+          <>
+            <div className="table-wrap">
+              <table className="data">
+                <thead><tr><th>회원</th><th>종류</th><th>내용</th><th>보낸 시각</th><th></th></tr></thead>
+                <tbody>
+                  {data.content.length === 0 && (
+                    <tr><td colSpan={5} className="empty">{q.status === 'OPEN' ? '답변을 기다리는 문의가 없어요.' : '답변한 문의가 없어요.'}</td></tr>
+                  )}
+                  {data.content.map((i) => (
+                    <tr key={i.id}>
+                      <td><div className="cell-main">{i.username}</div><div className="cell-sub">{i.email}</div></td>
+                      <td style={{ whiteSpace: 'nowrap' }}><Badge tone="b-neutral" plain>{CATEGORY[i.category] ?? i.category}</Badge></td>
+                      <td style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', minWidth: 260, maxWidth: 520 }}>
+                        {i.content}
+                        {i.answer && (
+                          <div style={{ marginTop: 10 }}>
+                            <div className="cell-sub">답변 · {dt(i.answeredAt)} · {i.answeredBy} · {i.answerRead ? '회원이 읽음' : '아직 안 읽음'}</div>
+                            {i.answer}
+                          </div>
+                        )}
+                      </td>
+                      <td className="date">{dt(i.createdAt)}</td>
+                      <td>
+                        <button className={`btn btn-sm ${i.answer ? 'btn-outline' : 'btn-primary'}`} onClick={() => setTarget(i)}>
+                          {i.answer ? '답변 고치기' : '답변'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Pager page={data.page} totalPages={data.totalPages} total={data.totalElements} onPage={(p) => setQ((s) => ({ ...s, page: p }))} />
+          </>
+        )}
+      </div>
+      {target && (
+        <AnswerModal inquiry={target} onClose={() => setTarget(null)}
+          onDone={() => { toast('답변을 보냈어요.'); setTarget(null); reload(); }} />
+      )}
+    </>
+  );
+}
+
+function AnswerModal({ inquiry, onClose, onDone }: { inquiry: Inquiry; onClose: () => void; onDone: () => void }) {
+  const toast = useToast();
+  const [answer, setAnswer] = useState(inquiry.answer ?? '');
+  const [busy, setBusy] = useState(false);
+
+  async function submit() {
+    setBusy(true);
+    try {
+      await api(`/admin/inquiries/${inquiry.id}/answer`, { method: 'PUT', body: { answer: answer.trim() } });
+      onDone();
+    } catch (e: any) {
+      toast(e.message, true); // 쓴 답은 창에 그대로 둔다
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal title={inquiry.answer ? '답변 고치기' : '답변'} onClose={onClose} footer={
+      <>
+        <button className="btn btn-outline" onClick={onClose}>취소</button>
+        <button className="btn btn-primary" disabled={busy || !answer.trim()} onClick={submit}>답변 보내기</button>
+      </>
+    }>
+      <p><b>{inquiry.username}</b> · {CATEGORY[inquiry.category] ?? inquiry.category} · {dt(inquiry.createdAt)}</p>
+      <p style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{inquiry.content}</p>
+      <label className="field" style={{ marginTop: 12 }}>
+        <span>답변 (회원에게 그대로 보여요{inquiry.answer ? '. 고치면 «답변 도착» 이 다시 떠요' : ''})</span>
+        <textarea id="inquiry-answer" className="textarea" rows={8} maxLength={ANSWER_MAX} value={answer} onChange={(e) => setAnswer(e.target.value)} />
+      </label>
+      <div className="cell-sub" style={{ textAlign: 'right' }}>{answer.length}/{ANSWER_MAX}</div>
+    </Modal>
+  );
+}

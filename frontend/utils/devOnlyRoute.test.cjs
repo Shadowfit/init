@@ -1,4 +1,4 @@
-/* DevOnlyRoute 시험 — 릴리스에서 딥링크로 목업 화면(공지·Q&A)에 못 닿는지 실제로 렌더링해 본다:
+/* DevOnlyRoute 시험 — 릴리스에서 딥링크로 목업 화면(공지)에 못 닿는지 실제로 렌더링해 본다:
  *   node utils/devOnlyRoute.test.cjs
  * expo-router 는 네이티브·라우터 환경이 필요해 Redirect 만 바꿔치기한다. .tsx 변환은 register.cjs 가 건다. */
 const assert = require('assert/strict');
@@ -46,9 +46,9 @@ test('개발(__DEV__=true): 화면이 그대로 열린다', () => {
   assert.equal(tree.type, 'body-marker');
 });
 
-// 두 화면이 실제로 이 래퍼로 감싸져 있는지 — 래퍼만 있고 안 쓰면 아무것도 막지 못한다.
-console.log('공지·Q&A 화면이 래퍼를 쓴다');
-for (const file of ['notice.tsx', 'qna.tsx']) {
+// 화면이 실제로 이 래퍼로 감싸져 있는지 — 래퍼만 있고 안 쓰면 아무것도 막지 못한다.
+console.log('공지 화면이 래퍼를 쓴다');
+for (const file of ['notice.tsx']) {
   test(`${file}: DevOnlyRoute 로 본문을 감싼 기본 export`, () => {
     const src = fs.readFileSync(path.join(__dirname, '..', 'app', 'board', file), 'utf8');
     assert.match(src, /import DevOnlyRoute from '@\/components\/ui\/DevOnlyRoute'/);

@@ -13,7 +13,6 @@ import {
   Weight,
   UserCog,
   Megaphone,
-  HelpCircle,
   LogOut,
   Pencil,
   Sprout,
@@ -36,7 +35,7 @@ import { preferenceService } from '@/services/preferenceService';
 import type { OnboardingResponse } from '@/types/user';
 import type { TtsPreference } from '@/types/preference';
 import { COMMUNITY_ENABLED } from '@/constants/features';
-import { openSupportEmail } from '@/utils/support';
+import { inquiryService } from '@/services/inquiryService';
 import { openLegalDocument } from '@/utils/legalLinks';
 import { showHealthNotice } from '@/lib/healthNotice';
 
@@ -68,6 +67,15 @@ export default function MyPageScreen() {
   // 내 정보(온보딩 값) 조회 실패. 표시할 값이 아직 없을 때만 안내한다 — 캐시로 이미 보이고 있으면 그대로 둔다(F2).
   const [profileError, setProfileError] = useState(false);
   const [profileReload, setProfileReload] = useState(0);
+
+  // 문의 답변이 왔는지 — 들어올 때마다 새로 본다(읽고 돌아오면 바로 사라져야 한다). 실패하면 표시만 안 한다.
+  const [unreadAnswers, setUnreadAnswers] = useState(0);
+  useFocusEffect(
+    useCallback(() => {
+      if (!user?.email) return;
+      inquiryService.unreadCount().then((res) => setUnreadAnswers(res.data.count)).catch(() => {});
+    }, [user?.email]),
+  );
 
   // 화면 진입 / 재포커스 마다 조회하되 **5분 안에는 캐시를 쓴다** — 이 두 값은 이 앱 안에서 고칠 때만
   // 바뀐다. 고치는 곳이 캐시를 갱신·무효화한다(TTS 는 아래 핸들러가 setQueryData, 온보딩 저장은
@@ -298,31 +306,32 @@ export default function MyPageScreen() {
           <View />
         </View>
         {([
-          { Icon: Mail, label: '문의하기', onPress: () => { void openSupportEmail(); } },
+          { Icon: Mail, label: '문의하기', badge: unreadAnswers > 0 ? '답변 도착' : undefined, onPress: () => router.push('/inquiry' as any) },
           { Icon: ShieldAlert, label: '건강 관련 안내', onPress: showHealthNotice },
           // 차단은 커뮤니티 안에서만 생긴다 — 커뮤니티를 끈 빌드에는 보이지 않는다.
           ...(COMMUNITY_ENABLED ? [{ Icon: Ban, label: '차단한 사용자', onPress: () => router.push('/blocked' as any) }] : []),
           { Icon: FileText, label: '이용약관', onPress: () => { void openLegalDocument('terms'); } },
           { Icon: FileText, label: '개인정보 처리방침', onPress: () => { void openLegalDocument('privacy'); } },
-        ]).map(({ Icon, label, onPress }) => (
+        ] as { Icon: LucideIcon; label: string; badge?: string; onPress: () => void }[]).map(({ Icon, label, badge, onPress }) => (
           <TouchableOpacity
             key={label}
             style={styles.menuItem}
             activeOpacity={0.7}
             onPress={onPress}
             accessibilityRole="button"
-            accessibilityLabel={label}
+            accessibilityLabel={badge ? `${label}, ${badge}` : label}
           >
             <View style={styles.menuLeft}>
               <Icon size={18} color={COLORS.primary} strokeWidth={2} />
               <Text style={styles.menuText}>{label}</Text>
+              {badge && <Text style={styles.menuBadge}>{badge}</Text>}
             </View>
             <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
           </TouchableOpacity>
         ))}
 
         {/* 게시판 — 서버 API 가 없어 화면이 로컬 상태만 쓰는 목업이다(누구나 «공지» 를 써 올릴 수 있고 데이터가 저장되지 않는다).
-            그대로 사용자에게 보이면 가짜 공지·가짜 점검 안내가 노출되므로 개발 빌드에서만 연다. 실서비스로 열려면 공지·Q&A API 가 먼저 필요하다. */}
+            그대로 사용자에게 보이면 가짜 공지·가짜 점검 안내가 노출되므로 개발 빌드에서만 연다. 실서비스로 열려면 공지 API 가 먼저 필요하다. */}
         {__DEV__ && (
           <>
           <View style={styles.sectionHeader}>
@@ -339,19 +348,6 @@ export default function MyPageScreen() {
             <View style={styles.menuLeft}>
               <Megaphone size={18} color={COLORS.primary} strokeWidth={2} />
               <Text style={styles.menuText}>공지사항</Text>
-            </View>
-            <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={styles.menuItem}
-            activeOpacity={0.7}
-            onPress={() => router.push('/board/qna' as any)}
-          >
-            <View style={styles.menuLeft}>
-              <HelpCircle size={18} color={COLORS.primary} strokeWidth={2} />
-              <Text style={styles.menuText}>Q&A</Text>
             </View>
             <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
           </TouchableOpacity>
@@ -520,6 +516,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING.md,
   },
+  menuBadge: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.primary },
   menuText: {
     fontSize: FONT_SIZE.md,
     fontWeight: '600',

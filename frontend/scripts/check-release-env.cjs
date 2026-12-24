@@ -72,7 +72,7 @@ function validateReleaseEnv(env, profile) {
   const support = get('EXPO_PUBLIC_SUPPORT_EMAIL');
   if (support && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(support)) errors.push(`EXPO_PUBLIC_SUPPORT_EMAIL 이 메일 주소가 아니다(=${support})`);
   else if (!support && profile === 'production') {
-    warnings.push('EXPO_PUBLIC_SUPPORT_EMAIL 이 비어 있다 — 마이페이지 «문의하기» 가 «준비 중» 만 보여 준다. 문의 메일을 정해 넣을 것');
+    warnings.push('EXPO_PUBLIC_SUPPORT_EMAIL 이 비어 있다 — 로그인할 수 없는 사람이 연락할 길이 없다(로그인 화면의 «메일로 문의하기» 가 안 보인다). 문의 메일을 정해 넣을 것');
   }
 
   // 크래시 리포팅(A8) — 계정이 생기기 전에도 빌드는 돼야 하므로 비어 있으면 «주의» 만. production 에서만 본다
