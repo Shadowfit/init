@@ -1,0 +1,31 @@
+IN_PROGRESS	2500000
+COMPLETED	5000000
+FAILED	2500000
+IN_PROGRESS	2500000
+COMPLETED	5000000
+FAILED	2500000
+A	Created_tmp_disk_tables	2
+A	Handler_read_next	953019424
+A	Innodb_buffer_pool_read_ahead	171675
+A	Innodb_buffer_pool_read_requests	128231461
+A	Innodb_buffer_pool_reads	22823
+-> Group aggregate: count(s.id)  (cost=1.99e+6 rows=1203) (actual time=1414..5532 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=1.02e+6 rows=9.69e+6) (actual time=0.0566..3129 rows=10e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=1.99e+6 rows=1203) (actual time=1819..6372 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=1.02e+6 rows=9.69e+6) (actual time=0.0301..3570 rows=10e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=1.99e+6 rows=1203) (actual time=1904..6019 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=1.02e+6 rows=9.69e+6) (actual time=0.0413..3290 rows=10e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=1.99e+6 rows=1203) (actual time=1458..6460 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=1.02e+6 rows=9.69e+6) (actual time=0.0176..3584 rows=10e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=1.99e+6 rows=1203) (actual time=1581..4697 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=1.02e+6 rows=9.69e+6) (actual time=0.0284..2611 rows=10e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=1.99e+6 rows=1203) (actual time=1313..4833 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=1.02e+6 rows=9.69e+6) (actual time=0.0291..2698 rows=10e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=1.99e+6 rows=1203) (actual time=1331..4469 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=1.02e+6 rows=9.69e+6) (actual time=0.021..2474 rows=10e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=1.99e+6 rows=1203) (actual time=918..3272 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=1.02e+6 rows=9.69e+6) (actual time=0.0786..1777 rows=10e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=1.99e+6 rows=1203) (actual time=790..3307 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=1.02e+6 rows=9.69e+6) (actual time=0.0179..1816 rows=10e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=1.99e+6 rows=1203) (actual time=798..3095 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=1.02e+6 rows=9.69e+6) (actual time=0.112..1682 rows=10e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=1.99e+6 rows=1203) (actual time=880..3074 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=1.02e+6 rows=9.69e+6) (actual time=0.0206..1666 rows=10e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=1.99e+6 rows=1203) (actual time=833..3048 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=1.02e+6 rows=9.69e+6) (actual time=0.0185..1646 rows=10e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=1.99e+6 rows=1203) (actual time=1020..5539 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=1.02e+6 rows=9.69e+6) (actual time=0.0174..3121 rows=10e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=1.99e+6 rows=1203) (actual time=2137..9143 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=1.02e+6 rows=9.69e+6) (actual time=0.0277..5086 rows=10e+6 loops=1)\n
+-> Group aggregate: count(s.id)  (cost=1.99e+6 rows=1203) (actual time=2806..7690 rows=3 loops=1)\n    -> Covering index scan on s using idx_session_status_starttime  (cost=1.02e+6 rows=9.69e+6) (actual time=0.0297..4237 rows=10e+6 loops=1)\n
+B	Created_tmp_disk_tables	2
+B	Handler_read_next	1103019424
+B	Innodb_buffer_pool_read_ahead	171675
+B	Innodb_buffer_pool_read_requests	130764856
+B	Innodb_buffer_pool_reads	22823

@@ -1,0 +1,10 @@
+== 1000000
+1	SIMPLE	s	NULL	index	idx_session_status_starttime	idx_session_status_starttime	7	NULL	994563	100.00	Using index
+== 2500000
+1	SIMPLE	s	NULL	index	idx_session_status_starttime	idx_session_status_starttime	7	NULL	2486142	100.00	Using index
+== 5000000
+1	SIMPLE	s	NULL	index	idx_session_status_starttime	idx_session_status_starttime	7	NULL	4847447	100.00	Using index
+== 10000000
+1	SIMPLE	s	NULL	index	idx_session_status_starttime	idx_session_status_starttime	7	NULL	9694376	100.00	Using index
+== 10000000 전체 색인
+1	SIMPLE	s	NULL	index	idx_session_status_starttime,idx_session_member_status_start,idx_session_member_exercise_status_start	idx_session_status_starttime	7	NULL	9694376	100.00	Using index
