@@ -37,7 +37,7 @@ export default function Inquiries() {
           <>
             <div className="table-wrap">
               <table className="data">
-                <thead><tr><th>회원</th><th>종류</th><th>내용</th><th>보낸 시각</th><th></th></tr></thead>
+                <thead><tr><th>회원</th><th>종류</th><th>내용</th><th>보낸 시각</th><th aria-label="작업" /></tr></thead>
                 <tbody>
                   {data.content.length === 0 && (
                     <tr><td colSpan={5} className="empty">{q.status === 'OPEN' ? '답변을 기다리는 문의가 없어요.' : '답변한 문의가 없어요.'}</td></tr>

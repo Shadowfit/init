@@ -228,6 +228,7 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 ## 알람 (서비스·호스트)
 
 `infra/terraform/alarm_host.tf`. 알림은 outbox 알람과 같은 Lambda → 같은 웹훅으로 간다. 다운·디스크·백업·인스턴스 알람은 **복구(🟢)도 알린다.**
+🔴 메시지에는 [대응 문서](../docs/alarm-runbook.md)의 해당 절로 가는 링크가 붙는다. 알람을 더하면 그 문서에도 절을 더한다(Lambda 시험이 확인한다).
 
 | 알람 | 무엇을 보나 | 울리는 조건 |
 |---|---|---|

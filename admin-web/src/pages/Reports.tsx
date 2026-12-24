@@ -79,7 +79,7 @@ export default function Reports() {
             <div className="table-wrap">
               <table className="data">
                 <thead><tr>
-                  <th>대상</th><th>내용 · 작성자</th><th>신고</th><th>신고 시각</th><th>지금</th><th></th>
+                  <th>대상</th><th>내용 · 작성자</th><th>신고</th><th>신고 시각</th><th>지금</th><th aria-label="작업" />
                 </tr></thead>
                 <tbody>
                   {data.content.length === 0 && (

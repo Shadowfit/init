@@ -183,3 +183,5 @@ data/
 infra/terraform/.build/
 contract-report/
 .schemathesis/
+# 앱 커버리지(§6-5)
+frontend/coverage/

@@ -16,10 +16,23 @@ import boto3
 
 _STATE_MARK = {"ALARM": "🔴", "OK": "🟢", "INSUFFICIENT_DATA": "⚪"}
 
+# 알람마다 대응 문서의 절로 가는 링크를 붙인다(§1-12). 절 제목 = 알람 이름에서 접두사(shadowfit-prod-)를 뺀 것.
+# 절이 빠지지 않았는지는 test_alert_forwarder.py 가 terraform 의 알람 이름과 맞춰 본다.
+_RUNBOOK_URL = "https://github.com/Shadowfit/init/blob/main/docs/alarm-runbook.md"
+_FUNCTION_SUFFIX = "alert-forwarder"
+
 
 def _webhook_url() -> str:
     ssm = boto3.client("ssm")
     return ssm.get_parameter(Name=os.environ["WEBHOOK_PARAM"], WithDecryption=True)["Parameter"]["Value"]
+
+
+def runbook_link(alarm_name: str) -> str:
+    """대응 문서 링크. 접두사는 이 함수의 이름(<접두사>alert-forwarder)에서 얻는다 — 모르면 문서 맨 위로 보낸다."""
+    prefix = os.environ.get("AWS_LAMBDA_FUNCTION_NAME", "").removesuffix(_FUNCTION_SUFFIX)
+    if prefix and alarm_name.startswith(prefix):
+        return f"{_RUNBOOK_URL}#{alarm_name[len(prefix):]}"
+    return _RUNBOOK_URL
 
 
 def format_message(alarm: dict) -> str:
@@ -30,6 +43,9 @@ def format_message(alarm: dict) -> str:
     ]
     if alarm.get("AlarmDescription"):
         lines.append(alarm["AlarmDescription"])
+    # 복구(OK)에는 할 일이 없으니 붙이지 않는다. <> 로 감싸면 Discord 가 미리보기 카드를 만들지 않고, Slack 에서도 링크다.
+    if state == "ALARM":
+        lines.append(f"대응: <{runbook_link(alarm.get('AlarmName', ''))}>")
     if alarm.get("NewStateReason"):
         lines.append(f"사유: {alarm['NewStateReason']}")
     if alarm.get("StateChangeTime"):

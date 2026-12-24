@@ -28,7 +28,7 @@ export default function Notices() {
           <>
             <div className="table-wrap">
               <table className="data">
-                <thead><tr><th>제목</th><th>상태</th><th>게시</th><th>마지막 수정</th><th></th></tr></thead>
+                <thead><tr><th>제목</th><th>상태</th><th>게시</th><th>마지막 수정</th><th aria-label="작업" /></tr></thead>
                 <tbody>
                   {data.content.length === 0 && <tr><td colSpan={5} className="empty">공지가 없어요.</td></tr>}
                   {data.content.map((n) => (
