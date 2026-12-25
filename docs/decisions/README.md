@@ -51,7 +51,7 @@
 - [resolution-tiers.md](./resolution-tiers.md) — 해상도별 다단계 롤업 설계 (보류 — 설계만 함, 만들지는 사용자 확인 후 결정)
 - [row-shape-partition-interaction.md](./row-shape-partition-interaction.md) — pose_data 행 모양과 파티션이 서로 주는 영향 (확정 — Q1·Q2 측정 완료, 영향 없음에 가까움)
 - [schema-migration-tracking.md](./schema-migration-tracking.md) — 스키마 마이그레이션 적용 이력 추적 방법 (확정 — Flyway 적용)
-- [skewed-distribution-optimizer-estimates.md](./skewed-distribution-optimizer-estimates.md) — 데이터가 한쪽으로 몰리면 옵티마이저 추정·계획이 바뀌는가: 대상 쿼리(주간 JSON_TABLE·대시보드 skip scan)·몰리게 할 컬럼·통계 조건·시드 설계 (결정 전)
+- [skewed-distribution-optimizer-estimates.md](./skewed-distribution-optimizer-estimates.md) — 데이터가 한쪽으로 몰리면 옵티마이저 추정·계획이 바뀌는가: 대상 쿼리(주간 JSON_TABLE·대시보드 skip scan)·몰리게 할 컬럼·통계 조건·시드 설계 (완료 — 2026-09-23 측정, 데이터가 몰려도 계획은 바뀌지 않음)
 - [session-index-composition.md](./session-index-composition.md) — exercise_sessions 인덱스 구성: 나누지 않고 합치기 (확정 — 2026-08-07 사용자 확인, 마이그레이션 반영)
 
 ## 부하테스트 방법론·실험 설계
@@ -72,12 +72,12 @@
 - [r10-loadgen-topology.md](./r10-loadgen-topology.md) — R10 실험 환경: 부하 생성기를 대상 서버에 함께 둘 것인가 (완료 — R10-a·R10-b 모두 측정, 한계의 정확한 원인은 미확정)
 - [read-path-spike-test.md](./read-path-spike-test.md) — 읽기 경로 스파이크 테스트 (확정 — 사용자 확인 후 EC2 2대에서 무인 측정 완료)
 - [round-to-round-nonreproducibility.md](./round-to-round-nonreproducibility.md) — 측정할 때마다 절대값이 다른 이유(+17.7%)를 찾는 설계 (진행중 — 축 B 실측으로 «서버 문제»로 판정, 보정값을 함께 적는 인용 규칙 ㉠ 채택. 축 A K=3은 미실행)
-- [session-spread-sweep.md](./session-spread-sweep.md) — 부하를 나눌 세션 수를 바꿔 가며 측정(100세션은 측정해서 정한 값이 아님) (보류 — 실행 전, 從 측정만 결정)
+- [session-spread-sweep.md](./session-spread-sweep.md) — 부하를 나눌 세션 수를 바꿔 가며 측정(100세션은 측정해서 정한 값이 아님) (완료 — 2026-08-18 측정, 1세션은 최고 처리량의 25%)
 - [slo-baseline.md](./slo-baseline.md) — SLO와 판정 기준: 얼마면 나쁜 것인가 (확정 — baseline/threshold 원칙 확정, 개별 값은 대부분 일부러 비워 둠)
 
 ## 세션·도메인 로직
 
-- [2026-05-27-channel-and-youtube-review.md](./2026-05-27-channel-and-youtube-review.md) — 실시간 채널 분석과 유튜브 좌표 활용 가능성 검토 기록 (미상)
+- [2026-05-27-channel-and-youtube-review.md](./2026-05-27-channel-and-youtube-review.md) — 실시간 채널(REST/WS) 비교와 유튜브 관절 좌표 분석 가능성 검토 기록 (분석 — 새 결정 없음)
 - [counted-reps-vs-scored-attempts.md](./counted-reps-vs-scored-attempts.md) — 인정한 반복만 채점하면 리포트 점수가 실제보다 좋게 나오는 문제: 인정 반복과 채점 시도 분리 (확정 — 2026-10-21 «2번»: 횟수는 원래 규칙대로 세고, 인정하지 않은 시도도 세어 화면·리포트에 반영. «1번»은 사람 판정과 달라 되돌림)
 - [feedback-238-review-triage.md](./feedback-238-review-triage.md) — PR #238 리뷰 지적 11건 분류·처리 (확정 — 2026-08-17, A·B와 C-1 방향 반영. 나머지는 각 문서의 열린 질문과 이슈로 넘김)
 - [feedback-argmax-rules.md](./feedback-argmax-rules.md) — argmax 귀속 계산 규칙(#228) (진행중 — 정규화·동점 미결정, 지금 코드는 argmax를 쓰지 않음)
@@ -97,7 +97,7 @@
 - [session-detector-ownership.md](./session-detector-ownership.md) — 검출기를 세션마다 둘지 스레드마다 둘지(#164) (확정 — ㄴ안 채택·구현 뒤, 2026-12-23 사진 경로와 함께 제거)
 - [session-end-trigger.md](./session-end-trigger.md) — 세션 종료 신호를 누가 보낼지 재검토(ET-A vs ET-B) (확정 — ET-H로 정정, 관련 문서 갱신 완료)
 - [session-lifecycle-checklist.md](./session-lifecycle-checklist.md) — 세션 생명주기(상태 관리) 설계 체크리스트 (진행중 — 대부분 구현 완료, `CANCELLED` 상태를 남길지와 reports precompute가 남음)
-- [session-liveness-vs-elapsed-time.md](./session-liveness-vs-elapsed-time.md) — 세션이 살아 있는지를 경과 시간으로 볼지 마지막 활동으로 볼지 (확정 — 결정 유지, 남은 항목은 우선순위를 정할 때만 참고)
+- [session-liveness-vs-elapsed-time.md](./session-liveness-vs-elapsed-time.md) — 세션이 살아 있는지를 경과 시간으로 볼지 마지막 활동으로 볼지 (확정 — 마지막 활동 기준으로 구현, 남은 항목은 우선순위를 정할 때만 참고)
 - [session-resume-and-ai-state.md](./session-resume-and-ai-state.md) — 세션 재개(resume)와 AI 분석 상태 보존 (확정 — 구현+통합 검증 완료, PR #62)
 - [tts-design.md](./tts-design.md) — TTS 음성 안내 설계 (미상)
 - [ux-mitigations-for-technical-limits.md](./ux-mitigations-for-technical-limits.md) — 기술로 해결하기 어려운 한계(프레임 수·촬영 각도·지연·정확도·서버 용량·종목 수)를 UX로 보완하기 (보류 — 후보·추천 순서까지, 템포 유도는 실기기에서 비교하기 전 가설)
@@ -109,7 +109,7 @@
 
 - [ai-auth-token-flow.md](./ai-auth-token-flow.md) — AI 인증 토큰 흐름(분기 I 재검토) (대체 — 공개 토큰을 없애고 세션 nonce 사용)
 - [ai-backend-coupling.md](./ai-backend-coupling.md) — AI↔Backend 결합 방식(분기 A~I) (확정 — H2 프론트 직접 호출 등 다수 채택)
-- [ai-session-ownership-verification.md](./ai-session-ownership-verification.md) — 세션 소유권 검증: 사용자 확인은 채널①에서만(#187) (진행중 — 코드로 확인할 내용은 확정, 실행 재현은 시작 전)
+- [ai-session-ownership-verification.md](./ai-session-ownership-verification.md) — 세션 소유권 검증: 사용자 확인은 채널①에서만(#187) (확정 — 세션 비밀값 검사 구현 완료, 실행 재현은 하지 않음)
 - [api-improvement-opportunities.md](./api-improvement-opportunities.md) — 지금까지 만든 API 점검 (확정 — 9개 항목 모두 커밋 반영 완료)
 - [resource-ownership-403-vs-404.md](./resource-ownership-403-vs-404.md) — 다른 사람의 리소스에 403과 404 중 무엇을 반환할지 (확정 — 2026-09-23 C 채택: 개인 소유 404·그룹 403, 로그는 구분하지 않음)
 - [architecture-review-2026-08-11.md](./architecture-review-2026-08-11.md) — 아키텍처 회고: 결함·다시 설계한다면·점수 (확정 — 새로 찾은 결함은 바로 수정, 결함 ⑤는 철회)
@@ -134,7 +134,7 @@
 
 - [admin-page-scope.md](./admin-page-scope.md) — 관리자 페이지 범위·필터 항목 (확정 — 별도 웹+페이지 번호 등 다수 확정)
 - [admin-role-provisioning.md](./admin-role-provisioning.md) — 관리자 권한을 주는 방법(가입 시 스스로 지정하던 방식 대체) (확정 — 2026-10-09 신청 기능 없이 수동 SQL로만)
-- [attack-surface-review-2026-12-09.md](./attack-surface-review-2026-12-09.md) — 공격받을 수 있는 지점 점검: 입구 셋(api·ai·admin)과 부족한 방어, 코드 밖 보안 자동화 (보류 — 조치는 사용자 확인 뒤, AI 프레임 요청 제한이 앞단 뒤에서 꺼진 것은 결함)
+- [attack-surface-review-2026-12-09.md](./attack-surface-review-2026-12-09.md) — 공격받을 수 있는 지점 점검: 입구 셋(api·ai·admin)과 부족한 방어, 코드 밖 보안 자동화 (진행중 — 점검 완료, AI 프레임 요청 제한 등 일부 조치 완료)
 - [external-integration-candidates.md](./external-integration-candidates.md) — 외부 통합 후보 비교(OAuth2/S3/푸시/결제/검색) (보류 — 추천만, 이후 S3·푸시는 다른 기능에서 사용)
 - [hash-function-selection.md](./hash-function-selection.md) — 해시·체크섬 함수: 목적별 분류와 고르는 방법 (확정 — 참고용)
 - [oauth-implementation-considerations.md](./oauth-implementation-considerations.md) — OAuth2 소셜 로그인을 넣기 전에 정할 것 (보류 — D1 포함 11건 모두 미결정, "아무것도 확정 안 함")
@@ -149,7 +149,7 @@
 - [spring-boot-4-migration-feasibility.md](./spring-boot-4-migration-feasibility.md) — Spring Boot 3.5.16 → 4.2.1 이전: 조사 결과와 옮기면서 확인한 것, 남은 일(Jackson 3 전환)
 - [replication-lag-and-semisync.md](./replication-lag-and-semisync.md) — 복제: 한 대가 죽어도 서비스할 수 있는지와 그 비용 (진행중 — 조건부 결론, 다른 AZ는 측정하지 않음)
 - [rpo-rto-targets.md](./rpo-rto-targets.md) — RPO·RTO 목표 정하기 (진행중 — 방향 확정: 백업+binlog는 서버 밖에 저장, 리플리카 보류, 반동기 미채택. 목표 RTO 확정, 반출 주기 60초 확정(FLUSH 측정 뒤 재확인), 백업 주기·보존 기간 미정)
-- [reverse-proxy-and-tls.md](./reverse-proxy-and-tls.md) — 리버스 프록시·TLS 종료: nginx를 넣어야 하나 (진행중 — 이슈 일부 등록, CORS PATCH 누락은 미등록)
+- [reverse-proxy-and-tls.md](./reverse-proxy-and-tls.md) — 리버스 프록시·TLS 종료: nginx를 넣어야 하나 (확정 — 앞단 Caddy로 구현, 본문은 배포 서버가 없던 때의 검토)
 
 ## 포트폴리오·전략·서사
 
@@ -189,7 +189,7 @@
 - [r276-lock-root-cause-fix.md](./r276-lock-root-cause-fix.md) — #276 근본 해결: 재시도가 아니라 «중복 하나가 파티션 끝을 잠그는» 원인 없애기 (확정 — READ COMMITTED 적용, 자연키 PK는 비용 측정 후 미결정)
 - [redesign-from-scratch-2026-09-11.md](./redesign-from-scratch-2026-09-11.md) — 처음으로 돌아간다면 — 재설계 후보 (2026-09-11) (미상)
 - [social-cheer-and-group-feed.md](./social-cheer-and-group-feed.md) — Decision: 친구 현황·재촉하기·모임 피드·출석 캘린더 — 레퍼런스 화면을 어디까지, 어떤 구조로 (미상)
-- [squat-repetition-counting.md](./squat-repetition-counting.md) — 스쿼트 반복 판정 근거와 검증 범위 (미상)
+- [squat-repetition-counting.md](./squat-repetition-counting.md) — 스쿼트 반복 판정 근거와 검증 범위 (확정 — 구현 완료, 하프 스쿼트 기준값은 실촬영 검증 전)
 - [sse-capacity-deep-dive.md](./sse-capacity-deep-dive.md) — SSE 캐파시티 깊이 파기 — 트레이너 모니터링이 실제로 어떻게 동작하나 (미상)
 - [sse-vs-websocket-review-depth.md](./sse-vs-websocket-review-depth.md) — SSE vs WebSocket — 기술 리뷰(면접) 소재로 뭐가 나은가 (미상)
 - [trainer-live-monitoring.md](./trainer-live-monitoring.md) — 실시간 트레이너 모니터링(SSE) (확정 — rep 단위 중계로 구현, 동시 연결 500개까지 측정 2026-08-30)
