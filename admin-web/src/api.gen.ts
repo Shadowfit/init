@@ -2654,6 +2654,8 @@ export interface components {
             };
             /** Format: int64 */
             reportCount: number;
+            /** @description CHEER: 신고 당시 문구(서로 다른 것만, 오래된 신고부터) — 작성자가 지우거나 고쳐도 남는다. 다른 대상은 빈 목록 */
+            reportedTexts: string[];
             /** @description 대상이 이미 지워졌으면 false(모임 삭제·탈퇴 등) — 미리보기가 비어 있다 */
             targetExists: boolean;
             /** Format: int64 */

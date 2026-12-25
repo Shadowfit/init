@@ -10,7 +10,7 @@ const DATA: Record<string, unknown> = {
   '/admin/exercises': page([]),
   '/admin/reports': page([{
     targetType: 'CHEER', targetId: 9, targetExists: false, moderationStatus: null, reportCount: 1, reasons: {},
-    firstReportedAt: NOW, lastReportedAt: NOW, text: null,
+    firstReportedAt: NOW, lastReportedAt: NOW, text: null, reportedTexts: ['별로네'],
   }]),
 };
 
@@ -25,6 +25,11 @@ test('작성자가 이미 지운 글의 신고도 기각해서 닫을 수 있다
   await userEvent.click(await screen.findByRole('button', { name: '기각' }));
   await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '신고 기각' }));
   await waitFor(() => expect(server.writes()).toEqual(['POST /admin/reports/targets/CHEER/9/restore']));
+});
+
+test('작성자가 지운 응원도 신고 당시 문구가 보인다', async () => {
+  open('/reports');
+  expect(await screen.findByText(/별로네/)).toBeTruthy();
 });
 
 test.each([

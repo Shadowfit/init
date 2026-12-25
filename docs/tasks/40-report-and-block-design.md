@@ -108,6 +108,8 @@ CREATE TABLE moderation_actions (
 
 **R2 신고가 쌓였을 때 숨기기**: 신고를 저장하는 트랜잭션에서 `COUNT(DISTINCT reporter_id) WHERE target AND status=OPEN`을 확인하고 3 이상이면 `moderation_status=HIDDEN`으로 바꿉니다. 여러 명이 동시에 신고해도 UNIQUE 키와 조건부 UPDATE(`WHERE moderation_status IS NULL`) 덕분에 한 번만 바뀝니다. 3은 설정값(`moderation.auto-hide-threshold`)입니다. MEMBER 신고는 자동으로 숨기지 않고 관리자만 검토합니다. 여러 명이 짜고 허위로 신고하면 사람이 자동으로 숨겨질 수 있기 때문입니다.
 
+**신고된 응원의 문구 보관**(2026-12-25 사용자 결정): 응원을 신고하면 그때의 문구를 `content_reports.reported_text`에 함께 저장합니다(V52). 작성자가 응원을 지우거나 고쳐도 관리자는 신고 화면에서 «신고 당시» 문구를 볼 수 있습니다. 신고를 닫은 뒤에도 남고, 작성자나 신고자가 탈퇴하면 신고와 함께 지워집니다. 공유 글은 작성자가 따로 지우거나 고칠 수 없어 저장하지 않습니다.
+
 **피드에서 빼는 것** (`GroupFeedService.feed`, 응원 목록, 사진 URL):
 - `moderation_status`가 HIDDEN이나 REMOVED인 글과 응원
 - 내가 신고한 글과 응원(OPEN인지와 관계없이)

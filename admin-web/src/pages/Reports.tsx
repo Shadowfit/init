@@ -154,7 +154,11 @@ export default function Reports() {
 }
 
 function Preview({ t }: { t: ReportTarget }) {
-  if (!t.targetExists) return <span className="cell-sub">대상이 이미 지워졌어요.</span>;
+  // 신고 뒤에 작성자가 지우거나 고친 응원 — 신고 당시 문구가 판단 근거다. 지금 문구와 같으면 두 번 보이지 않게 한다.
+  const before = (t.reportedTexts ?? []).filter((x) => x !== t.text).map((x) => (
+    <div key={x} style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', maxWidth: 420 }}><span className="cell-sub">신고 당시 </span>{x}</div>
+  ));
+  if (!t.targetExists) return <><span className="cell-sub">대상이 이미 지워졌어요.</span>{before}</>;
   const src = t.imageUrl?.startsWith('/') ? photoSrc(t.imageUrl) : t.imageUrl;
   return (
     <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', minWidth: 240, maxWidth: 420 }}>
@@ -166,6 +170,7 @@ function Preview({ t }: { t: ReportTarget }) {
       )}
       <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', flex: 1, minWidth: 140 }}>
         {t.text ? truncate(t.text, 160) : <span className="cell-sub">{t.targetType === 'FEED_POST' ? '(한마디 없음)' : '(내용 없음)'}</span>}
+        {before}
       </div>
     </div>
   );
