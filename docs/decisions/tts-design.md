@@ -50,7 +50,7 @@
 
 ### 1.2 작성 당시(2026-05-25) 코드
 
-- AI `squat_analyzer._summarize_rep` ([`squat_analyzer.py:316-321`](../../ai-server/app/core/squat_analyzer.py)): rep 종료 시 `sync_rate`만 보고 `"자세 양호" | "자세 보정 필요" | "즉시 자세 수정 필요"` **자유 문자열** 송신. **8종 enum 분류 로직 없음.**
+- AI `squat_analyzer._summarize_rep` ([작성 당시 `squat_analyzer.py` 316~321행](https://github.com/Shadowfit/init/blob/f9100ac2bf7f54cfc74678939322cf587cb23556/ai-server/app/core/squat_analyzer.py#L316-L321)): rep 종료 시 `sync_rate`만 보고 `"자세 양호" | "자세 보정 필요" | "즉시 자세 수정 필요"` **자유 문자열** 송신. **8종 enum 분류 로직 없음.**
 - DB: `exercise_feedback_templates`, `session_feedback_logs` 스키마 존재 ([`05-database-design.md`](../05-database-design.md):159, 174). `feedback_type VARCHAR(30)` 인데 어떤 enum이 들어갈지 코드에는 미정의.
 - proto `RepCompletedEvent`: `feedback_message`만 있음, `feedback_type` 필드 없음.
 - 23-ai-tasks-detail.md: **8종 분류 작업이 아직 작업 항목으로 잡혀 있지 않음.**
