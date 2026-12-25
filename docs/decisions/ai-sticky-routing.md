@@ -449,7 +449,7 @@ AI가 N대일 때 인스턴스 간 **공유가 필요한 것**은 다음과 같�
   `PerRepFrame`·`CompletedRep`(33 랜드마크·squat 각도 4개, 실제 코드값)을 재귀적
   `sys.getsizeof`로 측정했습니다. 프레임 1개 3,016B · `current_rep_frames` 만재(60프레임) 146.7KB ·
   완료 rep 0개 11.3KB → 1개 158.4KB → 5개 744.3KB → 10개 1.44MB → 30개 4.30MB. 🔴 **핵심**:
-  `pose.py:308-313`이 매 rep마다 그 rep의 최대 60프레임 전체(랜드마크 JSON 포함)를
+  당시 `pose.py`의 308~313행이 매 rep마다 그 rep의 최대 60프레임 전체(랜드마크 JSON 포함)를
   `completed_reps`에 통째로 복사하고 StopAnalysis까지 비우지 않습니다. **세션 상태 크기는 일정하지 않고
   완료 rep 수에 비례해**(rep당 ≈146KB) 늘어납니다. §4-1의 「100KB 대」는 rep 1개일 때는
   대략 맞지만 30rep 세션에서는 4.3MB까지 커집니다. ⚠️ **이건 Python 객체 크기지 #229가 요구하는
