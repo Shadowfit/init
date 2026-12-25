@@ -2880,7 +2880,7 @@ export interface components {
             /** Format: int32 */
             caloriesDiff: number | null;
             /** Format: int32 */
-            syncRateDiff: number;
+            syncRateDiff: number | null;
             /** Format: int32 */
             workoutMinutesDiff: number;
         };

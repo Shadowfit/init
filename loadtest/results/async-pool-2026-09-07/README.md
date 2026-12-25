@@ -78,6 +78,8 @@ AFTER 1s: executor_completed_tasks_total{name="applicationTaskExecutor"} 0.0   �
 
 rep3(B)는 **판 사이 리셋이 불완전했다** — rep2의 서킷이 `waitDurationInOpenState=10s`를 다 못 채운 채(unpause 후 3초만 대기) HALF_OPEN 상태로 rep3이 시작돼, 15개 중 8개만 FAILED로 전이하고 7개는 폴링 종료 시점(9.6초)까지 IN_PROGRESS로 남았다. **이건 결함이 아니라 rig의 판 사이 대기 시간(`sleep 3`)이 서킷 완전 복구(≈10~12초 창, 원 라운드가 이미 발견)보다 짧아서 생긴 교락**이다 — 설계 문서 §3 "판 사이 리셋" 항목이 경고한 바로 그 위험이 실제로 한 번 발생한 것. rep4(A)도 그 잔재(2 CLOSED + 1 HALF_OPEN으로 시작)를 물려받았지만 AI가 정상이라 결과에 영향 없음.
 
+> **2026-12-25 덧붙임** — `IN_PROGRESS`로 남은 데에는 다른 원인도 있었다. 서킷이 열려 있을 때의 `FAILED` 처리가 읽기 전용 트랜잭션 안에서 돌아 DB에 저장되지 않는 버그를 찾아 고쳤다(`SecondBugHuntRaceTest`). rep3의 7개가 이 경로였는지는 당시 기록으로 확인할 수 없어 위 해석은 그대로 둔다. 다시 측정하지는 않았다.
+
 ---
 
 ## 3. §1 반증조건표 재적용 — 최종 판정
