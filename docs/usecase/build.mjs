@@ -1,6 +1,6 @@
 // catalog.mjs → 그림 5장(svg/) + README.md (+ OUT_HTML 을 주면 한 장짜리 HTML)
 //   node docs/usecase/build.mjs
-// PNG 는 README «갱신 방법» 의 Edge 헤드리스 명령으로 svg 에서 뽑는다.
+// PNG 는 README «갱신 방법»의 Edge 명령으로 svg 에서 만든다.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +18,8 @@ const counts = Object.fromEntries(Object.keys(STATUS).map((k) => [k, UC.filter((
 const demoSteps = UC.filter((u) => typeof u.demo === 'number').sort((a, b) => a.demo - b.demo);
 const demoAll = UC.filter((u) => u.demo);
 const blockers = UC.filter((u) => u.blocker);
+// 해당하는 유스케이스가 없는 상태는 범례와 표에서 뺀다
+const usedStatus = Object.keys(STATUS).filter((k) => counts[k]);
 const beOf = (u) => BACKEND[u.id] ?? ['na'];
 const beCounts = Object.fromEntries(Object.keys(BE_STATUS).map((k) => [k, UC.filter((u) => beOf(u)[0] === k).length]));
 
@@ -58,7 +60,7 @@ function sysActor(x, y, w, h, label, faded) {
 
 function legend(x, y, keys, n) {
   let g = '', cx = x;
-  for (const k of keys) {
+  for (const k of keys.filter((x) => counts[x])) {
     const s = STATUS[k];
     const label = `${s.label} ${counts[k]}`;
     g += `<rect x="${cx}" y="${y}" width="22" height="22" rx="5" fill="${s.fill}" stroke="${s.stroke}" stroke-width="1.3"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/><text x="${cx + 32}" y="${y + 17}" font-size="17" fill="${MUTED}">${esc(label)}</text>`;
@@ -95,10 +97,10 @@ function overview(mode, n) {
 
   // 시스템 경계 + 제목
   let head = `<rect x="236" y="36" width="888" height="${bottom - 36}" rx="26" fill="none" stroke="${LINE}" stroke-width="1.4" stroke-dasharray="9 7"/>`;
-  head += `<text x="680" y="82" font-size="25" font-weight="700" fill="${INK}" text-anchor="middle">${demo ? 'ShadowFit 시연 경로' : 'ShadowFit 유스케이스 — 프론트 구현 상태'}</text>`;
+  head += `<text x="680" y="82" font-size="25" font-weight="700" fill="${INK}" text-anchor="middle">${demo ? 'ShadowFit 시연 순서' : 'ShadowFit 유스케이스 — 앱 구현 상태'}</text>`;
   head += `<text x="680" y="110" font-size="15.5" fill="${MUTED}" text-anchor="middle">${demo
     ? `시연 필수 ${demoAll.length}개 · 숫자는 누르는 순서 · ${UPDATED} 코드 기준`
-    : `상태 = 앱 화면 + API 연동 여부 · ${UPDATED} 코드 기준 · 총 ${UC.length}개`}</text>`;
+    : `상태 = 앱 화면이 있고 API까지 연결됐는지 · ${UPDATED} 코드 기준 · 총 ${UC.length}개`}</text>`;
 
   // 왼쪽 액터 — 회원
   const memberY = (mids.A.top + mids.E.top + mids.E.h) / 2;
@@ -122,12 +124,12 @@ function overview(mode, n) {
   const ly = bottom + 78;
   if (demo) {
     lg += `<rect x="150" y="${ly}" width="22" height="22" rx="5" fill="#FFFFFF" stroke="${INK}" stroke-width="3.6"/><text x="182" y="${ly + 17}" font-size="17" fill="${MUTED}">굵은 테두리 = 시연 필수 (${demoAll.length}개)</text>`;
-    lg += `<circle cx="521" cy="${ly + 11}" r="12" fill="${INK}"/><text x="521" y="${ly + 16}" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text><text x="542" y="${ly + 17}" font-size="17" fill="${MUTED}">누르는 순서 · «사전» 은 미리 준비, «배경» 은 뒤에서 돈다</text>`;
-    lg += `<text x="1010" y="${ly + 17}" font-size="17" fill="${MUTED}" opacity="0.6">흐린 칸은 없어도 시연 성립</text>`;
-  } else {
-    lg += `<rect x="150" y="${ly}" width="22" height="22" rx="5" fill="#FFFFFF" stroke="#A83232" stroke-width="3.6"/><text x="182" y="${ly + 17}" font-size="17" fill="${MUTED}">굵은 테두리 = 시연 필수인데 아직 미완 — 없으면 시연이 끊긴다 (${blockers.map((b) => b.id).join(' · ')})</text>`;
+    lg += `<circle cx="521" cy="${ly + 11}" r="12" fill="${INK}"/><text x="521" y="${ly + 16}" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text><text x="542" y="${ly + 17}" font-size="17" fill="${MUTED}">누르는 순서 · «사전»은 미리 준비, «배경»은 서버가 자동 실행</text>`;
+    lg += `<text x="1010" y="${ly + 17}" font-size="17" fill="${MUTED}" opacity="0.6">흐린 칸은 시연하지 않음</text>`;
+  } else if (blockers.length) {
+    lg += `<rect x="150" y="${ly}" width="22" height="22" rx="5" fill="#FFFFFF" stroke="#A83232" stroke-width="3.6"/><text x="182" y="${ly + 17}" font-size="17" fill="${MUTED}">굵은 테두리 = 시연에 필요하지만 아직 못 만든 기능 (${blockers.map((b) => b.id).join(' · ')})</text>`;
   }
-  const H = ly + 60;
+  const H = (demo || blockers.length ? ly : bottom + 34) + 60;
   return svgOpen(W, H, demo ? 'ShadowFit 시연 경로' : 'ShadowFit 유스케이스 전체도', n) + head + actors + body + lg + '</svg>';
 }
 
@@ -151,14 +153,15 @@ function screenMap(n) {
   const arrow = (x1, y1, x2, y2, label, lx, ly, anchor = 'start') =>
     `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${EDGE}" stroke-width="1.6" marker-end="url(#solid${n})"/><text x="${lx}" y="${ly}" font-size="14.5" fill="${MUTED}" text-anchor="${anchor}" paint-order="stroke" stroke="#FFFFFF" stroke-width="5">${esc(label)}</text>`;
 
-  let out = `<text x="40" y="62" font-size="25" font-weight="700" fill="${INK}">화면 – 유스케이스 맵</text>`;
-  out += `<text x="40" y="90" font-size="15.5" fill="${MUTED}">어느 화면 파일이 어떤 유스케이스를 담는가 · 붉은 칩 = 그 화면에 들어갈 자리(아직 없음) · frontend/app/ 기준</text>`;
+  let out = `<text x="40" y="62" font-size="25" font-weight="700" fill="${INK}">화면과 유스케이스</text>`;
+  out += `<text x="40" y="90" font-size="15.5" fill="${MUTED}">화면마다 할 수 있는 일 · 붉은 칸 = 아직 화면이 없는 기능 · 파일 경로는 frontend/app/ 기준</text>`;
 
   // 진입 흐름
   const e = SCREENS.entry, ey = 150;
   out += `<text x="40" y="${ey - 18}" font-size="15" font-weight="700" fill="${MUTED}" letter-spacing="1">진입</text>`;
-  const login = panel(40, ey, 290, e[0]), onboard = panel(430, ey, 290, e[2]), reset = panel(750, ey, 290, e[1]), board = panel(1070, ey, 250, e[3]);
-  const entryBottom = Math.max(login.h, onboard.h, reset.h, board.h) + ey;
+  const entries = e.map((s, i) => panel(40 + i * 330, ey, 290, s));
+  const [login, , onboard] = entries;
+  const entryBottom = Math.max(...entries.map((p) => p.h)) + ey;
 
   // 탭
   const ty = entryBottom + 100;
@@ -172,17 +175,24 @@ function screenMap(n) {
   const noti = panel(40, sy, 240, SCREENS.stack[0]), report = panel(300, sy, 240, SCREENS.stack[1]), group = panel(560, sy, 760, SCREENS.stack[2], 3);
   const stackBottom = Math.max(noti.h, report.h, group.h) + sy;
 
+  // 리포트와 마이 탭에서 여는 화면
+  const my = stackBottom + 100;
+  out += `<text x="40" y="${my - 18}" font-size="15" font-weight="700" fill="${MUTED}" letter-spacing="1">리포트 · 마이 탭에서 여는 화면</text>`;
+  const more = SCREENS.more.map((s, i) => panel(40 + i * 330, my, 290, s));
+  const moreBottom = Math.max(...more.map((p) => p.h)) + my;
+
   // 화살표 (패널 아래에 깔리도록 먼저 그린다)
   let arrows = '';
-  arrows += arrow(332, ey + 50, 427, ey + 50, '미완료 시', 380, ey + 38, 'middle');
-  arrows += arrow(575, ey + onboard.h, 575, ty - 2, '완료 → 메인 탭', 587, (ey + onboard.h + ty) / 2 + 5);
+  arrows += arrow(332, ey + 50, 367, ey + 50, '', 0, 0);
+  arrows += arrow(662, ey + 50, 697, ey + 50, '', 0, 0);
+  arrows += arrow(810, ey + onboard.h, 810, ty - 2, '완료 → 메인 탭', 822, (ey + onboard.h + ty) / 2 + 5);
   arrows += arrow(246, ty + tabs[0].h, 246, sy - 2, '종 아이콘', 234, (ty + tabs[0].h + sy) / 2 - 8, 'end');
-  arrows += arrow(272, ty + tabs[0].h, 420, sy - 2, '날짜 → 세션 카드', 362, (ty + tabs[0].h + sy) / 2 - 6);
+  arrows += arrow(272, ty + tabs[0].h, 420, sy - 2, '날짜 → 운동 기록', 362, (ty + tabs[0].h + sy) / 2 - 6);
   arrows += arrow(940, ty + tabs[3].h, 940, sy - 2, '모임 카드 · 만들기/참여 직후', 952, (ty + tabs[3].h + sy) / 2 + 5);
 
-  const panels = [login, onboard, reset, board, ...tabs, noti, report, group].map((p) => p.g).join('');
-  const lg = legend(40, stackBottom + 44, ['done', 'partial', 'noscreen', 'planned'], n);
-  const H = stackBottom + 100;
+  const panels = [...entries, ...tabs, noti, report, group, ...more].map((p) => p.g).join('');
+  const lg = legend(40, moreBottom + 44, ['done', 'partial', 'noscreen', 'planned'], n);
+  const H = moreBottom + 100;
   return svgOpen(W, H, '화면과 유스케이스 맵', n) + out + arrows + panels + lg + '</svg>';
 }
 
@@ -213,14 +223,14 @@ function relFigure({ W, H, title, subtitle, nodes, edges, n }) {
     g += `<text x="${d.x}" y="${d.y + 18}" font-size="${u.name.length > 10 ? 17 : 19.5}" font-weight="700" fill="${s.text}" text-anchor="middle">${esc(u.name)}</text>`;
   }
   g += legend(40, H - 52, ['done', 'partial', 'noscreen', 'planned', 'backend'], n);
-  g += `<text x="${W - 40}" y="${H - 35}" font-size="15" fill="${MUTED}" text-anchor="end">점선 화살표 = 의존 방향 · 굵은 테두리 = 시연 필수인데 미완</text>`;
+  g += `<text x="${W - 40}" y="${H - 35}" font-size="15" fill="${MUTED}" text-anchor="end">점선 화살표 = 의존 방향${blockers.length ? ' · 굵은 테두리 = 시연에 필요하지만 아직 못 만든 기능' : ''}</text>`;
   return svgOpen(W, H, title, n) + g + '</svg>';
 }
 
 const sessionRel = (n) => relFigure({
   n, W: 1360, H: 1130,
   title: '운동 세션 관계도 — B-01 중심',
-  subtitle: '세션 하나가 무엇을 전제로 하고, 무엇으로 확장되고, 끝나면 무엇을 일으키는가',
+  subtitle: '운동을 시작하는 조건, 운동 중에 일어나는 일, 끝난 뒤에 이어지는 일',
   nodes: [
     { id: 'B-04', x: 190, y: 200 }, { id: 'B-02', x: 510, y: 200 }, { id: 'B-03', x: 830, y: 200 }, { id: 'S-04', x: 1150, y: 200, rx: 150 },
     { id: 'A-03', x: 180, y: 430 }, { id: 'G-03', x: 180, y: 570 },
@@ -230,18 +240,18 @@ const sessionRel = (n) => relFigure({
     { id: 'E-08', x: 890, y: 990 },
   ],
   edges: [
-    { a: 'B-04', b: 'B-01', label: '«extend» 결함이 오면', t: 0.62, dx: -96, dy: 8 },
+    { a: 'B-04', b: 'B-01', label: '«extend» 안내할 때', t: 0.62, dx: -96, dy: 8 },
     { a: 'B-02', b: 'B-01', label: '«extend» 끊겼다 돌아오면', t: 0.22, dx: -104, dy: 4 },
     { a: 'B-03', b: 'B-01', label: '«extend» 방치되면', t: 0.4, dx: 72 },
-    { a: 'S-04', b: 'B-01', label: '«extend» AI 워커가 죽으면', t: 0.4, dx: 96 },
+    { a: 'S-04', b: 'B-01', label: '«extend» AI 워커가 멈추면', t: 0.4, dx: 96 },
     { a: 'A-03', b: 'B-01', label: '사전조건', t: 0.45 },
-    { a: 'G-03', b: 'B-01', label: '사전조건', t: 0.45, dy: 22 },
+    { a: 'G-03', b: 'B-01', label: '사전조건 (스쿼트)', t: 0.45, dy: 22 },
     { a: 'B-01', b: 'S-01', label: '«include» 종료 신호', t: 0.5, dy: -12 },
-    { a: 'B-05', b: 'B-01', label: '«extend» 계획', t: 0.5, dy: -12 },
-    { a: 'B-06', b: 'B-01', label: '«extend» 계획', t: 0.22, dx: -6, dy: 32 },
+    { a: 'B-05', b: 'B-01', label: '«extend» 런지', t: 0.5, dy: -12 },
+    { a: 'B-01', b: 'B-06', label: '«include» 세트로 나눔', t: 0.6, dx: -36, dy: 34 },
     { a: 'B-01', b: 'C-01', label: '완료가 사전조건', t: 0.5, dx: -64 },
     { a: 'B-01', b: 'C-02', label: '집계에 반영', t: 0.55, dx: -52 },
-    { a: 'B-01', b: 'E-07', label: 'trigger · 비동기', t: 0.55, dx: 66 },
+    { a: 'B-01', b: 'E-07', label: '완료 소식 · 비동기', t: 0.62, dx: -80 },
     { a: 'E-08', b: 'E-07', label: '«extend»', t: 0.5, dx: 46, dy: 5 },
   ],
 });
@@ -249,41 +259,43 @@ const sessionRel = (n) => relFigure({
 const socialRel = (n) => relFigure({
   n, W: 1360, H: 1250,
   title: '모임 · 알림 관계도 — E · F',
-  subtitle: '들어오는 길 셋 → 모임 상세가 품는 것 → 재촉 · 응원이 알림으로 닿는 세 갈래',
+  subtitle: '모임에 들어오는 방법, 모임 상세에서 하는 일, 재촉이 상대에게 전달되는 과정',
   nodes: [
     { id: 'E-01', x: 300, y: 190 }, { id: 'E-02', x: 680, y: 190 }, { id: 'E-03', x: 1060, y: 190 },
     { id: 'E-12', x: 190, y: 340 }, { id: 'E-13', x: 190, y: 470 },
     { id: 'E-04', x: 680, y: 400, rx: 190, ry: 72 },
-    { id: 'E-11', x: 1170, y: 400, rx: 150 },
-    { id: 'E-05', x: 300, y: 620 }, { id: 'E-09', x: 680, y: 640 }, { id: 'E-07', x: 1060, y: 620 },
-    { id: 'E-06', x: 160, y: 810, rx: 125 }, { id: 'E-10', x: 440, y: 810, rx: 125 },
-    { id: 'E-08', x: 870, y: 810, rx: 116 }, { id: 'B-01', x: 1232, y: 810, rx: 108 },
-    { id: 'F-01', x: 270, y: 1010 },
-    { id: 'F-03', x: 745, y: 945, rx: 140 }, { id: 'F-02', x: 745, y: 1100 },
-    { id: 'S-01', x: 1090, y: 975 }, { id: 'A-06', x: 1110, y: 1118 },
+    { id: 'E-11', x: 1170, y: 340, rx: 150 }, { id: 'E-15', x: 1170, y: 465 },
+    { id: 'E-05', x: 200, y: 640 }, { id: 'E-09', x: 500, y: 640 }, { id: 'E-07', x: 850, y: 620 }, { id: 'E-14', x: 1210, y: 620 },
+    { id: 'E-06', x: 200, y: 810, rx: 125 }, { id: 'E-10', x: 510, y: 810, rx: 125 },
+    { id: 'E-08', x: 780, y: 810, rx: 116 }, { id: 'B-01', x: 1190, y: 810, rx: 116 },
+    { id: 'F-01', x: 230, y: 1010 },
+    { id: 'F-03', x: 640, y: 945, rx: 140 }, { id: 'F-02', x: 640, y: 1100 },
+    { id: 'S-01', x: 1030, y: 975 }, { id: 'A-06', x: 1050, y: 1118 },
   ],
   edges: [
     { a: 'E-01', b: 'E-04', label: '만든 직후 이동', t: 0.45, dx: -66 },
-    { a: 'E-02', b: 'E-04', label: '사전조건 (멤버여야 열림)', t: 0.45, dx: 96 },
+    { a: 'E-02', b: 'E-04', label: '참여하면 멤버', t: 0.45, dx: 60 },
     { a: 'E-03', b: 'E-04', label: '수락하면 멤버', t: 0.45, dx: 62 },
     { a: 'E-12', b: 'E-04', label: '«extend»', t: 0.5, dy: -10 },
     { a: 'E-13', b: 'E-04', label: '«extend»', t: 0.5, dy: 22 },
-    { a: 'E-13', b: 'E-12', label: '그룹장은 양도 먼저', t: 0.5, dx: -84, dy: 5 },
+    { a: 'E-13', b: 'E-12', label: '그룹장은 먼저 넘기기', t: 0.5, dx: -88, dy: 5 },
     { a: 'E-11', b: 'E-04', label: '«extend»', t: 0.5, dy: -10 },
+    { a: 'E-15', b: 'E-04', label: '«extend»', t: 0.5, dy: 22 },
     { a: 'E-04', b: 'E-05', label: '«include»', t: 0.55, dx: -46 },
     { a: 'E-04', b: 'E-09', label: '«include»', t: 0.5, dx: 46, dy: 5 },
     { a: 'E-04', b: 'E-07', label: '«include»', t: 0.55, dx: 46 },
-    { a: 'E-06', b: 'E-05', label: '«extend» 오늘 안 한 친구', t: 0.45, dx: -92 },
-    { a: 'E-10', b: 'E-05', label: '«extend» 누구에게나', t: 0.45, dx: 80 },
-    { a: 'E-08', b: 'E-07', label: '«extend»', t: 0.45, dx: -44 },
-    { a: 'B-01', b: 'E-07', label: 'trigger · 비동기', t: 0.45, dx: 66 },
-    { a: 'E-06', b: 'F-01', label: 'trigger · 항상 저장', t: 0.5, dx: -80 },
-    { a: 'E-10', b: 'F-01', label: 'trigger', t: 0.5, dx: 38 },
-    { a: 'F-03', b: 'F-01', label: '«extend» 접속 중이면', t: 0.5, dy: -12 },
-    { a: 'F-02', b: 'F-01', label: '«extend» 기기 등록 시', t: 0.5, dy: 26 },
+    { a: 'E-14', b: 'E-07', label: '글 올리기', t: 0.5, dy: -10 },
+    { a: 'E-06', b: 'E-05', label: '«extend» 오늘 안 한 친구', t: 0.5, dx: 100, dy: 5 },
+    { a: 'E-10', b: 'E-07', label: '«extend»', t: 0.4, dx: -44 },
+    { a: 'E-08', b: 'E-07', label: '«extend»', t: 0.45, dx: -42, dy: 6 },
+    { a: 'B-01', b: 'E-07', label: '완료 소식 · 비동기', t: 0.5, dx: 54, dy: -22 },
+    { a: 'B-01', b: 'E-14', label: '완료가 사전조건', t: 0.5, dx: 66, dy: 5 },
+    { a: 'E-06', b: 'F-01', label: '항상 저장', t: 0.5, dx: 44, dy: 5 },
+    { a: 'F-03', b: 'F-01', label: '«extend» 접속 중이면', t: 0.5, dx: -12, dy: -14 },
+    { a: 'F-02', b: 'F-01', label: '«extend» 기기 등록 시', t: 0.5, dx: -16, dy: 32 },
     { a: 'F-02', b: 'S-01', label: '«include»', t: 0.5, dx: -34, dy: -8 },
     { a: 'A-06', b: 'F-02', label: '사전조건', t: 0.5, dy: 24 },
-    { a: 'E-07', b: 'S-01', label: '«include» 팬아웃', t: 0.93, dx: 78, dy: 2 },
+    { a: 'E-07', b: 'S-01', label: '«include» 모임별 저장', t: 0.82, dx: 84, dy: 2 },
   ],
 });
 
@@ -292,34 +304,43 @@ const md = (s) => String(s);
 function readme() {
   const L = [];
   L.push(`# ShadowFit 유스케이스`, '');
-  L.push(`기준: ${UPDATED} 코드 · 총 ${UC.length}개. 이 저장소의 **유스케이스 정본**이다 — 2026-09-23 에 백엔드 관점 문서([\`../USE-CASES.md\`](../USE-CASES.md))를 여기로 합쳤다.`, '');
-  L.push(`상태는 두 축이다. **앱** 축은 «앱 화면 + API 연동» 기준이라 백엔드 API 가 있어도 화면이 없으면 «화면 없음» 으로 센다 — 그림 색과 시연 판정은 이 축이다. **백엔드** 축은 서버 API · 내부 동작이 있는지다. 두 축이 다른 행(백엔드 완료 · 앱 화면 없음)이 남은 프론트 일이다.`, '');
-  L.push(`백엔드가 **왜** 이렇게 생겼는지(흐름 상세 · 설계 판단 W-01~W-41 · 알려진 결함)는 [\`design-rationale.md\`](./design-rationale.md) 에 있다. 명세의 «백엔드» 줄에 붙은 W-nn 이 그 번호다.`, '');
-  L.push(`> 이 문서와 그림은 [\`catalog.mjs\`](./catalog.mjs) 에서 생성된다. 손으로 고치지 말고 카탈로그를 고친 뒤 아래 «갱신 방법» 을 돌릴 것.`, '');
-  L.push(`## 한눈에`, '');
-  L.push(`| 상태 | 뜻 | 개수 |`, `|---|---|:--:|`);
-  const mean = { done: '화면이 있고 API 까지 붙어 동작', partial: '화면은 있으나 일부가 목업 · 미연결', noscreen: '백엔드 API 는 있는데 앱 화면이 없음', planned: '백엔드 · AI 도 없거나 화면이 목업뿐', backend: '앱 화면 대상이 아님 (Swagger · 서버 내부)' };
-  for (const k of Object.keys(STATUS)) L.push(`| ${STATUS[k].label} | ${mean[k]} | ${counts[k]} |`);
-  const beMean = { done: '서버 API · 내부 동작이 있다', partial: '서버 쪽 일부만 있다', none: '서버 API 가 없다', na: '서버가 할 일이 없다 (앱 · AI 만의 일)' };
+  L.push(`ShadowFit에서 할 수 있는 일을 유스케이스 ${UC.length}개로 정리했습니다. 유스케이스마다 화면, API, 처리 과정과 구현 상태를 적었습니다. **${UPDATED} 코드 기준**입니다.`, '');
+  L.push(`- 백엔드를 지금처럼 만든 이유는 [백엔드 설계 이유](./design-rationale.md)에 있습니다. 명세에 적은 W-01~W-41이 그 문서의 결정 번호입니다.`);
+  L.push(`- 예전 번호는 [유스케이스 번호 대조표](../USE-CASES.md)에서 찾을 수 있습니다.`);
+  L.push(`- 이 문서와 그림 1~5는 [\`catalog.mjs\`](./catalog.mjs)로 만듭니다. 직접 고치지 말고 [갱신 방법](#갱신-방법)을 따라 주세요.`, '');
+  L.push(`## 구현 상태`, '');
+  L.push(`앱과 백엔드의 상태를 나눠 표시합니다. 백엔드 API가 있어도 앱에서 쓸 수 없으면 앱은 «화면 없음»입니다. 상태는 코드를 읽고 정했으며, 실제 휴대폰에서 모두 확인한 것은 아닙니다.`, '');
+  L.push(`| 앱 | 뜻 | 개수 |`, `|---|---|:--:|`);
+  const mean = { done: '화면이 있고 API까지 연결됨', partial: '화면은 있지만 일부 기능이 빠짐', noscreen: '백엔드 API만 있고 앱 화면이 없음', planned: '백엔드나 AI가 없거나 화면이 목업뿐임', backend: '앱 화면으로 만들 대상이 아님(관리자 웹 · 트레이너 · 서버 내부)' };
+  for (const k of usedStatus) L.push(`| ${STATUS[k].label} | ${mean[k]} | ${counts[k]} |`);
+  const beMean = { done: 'API나 내부 동작이 있음', partial: '일부만 있음', none: 'API가 없음', na: '서버가 할 일이 없음(앱 · AI의 일)' };
   L.push('', `| 백엔드 | 뜻 | 개수 |`, `|---|---|:--:|`);
-  for (const k of Object.keys(BE_STATUS)) L.push(`| ${BE_STATUS[k].label} | ${beMean[k]} | ${beCounts[k]} |`);
-  L.push('', `**시연을 끊는 것 ${blockers.length}개** — 시연 필수인데 아직 미완:`, '');
-  for (const b of blockers) L.push(`- **${b.id} ${b.name}** — ${md(b.note)}`);
-  L.push('', `## 그림`, '');
+  for (const k of Object.keys(BE_STATUS).filter((x) => beCounts[x])) L.push(`| ${BE_STATUS[k].label} | ${beMean[k]} | ${beCounts[k]} |`);
+  const left = UC.filter((u) => ['partial', 'noscreen', 'planned'].includes(u.status));
+  L.push('', `앱에 남은 일은 ${left.length}개입니다.`, '');
+  for (const u of left) L.push(`- **${u.id} ${u.name}** (${STATUS[u.status].label}): ${u.note.replace(/^«부분»인 이유: /, '')}`);
+  L.push('', `> **모임 기능은 기본으로 꺼져 있습니다.** 첫 출시에서 빼기로 해(2026-12-16) 앱에서 모임 탭, 알림함, 공유 버튼을 숨깁니다. A-06, E-01~E-15, F-01, F-02의 화면을 보려면 \`EXPO_PUBLIC_FEATURE_COMMUNITY=1\`로 빌드해야 합니다. 서버 API는 그대로 있습니다.`, '');
+  if (blockers.length) {
+    L.push(`시연에 필요하지만 아직 못 만든 기능은 ${blockers.length}개입니다.`, '');
+    for (const b of blockers) L.push(`- **${b.id} ${b.name}**: ${b.note}`);
+    L.push('');
+  }
+  L.push(`## 그림`, '');
   const figs = [
-    ['01-overview', '그림 1. 유스케이스 전체도', `액터와 ${UC.length}개 유스케이스, 색 = 프론트 구현 상태`],
-    ['02-screen-map', '그림 2. 화면 – 유스케이스 맵', '어느 화면 파일이 어떤 유스케이스를 담는가. 붉은 칩은 «여기 들어갈 자리»'],
-    ['03-session-relations', '그림 3. 운동 세션 관계도', 'B-01 의 사전조건 · 확장 · 종료 후 파급'],
-    ['04-social-relations', '그림 4. 모임 · 알림 관계도', '모임에 들어오는 길 → 모임 상세 → 재촉 · 응원이 닿는 세 갈래'],
-    ['05-demo-path', '그림 5. 시연 경로', `시연 필수 ${demoAll.length}개와 누르는 순서`],
+    ['01-overview', '그림 1. 유스케이스 전체도', `액터와 유스케이스 ${UC.length}개입니다. 색은 앱의 구현 상태를 나타냅니다.`],
+    ['02-screen-map', '그림 2. 화면과 유스케이스', '화면마다 어떤 일을 할 수 있는지 보여 줍니다. 붉은 칸은 아직 화면이 없는 기능입니다.'],
+    ['03-session-relations', '그림 3. 운동 세션 관계도', '운동(B-01)을 시작하는 조건과 운동 중에 일어나는 일, 끝난 뒤에 이어지는 일을 보여 줍니다.'],
+    ['04-social-relations', '그림 4. 모임 · 알림 관계도', '모임에 들어오는 방법과 모임에서 하는 일, 재촉이 상대에게 전달되는 과정을 보여 줍니다.'],
+    ['05-demo-path', '그림 5. 시연 순서', `시연에 필요한 유스케이스 ${demoAll.length}개와 누르는 순서입니다.`],
   ];
   for (const [f, t, c] of figs) L.push(`### ${t}`, '', `${c}`, '', `![${t}](./png/${f}.png)`, '');
-  L.push(`## 3자 회의 자료 (2026-09-21) — 역할별 1장 + 통합 1장`, '');
-  L.push(`[\`roles.mjs\`](./roles.mjs) 가 만든다. 역할별 장은 **각자 가져온 내용 그대로**(프론트 = 이 카탈로그 · 백엔드 = 담당자 그림 3장 · AI = 담당자 PDF UC-01~09), 통합본만 ID 를 하나로 맞추고 유스케이스마다 F · B · A 세 역할의 상태를 나란히 놓았다.`, '');
+  L.push(`## 3자 회의 자료 (2026-09-21)`, '');
+  L.push(`프론트엔드, 백엔드, AI 담당자가 회의에 가져온 그림과 이를 합친 그림입니다. **회의 당시 내용이며 지금 상태와 다릅니다.** 현재 상태는 [목록](#목록)에서 확인할 수 있습니다.`, '');
+  L.push(`역할별 그림은 담당자가 가져온 내용을 그대로 옮겼습니다. 통합 그림은 번호를 하나로 맞추고 프론트엔드(F), 백엔드(B), AI(A)의 상태를 나란히 놓았습니다. AI 상태는 담당자가 보고한 내용이며, 당시 main 브랜치에 없던 기능은 붉은 \\*로 표시했습니다.`, '');
   for (const [f, t] of [['10-role-frontend', '프론트엔드'], ['11-role-backend', '백엔드'], ['12-role-ai', 'AI'], ['13-integrated', '통합']]) L.push(`### ${t}`, '', `![${t}](./png/${f}.png)`, '');
-  L.push(`이 네 장은 **09-21 회의 시점 스냅샷**이라 \`build.mjs\` 가 다시 만들지 않는다. 통합본에서 새로 생긴 번호(B-07 종목 선택 · B-08 촬영 점검 · B-09 스쿼트 횟수)는 09-23 에 카탈로그로 옮겼고, 그 뒤 바뀐 상태(세트 B-06 백엔드 완료 등)는 아래 목록이 정본이다.`, '');
-  L.push(`통합본의 A 열은 AI 담당자 **보고 기준**이다 — main 브랜치에는 스쿼트 분석기뿐이라(\`ai-server/app/core/analyzer_registry.py\`), 보고로는 구현이지만 main 에 없는 칸은 붉은 \\* 로 표시했다.`, '');
-  L.push(`## 시연 순서`, '', `| # | 유스케이스 | 화면 | 상태 |`, `|:--:|---|---|---|`);
+  L.push(`## 시연 순서`, '');
+  L.push(`2026-09-23에 정한 순서입니다. 이후 만든 기능은 넣지 않았습니다. 7번부터는 모임 기능을 켜야 볼 수 있습니다. 응원(12번)은 공유한 글에만 남길 수 있으므로 다른 멤버가 운동을 먼저 공유해야 합니다(E-14).`, '');
+  L.push(`| # | 유스케이스 | 화면 | 상태 |`, `|:--:|---|---|---|`);
   for (const u of UC.filter((x) => x.demo === 'pre')) L.push(`| 사전 | ${u.id} ${u.name} | ${u.screen} | ${STATUS[u.status].label} |`);
   for (const u of demoSteps) L.push(`| ${u.demo} | ${u.id} ${u.name}${u.blocker ? ' 🔴' : ''} | ${u.screen} | ${STATUS[u.status].label} |`);
   for (const u of UC.filter((x) => x.demo === 'bg')) L.push(`| 배경 | ${u.id} ${u.name} | ${u.screen} | ${STATUS[u.status].label} |`);
@@ -344,29 +365,34 @@ function readme() {
       L.push(`- **사전조건**: ${u.pre}`);
       L.push(`- **기본 흐름**`);
       u.main.forEach((m, i) => L.push(`  ${i + 1}. ${m}`));
-      if (u.alt.length) { L.push(`- **대안 · 예외**`); u.alt.forEach((m) => L.push(`  - ${m}`)); }
+      if (u.alt.length) { L.push(`- **예외**`); u.alt.forEach((m) => L.push(`  - ${m}`)); }
       L.push(`- **사후조건**: ${u.post}`);
-      if (u.note) L.push(`- **프론트 메모**: ${u.note}`);
+      if (u.note) L.push(`- **참고**: ${u.note}`);
       const [bs, bn] = beOf(u);
-      L.push(`- **백엔드**: ${BE_STATUS[bs].label}${bn ? ` — ${bn}` : ''}`);
+      L.push(`- **백엔드**: ${BE_STATUS[bs].label}${bn ? `. ${bn}` : ''}`);
       L.push('');
     }
   }
-  L.push(`## 갱신 방법`, '', '```bash', 'node docs/usecase/build.mjs          # svg/ 01~05 + 이 README', 'node docs/usecase/roles.mjs          # svg/ 10~13 (역할별 3장 + 통합)', '# PNG (Windows, Edge 헤드리스) — svg 하나당 한 번', '"/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless=new --disable-gpu --hide-scrollbars \\', '  --force-device-scale-factor=2 --window-size=1360,<그림 높이> --screenshot=docs/usecase/png/<이름>.png docs/usecase/svg/<이름>.svg', '```', '');
+  L.push(`## 갱신 방법`, '');
+  L.push(`1. \`catalog.mjs\`를 고치고 기준 날짜(\`UPDATED\`)를 바꿉니다.`);
+  L.push(`2. 아래 명령으로 이 문서와 그림 1~5(\`svg/\`)를 다시 만듭니다.`);
+  L.push(`3. 바뀐 그림을 PNG로 만듭니다. 그림 높이는 2번을 실행하면 나옵니다.`, '');
+  L.push('```bash', 'node docs/usecase/build.mjs', '', '# PNG 만들기 (Windows Edge). 그림마다 한 번씩 실행', '"/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless=new --disable-gpu --hide-scrollbars \\', '  --force-device-scale-factor=2 --window-size=1360,<그림 높이> --screenshot=docs/usecase/png/<이름>.png docs/usecase/svg/<이름>.svg', '```', '');
+  L.push(`[\`roles.mjs\`](./roles.mjs)는 다시 실행하지 않습니다. 회의 당시 그림이 지금의 카탈로그 내용으로 바뀝니다.`, '');
   return L.join('\n');
 }
 
 /* ───────────── 한 장짜리 HTML (OUT_HTML) ───────────── */
 function html(svgs) {
-  const rich = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  const rich = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`(.+?)`/g, '<code>$1</code>').replace(/\[(.+?)\]\((.+?)\)/g, '$1');
   const pill = (u) => `<span class="pill st-${u.status}">${STATUS[u.status].label}</span>`;
   const demoChip = (u) => (typeof u.demo === 'number' ? `<span class="demo">시연 ${u.demo}</span>` : u.demo === 'pre' ? '<span class="demo">시연 사전</span>' : u.demo === 'bg' ? '<span class="demo">시연 배경</span>' : '');
   const figs = [
-    ['f1', '그림 1', '유스케이스 전체도', `액터와 ${UC.length}개 유스케이스. 색은 백엔드가 아니라 <strong>앱 화면 + API 연동</strong> 상태다. 굵은 붉은 테두리 둘이 시연을 끊는다.`, svgs[0]],
-    ['f2', '그림 2', '화면 – 유스케이스 맵', '어느 화면 파일이 어떤 유스케이스를 담는가. 붉은 칩은 «이 화면에 들어갈 자리» — 다음에 무엇을 어디에 만들지 바로 읽힌다.', svgs[1]],
-    ['f3', '그림 3', '운동 세션 관계도', 'B-01 하나가 온보딩과 기준 영상을 전제로 하고, 끝나는 순간 리포트 · 캘린더 · 모임 피드로 번진다.', svgs[2]],
-    ['f4', '그림 4', '모임 · 알림 관계도', '재촉 · 응원은 알림함에 항상 저장되고, 소켓과 푸시는 그 위에 얹히는 전달 수단이다. 앱에는 지금 알림함 갈래만 있다.', svgs[3]],
-    ['f5', '그림 5', '시연 경로', `시연 필수 ${demoAll.length}개와 누르는 순서. 흐린 칸은 없어도 시연이 성립한다.`, svgs[4]],
+    ['f1', '그림 1', '유스케이스 전체도', `액터와 유스케이스 ${UC.length}개입니다. 색은 백엔드가 아니라 <strong>앱</strong>의 구현 상태를 나타냅니다.`, svgs[0]],
+    ['f2', '그림 2', '화면과 유스케이스', '화면마다 어떤 일을 할 수 있는지 보여 줍니다. 붉은 칸은 아직 화면이 없는 기능입니다.', svgs[1]],
+    ['f3', '그림 3', '운동 세션 관계도', '운동을 시작하는 조건과 운동 중에 일어나는 일, 끝난 뒤에 이어지는 일을 보여 줍니다.', svgs[2]],
+    ['f4', '그림 4', '모임 · 알림 관계도', '재촉은 항상 알림함에 저장합니다. 등록한 기기가 있으면 푸시도 보냅니다.', svgs[3]],
+    ['f5', '그림 5', '시연 순서', `시연에 필요한 유스케이스 ${demoAll.length}개와 누르는 순서입니다.`, svgs[4]],
   ];
   const spec = GROUPS.map((grp) => `
 <section class="grp" id="g-${grp.key}"><h2>${esc(grp.title)}</h2>
@@ -378,9 +404,9 @@ ${grp.ids.map((id) => { const u = byId[id]; return `<article class="uc${u.blocke
 <dt>API</dt><dd class="api">${u.api.map((a) => `<code>${esc(a)}</code>`).join('')}</dd>
 <dt>사전조건</dt><dd>${rich(u.pre)}</dd>
 <dt>기본 흐름</dt><dd><ol>${u.main.map((m) => `<li>${rich(m)}</li>`).join('')}</ol></dd>
-${u.alt.length ? `<dt>대안 · 예외</dt><dd><ul>${u.alt.map((m) => `<li>${rich(m)}</li>`).join('')}</ul></dd>` : ''}
+${u.alt.length ? `<dt>예외</dt><dd><ul>${u.alt.map((m) => `<li>${rich(m)}</li>`).join('')}</ul></dd>` : ''}
 <dt>사후조건</dt><dd>${rich(u.post)}</dd>
-${u.note ? `<dt>프론트 메모</dt><dd class="note">${rich(u.note)}</dd>` : ''}
+${u.note ? `<dt>참고</dt><dd class="note">${rich(u.note)}</dd>` : ''}
 </dl></article>`; }).join('')}
 </section>`).join('');
 
@@ -448,13 +474,13 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);paddin
 <div class="wrap">
 <header class="col">
 <div class="eyebrow">ShadowFit · Frontend · ${UPDATED}</div>
-<h1>유스케이스 명세 — 앱 화면에서 본 구현 상태</h1>
-<p class="lede">백엔드 API 가 있어도 <strong>앱에 화면이 없으면 «화면 없음»</strong> 으로 셌다. 유스케이스마다 어느 화면 파일이 어떤 API 를 부르고 회원에게 무엇이 보이는지를 ${UPDATED} 코드에서 직접 확인해 적었다.</p>
-<div class="tally">${Object.keys(STATUS).map((k) => `<div><b>${counts[k]}</b><span class="pill st-${k}">${STATUS[k].label}</span></div>`).join('')}</div>
+<h1>유스케이스 명세</h1>
+<p class="lede">백엔드 API가 있어도 앱에서 쓸 수 없으면 <strong>«화면 없음»</strong>으로 표시했습니다. ${UPDATED} 코드 기준입니다.</p>
+<div class="tally">${usedStatus.map((k) => `<div><b>${counts[k]}</b><span class="pill st-${k}">${STATUS[k].label}</span></div>`).join('')}</div>
 </header>
 
-<section class="block col"><h2>시연을 끊는 것 ${blockers.length}개</h2><p>시연 경로 위에 있는데 아직 미완이다. 나머지 붉은 칸은 없어도 시연이 성립한다.</p>
-<ul>${blockers.map((b) => `<li><strong><a href="#${b.id}" style="color:inherit">${b.id} ${esc(b.name)}</a></strong> — ${rich(b.note.replace(/^🔴 시연 필수인데 미완: /, ''))}</li>`).join('')}</ul></section>
+${blockers.length ? `<section class="block col"><h2>시연에 필요하지만 아직 못 만든 기능 ${blockers.length}개</h2>
+<ul>${blockers.map((b) => `<li><strong><a href="#${b.id}" style="color:inherit">${b.id} ${esc(b.name)}</a></strong>: ${rich(b.note)}</li>`).join('')}</ul></section>` : ''}
 
 <nav aria-label="바로가기">${figs.map((f) => `<a href="#${f[0]}">${f[1]} ${esc(f[2])}</a>`).join('')}<a href="#actors">액터</a>${GROUPS.map((g) => `<a href="#g-${g.key}">명세 · ${esc(g.title)}</a>`).join('')}</nav>
 
@@ -466,7 +492,7 @@ ${ACTORS.map((a) => `<tr><td><strong>${esc(a.name)}</strong></td><td>${esc(a.kin
 
 ${spec}
 
-<footer>카탈로그 한 파일(docs/usecase/catalog.mjs)에서 그림 5장과 이 명세가 같이 생성된다. 상태가 바뀌면 그 파일의 status 만 고치고 <code>node docs/usecase/build.mjs</code> 를 다시 돌린다.</footer>
+<footer>이 명세와 그림 5장은 docs/usecase/catalog.mjs로 만듭니다. 내용을 고친 뒤 <code>node docs/usecase/build.mjs</code>를 실행하세요.</footer>
 </div>`;
 }
 
