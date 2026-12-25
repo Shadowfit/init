@@ -112,3 +112,48 @@ describe('모델 파일을 못 받음(네트워크)', () => {
     expect(mockEnsure).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('시작 응답을 기다리는 사이 속도 측정이 끝남', () => {
+  it('고른 모델을 바꾸지 않는다', async () => {
+    mockLoadChoice.mockResolvedValue(null); // 처음 쓰는 기기 — full 부터 잰다
+    let answer: (v: unknown) => void = () => {};
+    mockStart.mockReturnValue(new Promise((r) => { answer = r; }));
+    await render(<ExerciseScreen />);
+    await waitFor(() => expect(cameraProps().modelPath).toBe('file:///model.task'));
+    await act(async () => { cameraProps().onReady?.({ nativeEvent: { delegate: 'CPU' } }); });
+    const pressed = fireEvent.press(screen.getByLabelText('운동 시작')); // 응답이 와야 끝난다 — 기다리지 않는다
+    await waitFor(() => expect(mockStart).toHaveBeenCalled());
+    await act(async () => { // 초당 2장 — full 도 lite 도 모자란 속도로 20초
+      for (let t = 1000; t < 21_000; t += 500) {
+        cameraProps().onPose?.({ nativeEvent: { tMs: t, aspect: 0.75, poses: [], inferMs: 400 } });
+      }
+    });
+    await act(async () => {
+      answer({ data: { sessionId: 7, sessionNonce: 'nonce', aiWorkerIndex: 0, exerciseId: 1 } });
+      await pressed;
+    });
+    expect(mockEnsure.mock.calls.map((c) => c[0])).toEqual(['full']);
+    expect(cameraProps().modelPath).toBe('file:///model.task');
+    expect(screen.queryByText(UNSUPPORTED)).toBeNull();
+  });
+});
+
+describe('웹에서 관절 찾기 프로그램(WASM)을 못 받음', () => {
+  it('기기 탓으로 굳히지 않고 «다시 시도» 를 띄우며, 누르면 카메라가 모델을 새로 만든다', async () => {
+    mockLoadChoice.mockResolvedValue(stored('full'));
+    await render(<ExerciseScreen />);
+    await waitFor(() => expect(cameraProps().modelPath).toBe('file:///model.task'));
+    await act(async () => {
+      cameraProps().onPoseError?.({ nativeEvent: { code: 'RUNTIME_DOWNLOAD_FAILED', message: 'network' } });
+    });
+    await waitFor(() => expect(screen.getByText('자세 인식 모델을 받지 못했어요')).toBeTruthy());
+    expect(mockSaveChoice).not.toHaveBeenCalled();
+
+    let finish: (p: string) => void = () => {};
+    mockEnsure.mockReturnValueOnce(new Promise((r) => { finish = r; }));
+    await fireEvent.press(screen.getByText('다시 시도'));
+    expect(cameraProps().modelPath).toBeNull(); // 한 번 비워야 같은 경로여도 뷰가 다시 만든다
+    await act(async () => { finish('file:///model.task'); });
+    expect(cameraProps().modelPath).toBe('file:///model.task');
+  });
+});
