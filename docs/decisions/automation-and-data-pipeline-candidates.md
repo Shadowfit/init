@@ -1,6 +1,6 @@
 # 자동화·데이터 파이프라인 보강 후보: 아직 사람이 하는 일과 깨져도 모르는 곳
 
-> **2026-12-25 기준**: 작성한 뒤 항목 대부분을 만들었습니다. 만든 항목에는 설명 아래에 날짜와 «적용»·«구현» 기록이 있습니다. 기록이 없는 항목 중 1-8(컨테이너 재시작·OOM 감지)과 1-11의 메모리 지표도 `infra/host/alarm/publish-host-metrics.sh`에 들어 있습니다. 표의 «지금» 칸은 2026-12-09의 상태입니다.
+> **2026-12-25 기준**: 작성한 뒤 항목 대부분을 만들었습니다. 만든 항목에는 설명 아래에 날짜와 «적용»·«구현» 기록이 있습니다. 기록이 없는 항목 중 1-8(컨테이너 재시작·OOM 감지)과 1-11의 메모리 지표도 `infra/host/alarm/publish-host-metrics.sh`에 들어 있습니다. 다만 1-8에서 제안한 AI 워커 재기동은 세지 않습니다. OOM이 아닌 이유로 워커 하나만 죽으면 `entrypoint.sh`가 컨테이너를 그대로 둔 채 다시 띄우므로 재시작 수와 OOM 수에 나타나지 않습니다. 표의 «지금» 칸은 2026-12-09의 상태입니다.
 >
 > 저장소에서 찾지 못한 항목: 1-1 OS 보안 패치, 1-3 PR에서 plan·머지 뒤 apply, 3-6 취약점 검사로 배포 막기, 5-2 앱 빌드·배포 자동화, 6-3 시나리오 자동 시험, 6-12 주간 응답 시간 검사, §7 LLM 활용. 나머지 항목은 하나씩 대조하지 않았습니다. §5-7에서 없다고 한 신고 검수 화면은 지금 있습니다(`admin-web/src/pages/Reports.tsx`).
 
@@ -34,7 +34,7 @@
 | 🔶 | 문서와 실제 상태 | [`../19-deployment.md`](../19-deployment.md)는 아직 «이미지 빌드·푸시까지만 자동, 배포는 수동»이라고 적혀 있다(9행·135행). 실제로는 `deploy.yml`이 자동 배포한다 | 문서 고침. 상태표 갱신 자동화는 §7-4 | `docs/19-deployment.md:9` |
 | ⚪ | staging | 없음(C5) | 서버비가 두 배라 자동화가 아니라 비용 결정입니다. 이 문서에서는 다루지 않습니다 | |
 
-> **Terraform 어긋남 — 2026-12-11 적용(보기만, apply는 사람).** `.github/workflows/terraform-drift.yml`이 매일 09:00 KST에 `terraform plan -lock=false -detailed-exitcode`를 돌리고, 다르면 알람과 같은 SNS 토픽 → Discord로 알립니다(고칠 때까지 매일). «Terraform 밖에서 바뀐 것»(`resource_drift`)과 «apply 하면 바뀔 것»(`resource_changes`)을 나눠 보이고, 뒤만 있으면 «머지된 코드가 apply 안 됐을 가능성»이라고 적습니다. 이번에 배포가 멈춘 이유가 이것입니다. **저장소가 공개라** plan 원문은 어디에도 남기지 않고 `.github/scripts/drift_summary.py`가 리소스 주소와 동작만 뽑습니다(값이 새지 않는지 시험 7건으로 확인합니다). 역할은 `infra/terraform/drift.tf`의 `<name>-github-drift`: main 브랜치만, AWS 관리형 `ReadOnlyAccess`에서 **내용을 읽는 API는 Deny** — 상태 파일 외 S3 객체(DB 백업 덤프·배포 번들), 로그 내용, 계정 SSM 파라미터(비밀번호·토큰·웹훅 주소. Terraform이 만든 피드 사진 버킷 이름만 예외, 2026-12-24), SSM 명령 출력 등. 쓰기 권한은 알람 토픽 `sns:Publish` 하나. `terraform validate`·actionlint 통과(로컬 Docker). **사람이 할 것:** `terraform apply` → 저장소 변수 `AWS_DRIFT_ROLE_ARN` = `terraform output github_drift_role_arn`(없으면 워크플로가 건너뜁니다). 로컬 `terraform.tfvars`가 기본값과 다르면 그 내용을 시크릿 `TERRAFORM_TFVARS`에 — 안 넣으면 그 차이가 매일 «apply 하면 바뀔 것»으로 나옵니다.
+> **Terraform 어긋남 — 2026-12-11 적용(보기만, apply는 사람).** `.github/workflows/terraform-drift.yml`이 매일 09:00 KST에 `terraform plan -lock=false -detailed-exitcode`를 돌리고, 다르면 알람과 같은 SNS 토픽 → Discord로 알립니다(고칠 때까지 매일). «Terraform 밖에서 바뀐 것»(`resource_drift`)과 «apply 하면 바뀔 것»(`resource_changes`)을 나눠 보이고, 뒤만 있으면 «머지된 코드가 apply 안 됐을 가능성»이라고 적습니다. 12-07부터 배포가 실패한 것도 이 경우로 보이지만(위 표), 원인을 확정한 기록은 없습니다. **저장소가 공개라** plan 원문은 어디에도 남기지 않고 `.github/scripts/drift_summary.py`가 리소스 주소와 동작만 뽑습니다(값이 새지 않는지 시험 7건으로 확인합니다). 역할은 `infra/terraform/drift.tf`의 `<name>-github-drift`: main 브랜치만, AWS 관리형 `ReadOnlyAccess`에서 **내용을 읽는 API는 Deny** — 상태 파일 외 S3 객체(DB 백업 덤프·배포 번들), 로그 내용, 계정 SSM 파라미터(비밀번호·토큰·웹훅 주소. Terraform이 만든 피드 사진 버킷 이름만 예외, 2026-12-24), SSM 명령 출력 등. 쓰기 권한은 알람 토픽 `sns:Publish` 하나. `terraform validate`·actionlint 통과(로컬 Docker). **사람이 할 것:** `terraform apply` → 저장소 변수 `AWS_DRIFT_ROLE_ARN` = `terraform output github_drift_role_arn`(없으면 워크플로가 건너뜁니다). 로컬 `terraform.tfvars`가 기본값과 다르면 그 내용을 시크릿 `TERRAFORM_TFVARS`에 — 안 넣으면 그 차이가 매일 «apply 하면 바뀔 것»으로 나옵니다.
 
 > **주간 복구 확인 — 2026-12-23 구현(운영 배포 전).** 위 표의 안과 달리 Actions가 아니라 **호스트**에서 돕니다: 저장소가 공개라 개인정보가 든 덤프를 러너로 가져가지 않습니다(drift 역할이 덤프 읽기를 막은 것과 같은 이유).
 > `scripts/backup/verify-latest-dump.sh`가 매주 일요일 04:30 KST 최신 덤프를 네트워크 없는 일회용 MySQL에 복원하고 Flyway 버전·테이블 목록·회원 수를 운영과 대조합니다. 8일째 성공이 없으면 알람 `restore-verify-stale`.
@@ -565,6 +565,8 @@ decisions 중 첫 줄 상태가 «진행·검토·제안»인 문서가 9개입�
 ---
 
 ## 8. 추천 순서
+
+> 2026-12-09에 정한 순서입니다. 이미 끝난 항목도 그대로 남아 있습니다(예: 1번 피드 사진 볼륨, 17번 신고 검수 화면). 지금 상태는 각 절의 «적용»·«구현» 기록과 맨 위 안내를 보세요.
 
 1. **§2-1 피드 사진 볼륨** — 결함이고, 자동 배포가 돌 때마다 사진이 사라집니다. compose 몇 줄.
 2. **§1-25 보안 경고 분류** — 29개가 섞여 있어 실제 위험을 알기 어렵습니다. Spring 치명 2개는 확인 결과 해당 없음(§1-E)이라 사유를 적고 닫는 첫 사례가 됩니다. §1-26 patch·minor 자동 머지는 그다음.
