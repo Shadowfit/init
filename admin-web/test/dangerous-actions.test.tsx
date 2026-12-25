@@ -16,7 +16,7 @@ const DATA: Record<string, unknown> = {
     id: 5, eventType: 'PUSH_NOTIFICATION', aggregateType: 'MEMBER', aggregateId: 1, retryCount: 5, createdAt: NOW, requeueable: true,
   }]),
   '/admin/reports': page([{
-    targetType: 'FEED_POST', targetId: 9, targetExists: true, moderationStatus: 'HIDDEN', reportCount: 3, reasons: {},
+    targetType: 'FEED_POST', targetId: 9, targetExists: true, moderationStatus: 'HIDDEN', reportCount: 3, reasons: {}, reportedTexts: [],
     firstReportedAt: NOW, lastReportedAt: NOW, text: '글',
   }]),
   '/admin/members': page([MEMBER]),

@@ -62,3 +62,12 @@ jobs:
             echo "::error title=롤백하면 깨진다::main 의 코드가 이 PR 의 스키마 위에서 실패했다. 열·표를 지우거나 이름을 바꾸는 것은 «안 쓰게 한 배포» 다음 PR 로 나눈다. 의도한 것이면 마이그레이션에 «-- rollback-check: ok <이유>»."
             exit 1
           fi
+
+      # 실패해도 «어느 시험이 어디서» 만 로그에 남아 원인을 못 찾았다(2026-12-25)
+      - name: 실패한 시험의 기록
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rollback-compat-tests
+          path: base/backend/build/test-results/test/
+          retention-days: 7

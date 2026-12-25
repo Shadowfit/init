@@ -80,6 +80,14 @@ export default function Exercises() {
   );
 }
 
+/** 주요 관절 칸 → 서버가 받는 JSON. 칸 안내대로 쉼표로 적은 것은 배열로 바꾸고, 이미 JSON 이면 그대로 둔다. */
+function jointsJson(text: string): string | null {
+  const t = text.trim();
+  if (!t) return null;
+  if (/^[[{"]/.test(t)) return t;
+  return JSON.stringify(t.split(',').map((s) => s.trim()).filter(Boolean));
+}
+
 type FormState = { name: string; code: string; categoryId: string; description: string; preferredUrl: string; targetJoints: string; expectedDurationMinutes: string };
 
 function ExerciseForm({ initial, categories, onClose, onSaved }: {
@@ -100,7 +108,7 @@ function ExerciseForm({ initial, categories, onClose, onSaved }: {
     const body = {
       name: f.name.trim(), code: f.code.trim() || null, categoryId: Number(f.categoryId),
       description: f.description.trim() || null, preferredUrl: f.preferredUrl.trim() || null,
-      targetJoints: f.targetJoints.trim() || null, expectedDurationMinutes: f.expectedDurationMinutes ? Number(f.expectedDurationMinutes) : null,
+      targetJoints: jointsJson(f.targetJoints), expectedDurationMinutes: f.expectedDurationMinutes ? Number(f.expectedDurationMinutes) : null,
     };
     try {
       const d = initial
