@@ -11,10 +11,10 @@
 
 ## AI 성능·동시성
 
-- [ai-channel-pool-hardening.md](./ai-channel-pool-hardening.md) — AI 채널 풀의 장애 시 재배치·보강 (보류 — 부하 중 장애 빈도를 2회 측정했지만 답을 얻지 못해 인프라 이슈로 옮김)
+- [ai-channel-pool-hardening.md](./ai-channel-pool-hardening.md) — AI 채널 풀 보강: 장애 복구와 풀 크기·포트 매핑 (확정 — 문제 ①·② 구현 완료, 부하 중 장애 빈도는 측정하지 못함)
 - [ai-coresidency-capacity.md](./ai-coresidency-capacity.md) — 다른 서비스와 함께 띄웠을 때의 AI 용량 측정(156세션은 단독으로 띄웠을 때의 값) (진행중 — 다음 측정 등록, 채택은 미결정)
 - [ai-cross-vm-affinity-probe.md](./ai-cross-vm-affinity-probe.md) — VM 간 세션 어피니티 축소 검증 (확정 — 2026-08-28 EC2에서 실행, 정확성·장애 격리 통과)
-- [ai-horizontal-scaling.md](./ai-horizontal-scaling.md) — AI 수평 확장: 세션 상태를 어디에 둘 것인가 (보류 — 2대로 측정하지 않음, §8에 미측정 항목 다수)
+- [ai-horizontal-scaling.md](./ai-horizontal-scaling.md) — AI 수평 확장: 세션 상태를 누가 가질 것인가 (보류 — 라우팅을 넣고 2대로 측정하지 않음, §8에 미측정 항목 다수)
 - [ai-load-budget.md](./ai-load-budget.md) — AI 서버가 감당할 부하와 기준값 측정 (진행중 — 계획 5개 중 4개 측정, 종료 후 메모리 복귀는 미측정)
 - [ai-multiprocess-deployment-review.md](./ai-multiprocess-deployment-review.md) — AI 다중 프로세스 배포 코드 리뷰 (확정 — 지적 7건 모두 해소, fork+COW는 시작하지 않음)
 - [ai-multiprocess-frame-routing.md](./ai-multiprocess-frame-routing.md) — 프로세스 분리 후 프레임 라우팅 버그 3종 (진행중 — 버그는 고쳤고, N=3으로 다른 서비스와 함께 띄운 측정이 남음)
@@ -24,7 +24,7 @@
 - [ai-sticky-routing-probe.md](./ai-sticky-routing-probe.md) — 스티키 라우팅 축소 측정 (확정 — 재실행 완료, "이미 갈라진 부하"라는 단서도 해결)
 - [ai-worker-load-soak-experiment.md](./ai-worker-load-soak-experiment.md) — AI 워커 soak: 부하 중 저절로 죽는 빈도 (보류 — 처음 질문에 답하지 못하고 종료, 원인 후보 3개 모두 미확정)
 - [detector-pool-ceiling-formula.md](./detector-pool-ceiling-formula.md) — 검출기 풀 상한 공식을 측정값에 맞추기 (확정 — 2026-09-02 상수 교체 반영, 절편 708의 원인은 모름)
-- [per-process-ceiling-cause.md](./per-process-ceiling-cause.md) — 프로세스당 처리 한계의 원인을 가리는 측정 설계 (확정 — 제목에 "§8·§9 실행 완료 2026-08-24")
+- [per-process-ceiling-cause.md](./per-process-ceiling-cause.md) — 프로세스 하나의 처리 한계는 무엇 때문인가: 원인 후보 세 가지를 가르는 실험 (확정 — 원인은 GIL, 프로세스 3개로 운영)
 - [per-process-ceiling-variance.md](./per-process-ceiling-variance.md) — 처리 한계가 11% 달라지는 이유(응답모드×GIL) (보류 — 설계 초안, 실행 여부 미결정)
 
 ## DB·스토리지
@@ -143,7 +143,7 @@
 ## 인프라·운영
 
 - [backup-restore-rto-rpo.md](./backup-restore-rto-rpo.md) — 백업·복구에 걸리는 시간 측정 (진행중 — #202 측정 완료, 병렬 덤프 등은 범위 밖)
-- [binlog-shipper-ops.md](./binlog-shipper-ops.md) — 운영 binlog 반출기: 측정용 스크립트를 운영에서 쓸 수 있게 만들기 (결정 전 — 방향은 «서버 옆 업로더 직접 구현», D1~D8 추천까지)
+- [binlog-shipper-ops.md](./binlog-shipper-ops.md) — 운영용 binlog 반출기: 측정용 스크립트를 운영에서 쓸 수 있게 만들기 (완료 — 2026-12-17 `binlog-shipping.md`로 적용, D1·D3·D4·D6은 추천과 다름)
 - [automation-and-data-pipeline-candidates.md](./automation-and-data-pipeline-candidates.md) — 자동화·데이터 파이프라인 보강 후보: 운영·인프라·모니터링·배포·로그·의존성·Spring·API·FastAPI·데이터·DB·캐시·프론트·QA·테스트·성능·문서에서 아직 사람이 하는 일과 문제가 생겨도 알 수 없는 곳 (보류 — 후보·추천 순서까지, 운영 피드 사진 볼륨 누락은 결함)
 - [major-version-upgrade-policy.md](./major-version-upgrade-policy.md) — 메이저 버전업 2건(springdoc 3.x·Gradle 9) (대체됨 — 2026-12-24 Boot 4.2.1 이전)
 - [spring-boot-4-migration-feasibility.md](./spring-boot-4-migration-feasibility.md) — Spring Boot 3.5.16 → 4.2.1 이전: 조사 결과와 옮기면서 확인한 것, Jackson 3 전환(§10)
@@ -153,7 +153,7 @@
 
 ## 포트폴리오·전략·서사
 
-- [db-portfolio-roadmap.md](./db-portfolio-roadmap.md) — 이 프로젝트를 백엔드 DB 포트폴리오로 만들기 위한 로드맵 (진행중 — 미결정 대부분 해결, "1초 평균 집계 위치" 1건 남음)
+- [db-portfolio-roadmap.md](./db-portfolio-roadmap.md) — 백엔드 DB 포트폴리오 로드맵 (진행중 — 1~3순위와 «1초 평균 집계» 위치는 정리됨, 4순위 이하는 다시 검토 필요)
 - [portfolio-benchmark.md](./portfolio-benchmark.md) — 비슷한 포트폴리오 비교: 채울 키워드와 강조할 차별점 (확정 — 정정 내용을 반영한 참고 자료)
 - [professor-vision-backend-impact.md](./professor-vision-backend-impact.md) — 교수님 피드백 3가지가 백엔드에 주는 영향 (분석 — 모임·트레이너 연계 일부는 다른 문서에서 채택)
 - [product-direction-trainer-homework.md](./product-direction-trainer-homework.md) — 제품 방향: 강사 숙제형 + 단계 진행 + 영상 없는 기준 동작(3D 애니메이션·시범 캡처) (보류 — 방향 합의, 시작 시점 미정)
@@ -164,19 +164,19 @@
 2026-12-10 문서 검사(`.github/scripts/docs_link_check.py`, §6-15)에서 색인에 없는 것을 찾아 추가한 문서입니다. 본문을 다시 읽고
 정하기 전까지 상태는 위 기준대로 **미상**으로 둡니다. 제목은 각 문서의 첫 제목을 그대로 옮겼습니다. 카테고리를 정하면 위 절로 옮깁니다.
 
-- [ai-frame-path-backpressure.md](./ai-frame-path-backpressure.md) — Decision: 프레임 경로 백프레셔 설계 — 재시도·순서보장·유실감지가 없는 자리를 어떻게 메울까 (미상)
+- [ai-frame-path-backpressure.md](./ai-frame-path-backpressure.md) — 프레임 경로 백프레셔 설계: 재시도·순서 보장·유실 감지가 없는 문제를 어떻게 할까 (확정 — 사진 경로는 그대로 두기로 했고 이후 제거, 좌표 경로는 다시 보내기)
 - [ai-glue-code-orjson.md](./ai-glue-code-orjson.md) — 글루 코드 경량화: orjson으로 바꾸면 프로세스 1개의 처리량이 오르나 (반증 — 효과는 확인했지만 2026-12-24에 보안 경고로 제거)
 - [ai-reference-extraction-process.md](./ai-reference-extraction-process.md) — 기준 영상 추출을 실시간 워커에서 떼어 내기 (구현함, 배포 전)
 - [ai-worker-routing-load-imbalance.md](./ai-worker-routing-load-imbalance.md) — AI 워커 라우팅 부하 불균형: 그룹이 동시에 운동하면 실제로 문제가 되는가 (보류 — 분석만, 함께 시작하는 UX를 만들 때 다시 검토)
 - [architecture-improvement-candidates.md](./architecture-improvement-candidates.md) — 아키텍처·설계 개선 후보: 서버 한 대 구조와 코드 설계에서 무엇을 언제 바꿀지 (보류 — 항목별 결정, 일부 구현. RDS는 쓰지 않기로 확정)
 - [complete-callback-late-retry.md](./complete-callback-late-retry.md) — CompleteAnalysis 콜백 유실 — «느린 재시도» (#799), 회차 좌표의 늦은 재시도 (확정 — 구현됨)
 - [failover-app-reconnect.md](./failover-app-reconnect.md) — DB 페일오버 때 앱이 새 DB에 다시 연결하는 방법: 후보와 측정 (측정 완료 — 2026-11-08, 운영에 쓸 방법은 미결정)
-- [friend-status-streak-fanout-experiment-design.md](./friend-status-streak-fanout-experiment-design.md) — 친구 현황 streak 쿼리 팬아웃(N+1) 실측 설계 — `GET /friends` · `GET /groups/{id}/members/status` (미상)
+- [friend-status-streak-fanout-experiment-design.md](./friend-status-streak-fanout-experiment-design.md) — 친구 현황의 연속 출석(streak) 쿼리 N+1 측정 설계: `GET /friends` · `GET /groups/{id}/members/status` (진행중 — 로컬 1차 측정 완료, EC2 측정과 채택은 미정)
 - [goal-domain-design.md](./goal-domain-design.md) — 운동 목표(Goal) 도메인 설계 (BE-06) (확정 — 2026-08-30, 최근 7일 rolling window)
 - [group-full-user-journey-scenario.md](./group-full-user-journey-scenario.md) — 그룹 풀 유저저니 시나리오 부하 — 설계 (미상)
 - [group-websocket-capacity-deep-dive.md](./group-websocket-capacity-deep-dive.md) — 그룹 WebSocket 캐파시티 깊이 파기 — 지금 짠 코드가 실제로 어떻게 동작하나 (미상)
 - [group-websocket-heartbeat.md](./group-websocket-heartbeat.md) — 그룹 WebSocket에 heartbeat(ping/pong)를 도입할지 (확정 — 2026-08-31 도입하지 않음, 끊김 감지가 이미 1~2초)
-- [lunge-and-set-backend.md](./lunge-and-set-backend.md) — 런지·세트·종목 선택 — 백엔드 3항목의 분기점 (미상)
+- [lunge-and-set-backend.md](./lunge-and-set-backend.md) — 런지·세트·종목 선택: 백엔드에서 정해야 할 세 가지 (확정 — 종목 코드·세트 저장·런지 횟수 측정 구현)
 - [lunge-repetition-counting.md](./lunge-repetition-counting.md) — 전방 런지 반복 횟수 측정 (확정 — 구현 완료, 완전 측면 촬영만 지원, 사람이 센 횟수와의 비교는 남음)
 - [multiuser-realtime-sync.md](./multiuser-realtime-sync.md) — 다중사용자 실시간 동기화(파트너·그룹운동·대전) (확정 — 2026-08-30 채택)
 - [mysql-8.4-upgrade.md](./mysql-8.4-upgrade.md) — MySQL 8.0.46 → 8.4.13 올리기 — 로컬 업그레이드 시험과 머지 전 백업 (제안)
@@ -185,9 +185,9 @@
 - [per-process-ceiling-box-generalization.md](./per-process-ceiling-box-generalization.md) — GIL·N=3 결론이 다른 서버에서도 맞는가 (#589) (확정 — SMT를 끄면 N=2, SMT 조건이 같으면 vCPU 수에 비례. 일부 후속 측정은 미결정)
 - [pool-sizing-10-20-topology-comparison.md](./pool-sizing-10-20-topology-comparison.md) — 커넥션 풀 10~20: 서버 2대와 3대 구성 비교 분석 (분석 완료 — 2026-09-04, 풀 크기는 미결정)
 - [pool-sizing-topology-isolation-design.md](./pool-sizing-topology-isolation-design.md) — 풀 사이징 — acquire 대기 절대값 차이의 원인 분리 (✅ 원인 확정: App 배포 방식 + 메커니즘 절반 확인: 브리지 네트워킹) (미상)
-- [pose-json-backfill-query.md](./pose-json-backfill-query.md) — `pose_data.joint_coordinates` 로 판정을 재검증하는 쿼리 — 포폴 카드로 만들 것인가, 무엇을 잴 것인가 (미상)
+- [pose-json-backfill-query.md](./pose-json-backfill-query.md) — `pose_data.joint_coordinates`로 판정을 다시 검증하는 쿼리: 포트폴리오 사례로 만들 것인가, 무엇을 잴 것인가 (완료 — 측정 완료, 포트폴리오에서의 위치만 미정)
 - [r276-lock-root-cause-fix.md](./r276-lock-root-cause-fix.md) — #276 근본 해결: 재시도가 아니라 «중복 하나가 파티션 끝을 잠그는» 원인 없애기 (확정 — READ COMMITTED 적용, 자연키 PK는 비용 측정 후 미결정)
-- [redesign-from-scratch-2026-09-11.md](./redesign-from-scratch-2026-09-11.md) — 처음으로 돌아간다면 — 재설계 후보 (2026-09-11) (미상)
+- [redesign-from-scratch-2026-09-11.md](./redesign-from-scratch-2026-09-11.md) — 처음으로 돌아간다면: 재설계 후보 (2026-09-11) (분석 — 회고, 새 결정 없음)
 - [social-cheer-and-group-feed.md](./social-cheer-and-group-feed.md) — Decision: 친구 현황·재촉하기·모임 피드·출석 캘린더 — 레퍼런스 화면을 어디까지, 어떤 구조로 (미상)
 - [squat-repetition-counting.md](./squat-repetition-counting.md) — 스쿼트 반복 판정 근거와 검증 범위 (확정 — 구현 완료, 하프 스쿼트 기준값은 실촬영 검증 전)
 - [sse-capacity-deep-dive.md](./sse-capacity-deep-dive.md) — SSE 캐파시티 깊이 파기 — 트레이너 모니터링이 실제로 어떻게 동작하나 (미상)
