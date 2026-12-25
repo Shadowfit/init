@@ -8,6 +8,8 @@ interface StartSessionRequest {
   depthMode?: SquatDepthMode;
   // 입력 방식(2026-12-17). 앱은 늘 DEVICE 를 보낸다. SERVER(사진 방식)는 2026-12-20 에 없어졌고, AI 는 이 값을 로그에만 남긴다.
   inputSource?: 'DEVICE' | 'SERVER';
+  // 목표 세트 수. 생략하면 정하지 않음. 세트당 횟수는 보내지 않는다 — 서버가 추천 공식으로 채워 응답에 싣는다.
+  targetSets?: number;
 }
 
 // 백엔드 ExercisesResponseDto (POST /exercises/sessions, 202)
@@ -28,6 +30,9 @@ interface StartSessionResponse {
   // 이 종목의 싱크로율 판정 기준(정석·위험, 2026-10-21 «하나로 통일»). 구버전 서버는 안 보낸다 → 80/60.
   syncGoodThreshold?: number | null;
   syncWarnThreshold?: number | null;
+  // 세트당 목표 횟수(서버가 확정)와 목표 세트 수(null = 정하지 않음). 구버전 서버는 없음.
+  targetRepsPerSet?: number | null;
+  targetSets?: number | null;
 }
 
 // 백엔드 ActiveSessionResponseDto (GET /sessions/active, 200 또는 204)
@@ -42,6 +47,9 @@ export interface ActiveSessionResponse {
   endTime: string | null;
   sessionNonce: string | null;
   aiWorkerIndex: number | null;
+  // 이어하기 화면이 세트 진행을 되살릴 값. 세트 도입 전 세션은 null.
+  targetRepsPerSet?: number | null;
+  targetSets?: number | null;
 }
 
 // 백엔드 ReattachSessionResponseDto (POST /sessions/{id}/reattach, 200)
