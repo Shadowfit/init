@@ -15,7 +15,7 @@
 - [ai-coresidency-capacity.md](./ai-coresidency-capacity.md) — 다른 서비스와 함께 띄웠을 때의 AI 용량 측정(156세션은 단독으로 띄웠을 때의 값) (진행중 — 다음 측정 등록, 채택은 미결정)
 - [ai-cross-vm-affinity-probe.md](./ai-cross-vm-affinity-probe.md) — VM 간 세션 어피니티 축소 검증 (확정 — 2026-08-28 EC2에서 실행, 정확성·장애 격리 통과)
 - [ai-horizontal-scaling.md](./ai-horizontal-scaling.md) — AI 수평 확장: 세션 상태를 어디에 둘 것인가 (보류 — 2대로 측정하지 않음, §8에 미측정 항목 다수)
-- [ai-load-budget.md](./ai-load-budget.md) — AI 서버가 감당할 부하와 기준값 측정 (미상)
+- [ai-load-budget.md](./ai-load-budget.md) — AI 서버가 감당할 부하와 기준값 측정 (진행중 — 계획 5개 중 4개 측정, 종료 후 메모리 복귀는 미측정)
 - [ai-multiprocess-deployment-review.md](./ai-multiprocess-deployment-review.md) — AI 다중 프로세스 배포 코드 리뷰 (확정 — 지적 7건 모두 해소, fork+COW는 시작하지 않음)
 - [ai-multiprocess-frame-routing.md](./ai-multiprocess-frame-routing.md) — 프로세스 분리 후 프레임 라우팅 버그 3종 (진행중 — 버그는 고쳤고, N=3으로 다른 서비스와 함께 띄운 측정이 남음)
 - [ai-process-ceiling-cause.md](./ai-process-ceiling-cause.md) — 프로세스당 처리 한계의 원인: GIL·이벤트루프·스레드풀 (보류 — 문서 끝부분 기준으로 측정 시작 전)
@@ -41,7 +41,7 @@
 - [partition-hole-drop-significance-retest.md](./partition-hole-drop-significance-retest.md) — 구멍 난 파티션의 DROP이 13% 느린 것이 의미 있는 차이인지 재측정 (완료 — 2026-09-06, 영향 없음에 가까움)
 - [pool-cliff-vs-concurrency.md](./pool-cliff-vs-concurrency.md) — 풀 크기에 따라 처리량이 급감하는 지점이 동시성에 따라 달라지는가 (진행중 — 1순위로 의심한 원인은 아님, 커밋 내구성·rep 간격 등 미결정 다수)
 - [pose-batch-idempotency-implementation.md](./pose-batch-idempotency-implementation.md) — pose_data 멱등 구현(세션 단위) (확정 — 세션 단위 채택, 측정으로 원인 재확인)
-- [pose-batch-idempotency-vs-partition.md](./pose-batch-idempotency-vs-partition.md) — pose_data 적재 멱등성과 파티션 충돌(#188) (진행중 — 다음으로 참조무결성·멱등성 목록화가 필요)
+- [pose-batch-idempotency-vs-partition.md](./pose-batch-idempotency-vs-partition.md) — pose_data 적재 멱등성과 파티션 충돌(#188) (확정 — 이벤트 시각 + 유니크 키로 구현 2026-08-17)
 - [pose-data-partition-fk-tradeoff.md](./pose-data-partition-fk-tradeoff.md) — pose_data 파티셔닝과 FK 제거 비교 (확정 — A2/B5 확정, 구현 완료)
 - [pose-ingest-downsampling.md](./pose-ingest-downsampling.md) — pose_data 적재 다운샘플링("1초 평균") (확정 — PR #53 구현 완료, 이후 여러 차례 재측정도 완료)
 - [projection-end-to-end-remeasure.md](./projection-end-to-end-remeasure.md) — projection "−98.7%"가 API에서는 얼마인지 재측정 설계 (보류 — 실행 전, 미결정 5건)
@@ -50,7 +50,7 @@
 - [report-read-path.md](./report-read-path.md) — 리포트 읽기 경로 점검: 병목·부족한 점·로드맵 (미상)
 - [resolution-tiers.md](./resolution-tiers.md) — 해상도별 다단계 롤업 설계 (보류 — 설계만 함, 만들지는 사용자 확인 후 결정)
 - [row-shape-partition-interaction.md](./row-shape-partition-interaction.md) — pose_data 행 모양과 파티션이 서로 주는 영향 (확정 — Q1·Q2 측정 완료, 영향 없음에 가까움)
-- [schema-migration-tracking.md](./schema-migration-tracking.md) — 스키마 마이그레이션 적용 이력 추적 방법 (진행중 — #115에서 발견한 문제는 해결 확인, 일부 미검증)
+- [schema-migration-tracking.md](./schema-migration-tracking.md) — 스키마 마이그레이션 적용 이력 추적 방법 (확정 — Flyway 적용)
 - [skewed-distribution-optimizer-estimates.md](./skewed-distribution-optimizer-estimates.md) — 데이터가 한쪽으로 몰리면 옵티마이저 추정·계획이 바뀌는가: 대상 쿼리(주간 JSON_TABLE·대시보드 skip scan)·몰리게 할 컬럼·통계 조건·시드 설계 (결정 전)
 - [session-index-composition.md](./session-index-composition.md) — exercise_sessions 인덱스 구성: 나누지 않고 합치기 (확정 — 2026-08-07 사용자 확인, 마이그레이션 반영)
 
@@ -69,7 +69,7 @@
 - [observability-overhead-under-ai-load.md](./observability-overhead-under-ai-load.md) — 관측 스택을 함께 띄울 때의 비용(Q5) (보류 — 설계만, 따로 하기보다 다음 從 측정과 함께 하기를 추천)
 - [outbox-batch-throughput-ceiling.md](./outbox-batch-throughput-ceiling.md) — outbox 처리량의 한계(#573 3차) (종료 알림 묶음 커밋은 2026-12-24 채택, 3차 측정은 실행 전)
 - [pool-sizing-10-20-experiment-design.md](./pool-sizing-10-20-experiment-design.md) — 커넥션 풀 크기 재실험 설계: 10~20 사이 좁히기 (보류 — EC2 실행 승인 등 확인 필요, 실행 전)
-- [r10-loadgen-topology.md](./r10-loadgen-topology.md) — R10 측정 환경: 부하기를 대상 서버에 함께 둘 것인가 (진행중 — 방법 확정, EC2 실행은 0회)
+- [r10-loadgen-topology.md](./r10-loadgen-topology.md) — R10 실험 환경: 부하 생성기를 대상 서버에 함께 둘 것인가 (완료 — R10-a·R10-b 모두 측정, 한계의 정확한 원인은 미확정)
 - [read-path-spike-test.md](./read-path-spike-test.md) — 읽기 경로 스파이크 테스트 (확정 — 사용자 확인 후 EC2 2대에서 무인 측정 완료)
 - [round-to-round-nonreproducibility.md](./round-to-round-nonreproducibility.md) — 측정할 때마다 절대값이 다른 이유(+17.7%)를 찾는 설계 (진행중 — 축 B 실측으로 «서버 문제»로 판정, 보정값을 함께 적는 인용 규칙 ㉠ 채택. 축 A K=3은 미실행)
 - [session-spread-sweep.md](./session-spread-sweep.md) — 부하를 나눌 세션 수를 바꿔 가며 측정(100세션은 측정해서 정한 값이 아님) (보류 — 실행 전, 從 측정만 결정)
@@ -91,7 +91,7 @@
 - [reference-score-min-knee-variance.md](./reference-score-min-knee-variance.md) — 정답지 min_knee가 측정마다 다른 문제("지터 3.5°"가 맞는지, #256) (진행중 — 측정 방법은 구현했고 입력 영상 확보가 남음)
 - [reference-style-and-caching.md](./reference-style-and-caching.md) — 선택한 스타일의 기준 추출·전송·캐싱 설계 (보류 — 스타일 식별자가 없어 진행할 수 없음, 미구현)
 - [reference-style-identity.md](./reference-style-identity.md) — 스타일 식별자: 고른 스타일이 채점에 반영되지 않는 문제 (보류 — 설계 초안, 실행 전, 미결정 6건)
-- [rep-timing-fps-contract.md](./rep-timing-fps-contract.md) — rep 판정에서 시간을 무엇으로 잴 것인가(#143) (진행중 — 비교표는 있지만 가시성·동시 세션 비용은 미검증)
+- [rep-timing-fps-contract.md](./rep-timing-fps-contract.md) — rep 판정에서 시간을 무엇으로 잴 것인가(#143) (대체 — 300ms 상한을 채택했다가 2026-12-20 제거, 지금은 시간 기준으로 판정)
 - [report-aggregation.md](./report-aggregation.md) — 리포트 집계 로직(BE-02, worst 구간·syncRateDetails 등) (확정 — 6개 결정 모두 채택)
 - [report-generation-llm.md](./report-generation-llm.md) — 리포트 문장 생성: LLM을 어디에 쓸 것인가 (보류 — 스키마 초안만, "지금 적용 대상 아님"으로 명시)
 - [session-detector-ownership.md](./session-detector-ownership.md) — 검출기를 세션마다 둘지 스레드마다 둘지(#164) (확정 — ㄴ안 채택·구현 뒤, 2026-12-23 사진 경로와 함께 제거)
@@ -107,7 +107,7 @@
 
 ## 아키텍처·서비스 통합
 
-- [ai-auth-token-flow.md](./ai-auth-token-flow.md) — AI 인증 토큰 흐름(분기 I 재개) (진행중 — 코드 확인 위주, 공격 재현·지연 비용 미측정)
+- [ai-auth-token-flow.md](./ai-auth-token-flow.md) — AI 인증 토큰 흐름(분기 I 재검토) (대체 — 공개 토큰을 없애고 세션 nonce 사용)
 - [ai-backend-coupling.md](./ai-backend-coupling.md) — AI↔Backend 결합 방식(분기 A~I) (확정 — H2 프론트 직접 호출 등 다수 채택)
 - [ai-session-ownership-verification.md](./ai-session-ownership-verification.md) — 세션 소유권 검증: 사용자 확인은 채널①에서만(#187) (진행중 — 코드로 확인할 내용은 확정, 실행 재현은 시작 전)
 - [api-improvement-opportunities.md](./api-improvement-opportunities.md) — 지금까지 만든 API 점검 (확정 — 9개 항목 모두 커밋 반영 완료)
@@ -155,7 +155,7 @@
 
 - [db-portfolio-roadmap.md](./db-portfolio-roadmap.md) — 이 프로젝트를 백엔드 DB 포트폴리오로 만들기 위한 로드맵 (진행중 — 미결정 대부분 해결, "1초 평균 집계 위치" 1건 남음)
 - [portfolio-benchmark.md](./portfolio-benchmark.md) — 비슷한 포트폴리오 비교: 채울 키워드와 강조할 차별점 (확정 — 정정 내용을 반영한 참고 자료)
-- [professor-vision-backend-impact.md](./professor-vision-backend-impact.md) — 교수님 피드백 3가지가 백엔드에 주는 영향 (보류 — 채택 여부 모두 미결정)
+- [professor-vision-backend-impact.md](./professor-vision-backend-impact.md) — 교수님 피드백 3가지가 백엔드에 주는 영향 (분석 — 모임·트레이너 연계 일부는 다른 문서에서 채택)
 - [product-direction-trainer-homework.md](./product-direction-trainer-homework.md) — 제품 방향: 강사 숙제형 + 단계 진행 + 영상 없는 기준 동작(3D 애니메이션·시범 캡처) (보류 — 방향 합의, 시작 시점 미정)
 - [project-destination-and-exit-criteria.md](./project-destination-and-exit-criteria.md) — 프로젝트의 목표와 종료 조건 (확정 — 종료 조건 E1~E4 확정, 일부 세부만 미결정)
 
@@ -177,7 +177,7 @@
 - [group-websocket-capacity-deep-dive.md](./group-websocket-capacity-deep-dive.md) — 그룹 WebSocket 캐파시티 깊이 파기 — 지금 짠 코드가 실제로 어떻게 동작하나 (미상)
 - [group-websocket-heartbeat.md](./group-websocket-heartbeat.md) — 그룹 WebSocket에 heartbeat(ping/pong)를 도입할지 (확정 — 2026-08-31 도입하지 않음, 끊김 감지가 이미 1~2초)
 - [lunge-and-set-backend.md](./lunge-and-set-backend.md) — 런지·세트·종목 선택 — 백엔드 3항목의 분기점 (미상)
-- [lunge-repetition-counting.md](./lunge-repetition-counting.md) — 전방 런지 반복 횟수 측정 (미상)
+- [lunge-repetition-counting.md](./lunge-repetition-counting.md) — 전방 런지 반복 횟수 측정 (확정 — 구현 완료, 완전 측면 촬영만 지원, 사람이 센 횟수와의 비교는 남음)
 - [multiuser-realtime-sync.md](./multiuser-realtime-sync.md) — 다중사용자 실시간 동기화(파트너·그룹운동·대전) (확정 — 2026-08-30 채택)
 - [mysql-8.4-upgrade.md](./mysql-8.4-upgrade.md) — MySQL 8.0.46 → 8.4.13 올리기 — 로컬 업그레이드 시험과 머지 전 백업 (제안)
 - [on-device-landmarks-input-design.md](./on-device-landmarks-input-design.md) — 폰에서 찾은 관절 좌표를 ai-server 가 받는 경로 — 상세 설계 (ADR-0014 1·3단계) (미상)
@@ -192,7 +192,7 @@
 - [squat-repetition-counting.md](./squat-repetition-counting.md) — 스쿼트 반복 판정 근거와 검증 범위 (미상)
 - [sse-capacity-deep-dive.md](./sse-capacity-deep-dive.md) — SSE 캐파시티 깊이 파기 — 트레이너 모니터링이 실제로 어떻게 동작하나 (미상)
 - [sse-vs-websocket-review-depth.md](./sse-vs-websocket-review-depth.md) — SSE vs WebSocket — 기술 리뷰(면접) 소재로 뭐가 나은가 (미상)
-- [trainer-live-monitoring.md](./trainer-live-monitoring.md) — Decision: 실시간 트레이너 모니터링(SSE) — 채택 여부 (미상)
+- [trainer-live-monitoring.md](./trainer-live-monitoring.md) — 실시간 트레이너 모니터링(SSE) (확정 — rep 단위 중계로 구현, 동시 연결 500개까지 측정 2026-08-30)
 - [weekly-json-table-query-tuning.md](./weekly-json-table-query-tuning.md) — 주간 요약 B층 `JSON_TABLE` 쿼리 — 튜닝할 것인가, 무엇으로 할 것인가 (미상)
 - [weekly-monthly-stat-preaggregation.md](./weekly-monthly-stat-preaggregation.md) — 주간/월간 통계를 미리 집계할지 검토 (보류 — 지금은 시작할 근거가 없음)
 
