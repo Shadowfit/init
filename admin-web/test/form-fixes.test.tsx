@@ -47,9 +47,9 @@ test.each([
   expect(server.calls.find((c) => c.method === 'POST')?.body).toMatchObject({ targetJoints: sent });
 });
 
-test('숨겨진 뒤 작성자가 지운 응원은 삭제로 확정할 수 있다', async () => {
+test('신고된 뒤 작성자가 지운 응원은 삭제로 확정할 수 있다', async () => {
   server = fakeServer((c) => (c.method !== 'GET' ? { status: 204 } : c.path === '/admin/reports'
-    ? { body: page([{ ...DATA['/admin/reports'].content[0], moderationStatus: 'HIDDEN' }]) }
+    ? { body: page([{ ...DATA['/admin/reports'].content[0], groupId: 1, groupName: '모임' }]) }
     : c.path in DATA ? { body: DATA[c.path] } : undefined));
   open('/reports');
   await userEvent.click(await screen.findByRole('button', { name: '삭제' }));
