@@ -12,7 +12,7 @@
 
 Gradle은 저장소에 있는 래퍼(`gradlew`)를 쓰므로 따로 설치하지 않습니다.
 
-**Spring Boot는 4.2.1을 씁니다**([3.5에서 옮긴 이유](./decisions/spring-boot-4-migration-feasibility.md)). 새 모듈을 만들 때도 버전을 맞춥니다. JSON은 아직 Jackson 2(`com.fasterxml.jackson`)로 다루므로 `tools.jackson`(Jackson 3)을 섞어 쓰지 않습니다.
+**Spring Boot는 4.2.1을 씁니다**([3.5에서 옮긴 이유](./decisions/spring-boot-4-migration-feasibility.md)). 새 모듈을 만들 때도 버전을 맞춥니다. JSON은 Jackson 3(`tools.jackson`)으로 다룹니다. 매퍼는 주입받거나 `JacksonConfig.createMapper()`로 만들고, 기본값이 다른 `new ObjectMapper()`는 쓰지 않습니다.
 
 ## 실행
 
