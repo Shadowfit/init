@@ -107,7 +107,8 @@ export default function Reports() {
                       <td>{visibility(t)}</td>
                       <td>
                         <div className="page-actions">
-                          {q.status === 'OPEN' && t.targetExists && t.targetType !== 'MEMBER' && (
+                          {/* 숨겨진 뒤 작성자가 지운 응원도 삭제로 확정할 수 있다 — 기각하면 작성자가 다시 써서 보이게 할 수 있다 */}
+                          {q.status === 'OPEN' && (t.targetExists || t.moderationStatus === 'HIDDEN') && t.targetType !== 'MEMBER' && (
                             <button className="btn btn-danger btn-sm" onClick={() => setPending({ target: t, kind: 'remove' })}>삭제</button>
                           )}
                           {/* 대상이 이미 지워졌어도 신고는 닫을 수 있어야 한다 — 없으면 «24시간 넘음» 이 영영 남는다 */}
@@ -223,7 +224,9 @@ function ActionModal({ pending, onClose, onDone, onError }: {
       </>
     }>
       <p><b>{TARGET[t.targetType]} #{t.targetId}</b> · {t.ownerUsername ?? '탈퇴한 회원'} · 신고 {t.reportCount}건</p>
-      {remove
+      {remove && gone
+        ? <p>작성자가 이미 지웠어요. 삭제로 확정하면 다시 써도 보이지 않아요. 검토 대기 신고는 «조치함» 으로 닫혀요.</p>
+        : remove
         ? <p>모든 회원에게서 이 {TARGET[t.targetType]}을 지워요. 나중에 «조치함» 목록에서 복구할 수 있어요. 검토 대기 신고는 «조치함» 으로 닫혀요.</p>
         : undo
           ? <p>지웠던 {TARGET[t.targetType]}을 다시 모두에게 보이게 해요. 이 조치도 기록에 남아요.</p>

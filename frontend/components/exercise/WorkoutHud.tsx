@@ -3,6 +3,7 @@ import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
 import { FEEDBACK_TYPE_LABEL } from '@/types/feedback';
 import type { AiFeedbackType, LungeProgress } from '@/types/pose';
 import { TONE_COLOR, type Readiness } from './ReadinessBanner';
+import { displayPosition, isAllDone, setLabel, type SetPlan } from '@/utils/workoutSets';
 import type { CoachingNotice } from './screen/useLiveAnalysis';
 
 export interface WorkoutMessage {
@@ -46,6 +47,34 @@ export function WorkoutMessageCard({ message }: { message: WorkoutMessage }) {
   );
 }
 
+interface RestCardProps {
+  left: number;
+  /** 다음에 할 세트 («2/3세트») */
+  next: string;
+  /** 세트 마지막 회차의 교정 안내 — 휴식 카드가 안내 카드를 가리므로 여기에 잠깐 같이 보여 준다 */
+  notice: CoachingNotice | null;
+  onExtend: () => void;
+  onSkip: () => void;
+}
+
+/** 세트 사이 휴식 — 남은 시간과 다음 세트. 멀리서 보므로 숫자를 크게 둔다. */
+export function RestCard({ left, next, notice, onExtend, onSkip }: RestCardProps) {
+  return (
+    <View style={[styles.message, { borderColor: COLORS.primary }]} testID="workout-rest">
+      <Text style={[styles.restTime, { color: COLORS.primary }]} maxFontSizeMultiplier={1}>휴식 {left}초</Text>
+      <Text style={styles.messageDetail} lineBreakStrategyIOS="hangul-word" maxFontSizeMultiplier={1.2}>{notice?.message ?? `다음은 ${next}예요`}</Text>
+      <View style={styles.restButtons}>
+        <TouchableOpacity style={styles.restButton} onPress={onExtend} accessibilityRole="button" accessibilityLabel="휴식 30초 늘리기">
+          <Text style={styles.restButtonText} maxFontSizeMultiplier={1.2}>+30초</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.restButton} onPress={onSkip} accessibilityRole="button" accessibilityLabel="휴식 끝내고 바로 시작">
+          <Text style={styles.restButtonText} maxFontSizeMultiplier={1.2}>바로 시작</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
 const COUNT_MAX_FONT = 104;
 
 /**
@@ -70,25 +99,35 @@ interface WorkoutPanelProps {
   syncRate: number;
   syncColor: string;
   busy: boolean;
+  /** 세트 목표. null 이면 총 횟수만 보여 준다 */
+  setPlan?: SetPlan | null;
+  resting?: boolean;
   onStop: () => void;
 }
 
 /** 운동 중 하단 숫자판 — 횟수(크게) · 싱크로율(런지는 좌우 횟수) · 종료 버튼 */
-export function WorkoutPanel({ repCount, rejectedCount, justCounted, isLunge, lunge, syncRate, syncColor, busy, onStop }: WorkoutPanelProps) {
+export function WorkoutPanel({ repCount, rejectedCount, justCounted, isLunge, lunge, syncRate, syncColor, busy, setPlan = null, resting = false, onStop }: WorkoutPanelProps) {
   const { width } = useWindowDimensions();
-  const countSize = countFontSize(repCount, width);
+  const at = setPlan ? displayPosition(setPlan, repCount, resting) : null;
+  const shown = at ? at.repInSet : repCount;
+  const countSize = countFontSize(shown, width);
   return (
     <View style={[styles.panel, justCounted && styles.panelCounted]} testID="workout-panel">
       <View style={styles.row}>
-        <View style={styles.count} accessible accessibilityLabel={`인정 횟수 ${repCount}회`}>
+        <View style={styles.count} accessible accessibilityLabel={setPlan && at ? `${setLabel(setPlan, at.setNo)} ${shown}회, 목표 ${setPlan.repsPerSet}회` : `인정 횟수 ${repCount}회`}>
           <Text
             style={[styles.countValue, { fontSize: countSize }, justCounted && styles.onCounted]}
             numberOfLines={1}
             adjustsFontSizeToFit
             maxFontSizeMultiplier={1}
           >
-            {repCount}
+            {shown}
           </Text>
+          {setPlan && at && (
+            <Text style={[styles.setText, justCounted && styles.onCounted]} maxFontSizeMultiplier={1.2}>
+              {`${setLabel(setPlan, at.setNo)}\n목표 ${setPlan.repsPerSet}회`}
+            </Text>
+          )}
         </View>
 
         <View style={styles.side}>
@@ -123,6 +162,9 @@ export function WorkoutPanel({ repCount, rejectedCount, justCounted, isLunge, lu
           <View style={styles.stopDot} />
         </TouchableOpacity>
       </View>
+      {setPlan && isAllDone(setPlan, repCount) && (
+        <Text style={styles.note}>목표한 {setPlan.sets}세트를 모두 끝냈어요. 종료 버튼을 누르면 리포트를 볼 수 있어요.</Text>
+      )}
       {isLunge && !!lunge?.unassigned_reps && (
         <Text style={styles.note}>이전 {lunge.unassigned_reps}회는 좌우 정보 없이 복원되었습니다.</Text>
       )}
@@ -143,6 +185,11 @@ const styles = StyleSheet.create({
     gap: SPACING.xs,
   },
   messageTitle: { fontSize: 26, lineHeight: 34, fontWeight: '800', textAlign: 'center' },
+  restTime: { fontSize: 44, lineHeight: 52, fontWeight: '900', textAlign: 'center' },
+  restButtons: { flexDirection: 'row', justifyContent: 'center', gap: SPACING.md, marginTop: SPACING.sm },
+  restButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: SPACING.xl, borderRadius: RADIUS.lg, borderWidth: 1, borderColor: COLORS.white },
+  restButtonText: { fontSize: 18, fontWeight: '700', color: COLORS.white },
+  setText: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.white, paddingBottom: SPACING.xs },
   messageDetail: { fontSize: 18, lineHeight: 25, fontWeight: '600', color: COLORS.text, textAlign: 'center' },
 
   panel: {
