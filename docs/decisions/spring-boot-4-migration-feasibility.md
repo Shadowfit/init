@@ -1,7 +1,7 @@
 # Spring Boot 3.5.16 → 4.2.1 이전
 
 작성일: 2026-12-24
-상태: **1단계 적용** — 2026-12-24 사용자가 이전을 정했고, 같은 날 Boot 4.2.1로 옮겼습니다([#1231](https://github.com/Shadowfit/init/pull/1231)). §0~§8은 옮기기 전 조사 기록이고, 옮기며 확인한 것과 달라진 점은 §9입니다. 2단계(Jackson 3)는 남아 있습니다.
+상태: **1·2단계 적용** — 2026-12-24 사용자가 이전을 정했고, 같은 날 Boot 4.2.1로 옮겼습니다([#1231](https://github.com/Shadowfit/init/pull/1231)). §0~§8은 옮기기 전 조사 기록이고, 옮기며 확인한 것과 달라진 점은 §9입니다. 2단계(Jackson 3)는 2026-12-25에 옮겼고 §10에 적었습니다.
 기준: `origin/main` `ed1b6f71`, JDK 21, Gradle 8.14.9(`backend/gradlew`), 로컬 PC
 관련 문서: [`major-version-upgrade-policy.md`](./major-version-upgrade-policy.md)(«4.x로 올리지 않는다»를 전제로 쓴 문서로, 이전 비용은 다루지 않음) ·
 [`automation-and-data-pipeline-candidates.md`](./automation-and-data-pipeline-candidates.md) §1-E(보안 경고)
@@ -196,3 +196,27 @@ Python 클라이언트로 부른 gRPC 9건(호출 3종 × 토큰 없음·틀림�
 - 실제 운영 DB 백업과 운영 서버에서의 기동. 서버를 켤 때 백업 사본으로 먼저 봅니다.
 - 실제 AI 서버와의 운동 세션 전체 흐름, 앱 실기기.
 - 성능. 메모리는 3.5·4.2 모두 540~560MiB이었지만 부하를 준 값이 아닙니다.
+
+## 10. 2단계: Jackson 3 전환 (2026-12-25)
+
+`spring-boot-jackson2` 와 `preferred-json-mapper: jackson2` 를 뺐습니다. 우리 코드는 `tools.jackson` 만 씁니다. 애너테이션 패키지(`com.fasterxml.jackson.annotation`)는 Jackson 3 도 같은 것을 써서 그대로입니다.
+
+### 10-1. 정한 것
+
+- **매퍼는 Jackson 2 기본값을 유지합니다**(`JsonMapper.builderWithJackson2Defaults()`) — «Claude 선택(사용자 미확정)». Jackson 3 의 새 기본값은 필드 순서, 모르는 필드 처리, 날짜 표기 등이 달라 앱이 받는 JSON 까지 바뀝니다. 새 기본값으로 옮길지는 따로 정하면 됩니다.
+- **`spring.jackson2.*` 설정은 옮기지 않고 지웠습니다.** `JacksonConfig` 가 매퍼 빈을 직접 만들어 원래도 적용되지 않던 값입니다.
+
+### 10-2. 이름만 바꾸면 안 됐던 곳
+
+Jackson 3 의 `asString()`·`asDouble()`·`asInt()` 는 값이 안 맞으면 예외를 던집니다(2 는 빈 글자·0). 이벤트 payload 와 기준 좌표를 읽는 곳(`AdminInsightService`, `AdminModerationService`, `GroupWithdrawalService`, `ReferenceDepth`)에는 기본값을 줘 예전처럼 넘어가게 했습니다.
+
+### 10-3. 확인한 것
+
+- 예전 매퍼(Jackson 2)와 새 매퍼로 DTO·모델 객체 404개를 직렬화해 비교했고, 다른 것은 0개였습니다. 같은 객체의 JSON 을 정상·필드 누락·모르는 필드·null·타입 불일치·깨진 JSON 등으로 바꿔 읽은 결과도 모두 같았습니다. 비교 코드는 일회용이라 저장소에 넣지 않았습니다.
+- `api/openapi.json` 은 바뀌지 않았습니다.
+- 매퍼 동작은 `JacksonConfigTest` 가 고정합니다.
+
+### 10-4. 남은 것
+
+- Jackson 2 는 클래스패스에서 사라지지 않습니다. `jjwt-jackson` 이 JWT 를 읽고 쓸 때 안에서 씁니다. Jackson 2 의 보안 경고는 계속 봐야 합니다.
+- 운영 서버와 앱 실기기에서는 확인하지 않았습니다.

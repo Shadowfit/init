@@ -146,7 +146,7 @@
 - [binlog-shipper-ops.md](./binlog-shipper-ops.md) — 운영 binlog 반출기: 측정용 스크립트를 운영에서 쓸 수 있게 만들기 (결정 전 — 방향은 «서버 옆 업로더 직접 구현», D1~D8 추천까지)
 - [automation-and-data-pipeline-candidates.md](./automation-and-data-pipeline-candidates.md) — 자동화·데이터 파이프라인 보강 후보: 운영·인프라·모니터링·배포·로그·의존성·Spring·API·FastAPI·데이터·DB·캐시·프론트·QA·테스트·성능·문서에서 아직 사람이 하는 일과 문제가 생겨도 알 수 없는 곳 (보류 — 후보·추천 순서까지, 운영 피드 사진 볼륨 누락은 결함)
 - [major-version-upgrade-policy.md](./major-version-upgrade-policy.md) — 메이저 버전업 2건(springdoc 3.x·Gradle 9) (대체됨 — 2026-12-24 Boot 4.2.1 이전)
-- [spring-boot-4-migration-feasibility.md](./spring-boot-4-migration-feasibility.md) — Spring Boot 3.5.16 → 4.2.1 이전: 조사 결과와 옮기면서 확인한 것, 남은 일(Jackson 3 전환)
+- [spring-boot-4-migration-feasibility.md](./spring-boot-4-migration-feasibility.md) — Spring Boot 3.5.16 → 4.2.1 이전: 조사 결과와 옮기면서 확인한 것, Jackson 3 전환(§10)
 - [replication-lag-and-semisync.md](./replication-lag-and-semisync.md) — 복제: 한 대가 죽어도 서비스할 수 있는지와 그 비용 (진행중 — 조건부 결론, 다른 AZ는 측정하지 않음)
 - [rpo-rto-targets.md](./rpo-rto-targets.md) — RPO·RTO 목표 정하기 (진행중 — 방향 확정: 백업+binlog는 서버 밖에 저장, 리플리카 보류, 반동기 미채택. 목표 RTO 확정, 반출 주기 60초 확정(FLUSH 측정 뒤 재확인), 백업 주기·보존 기간 미정)
 - [reverse-proxy-and-tls.md](./reverse-proxy-and-tls.md) — 리버스 프록시·TLS 종료: nginx를 넣어야 하나 (진행중 — 이슈 일부 등록, CORS PATCH 누락은 미등록)
