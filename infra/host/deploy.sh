@@ -301,15 +301,16 @@ fi
 
 # ── 백업 스크립트·타이머 설치 ──────────────────────────────────────────────
 # 앱 배포의 성패와 무관하게 멱등으로 갱신한다. 실패해도 배포를 막지 않는다 — 대신 크게 알린다.
+# 단계마다 && 로 잇는다 — if 안에서 부른 함수에는 set -e 가 안 먹어, 중간이 실패해도 마지막 명령만 되면 «설치 완료» 로 찍혔다(2026-12-25).
 install_backup() {
-  mkdir -p "$ROOT/backup" /var/backups/shadowfit
-  install -m 0755 "$REL/scripts/backup/mysql-backup.sh"  "$ROOT/backup/mysql-backup.sh"
-  install -m 0755 "$REL/scripts/backup/mysql-restore.sh" "$ROOT/backup/mysql-restore.sh"
-  install -m 0755 "$REL/scripts/backup/files-restore.sh" "$ROOT/backup/files-restore.sh"
-  install -m 0644 "$REL/infra/host/systemd/shadowfit-backup.service" /etc/systemd/system/
-  install -m 0644 "$REL/infra/host/systemd/shadowfit-backup.timer"   /etc/systemd/system/
-  systemctl daemon-reload
-  systemctl enable --now shadowfit-backup.timer
+  mkdir -p "$ROOT/backup" /var/backups/shadowfit \
+    && install -m 0755 "$REL/scripts/backup/mysql-backup.sh"  "$ROOT/backup/mysql-backup.sh" \
+    && install -m 0755 "$REL/scripts/backup/mysql-restore.sh" "$ROOT/backup/mysql-restore.sh" \
+    && install -m 0755 "$REL/scripts/backup/files-restore.sh" "$ROOT/backup/files-restore.sh" \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-backup.service" /etc/systemd/system/ \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-backup.timer"   /etc/systemd/system/ \
+    && systemctl daemon-reload \
+    && systemctl enable --now shadowfit-backup.timer
 }
 if install_backup; then
   log "백업 타이머 설치 완료: $(systemctl list-timers shadowfit-backup.timer --no-legend | head -1)"
@@ -350,18 +351,18 @@ fi
 # ── outbox FAILED 지표 발행 타이머 설치 (알람은 infra/terraform/alarm.tf) ─────────
 # 백업과 같은 방침: 멱등, 실패해도 배포를 막지 않되 크게 알린다.
 install_outbox_metric() {
-  mkdir -p "$ROOT/alarm" /var/lib/shadowfit
-  install -m 0755 "$REL/infra/host/alarm/publish-outbox-failed.sh" "$ROOT/alarm/publish-outbox-failed.sh"
-  install -m 0644 "$REL/infra/host/systemd/shadowfit-outbox-metric.service" /etc/systemd/system/
-  install -m 0644 "$REL/infra/host/systemd/shadowfit-outbox-metric.timer"   /etc/systemd/system/
-  systemctl daemon-reload
-  systemctl enable --now shadowfit-outbox-metric.timer
   # 디스크 사용률(5분) — 같은 묶음으로 설치한다. 알람은 infra/terraform/alarm_host.tf.
-  install -m 0755 "$REL/infra/host/alarm/publish-host-metrics.sh" "$ROOT/alarm/publish-host-metrics.sh"
-  install -m 0644 "$REL/infra/host/systemd/shadowfit-host-metric.service" /etc/systemd/system/
-  install -m 0644 "$REL/infra/host/systemd/shadowfit-host-metric.timer"   /etc/systemd/system/
-  systemctl daemon-reload
-  systemctl enable --now shadowfit-host-metric.timer
+  mkdir -p "$ROOT/alarm" /var/lib/shadowfit \
+    && install -m 0755 "$REL/infra/host/alarm/publish-outbox-failed.sh" "$ROOT/alarm/publish-outbox-failed.sh" \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-outbox-metric.service" /etc/systemd/system/ \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-outbox-metric.timer"   /etc/systemd/system/ \
+    && systemctl daemon-reload \
+    && systemctl enable --now shadowfit-outbox-metric.timer \
+    && install -m 0755 "$REL/infra/host/alarm/publish-host-metrics.sh" "$ROOT/alarm/publish-host-metrics.sh" \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-host-metric.service" /etc/systemd/system/ \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-host-metric.timer"   /etc/systemd/system/ \
+    && systemctl daemon-reload \
+    && systemctl enable --now shadowfit-host-metric.timer
 }
 if install_outbox_metric; then
   log "outbox 지표 타이머 설치 완료: $(systemctl list-timers shadowfit-outbox-metric.timer --no-legend | head -1)"
@@ -374,12 +375,12 @@ fi
 # 백업과 같은 방침: 멱등, 실패해도 배포를 막지 않되 크게 알린다. 옛 번들에는 폴더가 없다.
 install_erasure_export() {
   [ -d "$REL/infra/host/erasure" ] || { log "파기 기록 내보내기 건너뜀 — 번들에 infra/host/erasure 가 없다"; return 0; }
-  mkdir -p "$ROOT/erasure" /var/lib/shadowfit
-  install -m 0755 "$REL/infra/host/erasure/export-erasures.sh" "$ROOT/erasure/export-erasures.sh"
-  install -m 0644 "$REL/infra/host/systemd/shadowfit-erasure-export.service" /etc/systemd/system/
-  install -m 0644 "$REL/infra/host/systemd/shadowfit-erasure-export.timer"   /etc/systemd/system/
-  systemctl daemon-reload
-  systemctl enable --now shadowfit-erasure-export.timer
+  mkdir -p "$ROOT/erasure" /var/lib/shadowfit \
+    && install -m 0755 "$REL/infra/host/erasure/export-erasures.sh" "$ROOT/erasure/export-erasures.sh" \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-erasure-export.service" /etc/systemd/system/ \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-erasure-export.timer"   /etc/systemd/system/ \
+    && systemctl daemon-reload \
+    && systemctl enable --now shadowfit-erasure-export.timer
 }
 if install_erasure_export; then
   log "파기 기록 내보내기 타이머 설치 완료: $(systemctl list-timers shadowfit-erasure-export.timer --no-legend | head -1)"
@@ -390,12 +391,12 @@ fi
 # ── 느린 쿼리 기록 회전 타이머 (docs/decisions/slow-query-log.md) ────────────────────────
 install_slowlog_rotate() {
   [ -d "$REL/infra/host/db" ] || { log "느린 쿼리 회전 건너뜀 — 번들에 infra/host/db 가 없다"; return 0; }
-  mkdir -p "$ROOT/db"
-  install -m 0755 "$REL/infra/host/db/rotate-slowlog.sh" "$ROOT/db/rotate-slowlog.sh"
-  install -m 0644 "$REL/infra/host/systemd/shadowfit-slowlog-rotate.service" /etc/systemd/system/
-  install -m 0644 "$REL/infra/host/systemd/shadowfit-slowlog-rotate.timer"   /etc/systemd/system/
-  systemctl daemon-reload
-  systemctl enable --now shadowfit-slowlog-rotate.timer
+  mkdir -p "$ROOT/db" \
+    && install -m 0755 "$REL/infra/host/db/rotate-slowlog.sh" "$ROOT/db/rotate-slowlog.sh" \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-slowlog-rotate.service" /etc/systemd/system/ \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-slowlog-rotate.timer"   /etc/systemd/system/ \
+    && systemctl daemon-reload \
+    && systemctl enable --now shadowfit-slowlog-rotate.timer
 }
 # ── 쿼리 주간 보고 타이머 (자동화 후보 §4-6) ─────────────────────────────────────────────
 install_slow_query_report() {
@@ -430,12 +431,12 @@ fi
 # ── binlog 반출 타이머 (docs/decisions/binlog-shipping.md) ───────────────────────────────
 install_binlog_ship() {
   [ -f "$REL/infra/host/db/ship-binlogs.sh" ] || { log "binlog 반출 건너뜀 — 번들에 ship-binlogs.sh 가 없다"; return 0; }
-  mkdir -p "$ROOT/db"
-  install -m 0755 "$REL/infra/host/db/ship-binlogs.sh" "$ROOT/db/ship-binlogs.sh"
-  install -m 0644 "$REL/infra/host/systemd/shadowfit-binlog-ship.service" /etc/systemd/system/
-  install -m 0644 "$REL/infra/host/systemd/shadowfit-binlog-ship.timer"   /etc/systemd/system/
-  systemctl daemon-reload
-  systemctl enable --now shadowfit-binlog-ship.timer
+  mkdir -p "$ROOT/db" \
+    && install -m 0755 "$REL/infra/host/db/ship-binlogs.sh" "$ROOT/db/ship-binlogs.sh" \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-binlog-ship.service" /etc/systemd/system/ \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-binlog-ship.timer"   /etc/systemd/system/ \
+    && systemctl daemon-reload \
+    && systemctl enable --now shadowfit-binlog-ship.timer
 }
 if install_binlog_ship; then
   log "binlog 반출 타이머 설치 완료: $(systemctl list-timers shadowfit-binlog-ship.timer --no-legend | head -1)"

@@ -2,7 +2,7 @@ import * as React from 'react';
 import { View } from 'react-native';
 import type { PoseLandmarker } from '@mediapipe/tasks-vision';
 import type { PoseCameraViewProps, PoseErrorEvent } from './PoseCamera.types';
-import { nextTimestamp, shouldProcess, toPoseFrameEvent } from './webFrame';
+import { isDownloadFailure, nextTimestamp, shouldProcess, toPoseFrameEvent } from './webFrame';
 
 /**
  * 웹판 PoseCameraView — 브라우저에서 MediaPipe Tasks Vision(WASM)으로 관절을 찾는다(2026-12-17).
@@ -32,6 +32,13 @@ export function isPoseCameraAvailable(): boolean {
 }
 
 type Delegate = 'GPU' | 'CPU';
+
+/** WASM 파일이 있는 곳에 지금 닿는가. 모델을 못 열었을 때만 부른다. */
+async function wasmReachable(): Promise<boolean> {
+  const { FilesetResolver } = await import('@mediapipe/tasks-vision');
+  const fileset = await FilesetResolver.forVisionTasks(WASM_BASE);
+  return (await fetch(fileset.wasmBinaryPath, { method: 'HEAD', cache: 'no-store' })).ok;
+}
 
 async function createLandmarker(modelPath: string, delegate: Delegate, numPoses: number): Promise<PoseLandmarker> {
   const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision');
@@ -85,12 +92,22 @@ export default function PoseCameraView({
     cb.current.onPoseError?.({ nativeEvent: { code, message } });
   }, []);
 
+  /** 모델을 못 열었다 — 프로그램을 못 받은 것(다시 시도하면 된다)과 기기가 못 돌리는 것을 갈라 올린다. */
+  const emitLoadFailure = React.useCallback(async (e: unknown, stillWanted: () => boolean) => {
+    const download = await isDownloadFailure(e, wasmReachable);
+    if (!stillWanted()) return;
+    const message = e instanceof Error ? e.message : '';
+    if (download) emitError('RUNTIME_DOWNLOAD_FAILED', message || '관절 찾기 프로그램을 받지 못했습니다');
+    else emitError('MODEL_LOAD_FAILED', message || '관절 모델을 불러오지 못했습니다');
+  }, [emitError]);
+
   // ── 모델: modelPath 가 바뀌면(full ↔ lite) 새로 만든다 ─────────────────────
   React.useEffect(() => {
     if (!modelPath) return;
     let cancelled = false;
     (async () => {
       const delegates: Delegate[] = gpuBrokenRef.current ? ['CPU'] : ['GPU', 'CPU'];
+      let gpuFailed = false;
       for (const delegate of delegates) {
         try {
           const lm = await createLandmarker(modelPath, delegate, maxPoses);
@@ -100,18 +117,20 @@ export default function PoseCameraView({
           }
           landmarkerRef.current?.lm.close();
           landmarkerRef.current = { lm, delegate, path: modelPath };
+          // GPU 탓으로 보는 것은 CPU 로는 됐을 때뿐이다 — 둘 다 실패면 못 받은 것일 수 있어, 다시 시도할 때 GPU 부터 해 본다.
+          if (gpuFailed) gpuBrokenRef.current = true;
           cb.current.onReady?.({ nativeEvent: { delegate } });
           return;
         } catch (e) {
-          if (delegate === 'GPU') gpuBrokenRef.current = true;
-          else if (!cancelled) emitError('MODEL_LOAD_FAILED', (e as Error).message || '관절 모델을 불러오지 못했습니다');
+          if (delegate === 'CPU') await emitLoadFailure(e, () => !cancelled);
+          else gpuFailed = true;
         }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [modelPath, maxPoses, emitError]);
+  }, [modelPath, maxPoses, emitLoadFailure]);
 
   // 화면을 떠나면 모델도 닫는다.
   React.useEffect(
@@ -163,7 +182,7 @@ export default function PoseCameraView({
               landmarkerRef.current = { lm, delegate: 'CPU', path: held.path };
               cb.current.onReady?.({ nativeEvent: { delegate: 'CPU' } });
             })
-            .catch((err: Error) => emitError('MODEL_LOAD_FAILED', err.message || '관절 모델을 불러오지 못했습니다'));
+            .catch((err: unknown) => emitLoadFailure(err, () => !stopped));
         } else {
           emitError('INFERENCE_FAILED', (e as Error).message || '관절 찾기에 실패했습니다');
         }
@@ -191,7 +210,7 @@ export default function PoseCameraView({
       stream?.getTracks().forEach((t) => t.stop());
       if (videoEl) videoEl.srcObject = null;
     };
-  }, [active, facing, targetFps, maxPoses, emitError]);
+  }, [active, facing, targetFps, maxPoses, emitError, emitLoadFailure]);
 
   return (
     <View style={style} {...viewProps}>

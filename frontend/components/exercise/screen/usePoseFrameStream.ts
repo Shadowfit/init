@@ -224,7 +224,8 @@ export function usePoseFrameStream({
 
   const onPoseError = useCallback((e: { nativeEvent: PoseErrorEvent }) => {
     devWarn('[device pose]', e.nativeEvent.code, e.nativeEvent.message);
-    if (e.nativeEvent.code !== 'INFERENCE_FAILED') live.setCameraFailed(true);
+    // 프로그램을 못 받은 것은 «다시 시도» 화면이 따로 알린다(useDevicePoseChoice) — 카메라 고장이 아니다.
+    if (e.nativeEvent.code !== 'INFERENCE_FAILED' && e.nativeEvent.code !== 'RUNTIME_DOWNLOAD_FAILED') live.setCameraFailed(true);
   }, [live]);
 
   return { onPose, onPoseError };

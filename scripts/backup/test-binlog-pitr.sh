@@ -52,7 +52,8 @@ ship() {
 }
 
 echo "일회용 MySQL 기동..."
-docker run -d --name "$C" -e MYSQL_ROOT_PASSWORD=testpw -e MYSQL_DATABASE=shadowfit "${TEST_MYSQL_IMAGE:-mysql:8.4.13}" >/dev/null
+# 운영 compose 처럼 KST 로 띄운다 — UTC 로만 시험해서 --until 이 9시간 어긋나는 것을 놓쳤다(2026-12-25)
+docker run -d --name "$C" -e TZ=Asia/Seoul -e MYSQL_ROOT_PASSWORD=testpw -e MYSQL_DATABASE=shadowfit "${TEST_MYSQL_IMAGE:-mysql:8.4.13}" >/dev/null
 for _ in $(seq 1 90); do docker logs "$C" 2>&1 | grep -q "port: 3306  MySQL Community Server" && break; sleep 2; done
 for _ in $(seq 1 30); do q -e "select 1" >/dev/null 2>&1 && break; sleep 1; done
 
@@ -102,7 +103,7 @@ MYSQL_CONTAINER="$C" bash "$HERE/mysql-restore.sh" "$DUMP" --into r2 --binlogs "
 
 echo "6. 실패해야 하는 경우"
 start="$(sed -n -E "s/^-- CHANGE (MASTER|REPLICATION SOURCE) TO (MASTER|SOURCE)_LOG_FILE='([^']+)'.*/\3/p" "$WORK/dump.sql")"
-next="$(ls "$WORK/dl" | sort | awk -v s="$start" '$0 > s' | head -1)"
+next="$(ls "$WORK/dl" | sort | awk -v s="$start" '!n && $0 > s { print; n = 1 }')"
 last="$(ls "$WORK/dl" | sort | tail -1)"
 if [ -n "$next" ] && [ "$next" != "$last" ]; then  # 시작 파일 바로 다음을 빼 본다
   mkdir -p "$WORK/gap"; cp "$WORK/dl"/* "$WORK/gap/"; rm "$WORK/gap/$next"

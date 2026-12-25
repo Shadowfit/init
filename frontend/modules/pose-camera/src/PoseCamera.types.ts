@@ -15,7 +15,11 @@ export type PoseFrameEvent = {
 };
 
 export type PoseReadyEvent = { delegate: 'GPU' | 'CPU' };
-export type PoseErrorEvent = { code: 'MODEL_LOAD_FAILED' | 'CAMERA_FAILED' | 'INFERENCE_FAILED'; message: string };
+/** RUNTIME_DOWNLOAD_FAILED 는 웹에서만 난다 — 관절 찾기 프로그램(WASM)을 못 받았다. 기기 문제(MODEL_LOAD_FAILED)와 달리 다시 받으면 된다. */
+export type PoseErrorEvent = {
+  code: 'MODEL_LOAD_FAILED' | 'RUNTIME_DOWNLOAD_FAILED' | 'CAMERA_FAILED' | 'INFERENCE_FAILED';
+  message: string;
+};
 
 export type PoseCameraViewProps = ViewProps & {
   /** false 면 카메라를 멈춘다(모델은 그대로 둔다). */

@@ -93,6 +93,7 @@
 
 - **2026-08-30 (초안)**: BE-06 분석 문서 작성. 처음 문서에 적힌 갱신 위치("CompleteAnalysis 콜백 핸들러")가 지금 코드와 다르다는 것을 확인. 세션 완료는 `SessionService.applyComplete()` 한 곳에서 처리하고, 이미 `dailyLogService.accumulateStats`·`precomputeReport`를 같은 트랜잭션에서 실행합니다(§2). Goal 갱신도 같은 곳에 추가하기를 추천. goalType은 WEEKLY_SESSIONS+WEEKLY_MINUTES로 줄이기를 추천(§3), 기간은 rolling window로 단순하게 하기를 추천(§4, 처음 정한 컬럼을 없애므로 사용자 확인 필요).
 - **2026-08-30 (확정)**: 사용자가 rolling window(§4 (c)안)로 확정. §3·§5·§7 추천안도 그대로 채택. `periodStart`/`periodEnd` 컬럼은 빼고 `goals` 테이블을 설계할 때 반영. BE-06은 BE-07·BE-08 다음에 시작([[결정은 사용자가, Claude 는 추천만]]).
+- **2026-12-25 (변경)**: 측정된 것이 없는 세션(0회이고 점수도 없음)은 목표에 세지 않기로 사용자가 결정. 출석과 같은 규칙(`Session.isMeasured`)이며 주간 요약의 세션 수와 운동한 날에도 똑같이 적용합니다.
 
 ---
 

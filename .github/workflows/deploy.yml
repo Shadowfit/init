@@ -139,7 +139,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_SHA: ${{ github.event.workflow_run.head_sha }}
           RUN_NAME: ${{ github.event.workflow_run.name }}
-        run: python3 .github/scripts/deploy_pair.py "$RUN_SHA" "$RUN_NAME" | tee -a "$GITHUB_OUTPUT"
+        # 앞이 실패하면 단계도 실패해야 한다 — 실패가 tee 에 가려지면 짝을 모른 채 한쪽만 배포한다.
+        run: |
+          set -o pipefail
+          python3 .github/scripts/deploy_pair.py "$RUN_SHA" "$RUN_NAME" | tee -a "$GITHUB_OUTPUT"
 
       - name: AWS 자격 (OIDC)
         uses: aws-actions/configure-aws-credentials@v6
