@@ -100,6 +100,13 @@ describe('사건 재생·좌표 정리', () => {
     expect(beepKindForResponse(cue)).toBe('success');
   });
 
+  it('뒤꿈치 들림·상체 접힘은 이름을 붙여 보여 주고, 얕은 깊이보다 먼저다', () => {
+    const cue = (feedback_type: 'HEEL_LIFT' | 'TRUNK_FOLD') =>
+      cueForEvent({ t_ms: 0, type: 'REP_COMPLETED', rep_count: 3, message: '자세 양호', go_deeper: true, feedback_type }).message;
+    expect(cue('HEEL_LIFT')).toBe('자세 양호 · 뒤꿈치 들림');
+    expect(cue('TRUNK_FOLD')).toBe('자세 양호 · 상체만 숙여짐');
+  });
+
   it('구버전 서버처럼 go_deeper 가 없으면 예전 문구 그대로다', () => {
     expect(cueForEvent({ t_ms: 0, type: 'REP_COMPLETED', rep_count: 3, message: '자세 보정 필요' }))
       .toMatchObject({ go_deeper: false, message: '자세 보정 필요' });

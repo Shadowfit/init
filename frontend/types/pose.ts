@@ -119,7 +119,7 @@ export interface FrameEvent {
   message?: string | null;
   /** REP_COMPLETED 전용(스쿼트) — 세긴 했지만 얕았다(#256). 구버전 서버는 없음. */
   go_deeper?: boolean;
-  /** REP_COMPLETED 전용(스쿼트) — 이 회차의 자세 결함. 지금 서버가 보내는 것은 BACK_BENT 하나다. 구버전 서버는 없음. */
+  /** REP_COMPLETED 전용(스쿼트) — 이 회차의 자세 결함. 지금 서버가 보내는 것은 TRUNK_FOLD·BACK_BENT·HEEL_LIFT 다. 구버전 서버는 없음. */
   feedback_type?: AiFeedbackType | null;
 }
 
