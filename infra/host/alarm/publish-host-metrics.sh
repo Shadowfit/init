@@ -43,6 +43,9 @@ region_args=()
 
 data=()
 summary=()
+# «지난 값» 은 전송이 성공한 뒤에 쓴다 — 먼저 쓰면 전송이 실패한 5분의 재시작·OOM·느린 쿼리가 영영 안 올라가 알람도 안 운다(2026-12-25).
+pending=()
+keep() { pending+=("$1" "$2"); }   # 파일 값
 
 # ── 디스크 ──────────────────────────────────────────────────────────────────
 for m in $MOUNTS; do
@@ -95,7 +98,7 @@ if ids="$(docker ps -aq 2>/dev/null)"; then
       NF >= 2 { d = ($1 in prev) ? $2 - prev[$1] : $2; if (d > 0) { n += d; who = who " " substr($3, 2) "+" d } }
       END { printf "%d%s\n", n, who }' "$restart_state" <(printf '%s\n' "$current"))
   fi
-  printf '%s\n' "$current" > "$restart_state"
+  keep "$restart_state" "$current"
   data+=("MetricName=ContainerRestarts,Value=$restarts,Unit=Count")
   summary+=("restarts=$restarts")
   [[ "$restarts" -gt 0 ]] && log "다시 뜬 컨테이너:$who" >&2
@@ -123,7 +126,7 @@ else
   data+=("MetricName=OomKills,Value=0,Unit=Count")
   summary+=("oom=0(기준)")
 fi
-echo "$NOW" > "$oom_state"
+keep "$oom_state" "$NOW"
 
 # ── 느린 쿼리 수 (2026-12-17, docs/decisions/slow-query-log.md) ──────────────────────────
 # MySQL 의 누적 카운터 Slow_queries 를 읽어 직전 실행 뒤 늘어난 만큼을 SlowQueries 로 올린다. 처음은 기준만(0).
@@ -140,7 +143,7 @@ if [[ "$slow" =~ ^[0-9]+$ ]]; then
   else
     new=0
   fi
-  echo "$slow" > "$slow_state"
+  keep "$slow_state" "$slow"
   data+=("MetricName=SlowQueries,Value=$new,Unit=Count")
   summary+=("slow=$new")
 else
@@ -157,4 +160,7 @@ if [[ "$verified" =~ ^[0-9]+$ ]]; then
 fi
 
 aws cloudwatch put-metric-data "${region_args[@]}" --namespace "$NAMESPACE" --metric-data "${data[@]}"
+for ((i = 0; i < ${#pending[@]}; i += 2)); do
+  printf '%s\n' "${pending[i + 1]}" > "${pending[i]}"
+done
 log "${summary[*]}"

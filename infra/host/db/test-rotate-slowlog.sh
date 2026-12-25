@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # rotate-slowlog.sh 시험 — 임시 폴더와 가짜 docker 로(MySQL 없이).   bash infra/host/db/test-rotate-slowlog.sh
 # 1. 없으면 아무것도 안 하고 성공. 2. 돌리면 .1 이 되고 FLUSH 를 부른다. 3. 4번 돌리면 3개만 남고 가장 오래된 것이 지워진다.
-# 4. FLUSH 가 실패하면 종료 코드 1.
+# 4. FLUSH 가 실패하면 종료 코드 1, 다음 회전에서 FLUSH 만 다시 한다.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
@@ -32,5 +32,10 @@ grep -q "느린 쿼리 2건" "$WORK/out" && ok "몇 건이었는지 남긴다" |
 
 echo x > "$WORK/data/slow.log"; touch "$WORK/flush_fail"
 if run; then bad "FLUSH 실패인데 성공으로 끝났다"; else ok "FLUSH 가 실패하면 종료 코드 1"; fi
+
+# MySQL 은 옮겨진 slow.log.1 에 계속 쓰고 있다 — 다음 회전이 FLUSH 만 다시 해야 끊어진 고리가 이어진다
+rm -f "$WORK/flush_fail"; before="$(grep -c 'FLUSH SLOW LOGS' "$WORK/docker.log")"
+run && [ "$(grep -c 'FLUSH SLOW LOGS' "$WORK/docker.log")" = $((before + 1)) ] && grep -q '^x$' "$WORK/data/slow.log.1" \
+  && ok "지난번에 FLUSH 가 실패했으면 다음 회전에서 FLUSH 만 다시 한다" || bad "다시 FLUSH 하지 않았다: $(cat "$WORK/out")"
 
 echo; echo "통과 $pass, 실패 $fail"; [ "$fail" -eq 0 ]

@@ -12,6 +12,7 @@
 # 7. 느린 쿼리: 처음은 0(기준), 4 → 9 면 5, MySQL 재시작으로 9 → 2 면 2, 못 읽으면 그 지표만 빠진다.
 # 8. 덤프 복원 확인: 기록이 없으면 지표가 빠지고, 있으면 지난 날수(내림)를 올린다.
 # 9. 메모리: MemAvailable(MemFree 가 아니라)·쓴 스왑을 MiB 로. 스왑이 없으면 0, 못 읽거나 항목이 빠지면 0 이 아니라 지표가 빠진다.
+# 10. 전송이 실패하면 기준을 옮기지 않아 다음 실행이 그 사건을 다시 센다.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -36,6 +37,7 @@ cat "$FAKE_DIR/kernel"
 EOF
 cat > "$WORK/bin/aws" <<'EOF'
 #!/usr/bin/env bash
+[ -f "$FAKE_DIR/aws_fail" ] && exit 1
 echo "$*" >> "$FAKE_DIR/aws.log"
 EOF
 cat > "$WORK/bin/df" <<'EOF'
@@ -137,6 +139,20 @@ printf 'SwapTotal: 0 kB\nSwapFree: 0 kB\n' > "$WORK/meminfo"
 run 800600
 [ -z "$(metric MemAvailableMiB)" ] && ok "항목이 빠지면 0 으로 올리지 않는다" || bad "MemAvailable 이 없는데 올렸다"
 expect DiskUsedPercent 17 "다른 지표는 올린다"
+
+echo "10. 전송 실패 — 그 5분의 사건을 다음 실행이 다시 센다"
+printf 'ccc 1 /shadowfit-ai\n' > "$WORK/containers"; echo 10 > "$WORK/slow"; : > "$WORK/kernel"
+run 800900
+printf 'ccc 3 /shadowfit-ai\n' > "$WORK/containers"; echo 14 > "$WORK/slow"
+since="$(cat "$WORK/state/oom-since.state")"
+touch "$WORK/aws_fail"
+if run 801200; then bad "전송이 실패했는데 성공으로 끝났다"; else ok "전송 실패면 종료 코드가 0 이 아니다"; fi
+[ "$(cat "$WORK/state/oom-since.state")" = "$since" ] && ok "OOM 을 셀 시작 시각을 옮기지 않는다" || bad "OOM 기준 시각이 넘어갔다"
+rm -f "$WORK/aws_fail"; run 801500
+expect ContainerRestarts 2 "재시작 2번이 살아남는다"
+expect SlowQueries 4 "느린 쿼리 4건이 살아남는다"
+run 801800
+expect ContainerRestarts 0 "두 번 세지는 않는다"
 
 echo
 echo "통과 $pass, 실패 $fail"
