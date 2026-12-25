@@ -110,9 +110,10 @@ export default function Reports() {
                           {q.status === 'OPEN' && t.targetExists && t.targetType !== 'MEMBER' && (
                             <button className="btn btn-danger btn-sm" onClick={() => setPending({ target: t, kind: 'remove' })}>삭제</button>
                           )}
-                          {q.status === 'OPEN' && t.targetExists && (
+                          {/* 대상이 이미 지워졌어도 신고는 닫을 수 있어야 한다 — 없으면 «24시간 넘음» 이 영영 남는다 */}
+                          {q.status === 'OPEN' && (
                             <button className="btn btn-outline btn-sm" onClick={() => setPending({ target: t, kind: 'restore' })}>
-                              {t.targetType === 'MEMBER' ? '기각' : '복구·기각'}
+                              {t.targetType === 'MEMBER' || !t.targetExists ? '기각' : '복구·기각'}
                             </button>
                           )}
                           {q.status !== 'OPEN' && t.targetExists && t.moderationStatus === 'REMOVED' && (
@@ -190,7 +191,8 @@ function ActionModal({ pending, onClose, onDone, onError }: {
   const member = t.targetType === 'MEMBER';
   // 이미 지운 글을 «조치함» 목록에서 되살리는 경우 — 닫힌 신고는 그대로 두고 다시 보이게만 한다
   const undo = !remove && t.moderationStatus === 'REMOVED';
-  const title = remove ? '삭제' : member ? '신고 기각' : undo ? '복구' : '복구·기각';
+  const gone = !t.targetExists;
+  const title = remove ? '삭제' : member || gone ? '신고 기각' : undo ? '복구' : '복구·기각';
 
   async function submit() {
     setBusy(true);
@@ -220,6 +222,8 @@ function ActionModal({ pending, onClose, onDone, onError }: {
         ? <p>모든 회원에게서 이 {TARGET[t.targetType]}을 지워요. 나중에 «조치함» 목록에서 복구할 수 있어요. 검토 대기 신고는 «조치함» 으로 닫혀요.</p>
         : undo
           ? <p>지웠던 {TARGET[t.targetType]}을 다시 모두에게 보이게 해요. 이 조치도 기록에 남아요.</p>
+          : gone
+          ? <p>대상이 이미 지워졌어요. 검토 대기 신고만 «기각» 으로 닫아요.</p>
           : member
           ? <p>이 회원에 대한 검토 대기 신고를 «기각» 으로 닫아요. 조치가 필요하면 취소하고 «정지» 를 쓰세요.</p>
           : <p>숨김을 풀어 다시 보이게 하고, 검토 대기 신고를 «기각» 으로 닫아요. 기각된 신고는 다음 자동 숨김 판단에 세지 않아요.</p>}

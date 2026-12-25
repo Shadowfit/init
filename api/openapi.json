@@ -1184,7 +1184,7 @@
           },
           "syncRateDiff" : {
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "workoutMinutesDiff" : {
             "format" : "int32",
