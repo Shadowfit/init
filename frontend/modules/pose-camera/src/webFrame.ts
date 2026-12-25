@@ -26,6 +26,18 @@ export function toPoseFrameEvent(
   return { tMs, aspect: width / height, poses, inferMs };
 }
 
+/**
+ * 모델을 못 연 까닭이 «받지 못해서» 인가. 아니면 기기·브라우저가 못 돌리는 것이다.
+ *
+ * tasks-vision 은 WASM 로더를 script 태그로 받다 실패하면 Error 가 아니라 이벤트 객체를 던지고, 나머지 받기 실패는 브라우저마다 문구가
+ * 다르다(Failed to fetch · Load failed · NetworkError). 문구로 모르면 그 파일에 지금 닿는지 직접 물어본다.
+ */
+export async function isDownloadFailure(error: unknown, reachable: () => Promise<boolean>): Promise<boolean> {
+  if (!(error instanceof Error)) return true;
+  if (/fetch|network|load failed|dynamically imported module/i.test(error.message)) return true;
+  return !(await reachable().catch(() => false));
+}
+
 /** 이번 프레임 시각 — 시계가 멈추거나 되돌아가도 앞 프레임보다 1ms 는 크게. */
 export function nextTimestamp(lastTMs: number, nowMs: number): number {
   const t = Math.round(nowMs);

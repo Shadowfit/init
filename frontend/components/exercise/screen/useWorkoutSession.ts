@@ -3,6 +3,7 @@ import { AppState, BackHandler, type AppStateStatus } from 'react-native';
 import { useFocusEffect, type useRouter } from 'expo-router';
 import { Alert } from '@/utils/alert';
 import { devError } from '@/utils/devLog';
+import { bumpRecordsVersion } from '@/utils/recordsVersion';
 import { WORKOUT_OFFLINE_PROMPT_MS } from '@/utils/offline';
 import { exercisesService } from '@/services/exercisesService';
 import { aiConfigError } from '@/services/aiService';
@@ -75,6 +76,9 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
   const [isScreenFocused, setIsScreenFocused] = useState(true);
   // tryResume 동시 호출 가드 — 포커스·포그라운드 전환이 거의 같이 일어나 중복 호출될 수 있다.
   const resumingRef = useRef(false);
+  // 지금 운동 중인가 — 시작 요청을 기다리는 사이 이어하기가 먼저 끝났는지는 그 요청을 보낸 렌더의 isRecording 으로는 모른다.
+  const recordingRef = useRef(isRecording);
+  recordingRef.current = isRecording;
   // relink 동시 호출 가드 — 재부착은 멱등하지만 응답이 오기 전에 같은 요청을 겹쳐 보낼 이유는 없다.
   const relinkingRef = useRef(false);
   // 종료를 눌렀지만 서버에 아직 못 알린 세션. 값이 있는 동안 화면은 «종료 대기» 이고(프레임도 안 보낸다) 아래 효과가 다시 보낸다.
@@ -235,6 +239,8 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
     setSessionNonce(null);
     setAiWorkerIndex(null);
     setSessionId(null);
+    // 홈의 오늘 목록은 날짜를 바꿀 때만 다시 받는다 — 뒤에서 늦게 닿은 종료는 이 신호가 없으면 목록에 안 나타났다.
+    bumpRecordsVersion();
     // 스쿼트·런지 모두 리포트로 이동한다 — 런지도 깊이·체간·보폭 점수가 리포트에 나온다.
     if (openReport) router.replace(`/report/${id}` as any);
   }, [router]);
@@ -340,7 +346,10 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
       const inProgress = e?.response?.status === 409 && e?.response?.data?.code === 'W005';
       if (!isRecording && (inProgress || isTransientFailure(e))) {
         // 서버에 진행 중인 세션이 있거나(409), 답만 잃어 만들어졌을 수 있다. 여기서 알리지 않고 이어할 세션부터 찾는다 —
-        // startFailures 가 오르면 tryResume 이 돈다. «연결 끊김» 으로 멈춘 옛 세션 번호가 남아 있으면 그게 막히므로 비운다.
+        // startFailures 가 오르면 tryResume 이 돈다. 단, 기다리는 사이 화면을 열 때 시작한 이어하기가 이미 그 세션을 이어받았으면
+        // 그대로 둔다 — 번호를 지우면 화면만 «운동 중» 이고 좌표가 하나도 안 나갔다(2026-12-25).
+        if (recordingRef.current) return;
+        // «연결 끊김» 으로 멈춘 옛 세션 번호가 남아 있으면 그게 막히므로 비운다.
         startFailureRef.current = true;
         setStartFailures((n) => n + 1);
         setSessionId(null);

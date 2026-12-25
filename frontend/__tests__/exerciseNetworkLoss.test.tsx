@@ -64,6 +64,7 @@ import ExerciseScreen from '@/app/(tabs)/exercise';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuthStore } from '@/stores/authStore';
 import { exercisesService } from '@/services/exercisesService';
+import { currentRecordsVersion } from '@/utils/recordsVersion';
 import { emitFrame, framesLost, framesOk, resetHarness } from '@/testing/poseCameraHarness';
 
 const svc = exercisesService as unknown as Record<string, jest.Mock>;
@@ -264,5 +265,41 @@ describe('«연결 끊김» 으로 멈춘 뒤', () => {
     await advance(100);
     expect(mockAlert).toHaveBeenCalledTimes(1);
     expect(mockAlert.mock.calls[0][0]).toBe('방금 끝낸 운동을 정리하고 있어요');
+  });
+});
+
+describe('이어하는 중에 «운동 시작» 을 눌렀을 때', () => {
+  it('늦게 온 «이미 진행 중» 응답이 이어받은 운동을 지우지 않는다', async () => {
+    jest.useFakeTimers();
+    svc.getActiveSession.mockResolvedValue(ACTIVE);
+    svc.reattachSession.mockImplementation(() => new Promise((r) => { setTimeout(() => r(REATTACHED), 500); }));
+    svc.startSession.mockImplementation(() => new Promise((_, rej) => { setTimeout(() => rej(inProgress()), 1000); }));
+    await render(<ExerciseScreen />);
+    // fireEvent 는 처리(시작 요청)가 끝날 때까지 화면을 다시 그리지 않는다 — 타이머에서 눌러 실제처럼 그 사이에도 그려지게 한다.
+    const button = screen.getByLabelText('운동 시작');
+    setTimeout(() => button.props.onClick({ stopPropagation: () => {} }), 0);
+    await advance(700); // 이어받기(0.5초)가 먼저 끝나고
+    expect(svc.startSession).toHaveBeenCalled();
+    expect(started()).toBe(true);
+    await advance(800); // 그 뒤에 409(1초)가 온다
+    expect(started()).toBe(true);
+    mockDetectFrames.mockClear();
+    await run(1000);
+    expect(mockDetectFrames).toHaveBeenCalled(); // 세션 번호가 지워졌으면 화면만 «운동 중» 이고 아무것도 안 나간다
+    await fireEvent.press(screen.getByLabelText('운동 종료'));
+    await advance(100);
+    expect(svc.endSession).toHaveBeenCalledWith(7);
+  });
+});
+
+describe('못 알린 종료가 뒤에서 닿았을 때', () => {
+  it('홈이 오늘 목록을 다시 받게 기록 버전을 올린다', async () => {
+    jest.useFakeTimers();
+    await startWorkout();
+    svc.endSession.mockRejectedValueOnce(noAnswer()).mockResolvedValue({});
+    await fireEvent.press(screen.getByLabelText('운동 종료'));
+    const before = currentRecordsVersion();
+    await run(5000);
+    expect(currentRecordsVersion()).toBe(before + 1);
   });
 });

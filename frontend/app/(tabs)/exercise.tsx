@@ -96,7 +96,8 @@ export default function ExerciseScreen() {
   // 입력 방식은 세션 하나 안에서 바뀌면 안 된다 — 서버가 첫 프레임으로 세션의 입력 방식을 고정하고, 다른 쪽은 «세션 없음» 으로
   // 거절한다. 그래서 세션이 열린 순간의 방식·모델을 붙잡아 두고, 세션이 끝나야 다시 고른다. 고르는 건 기기 자동 선택(3단계):
   // 미리보기로 속도를 재 full → lite → 미지원. 읽는 중(choice null)에는 카메라를 띄워 둔다.
-  const devicePose = useDevicePoseChoice({ requested: DEVICE_POSE_AVAILABLE, forced: FORCED_POSE_MODEL, sessionActive: sessionId != null });
+  // 시작 응답을 기다리는 동안(busy)도 «세션 중» 이다 — 그 사이 측정이 끝나 모델을 바꾸면, 요청에 실은 모델과 어긋나 관절 찾기가 꺼졌다.
+  const devicePose = useDevicePoseChoice({ requested: DEVICE_POSE_AVAILABLE, forced: FORCED_POSE_MODEL, sessionActive: sessionId != null || busy });
   // device 는 늘 true 다 — 시작 요청에 inputSource: DEVICE 로 실려, AI 가 이 세션에 사진용 자리를 잡지 않던 시절의 계약을 그대로 쓴다.
   const deviceNow = { device: true, variant: devicePose.variant ?? 'full' };
   const frozenInput = useRef<typeof deviceNow | null>(null);
