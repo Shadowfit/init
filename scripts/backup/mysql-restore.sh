@@ -214,9 +214,15 @@ if [ -n "$BINLOGS" ]; then
   args=(--start-position="$START_POS" --database="$TARGET")
   [ "$SRC_DB" = "$TARGET" ] || args+=(--rewrite-db="$SRC_DB->$TARGET")
   [ -z "$UNTIL" ] || args+=(--stop-datetime="$UNTIL")
+  # mysqlbinlog 는 --stop-datetime 을 **자기** 시간대로 읽는다. 일회용 컨테이너는 UTC 라, 운영(KST)에서 고른 시각이 9시간 뒤로 읽혀
+  # 막으려던 사고까지 재생했다(2026-12-25). 원본 컨테이너의 UTC 차이를 넘긴다 — 이름(Asia/Seoul)이 아니라 숫자라 tzdata 가 없어도 된다.
+  off="$(docker exec "$CONTAINER" date +%z)"
+  [[ "$off" =~ ^([+-])([0-9]{2})([0-9]{2})$ ]] || die "MySQL 컨테이너의 시간대를 읽지 못했다: '$off'"
+  case "${BASH_REMATCH[1]}" in +) sign=- ;; *) sign=+ ;; esac   # POSIX TZ 는 부호가 반대다
+  tz="LOCAL${sign}${BASH_REMATCH[2]}:${BASH_REMATCH[3]}"
   start="$(date +%s)"
   log "binlog 재생: ${#LOGS[@]}개, mysqlbinlog 는 $img 에서"
-  docker run --rm -v "$abs:/binlogs:ro" -w /binlogs --entrypoint "${reader[0]}" "$img" "${reader[@]:1}" "${args[@]}" "${LOGS[@]}" \
+  docker run --rm -e TZ="$tz" -v "$abs:/binlogs:ro" -w /binlogs --entrypoint "${reader[0]}" "$img" "${reader[@]:1}" "${args[@]}" "${LOGS[@]}" \
     | mysql_exec || die "binlog 재생 중 실패했다 — 대상 DB 가 덤프와 binlog 사이 어딘가다"
   log "binlog 재생 완료: ${#LOGS[@]}개(${LOGS[0]}:$START_POS → ${LOGS[${#LOGS[@]}-1]})${UNTIL:+, $UNTIL 직전까지}, $(( $(date +%s) - start ))초"
 fi
