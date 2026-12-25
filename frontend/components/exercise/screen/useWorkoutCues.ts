@@ -12,6 +12,7 @@ import { createSpeechGate, decideSpeech, speechForResponse, speechRate } from '@
 import { FEEDBACK_TYPE_LABEL, type FeedbackTemplate } from '@/types/feedback';
 import type { ReadinessTone } from '@/components/exercise/ReadinessBanner';
 import type { SyncThresholds } from '@/constants/sync';
+import { positionOf, setEndSpeech, type SetPlan } from '@/utils/workoutSets';
 
 type Args = {
   isRecording: boolean;
@@ -21,6 +22,11 @@ type Args = {
   readinessTone: ReadinessTone;
   /** 페르소나 멘트(자세 결함 cue 를 말할 문장) — 세션 시작 때 채워진다(useWorkoutSession) */
   feedbackTemplatesRef: RefObject<FeedbackTemplate[]>;
+  /** 세트 목표 — 있으면 횟수를 세트 안의 번호로 말하고, 세트를 채운 회차에 휴식을 알린다 */
+  setPlan: SetPlan | null;
+  restSec: number;
+  /** 쉬는 중에는 화면 밖으로 나가도 «전신이 안 보여요» 소리를 내지 않는다 */
+  resting: boolean;
 };
 
 /**
@@ -31,7 +37,7 @@ type Args = {
  *
  * 돌려주는 beep·say 는 렌더마다 같은 함수다 — 좌표 루프(usePoseFrameStream)의 effect 의존성에 넣어도 루프가 다시 시작되지 않는다.
  */
-export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, readinessTone, feedbackTemplatesRef }: Args) {
+export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, readinessTone, feedbackTemplatesRef, setPlan, restSec, resting }: Args) {
   const user = useAuthStore((s) => s.user);
   const beepEnabledRef = useRef(true);
   const speechRateRef = useRef(1.0);
@@ -42,6 +48,9 @@ export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, rea
   // 직전 인정 회차의 자세 결함 — 같은 결함이 이어질 때도 첫 회에만 말한다.
   const prevRepDefectRef = useRef<string | null>(null);
   const prevToneRef = useRef<ReadinessTone | null>(null);
+  // say 는 렌더마다 같은 함수여야 해서(아래) 세트 값은 ref 로 읽는다.
+  const setsRef = useRef({ setPlan, restSec });
+  setsRef.current = { setPlan, restSec };
 
   // 플레이어를 미리 만들어 둔다(울릴 때 만들면 첫 소리가 늦다). 화면을 떠나면 하던 말도 멈춘다.
   useEffect(() => {
@@ -94,12 +103,27 @@ export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, rea
       prevRepShallowRef.current = r.go_deeper === true;
       prevRepDefectRef.current = defect;
     }
+    const { setPlan: plan, restSec: rest } = setsRef.current;
+    const total = r.rep_completed === true ? r.rep_count : null;
+    if (plan != null && total != null && total > 0) spoken = { ...spoken, rep_count: positionOf(plan, total).repInSet };
     const cue = speechForResponse(spoken, feedbackTemplatesRef.current, FEEDBACK_TYPE_LABEL);
     if (!cue) return;
+    if (plan != null && total != null) {
+      // 새 말은 하던 말을 끊으므로(lib/speechPlayer.ts) 세트 안내는 횟수와 한 문장으로 말한다.
+      const end = setEndSpeech(plan, total, rest);
+      if (end) cue.text = `${cue.text}. ${end}`;
+      // 같은 번호가 세트마다 나온다 — 쿨다운은 총 횟수로 가른다.
+      cue.key = `rep:${total}`;
+    }
     const decision = decideSpeech(speechGateRef.current, cue.key, Date.now(), beepEnabledRef.current);
     speechGateRef.current = decision.gate;
     if (decision.speak) speak(cue.text, speechRateRef.current);
   }, [feedbackTemplatesRef]);
+
+  /** AI 응답과 상관없는 안내(휴식 끝). 소리 안내를 꺼 두면 말하지 않는다. */
+  const announce = useCallback((text: string) => {
+    if (beepEnabledRef.current) speak(text, speechRateRef.current);
+  }, []);
 
   // 운동을 시작할 때마다 쿨다운 이력과 «직전 준비 상태» 를 비운다(이전 운동의 이력이 새 운동의 첫 소리를 막지 않게).
   // 운동이 끝나면 하던 말을 멈춘다 — 리포트 화면에서 «3회» 가 늦게 들리지 않게.
@@ -117,9 +141,9 @@ export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, rea
 
   // 운동 중 «전신이 안 보여요» 로 막 바뀐 순간에 한 번만(이어지는 동안 반복하지 않는다).
   useEffect(() => {
-    if (shouldNoticeOnReadiness(prevToneRef.current, readinessTone, isRecording)) beep('notice');
+    if (!resting && shouldNoticeOnReadiness(prevToneRef.current, readinessTone, isRecording)) beep('notice');
     prevToneRef.current = readinessTone;
-  }, [readinessTone, isRecording, beep]);
+  }, [readinessTone, isRecording, resting, beep]);
 
   // 싱크로율이 위험 기준(warn) 아래로 떨어지면 진동 — 화면을 보지 않아도 알 수 있게.
   // 싱크로율은 반복 1회가 끝날 때 갱신되므로(AI 가 rep 단위로 채점) 진동도 반복마다 한 번이다.
@@ -136,5 +160,5 @@ export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, rea
     }
   }, [syncRate, isRecording, isLunge, thresholds]);
 
-  return { beep, say };
+  return { beep, say, announce };
 }

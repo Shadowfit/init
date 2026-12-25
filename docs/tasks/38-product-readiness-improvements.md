@@ -6,7 +6,7 @@
 갱신: **2026-12-11**(«현재 상태» 표에 12-06 이후 머지 반영) · 2026-12-07(«2026-12-07 추가 점검» 절 추가) · 2026-12-06(`origin/main` `baedb048` 기준, 직전 갱신 12-04 `6ac1c8f5`)
 점검 방법: 백엔드 / AI 서버 / 프론트·관리자 / 인프라·문서로 나눠 코드를 읽었습니다. **앱·서버·테스트는 실행하지 않았습니다.** 근거는 파일을 읽거나 grep으로 찾은 것이고, 확인하지 못한 것은 "미확인"으로 적었습니다.
 검증: 이 문서를 쓰기 직전에 세 항목을 직접 다시 확인했습니다. `JwtUtil.java:80` 이메일 로그, 토큰 종류 claim이 없는 것(`JwtUtil.java:75-97`), `deleteByStatusAndCreatedAtBefore`를 호출하는 곳 0건입니다. 나머지는 점검 에이전트가 보고한 그대로이고 하나씩 다시 확인하지 않았습니다.
-관련 문서: [`31-production-readiness-plan.md`](./31-production-readiness-plan.md)(운영 완성도 점수 계획) · [`../portfolio/failure-modes.md`](../portfolio/failure-modes.md)(2026-06-08 초안, 항목별 현재 상태는 아래 §6)
+관련 문서: [`44-improvement-candidates-2026-12-26.md`](./44-improvement-candidates-2026-12-26.md)(운동 중 경험 고도화 후보) · [`31-production-readiness-plan.md`](./31-production-readiness-plan.md)(운영 완성도 점수 계획) · [`../portfolio/failure-modes.md`](../portfolio/failure-modes.md)(2026-06-08 초안, 항목별 현재 상태는 아래 §6)
 
 표기: 🔴 차단/높음 · 🔶 부분 · ✅ 해결됨 · 근거 경로는 `E:\init` 기준.
 
