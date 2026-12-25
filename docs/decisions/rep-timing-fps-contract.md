@@ -33,7 +33,7 @@
 
 ### ✅ 원인도 측정함: 상수가 재는 구간이 이름과 다릅니다
 
-`MAX_BOTTOM_FRAMES`는 **바닥 체류를 재지 않습니다.** 진입은 `smoothed <= 100°`([`squat_analyzer.py:324`](../../ai-server/app/core/squat_analyzer.py)), 이탈은 `>= 150°`([`:327`](../../ai-server/app/core/squat_analyzer.py)) 이므로 **내려갈 때 100° 아래 구간과 올라올 때 150° 아래 구간이 모두 포함됩니다.**
+`MAX_BOTTOM_FRAMES`는 **바닥 체류를 재지 않습니다.** 진입은 `smoothed <= 100°`([`squat_analyzer.py` 324행](https://github.com/Shadowfit/init/blob/cac535a9/ai-server/app/core/squat_analyzer.py#L324)), 이탈은 `>= 150°`([327행](https://github.com/Shadowfit/init/blob/cac535a9/ai-server/app/core/squat_analyzer.py#L327)) 이므로 **내려갈 때 100° 아래 구간과 올라올 때 150° 아래 구간이 모두 포함됩니다.**
 
 ```text
 측정된 bottom 구간 ≈ 체류 H + 1.1초   (합성 궤적: 하강 1.2s / 상승 1.2s)
@@ -49,7 +49,7 @@
 | ㄴ | 같은 필드를 배치 경로는 **영상 상대 시간**으로 채운다 (`frame_idx / original_fps`) | [`video_processor.py:55`](../../ai-server/app/core/video_processor.py) |
 | ㄷ | 필드 계약서에는 **"영상 내 시간(초)"** 라고 적혀 있다 | [`models/pose.py:27-30`](../../ai-server/app/models/pose.py) |
 | ㄹ | 값이 없으면 `float(state.frame_index)`를 대신 쓴다 — **초를 넣을 곳에 개수가 들어간다** | [`pose.py:86-88`](https://github.com/Shadowfit/init/blob/4af22995/ai-server/app/api/endpoints/pose.py) |
-| ㅁ | `frame_index`는 visibility 미달 프레임에서도 증가한다 (분석은 스킵) | [`squat_analyzer.py:303-305`](../../ai-server/app/core/squat_analyzer.py) |
+| ㅁ | `frame_index`는 visibility 미달 프레임에서도 증가한다 (분석은 스킵) | [`squat_analyzer.py` 303-305행](https://github.com/Shadowfit/init/blob/cac535a9/ai-server/app/core/squat_analyzer.py#L303-L305) |
 | ㅂ | 배치 경로는 **이미 fps로 상수를 환산한다** — `min_rep_frames = max(4, int(processed_fps * 1.2))` | [`video_processor.py:70`](../../ai-server/app/core/video_processor.py) |
 
 **ㅂ은 ㄷ안(실제 fps 추정)과 비슷해 보이지만 다릅니다.** 배치 경로의 `processed_fps`는 **정확히 아는 값**(`original_fps / frame_interval`)이고, ㄷ안이 쓰려는 것은 **추정값**입니다. 식은 같아도 나누는 값이 하나는 정확한 값이고 하나는 추정값입니다.
@@ -66,7 +66,7 @@
 
 ### 결함 2가 fps와 관계없는 이유
 
-fps를 3으로 고정해도 **천천히 내려가는 사용자**는 그대로 걸립니다. 재는 것이 바닥 체류가 아니라 `체류 + 각도 구간을 지나는 시간`이라, 3초 동안 내려가는 재활 사용자는 바닥에 머물지 않아도 허용 시간을 거의 다 씁니다. 그런데 주석([`squat_analyzer.py:277-279`](../../ai-server/app/core/squat_analyzer.py))에는 바로 그런 사용자 때문에 이 상수를 넣었다고 적혀 있습니다.
+fps를 3으로 고정해도 **천천히 내려가는 사용자**는 그대로 걸립니다. 재는 것이 바닥 체류가 아니라 `체류 + 각도 구간을 지나는 시간`이라, 3초 동안 내려가는 재활 사용자는 바닥에 머물지 않아도 허용 시간을 거의 다 씁니다. 그런데 주석([`squat_analyzer.py` 277-279행](https://github.com/Shadowfit/init/blob/cac535a9/ai-server/app/core/squat_analyzer.py#L277-L279))에는 바로 그런 사용자 때문에 이 상수를 넣었다고 적혀 있습니다.
 
 > 임계를 더 빡세게 잡으면 이번엔 천천히 하는 초보자·재활 사용자의 정상 rep이 걸립니다.
 
