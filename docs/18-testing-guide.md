@@ -56,6 +56,7 @@ H2는 빠르지만 MySQL과 동작이 다른 부분이 있습니다. 엔티티�
 | `SignupUsernameRaceTest` | 같은 닉네임으로 동시에 가입할 때의 처리 |
 | `WeeklySummaryBLayerRaceTest` | H2에 없는 `JSON_TABLE` 쿼리 |
 | `OutboxSkipLockedRaceTest` | 여러 발행기가 같은 이벤트를 중복으로 가져가지 않는지 |
+| `ConcurrentEditLostUpdateRaceTest` | 종목·회원의 서로 다른 필드를 동시에 고쳐도 둘 다 남는지 |
 
 Docker가 켜져 있어도 이 테스트를 빼려면 `-Dmysql.container=false`를 붙입니다.
 
