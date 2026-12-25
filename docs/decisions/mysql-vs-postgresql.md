@@ -91,7 +91,7 @@ MySQL이 나은 점(핫 UPDATE·vacuum 없음)은 **큰 테이블·실제 병목
 
 | 파트 | 유리 | 크기 | 왜 |
 |---|---|:--:|---|
-| 세션 행 반복 UPDATE | **MySQL** | 큼 | InnoDB in-place vs PG 새 튜플. HOT update가 완화하지만 **fillfactor 여유가 있어야 되고 기본값은 100(여유 0)**이라 튜닝해야 비슷해집니다. 세션 종료 시 `status` 변경은 인덱스 컬럼(`idx_session_member_status_start`)이라 HOT이 적용되지 않습니다 |
+| 세션 행 반복 UPDATE | **MySQL** | 큼 | InnoDB in-place vs PG 새 튜플. HOT update가 완화하지만 **fillfactor 여유가 있어야 되고 기본값은 100(여유 0)이라** 튜닝해야 비슷해집니다. 세션 종료 시 `status` 변경은 인덱스 컬럼(`idx_session_member_status_start`)이라 HOT이 적용되지 않습니다 |
 | 커넥션 모델 | **MySQL** | 큼 | PG는 커넥션이 늘면 PgBouncer가 사실상 필수 |
 | 조회의 예측 가능성 | **MySQL** | 중 | PG index-only scan은 visibility map 의존 → **쓰기 잦은 테이블에서 같은 쿼리가 시점 따라 다릅니다.** MySQL은 느릴 때도 얼마나 느릴지 예측할 수 있습니다 |
 | binlog | **MySQL** | 중 | 복제·PITR·CDC·`gh-ost`가 모두 하나의 로그를 씁니다. 배우고 관리할 것도 하나 |

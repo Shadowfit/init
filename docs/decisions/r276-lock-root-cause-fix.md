@@ -87,7 +87,7 @@ RR에서 **중복 키 한 건**이 `PRIMARY`의 파티션 끝(supremum)에 `X`�
 
 - **흩어진 삽입의 비용은 이미 한 번 쟀습니다.** [uk-bufferpool AWS 08-23](../../loadtest/results/uk-bufferpool-aws-2026-08-23/README.md)
   (`c7i.xlarge`) — **보조 인덱스**만 흩어져도 버퍼풀을 넘으면 유니크 −46%, 비유니크조차 append 대비 29배 느려졌습니다.
-  ㄷ은 **행 전체(클러스터드 인덱스)**가 흩어지는 경우라 그보다 클 수 있습니다. 이것이 ①의 가설입니다
+  ㄷ은 **행 전체(클러스터드 인덱스)가** 흩어지는 경우라 그보다 클 수 있습니다. 이것이 ①의 가설입니다
 - **PK를 바꾸는 DDL의 비교 기준이 있습니다.** [online-ddl AWS 08-12](../../loadtest/results/online-ddl-aws-2026-08-12/README.md)
   (`m6i.xlarge`) — 1,000만 행 · 차단 ALTER 68~70초(전 구간 쓰기 정지) ↔ pt-osc 112~114초(최대 정지 30~364ms,
   binlog 441MB). 단 그때 DDL은 `PARTITION BY`라 INPLACE가 거절됐습니다. **PK 교체는 INPLACE가 되는지부터 모릅니다**
@@ -141,7 +141,7 @@ RR에서 **중복 키 한 건**이 `PRIMARY`의 파티션 끝(supremum)에 `X`�
 
 §5에 적은 것 중 틀린 것 둘:
 - §5-4 «08-12와 같은 시더·규모라 직접 비교된다» — **행 크기가 약 9배 다릅니다**(08-12 약 240B/행, 이번 2,119B/행). 시간을 직접 비교하면 안 됩니다
-- §5-3·§5-4 «A는 `idx_session_timestamp` → PK 룩업» — 실제 계획은 **`uk_pose_event`**를 탑니다. `idx_session_timestamp`는 A에서도 이 조회에 쓰이지 않습니다(B′에서 빼면 보조 인덱스 681→363MB)
+- §5-3·§5-4 «A는 `idx_session_timestamp` → PK 룩업» — 실제 계획은 **`uk_pose_event`를** 탑니다. `idx_session_timestamp`는 A에서도 이 조회에 쓰이지 않습니다(B′에서 빼면 보조 인덱스 681→363MB)
 
 §5-1의 조건(«ㄷ이 싸면 ㄴ을 다시 연다»)에 해당합니다. **다시 검토할지는 미결정이며 사용자가 정합니다.**
 
