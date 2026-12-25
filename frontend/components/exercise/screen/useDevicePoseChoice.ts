@@ -101,7 +101,9 @@ export function useDevicePoseChoice({ requested, forced, sessionActive }: Args) 
   }, [variant, retryKey]);
 
   // 오류는 «다시 시도» 를 누를 때 지운다(effect 안에서 지우면 렌더가 한 번 더 돈다 — oxlint set-state-in-effect).
+  // 모델 경로도 비운다 — 파일은 이미 있고 WASM 만 못 받았으면 경로가 그대로라, 안 비우면 카메라 뷰가 다시 만들지 않는다.
   const retryModel = useCallback(() => {
+    setModel(null);
     setModelError(null);
     setRetryKey((k) => k + 1);
   }, []);
@@ -151,6 +153,11 @@ export function useDevicePoseChoice({ requested, forced, sessionActive }: Args) 
 
   // 모델을 열지 못하는 기기(그래프 생성 실패)는 미지원으로 굳힌다. 추론 한 번 실패는 네이티브가 CPU 로 다시 만든다.
   const onPoseError = useCallback((e: { nativeEvent: PoseErrorEvent }) => {
+    if (e.nativeEvent.code === 'RUNTIME_DOWNLOAD_FAILED') {
+      // 네트워크 문제다 — 미지원으로 저장하면 연결이 돌아와도 14일 동안 «지원하지 않는 기기» 로 남는다(2026-12-25).
+      setModelError(e.nativeEvent.message);
+      return;
+    }
     if (e.nativeEvent.code !== 'MODEL_LOAD_FAILED' || forced) return;
     const next: ChoiceState = { choice: 'unsupported', settled: true, fps: null };
     if (sessionRef.current) deferred.current = next;

@@ -1,4 +1,4 @@
-import { nextTimestamp, shouldProcess, toPoseFrameEvent } from '@/modules/pose-camera/src/webFrame';
+import { isDownloadFailure, nextTimestamp, shouldProcess, toPoseFrameEvent } from '@/modules/pose-camera/src/webFrame';
 import { sha256Hex } from '../model.web';
 import { POSE_MODELS } from '../modelSpec';
 import { toDeviceFrame } from '../events';
@@ -53,6 +53,22 @@ describe('shouldProcess — 목표 초당 장수', () => {
   it('목표는 1~30 으로 묶는다(네이티브와 같다)', () => {
     expect(shouldProcess(20, 0, 120)).toBe(false);
     expect(shouldProcess(30, 0, 120)).toBe(true);
+  });
+});
+
+describe('isDownloadFailure — 못 받은 것과 못 돌리는 것을 가른다', () => {
+  const up = () => Promise.resolve(true);
+  it('script 태그 실패(이벤트 객체)·받기 실패 문구는 받기 실패', async () => {
+    expect(await isDownloadFailure({ type: 'error' }, up)).toBe(true);
+    for (const m of ['Failed to fetch', 'Load failed', 'NetworkError when attempting to fetch resource.']) {
+      expect(await isDownloadFailure(new Error(m), up)).toBe(true);
+    }
+  });
+  it('문구로 모르면 파일에 닿는지 물어본다', async () => {
+    const graph = new Error('Unable to initialize the graph');
+    expect(await isDownloadFailure(graph, up)).toBe(false);
+    expect(await isDownloadFailure(graph, () => Promise.resolve(false))).toBe(true);
+    expect(await isDownloadFailure(graph, () => Promise.reject(new TypeError('x')))).toBe(true);
   });
 });
 
