@@ -15,11 +15,13 @@
 
 ## 0. 먼저: 지금 코드에 있는 것
 
+> 아래 표는 작성 당시(2026-08-22) 코드 기준입니다. `SYNC_THRESHOLDS`는 이후 이름과 구조가 바뀌었고 줄 번호도 지금과 다릅니다.
+
 | | 사실 | 근거 |
 |---|---|---|
 | 각도 | rep 프레임마다 **4개**: `[무릎L, 무릎R, 엉덩이L, 엉덩이R]` | `constants.py:23-28` |
 | 기울기 | `_torso_tilt_degrees`가 프레임마다 계산되고 있습니다. **이미 `abs()`라 항상 ≥ 0** (수직에서 벗어난 크기) | `squat_analyzer.py` |
-| 게이트 | `SYNC_THRESHOLDS` = BEGINNER 60 · ADVANCED 85 · DIET 70 · REHAB 50. **이미 결정된 약속**이고 지금도 3종 심각도 문구를 고르는 데 씁니다 | `constants.py:44`, `squat_analyzer.py:379` |
+| 게이트 | `SYNC_THRESHOLDS` = BEGINNER 60 · ADVANCED 85 · DIET 70 · REHAB 50. **이미 결정된 약속**이고 지금도 3종 심각도 문구를 고르는 데 씁니다 | `constants.py:44`, `squat_analyzer.py` |
 | rep 경계 | `BOTTOM_THRESHOLD = 100.0` | `squat_analyzer.py:264` |
 | 🔴 정답지 | 런타임에는 **각도 4개만** 남습니다. `_parse_reference_poses` → `extract_angles`가 랜드마크를 각도로 바꾸며 **기울기를 버립니다** | `exercise_servicer.py:32-56` |
 
