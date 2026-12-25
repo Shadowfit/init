@@ -7,7 +7,7 @@
 > - **용량 수치**: 348 RPS·116세션·89~105세션·N=3 배수는 모두 서버가 추론하던 때의 값입니다. 좌표 경로에서는 다시 재야 합니다. 프레임 간격 0.3초 상한도 없어졌습니다.
 > - **한 서버 안 N=3(㉱)**: `AI_WORKER_COUNT` 기본값이 3이고, 앞단 nginx가 `X-AI-Worker` 헤더를 보고 워커를 고릅니다(`nginx-ai/default.conf`). Spring은 워커별 gRPC 채널을 직접 관리합니다. §8의 ㉱·㉲·㉳ 체크박스는 사용자 확인 기록이 없어 그대로 뒀습니다.
 > - **장애 재배치**: AI 워커가 다시 뜨면 `ReattachAnalysis`를 자동으로 보냅니다([#581](https://github.com/Shadowfit/init/issues/581)). 죽은 워커의 세션을 **다른** 워커로 옮기는 기능은 없습니다.
-> - **콜백 유실**: `SavePoseDataBatch`는 이제 실패하면 재시도합니다(`spring_client.py`). [#206](https://github.com/Shadowfit/init/issues/206)(deadline)과 [#229](https://github.com/Shadowfit/init/issues/229)도 닫혔습니다. 본문이 콜백 유실의 출처로 적은 [#151](https://github.com/Shadowfit/init/issues/151)은 지금 보면 관측 지표에 관한 이슈입니다.
+> - **콜백 유실**: `SavePoseDataBatch`는 이제 실패하면 바로 재시도하고, 그래도 안 되면 메모리에 두었다가 늦게 다시 보냅니다(`spring_client.py`, `pose_late_retry.py`). 유실이 완전히 없어진 것은 아닙니다. 세션이 없다는 응답(`NOT_FOUND`)은 재시도하지 않고, 늦은 재시도 기한이 지나거나 프로세스가 죽으면 그 회차 좌표는 사라집니다. [#206](https://github.com/Shadowfit/init/issues/206)(deadline)과 [#229](https://github.com/Shadowfit/init/issues/229)도 닫혔습니다. 본문이 콜백 유실의 출처로 적은 [#151](https://github.com/Shadowfit/init/issues/151)은 지금 보면 관측 지표에 관한 이슈입니다.
 > - 같은 주제를 다룬 [`ai-horizontal-scaling.md`](./ai-horizontal-scaling.md)도 저장소에 남아 있습니다.
 
 작성일: 2026-08-23

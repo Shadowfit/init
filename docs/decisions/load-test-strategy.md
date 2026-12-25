@@ -5,7 +5,7 @@
 > - **AI 부하**: 지금은 폰이 관절 좌표를 뽑아 `POST /pose/frames`로 보내고, 사진을 받던 `POST /pose`는 2026-12-20에 지웠습니다. 운동 중에 AI 서버가 MediaPipe로 추론하지 않으므로, 본문의 «병목은 AI 추론»과 AI 한계(동시 세션 수, 264~451 rps)는 **사진을 보내던 때의 값**입니다. 좌표 경로의 한계는 이 문서에 없습니다.
 > - **§4.6 최적화**: projection은 적용했습니다(`PoseFrameProjection`). 리포트도 세션을 완료할 때 저장합니다(`SessionCompletionTx`).
 > - **§4.7 보존 정책**: 월 단위 파티션과 `DROP PARTITION`을 적용했습니다(`PoseDataPartitionScheduler`). `pose_data`의 FK는 없앴으므로 본문의 `ON DELETE CASCADE` 설명은 지금과 다릅니다.
-> - **R**: 저장할 때 프레임을 줄이는 설정이 들어가(`downsample-window: 5`), 본문의 R=25보다 적게 저장합니다([`pose-ingest-downsampling.md`](./pose-ingest-downsampling.md)).
+> - **R**: 저장할 때 프레임을 줄이는 설정이 들어가(`downsample-window: 5`), 같은 입력이면 줄이기 전보다 적게 저장합니다. 지금의 R 값은 다시 재야 합니다([`pose-ingest-downsampling.md`](./pose-ingest-downsampling.md)).
 > - **Resilience4j**: Spring→AI 호출에 Circuit Breaker를 넣었습니다(`ExerciseAnalysisService`). §11의 OPEN은 지난 내용입니다.
 > - **이슈**: 160세션에서 `nolease`가 나던 [#617](https://github.com/Shadowfit/init/issues/617)은 2026-12-16에 닫혔습니다.
 
