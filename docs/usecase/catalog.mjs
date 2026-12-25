@@ -226,6 +226,7 @@ export const UC = [
     ],
     alt: [
       '사람이나 무릎·발목이 보이지 않으면 횟수를 세지 않고 이유와 해결 방법을 알려 줍니다.',
+      '정면에서 찍어 무릎이 굽는 모습이 잘 보이지 않으면 45도로 서라고 안내합니다.',
       '다른 사람이 보이면 한 명만 나오게 해 달라고 안내합니다.',
       '관절을 찾는 속도가 너무 느린 기기에서는 지원하지 않는 기기라고 안내합니다.',
     ],
@@ -268,7 +269,7 @@ export const UC = [
     api: ['AI: POST /api/v1/pose/frames 응답의 feedback_type · go_deeper', 'GET /exercises/{id}/feedback-templates'],
     pre: '운동 중(B-01), 소리 안내 켜짐(A-05)',
     main: [
-      '한 회를 마치면 «3회»처럼 횟수를 읽어 줍니다.',
+      '한 회를 마치면 «3회»처럼 지금 세트의 횟수를 읽어 줍니다. 세트를 채우면 휴식도 안내합니다(B-06).',
       '허리를 숙였으면 페르소나에 맞는 교정 문장을 이어서 말합니다.',
       '스쿼트가 얕으면 «조금 더 앉아보세요»라고 덧붙입니다.',
       '횟수로 세지 않은 동작은 이유를 말합니다.',
@@ -319,14 +320,24 @@ export const UC = [
     note: '기준 동작과 비교하지 않으므로 싱크로율이 없습니다. 자세 결함 음성과 미인정 횟수도 스쿼트에만 있습니다.',
   },
   {
-    id: 'B-06', name: '운동 세트', status: 'partial', actors: ['회원', 'AI 서버'],
-    screen: 'components/home/NextSessionCard.tsx(추천 횟수) · app/report/[id].tsx(세트별 결과)',
-    api: ['POST /exercises/sessions {targetRepsPerSet?, targetSets?}', 'GET /reports/session/{id} 의 sets[]'],
+    id: 'B-06', name: '운동 세트', status: 'done', actors: ['회원', 'AI 서버'],
+    screen: 'app/(tabs)/exercise.tsx · components/exercise/screen/useSetRest.ts(휴식) · app/report/[id].tsx(세트별 결과)',
+    api: ['POST /exercises/sessions {targetSets?}', 'GET /recommendations/next-session (휴식 시간)', 'GET /reports/session/{id} 의 sets[]'],
     pre: '로그인',
-    main: ['운동을 시작하면 서버가 추천 횟수를 세트당 목표로 정합니다.', '그 횟수를 채울 때마다 한 세트로 나눕니다.', '리포트에서 세트별 횟수와 싱크로율을 봅니다.'],
-    alt: ['마지막 세트를 다 채우지 못하면 한 만큼만 기록합니다.'],
+    main: [
+      '시작하기 전에 세트 수를 «자유»나 2~5세트 중에서 고릅니다.',
+      '운동을 시작하면 서버가 추천 횟수를 세트당 목표로 정합니다.',
+      '운동 화면에서 지금 몇 세트째 몇 회인지 봅니다.',
+      '한 세트를 채우면 휴식 시간을 재고, 끝나면 다음 세트를 시작하라고 말합니다.',
+      '리포트에서 세트별 횟수와 싱크로율을 봅니다.',
+    ],
+    alt: [
+      '휴식은 30초 늘리거나 바로 끝낼 수 있습니다. 쉬는 중에 운동을 시작하면 휴식이 끝납니다.',
+      '추천 휴식 시간을 받지 못하면 60초를 씁니다.',
+      '마지막 세트를 다 채우지 못하면 한 만큼만 기록합니다.',
+    ],
     post: '세션을 완료할 때 세트별 결과를 저장합니다.',
-    note: '«부분»인 이유: 앱에 세트 수와 횟수를 정하는 화면, 세트 사이 휴식 타이머가 없습니다.',
+    note: '세트당 횟수는 앱에서 바꿀 수 없습니다. 목표한 세트를 모두 끝내도 운동은 회원이 직접 종료합니다.',
   },
   {
     id: 'B-10', name: '운동 기록 삭제', status: 'done', actors: ['회원'],
