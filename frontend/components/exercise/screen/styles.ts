@@ -5,6 +5,9 @@ import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 export const styles = StyleSheet.create({
   exercisePicker: { flexDirection: 'row', gap: 8, marginHorizontal: 20, marginTop: 12 },
   exerciseChoice: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: 1, borderColor: 'transparent' },
+  setPicker: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginTop: 8 },
+  setPickerLabel: { color: COLORS.text, fontWeight: '700', marginRight: 2 },
+  setChoice: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: 1, borderColor: 'transparent' },
   exerciseSelected: { borderColor: COLORS.primary },
   exerciseChoiceText: { color: COLORS.text, fontWeight: '700' },
   lungePanel: { margin: 20, padding: 16, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.75)', gap: 8 },

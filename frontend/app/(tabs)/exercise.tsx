@@ -4,7 +4,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Platform, Linking } from 'rea
 import { useCameraPermissions } from 'expo-camera';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import ReadinessBanner, { deriveReadiness } from '@/components/exercise/ReadinessBanner';
-import { WorkoutMessageCard, WorkoutPanel, selectWorkoutMessage } from '@/components/exercise/WorkoutHud';
+import { RestCard, WorkoutMessageCard, WorkoutPanel, selectWorkoutMessage } from '@/components/exercise/WorkoutHud';
 import MannequinDemo from '@/components/exercise/MannequinDemo';
 import { syncColor as syncColorOf } from '@/constants/sync';
 import {
@@ -24,6 +24,9 @@ import { useWorkoutSession } from '@/components/exercise/screen/useWorkoutSessio
 import { useWorkoutCues } from '@/components/exercise/screen/useWorkoutCues';
 import { usePoseFrameStream } from '@/components/exercise/screen/usePoseFrameStream';
 import { useDevicePoseChoice } from '@/components/exercise/screen/useDevicePoseChoice';
+import { useSetRest } from '@/components/exercise/screen/useSetRest';
+import { useRestSec } from '@/components/exercise/screen/useRestSec';
+import { SET_CHOICES, positionOf, setLabel } from '@/utils/workoutSets';
 import { useKeepScreenOn } from '@/components/exercise/screen/useKeepScreenOn';
 import { PoseCameraView, isPoseCameraAvailable, type PoseErrorEvent, type PoseFrameEvent } from '@/modules/pose-camera';
 import type { PoseModelVariant } from '@/lib/devicePose/model';
@@ -45,6 +48,7 @@ const DEVICE_TARGET_FPS = 15;
  * - components/exercise/screen/useDevicePoseChoice.ts — 기기 속도로 full → lite → 미지원 고르기
  * - components/exercise/screen/useLiveAnalysis.ts    — AI 응답으로 바뀌는 화면 상태(횟수·싱크로율·배너 입력·토스트)
  * - components/exercise/screen/useWorkoutCues.ts     — 효과음·음성·진동 안내
+ * - components/exercise/screen/useSetRest.ts         — 세트 사이 휴식 타이머
  * - components/exercise/screen/styles.ts             — 스타일
  */
 export default function ExerciseScreen() {
@@ -61,6 +65,9 @@ export default function ExerciseScreen() {
   // 자세 맞출 때 쓰는 3x3 격자 안내선 — 카메라 화면에 겹쳐 그리기만 한다(분석 입력에는 영향 없다)
   const [gridOn, setGridOn] = useState(false);
 
+  // 목표 세트 수 — 시작할 때 서버에 보낸다. 기본은 «자유»(정하지 않음).
+  const [targetSets, setTargetSets] = useState<number | null>(null);
+
   const offline = useIsOffline();
   const live = useLiveAnalysis();
   const {
@@ -69,8 +76,8 @@ export default function ExerciseScreen() {
   } = live;
   // 지금 시작하면 쓸 입력 방식 — 아래에서 매 렌더 채운다. 세션 시작 요청에 실려 AI 가 좌표 세션엔 검출기 자리를 안 잡는다.
   const startInputRef = useRef<{ device: boolean; variant: PoseModelVariant } | null>(null);
-  const session = useWorkoutSession({ exerciseId, setExerciseId, live: live.actions, offline, router, startInputRef });
-  const { isRecording, busy, thresholds, sessionId, handleToggleRecord, handleBack } = session;
+  const session = useWorkoutSession({ exerciseId, setExerciseId, live: live.actions, offline, router, targetSets, startInputRef });
+  const { isRecording, busy, thresholds, setPlan, sessionId, handleToggleRecord, handleBack } = session;
   // 운동 중 자동 잠금으로 카메라가 멈추지 않게 — 다른 탭으로 가면 푼다.
   useKeepScreenOn(isRecording && session.isScreenFocused);
 
@@ -87,10 +94,21 @@ export default function ExerciseScreen() {
   const readiness = deriveReadiness({ isRecording, ending: session.ending, isLunge, gotResponse, aiError, offline, cameraFailed, lastSkip, visibilityCause, squat, lunge });
   const liveSyncColor = syncColorOf(syncRate, thresholds);
 
-  const { beep, say } = useWorkoutCues({
+  const restSec = useRestSec(isRecording && setPlan != null);
+  // 다른 탭을 보고 있으면 휴식이 끝나도 말하지 않는다.
+  const announceRestEnd = () => {
+    if (setPlan == null || !session.isScreenFocused) return;
+    announce(`휴식 끝. ${positionOf(setPlan, repCount).setNo + 1}세트를 시작하세요`);
+  };
+  const { restLeft, skip: skipRest, extend: extendRest } = useSetRest({
+    plan: setPlan, repCount, active: isRecording && !session.ending, restSec, onRestEnd: announceRestEnd,
+  });
+
+  const { beep, say, announce } = useWorkoutCues({
     isRecording, isLunge, syncRate, thresholds,
     readinessTone: readiness.tone,
     feedbackTemplatesRef: session.feedbackTemplatesRef,
+    setPlan, restSec, resting: restLeft != null,
   });
 
   // 입력 방식은 세션 하나 안에서 바뀌면 안 된다 — 서버가 첫 프레임으로 세션의 입력 방식을 고정하고, 다른 쪽은 «세션 없음» 으로
@@ -223,7 +241,18 @@ export default function ExerciseScreen() {
         {isRecording ? (
           // 운동 중 — 떨어져서 보는 화면이다. 안내 하나와 숫자만 크게 남기고 종목 선택·촬영 가이드는 숨긴다.
           <>
-            <WorkoutMessageCard message={selectWorkoutMessage(readiness, coachingNotice, lastFeedback)} />
+            {/* 쉬는 중에는 화면 밖으로 나가도 된다 — «안 보여요» 대신 휴식을 보여 준다. 끊김·카메라 오류는 쉬는 중에도 먼저다. */}
+            {setPlan != null && restLeft != null && readiness.tone !== 'error' ? (
+              <RestCard
+                left={restLeft}
+                next={setLabel(setPlan, positionOf(setPlan, repCount).setNo + 1)}
+                notice={coachingNotice}
+                onExtend={extendRest}
+                onSkip={skipRest}
+              />
+            ) : (
+              <WorkoutMessageCard message={selectWorkoutMessage(readiness, coachingNotice, lastFeedback)} />
+            )}
             <WorkoutPanel
               repCount={repCount}
               rejectedCount={rejectedCount}
@@ -233,6 +262,8 @@ export default function ExerciseScreen() {
               syncRate={syncRate}
               syncColor={liveSyncColor}
               busy={busy}
+              setPlan={setPlan}
+              resting={restLeft != null}
               onStop={handleToggleRecord}
             />
           </>
@@ -250,6 +281,23 @@ export default function ExerciseScreen() {
                   style={[styles.exerciseChoice, exerciseId === exercise.id && styles.exerciseSelected]}
                 >
                   <Text style={styles.exerciseChoiceText}>{exercise.name}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            {/* 목표 세트 수 — 세트당 횟수는 서버가 추천으로 정한다 */}
+            <View style={styles.setPicker}>
+              <Text style={styles.setPickerLabel}>세트</Text>
+              {SET_CHOICES.map((n) => (
+                <TouchableOpacity
+                  key={n ?? 'open'}
+                  accessibilityRole="button"
+                  accessibilityLabel={n == null ? '세트 수 정하지 않기' : `${n}세트`}
+                  accessibilityState={{ selected: targetSets === n, disabled: busy }}
+                  disabled={busy}
+                  onPress={() => setTargetSets(n)}
+                  style={[styles.setChoice, targetSets === n && styles.exerciseSelected]}
+                >
+                  <Text style={styles.exerciseChoiceText}>{n ?? '자유'}</Text>
                 </TouchableOpacity>
               ))}
             </View>

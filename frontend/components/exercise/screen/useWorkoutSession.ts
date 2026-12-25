@@ -9,6 +9,7 @@ import { exercisesService } from '@/services/exercisesService';
 import { aiConfigError } from '@/services/aiService';
 import { motionRecorder } from '@/lib/motion/recorder';
 import { DEFAULT_SYNC_THRESHOLDS, syncThresholdsFrom, type SyncThresholds } from '@/constants/sync';
+import { setPlanFrom, type SetPlan } from '@/utils/workoutSets';
 import type { FeedbackTemplate } from '@/types/feedback';
 import { exerciseTypeOf } from './exerciseType';
 import type { LiveAnalysisActions } from './useLiveAnalysis';
@@ -26,6 +27,8 @@ type Args<I extends StartInput> = {
   live: LiveAnalysisActions;
   offline: boolean;
   router: ReturnType<typeof useRouter>;
+  /** 시작 전에 고른 목표 세트 수. null 이면 정하지 않음 */
+  targetSets?: number | null;
   /** 지금 시작하면 쓸 입력 방식(화면이 매 렌더 갱신). 시작 요청에 실어 AI 가 좌표 세션엔 검출기 자리를 안 잡게 한다. */
   startInputRef?: { current: I | null };
 };
@@ -43,7 +46,7 @@ const canResendEnd = (e: any): boolean =>
  * 백엔드 세션 (POST /exercises/sessions → PATCH /sessions/{id}/end). 세션 비밀값(sessionNonce)과
  * AI 워커 인덱스는 화면 상태로만 들고 저장소에 남기지 않는다(아래 주석).
  */
-export function useWorkoutSession<I extends StartInput>({ exerciseId, setExerciseId, live, offline, router, startInputRef }: Args<I>) {
+export function useWorkoutSession<I extends StartInput>({ exerciseId, setExerciseId, live, offline, router, targetSets, startInputRef }: Args<I>) {
   // 시작 요청에 실은 입력 방식 — 화면이 세션의 입력 방식을 고정할 때 이 값을 가져간다(takeStartedInput).
   // 시작을 기다리는 사이 화면의 «최신 값» 이 바뀌어도 서버에 밝힌 값과 실제로 쓰는 값이 갈리지 않게 한다.
   const startedInputRef = useRef<I | null>(null);
@@ -55,6 +58,8 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
   const [isRecording, setIsRecording] = useState(false);
   // 이 종목의 판정 기준(정석·위험) — 세션 시작·재부착 응답으로 받는다. 관리자 › 운동 종목에서 정한 값.
   const [thresholds, setThresholds] = useState<SyncThresholds>(DEFAULT_SYNC_THRESHOLDS);
+  // 이 세션의 세트 목표 — 시작 응답이나 이어할 세션 조회로 받는다. 세션 도중 바뀌지 않는다.
+  const [setPlan, setSetPlan] = useState<SetPlan | null>(null);
   const [sessionId, setSessionId] = useState<number | null>(null);
   // 세션 소유권 비밀값 (#187). sessionId 와 **같이 살고 같이 죽는다** — 화면 상태로만 들고
   // 저장소에 남기지 않는다. 앱 프로세스가 완전히 죽으면(cold start) 이 값도 같이 잃는데,
@@ -152,6 +157,7 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
         setSessionNonce(r.sessionNonce);
         setAiWorkerIndex(r.aiWorkerIndex ?? null);
         setThresholds(syncThresholdsFrom(r));
+        setSetPlan(setPlanFrom(active.data));
         live.setRepCount(r.restoredRepCount);
         live.setRejectedCount(r.restoredRejectedCount ?? 0);
         setIsRecording(true);
@@ -302,7 +308,11 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
         // 하프 스쿼트는 시연 범위에서 뺐다(2026-10-06) — depthMode 를 생략하면 백엔드가 FULL 로 취급.
         const input = startInputRef?.current ?? null;
         const res = await exercisesService.startSession(
-          input == null ? { exerciseId } : { exerciseId, inputSource: input.device ? 'DEVICE' : 'SERVER' },
+          {
+            exerciseId,
+            ...(input != null && { inputSource: input.device ? 'DEVICE' as const : 'SERVER' as const }),
+            ...(targetSets != null && { targetSets }),
+          },
         );
         startedInputRef.current = input;
         setSessionId(res.data.sessionId);
@@ -311,6 +321,7 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
         setSessionNonce(res.data.sessionNonce);
         setAiWorkerIndex(res.data.aiWorkerIndex ?? null);
         setThresholds(syncThresholdsFrom(res.data));
+        setSetPlan(setPlanFrom(res.data));
         // 멘트 프리로드는 실패해도 운동은 진행(그동안은 화면 라벨로 말한다). 이전 운동 종목의 문장은 먼저 비운다.
         feedbackTemplatesRef.current = [];
         exercisesService
@@ -427,7 +438,7 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
   return {
     takeStartedInput,
     // 종료 대기 중에는 시작·종료 버튼을 막고 프레임도 보내지 않는다.
-    isRecording, setIsRecording, busy: busy || endingId != null, ending: endingId != null, thresholds,
+    isRecording, setIsRecording, busy: busy || endingId != null, ending: endingId != null, thresholds, setPlan,
     sessionId, sessionNonce, aiWorkerIndex,
     isForeground, isScreenFocused,
     feedbackTemplatesRef,
