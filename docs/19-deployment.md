@@ -27,7 +27,8 @@
 | 변수 | 용도 | 주의할 점 |
 |---|---|---|
 | `MYSQL_ROOT_PASSWORD` | MySQL 관리자 비밀번호 | |
-| `MYSQL_USER` · `MYSQL_PASSWORD` | 앱이 쓰는 DB 계정 | `DB_USERNAME`, `DB_PASSWORD`와 같은 값 |
+| `MYSQL_USER` · `MYSQL_PASSWORD` | DB 스키마를 바꾸는 계정(Flyway) | |
+| `DB_USERNAME` · `DB_PASSWORD` | 앱이 쓰는 DB 계정 | 위와 다른 계정으로 나눔(§6.3) |
 | `JWT_SECRET` | 로그인 토큰 서명 | Base64 32바이트 이상. 환경마다 다른 값 |
 | `INTERNAL_API_TOKEN` | 백엔드와 AI 서버 사이의 인증 | 두 서버에 같은 값 |
 | `CORS_ALLOWED_ORIGINS` | 관리자 웹 주소 | `*`는 사용할 수 없음 |
@@ -197,6 +198,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://ai.<도메인>/health
 
 ### 남은 것
 
+- [ ] 앱의 DB 계정 나누기는 코드만 준비됐습니다. SSM 값 두 개를 바꾸고 배포해야 적용됩니다(§6.3).
 - [ ] WebSocket에 연결할 때 JWT를 주소에 넣고 있어 접속 로그에 남을 수 있습니다. 한 번만 쓰는 토큰으로 바꿔야 합니다.
 - [ ] 모임 사진은 주소를 알면 로그인하지 않아도 볼 수 있습니다. 주소에 추측하기 어려운 UUID를 쓰지만 만료되지는 않습니다.
 - [ ] 비밀번호와 토큰의 교체 주기를 정해야 합니다.
@@ -233,6 +235,31 @@ DB에 닿는 것은 백엔드뿐입니다. AI 서버와 MySQL은 인터넷으로
 남은 한계가 있습니다. 같은 네트워크 안에서는 포트를 가리지 않습니다. `front`에 있는 컨테이너는 백엔드의 관리 포트(9090)와 gRPC 포트(6565)에도 닿습니다. 백엔드가 뚫리면 DB에도 닿습니다.
 
 어떤 컨테이너가 어디에 붙을 수 있는지는 `scripts/ci/check_prod_compose.py`의 `ALLOWED_NETWORKS`에 적혀 있고, 다르면 PR이 막힙니다.
+
+### 6.3 DB 계정
+
+DB 계정을 둘로 나눕니다. SQL 주입 같은 결함으로 앱이 뚫려도 표를 지우거나 구조를 바꾸지 못하게 하기 위해서입니다.
+
+| 계정 | SSM 값 | 권한 | 쓰는 곳 |
+|---|---|---|---|
+| 스키마 변경용 | `MYSQL_USER`, `MYSQL_PASSWORD` | DB 전체의 모든 권한 | 백엔드가 시작할 때 Flyway만 |
+| 앱용 | `DB_USERNAME`, `DB_PASSWORD` | 조회, 추가, 수정, 삭제. `pose_data` 표만 ALTER, CREATE, DROP | 백엔드의 모든 쿼리 |
+
+`pose_data`의 권한은 새벽에 오래된 파티션을 지우는 작업에 필요합니다. 권한 목록은 [`app-user.sql`](../infra/host/db/app-user.sql) 한 곳에만 있고, 배포와 CI와 백엔드 시험이 모두 이 파일을 읽습니다. 앱 코드가 새 권한을 요구하면 백엔드 시험이 `command denied`로 실패합니다.
+
+**운영을 나누는 방법.** 두 SSM 값이 지금처럼 같은 계정이면 배포해도 바뀌는 것이 없습니다.
+
+1. SSM의 `DB_USERNAME`을 `shadowfit_app`으로, `DB_PASSWORD`를 새 비밀번호로 바꿉니다. `MYSQL_USER`와 `MYSQL_PASSWORD`는 그대로 둡니다. 비밀번호에 작은따옴표와 역슬래시는 쓸 수 없습니다.
+2. 배포합니다. `deploy.sh`가 백엔드를 바꾸기 전에 계정을 만들고 접속까지 확인합니다. 실패하면 백엔드를 건드리지 않고 멈춥니다.
+3. 다음 날 새벽 4시 뒤에 백엔드 로그에 `유지보수 중 에러`가 없는지 봅니다.
+
+되돌리려면 `DB_USERNAME`과 `DB_PASSWORD`를 `MYSQL_USER`, `MYSQL_PASSWORD`와 같은 값으로 바꾸고 다시 배포합니다.
+
+**남은 한계**
+
+- 두 계정의 비밀번호가 모두 백엔드 컨테이너의 환경 변수에 있습니다. SQL 주입은 막지만, 컨테이너 안에서 명령을 실행할 수 있게 되면 스키마 변경 계정도 쓸 수 있습니다. 막으려면 Flyway를 별도 컨테이너로 옮겨야 합니다.
+- 앱 계정은 모든 표의 내용을 읽고 지울 수 있고, `pose_data` 표는 통째로 지울 수 있습니다.
+- 백업과 지표 수집은 여전히 MySQL root를 씁니다.
 
 ## 7. 자주 쓰는 명령
 

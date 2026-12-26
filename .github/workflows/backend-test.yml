@@ -21,6 +21,7 @@ on:
       - 'settings.gradle'
       - 'gradle/**'
       - 'gradlew'
+      - 'infra/host/db/app-user.sql'   # 시험의 앱 계정도 이 권한으로 붙는다
       - '.github/workflows/backend-test.yml'
       # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
       - '.github/scripts/test_count_guard.py'
@@ -36,6 +37,7 @@ on:
       - 'settings.gradle'
       - 'gradle/**'
       - 'gradlew'
+      - 'infra/host/db/app-user.sql'   # 시험의 앱 계정도 이 권한으로 붙는다
       - '.github/workflows/backend-test.yml'
       # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
       - '.github/scripts/test_count_guard.py'
