@@ -162,7 +162,8 @@ services:
       # 힙이 모자라면 덤프를 남기고 끝낸다 → restart 가 다시 띄운다(docs/alarm-runbook.md 의 container-restarts).
       #   끝내지 않으면 스레드 몇 개만 죽은 채 계속 떠 있다. 대신 큰 요청 하나가 힙을 다 써도 서버가 다시 뜬다.
       #   파일이 이미 있으면 JVM 이 새로 쓰지 않는다 — 처음 것 하나만 남아 디스크를 채우지 않는다.
-      JAVA_OPTS: ${BACKEND_JAVA_OPTS:--XX:MaxRAMPercentage=50.0 -XX:+UseSerialGC -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/var/dump/shadowfit/backend.hprof -XX:+ExitOnOutOfMemoryError}
+      #   압축하는 이유: 그냥 쓰면 디스크에 아직 안 내려간 쓰기분이 한도에 들어가, 덤프를 쓰다가 컨테이너가 강제 종료된 적이 있다(이슈 1221 실험).
+      JAVA_OPTS: ${BACKEND_JAVA_OPTS:--XX:MaxRAMPercentage=50.0 -XX:+UseSerialGC -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpGzipLevel=1 -XX:HeapDumpPath=/var/dump/shadowfit/backend.hprof.gz -XX:+ExitOnOutOfMemoryError}
       DB_HOST: shadowfit-mysql
       DB_NAME: ${MYSQL_DATABASE:-shadowfit}
       DB_USERNAME: ${DB_USERNAME:?운영 배포에는 필수}

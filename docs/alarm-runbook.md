@@ -90,9 +90,11 @@ OS가 멈춘 것으로 보여 서버가 자동으로 재부팅됐습니다.
 **응답이 멈췄을 때**: 스레드가 무엇을 기다리는지 로그에 찍습니다. 10초 간격으로 세 번 찍어 같은 곳에 머무는 스레드를 찾습니다.
 
 ```bash
-docker kill --signal=QUIT shadowfit-backend
+docker exec shadowfit-backend sh -c 'kill -3 1'
 docker logs --since 1m shadowfit-backend
 ```
+
+`docker kill --signal=QUIT`는 쓰지 않습니다. 스레드는 찍히지만 Docker가 사람이 멈춘 컨테이너로 여겨, 다음에 서버가 죽어도 다시 띄우지 않습니다.
 
 **메모리가 계속 늘 때**: 옆에 JDK 컨테이너를 잠깐 띄워 클래스별 개수를 봅니다. 회원 정보는 나오지 않습니다. 세는 동안 전체 GC가 한 번 일어나 응답이 잠깐 멈춥니다. 시간을 두고 두 번 떠서 늘어난 클래스를 찾습니다.
 
