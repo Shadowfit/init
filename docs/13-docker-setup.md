@@ -89,7 +89,11 @@ docker exec -i shadowfit-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" shad
 
 ## 백엔드 이미지
 
-[`backend/Dockerfile`](../backend/Dockerfile)은 JDK 이미지에서 빌드하고, 실행에 필요한 jar만 JRE 이미지로 옮깁니다. 테스트는 이미지 빌드 대신 CI에서 실행합니다.
+[`backend/Dockerfile`](../backend/Dockerfile)은 JDK 이미지에서 빌드하고, 실행에 필요한 파일만 JRE 이미지로 옮깁니다. 테스트는 이미지 빌드 대신 CI에서 실행합니다.
+
+라이브러리는 소스보다 먼저 내려받습니다. `build.gradle`과 Gradle 설정이 그대로면 코드가 바뀌어도 다시 받지 않습니다. 완성된 jar는 라이브러리(`/app/lib`)와 우리 코드(`/app/app.jar`)로 나눠 따로 쌓습니다. 그래서 코드만 바뀐 배포에서는 서버가 `app.jar`만 새로 받습니다.
+
+배포 전 백업([`pre-migration-backup.sh`](../scripts/backup/pre-migration-backup.sh))이 이미지의 `/app/app.jar`를 열어 새 마이그레이션이 있는지 확인합니다. 이 파일의 위치나 이름을 바꾸면 백업 스크립트도 함께 바꿔야 합니다.
 
 ## DB 연결
 
