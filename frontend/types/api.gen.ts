@@ -3304,7 +3304,7 @@ export interface components {
              * @example LUNGE
              */
             code?: string;
-            /** @description 설명 */
+            /** @description 설명. 생략하면 안 바뀌고, 빈 문자열이면 비운다 */
             description?: string;
             /**
              * Format: int32
@@ -3317,9 +3317,9 @@ export interface components {
              * @example 데드리프트
              */
             name?: string;
-            /** @description 대표 영상 URL */
+            /** @description 대표 영상 URL. 생략하면 안 바뀌고, 빈 문자열이면 비운다 */
             preferredUrl?: string;
-            /** @description 분석 대상 관절 (JSON 문자열). 형식이 JSON 이 아니면 400 */
+            /** @description 분석 대상 관절 (JSON 문자열). 형식이 JSON 이 아니면 400. 생략하면 안 바뀌고, 빈 문자열이면 비운다 */
             targetJoints?: string;
         };
         /** @description 운동세션 시작 res dto */
