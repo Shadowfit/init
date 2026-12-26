@@ -70,6 +70,43 @@
         "required" : [ "aiWorkerIndex", "endTime", "exerciseId", "exerciseName", "sessionId", "sessionNonce", "startTime", "status", "syncGoodThreshold", "syncWarnThreshold", "targetRepsPerSet", "targetSets" ],
         "type" : "object"
       },
+      "AdminActivationWeekDto" : {
+        "description" : "관리자 대시보드 — 한 주(월~일)에 가입한 회원이 어디까지 왔나",
+        "properties" : {
+          "completedCount" : {
+            "description" : "그중 운동을 한 번이라도 끝까지 마친 회원(측정된 것이 있는 완료)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "joinedCount" : {
+            "description" : "그 주에 가입한 회원. 관리자와 트레이너, 탈퇴한 회원은 빠진다",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "returnDueCount" : {
+            "description" : "그중 첫 완료 뒤 7일이 다 지나 재방문을 판단할 수 있는 회원",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "returnedCount" : {
+            "description" : "returnDueCount 중 첫 완료 다음 날부터 7일 안에 다시 운동을 시작한 회원",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "startedCount" : {
+            "description" : "그중 운동을 한 번이라도 시작한 회원",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "weekStart" : {
+            "description" : "그 주 월요일",
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "completedCount", "joinedCount", "returnDueCount", "returnedCount", "startedCount", "weekStart" ],
+        "type" : "object"
+      },
       "AdminCommunityStatsDto" : {
         "description" : "관리자 대시보드 — 커뮤니티 지표",
         "properties" : {
@@ -5638,6 +5675,40 @@
         },
         "summary" : "세션 목록 조회",
         "tags" : [ "관리자 - 세션" ]
+      }
+    },
+    "/admin/stats/activation" : {
+      "get" : {
+        "description" : "최근 weeks 주(이번 주 포함, 최대 26)에 가입한 회원이 첫 운동 시작 → 완료 → 7일 안 재방문까지 몇 명 왔는지. 최근 주부터. 탈퇴한 회원은 기록이 지워져 빠진다.",
+        "operationId" : "getActivation",
+        "parameters" : [ {
+          "description" : "기간 (주, 1~26)",
+          "in" : "query",
+          "name" : "weeks",
+          "required" : false,
+          "schema" : {
+            "default" : 8,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdminActivationWeekDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "가입 주별 첫 운동·재방문",
+        "tags" : [ "관리자 - 통계" ]
       }
     },
     "/admin/stats/community" : {

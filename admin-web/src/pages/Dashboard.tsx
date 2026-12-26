@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { api } from '../api';
+import ActivationCard from '../components/ActivationCard';
 import { day, dt, SESSION_STATUS, toDate } from '../format';
 import type { CommunityStats, DailyStat, Page, SessionListItem, SessionStatus, StatsOverview } from '../types';
 import { Badge, ErrorBox, PageHead, Spinner, Sync, useLoad } from '../ui';
@@ -77,6 +78,8 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+
+      <ActivationCard />
 
       <div className="card">
         <div className="card-head">

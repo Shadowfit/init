@@ -360,6 +360,7 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 | `GET /admin/sessions` | 세션 목록. 상태·종목·기간·회원으로 검색 |
 | `GET /admin/stats/overview` | 오늘 세션, 상태별 세션, 평균 싱크로율, 신규·활성 회원 |
 | `GET /admin/stats/daily?days=` | 날짜별 추이. 최대 90일 |
+| `GET /admin/stats/activation?weeks=` | 가입한 주별로 첫 운동 시작·완료·7일 안 재방문 인원. 최대 26주 |
 | `GET /admin/stats/community` | 모임·공유·응원·재촉 수 |
 
 목록은 `page`, `size`(최대 100), `sort`, `asc`로 넘깁니다. 전체 건수도 함께 세기 때문에 조건에 따라 테이블 전체를 읽을 수 있습니다. 측정 결과는 [관리자 화면 범위](./decisions/admin-page-scope.md)에 있습니다.

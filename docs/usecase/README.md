@@ -1040,7 +1040,7 @@ ShadowFit에서 할 수 있는 일을 유스케이스 63개로 정리했습니�
 
 - **액터**: 관리자
 - **화면**: admin-web: Dashboard.tsx · Members.tsx · Sessions.tsx
-- **API**: `GET /admin/members` · `GET /admin/sessions` · `GET /admin/stats/overview · daily · community` · `DELETE /admin/members/{id}`
+- **API**: `GET /admin/members` · `GET /admin/sessions` · `GET /admin/stats/overview · daily · activation · community` · `DELETE /admin/members/{id}`
 - **사전조건**: 관리자 권한
 - **기본 흐름**
   1. 전체 통계와 일별 추이를 봅니다.
