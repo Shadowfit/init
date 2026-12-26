@@ -299,6 +299,12 @@ replace_all() {
   return $rc
 }
 
+# ── 스냅숏에서 만든 디스크면 옛 서버 번호 치우기 ───────────────────────────────
+# MySQL 을 켜기 전이어야 한다. 실패하면 멈춘다 — 그대로 켜면 S3 의 옛 binlog 를 덮어쓴다. 옛 번들에는 스크립트가 없다.
+if [ -f "$REL/infra/host/db/fresh-server-id.sh" ]; then
+  bash "$REL/infra/host/db/fresh-server-id.sh"
+fi
+
 # ── 복구 전용: MySQL 만 ─────────────────────────────────────────────────────
 if [ -n "$MYSQL_ONLY" ]; then
   # 다른 서비스는 안 띄우지만 compose 가 override 의 image 를 해석하므로 태그 자리를 채운다.

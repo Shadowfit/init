@@ -119,13 +119,8 @@ LATEST=$(ls -1 /var/backups/shadowfit/shadowfit-*.sql.gz | sort | tail -1)
    ```
 
 2. **그 스냅숏으로 디스크와 서버를 만듭니다.** `terraform plan -var data_snapshot_id=<스냅숏>`에서 새 디스크의 `snapshot_id`를 확인하고 적용합니다. 옛 디스크가 남아 있으면 이 값은 무시됩니다. 옛 디스크를 지우는 `-replace`는 그 디스크가 필요 없다는 것을 확인한 뒤에만 씁니다.
-3. **MySQL을 켜기 전에 서버 번호를 지웁니다.** 이 단계를 빠뜨리면 옛 서버와 번호가 같아서, S3에 있는 더 최신 binlog를 같은 이름의 새 파일로 덮어씁니다.
-
-   ```bash
-   sudo rm /mnt/shadowfit/mysql/auto.cnf
-   ```
-
-4. **MySQL만 실행하고 탈퇴한 회원 목록을 넣습니다.** `deploy.sh --mysql-only <번들 키>`를 실행한 뒤, S3에서 받은 `member_erasures.tsv`를 넣습니다. 빠뜨리면 스냅숏 이후에 탈퇴한 회원이 되살아납니다.
+3. **MySQL이 떠 있으면 멈춥니다.** 새 서버라면 할 일이 없습니다. 서버는 그대로 두고 디스크만 바꿨다면 `docker stop shadowfit-mysql`을 실행합니다.
+4. **MySQL만 실행하고 탈퇴한 회원 목록을 넣습니다.** `deploy.sh --mysql-only <번들 키>`를 실행합니다. 로그에 «옛 서버 번호를 치웠다»가 나오는지 확인합니다. 나오지 않으면 5번으로 가지 말고 아래 «서버 번호»를 봅니다. 그다음 S3에서 받은 `member_erasures.tsv`를 넣습니다. 빠뜨리면 스냅숏 이후에 탈퇴한 회원이 되살아납니다.
 
    ```bash
    mysql-restore.sh --erasures member_erasures.tsv --into shadowfit
@@ -133,11 +128,33 @@ LATEST=$(ls -1 /var/backups/shadowfit/shadowfit-*.sql.gz | sort | tail -1)
 
 5. **위의 7번과 8번을 그대로 합니다.** 스냅숏 이후의 기록이 사라졌다고 안내합니다.
 
-이 순서로 실제 훈련을 해 보지는 않았습니다.
+**서버 번호:** 스냅숏에는 옛 서버의 번호(`auto.cnf`)도 들어 있습니다. 번호가 같으면 S3에 있는 더 최신 binlog를 같은 이름의 새 파일로 덮어씁니다. 그래서 `deploy.sh`가 디스크가 바뀐 것을 알아보고 MySQL을 켜기 전에 번호를 치웁니다(`infra/host/db/fresh-server-id.sh`). 배포를 거치지 않고 MySQL이 떠 버리면 binlog 전송이 스스로 멈추고, 30분 뒤 알람이 옵니다. 이 기능이 없던 번들로 복구한다면 MySQL을 켜기 전에 `sudo rm /mnt/shadowfit/mysql/auto.cnf`를 직접 실행합니다.
+
+시험용 서버에서 스냅숏으로 디스크를 만들어 MySQL을 켜는 데까지 해 봤고, DB가 열리기까지 20~31초 걸렸습니다(2026-12-25, 운동 100만 건). 그때는 `auto.cnf`를 직접 지웠습니다. 번호를 자동으로 치우는 기능과 4번 이후는 실제 서버에서 해 보지 않았습니다.
 
 ### 실수로 데이터를 지웠을 때
 
-운영 DB를 덮어쓰지 않습니다. 다른 DB에 지우기 직전 상태를 만들고 필요한 행만 옮깁니다. 시각은 KST로 적습니다.
+운영 DB를 덮어쓰지 않습니다. 다른 DB에 지우기 직전 상태를 만들고 필요한 행만 옮깁니다.
+
+**1. 지운 명령의 위치를 찾습니다.** 큰 삭제는 몇 분 걸리고 끝에 한꺼번에 확정됩니다. 시각으로 자르면 그사이 저장된 기록을 잃습니다. 운동 100만 건을 지운 실험에서 시각으로는 1,000여 건을 잃었고, 위치로는 한 건도 잃지 않았습니다.
+
+지운 무렵의 파일 이름은 `SHOW BINARY LOGS`로 확인합니다. 아래 명령은 그 파일에서 `exercise_sessions`의 행을 지운 첫 트랜잭션의 위치를 `파일:위치`로 보여 줍니다. 탈퇴 같은 평소의 삭제가 먼저 나올 수도 있습니다. 명령에서 `; exit`를 빼면 모두 나오니, 사고를 낸 삭제가 맞는지 확인합니다.
+
+```bash
+docker exec shadowfit-mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -N -B -e "SHOW BINLOG EVENTS IN '"'binlog.000012'"'"' | awk -F'\t' -v t='(shadowfit.exercise_sessions)' '
+  $3 ~ /[Gg]tid/ { start = $2 }
+  $3 == "Table_map" && index($6, t) { hit = 1 }
+  $3 == "Delete_rows" && hit { print $1 ":" start; exit }
+  $3 == "Xid" { hit = 0 }'
+```
+
+**2. 그 앞까지 되살립니다.** binlog 전송은 5분마다 돌므로, 위에서 찾은 파일이 S3에 올라간 뒤에 받습니다.
+
+```bash
+mysql-restore.sh <덤프> --into shadowfit_pitr --binlogs ./binlogs --until-pos binlog.000012:4567
+```
+
+위치를 찾지 못했으면 시각으로 합니다. 시각은 KST로 적습니다.
 
 ```bash
 mysql-restore.sh <덤프> --into shadowfit_pitr --binlogs ./binlogs --until '2026-12-20 14:30:00'

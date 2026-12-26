@@ -11,12 +11,14 @@
 #   mysql-restore.sh <dump.sql.gz> --into <db> --force 이미 있는 DB 의 테이블을 덮어쓴다(덤프에 있는 테이블은 DROP 후 재생성)
 #   ... --erasures <tsv>                                부은 뒤 파기 기록(S3 의 member_erasures.tsv)을 다시 붓는다 — 아래
 #   mysql-restore.sh --erasures <tsv> --into <db>      덤프 없이 파기 기록만 붓는다(덤프가 V44 전이라 표가 없었을 때, 백엔드 기동 뒤)
-#   ... --binlogs <dir> [--until '<YYYY-MM-DD HH:MM:SS>']
+#   ... --binlogs <dir> [--until '<YYYY-MM-DD HH:MM:SS>' | --until-pos <binlog 파일>:<위치>]
 #                                                       덤프를 부은 뒤 binlog 를 재생해 덤프 뒤의 변경까지 되살린다(PITR) — 아래
 #
 # binlog 재생(docs/decisions/binlog-shipping.md): <dir> 에는 S3 <BACKUP_S3_URI>/binlog/<server_uuid>/ 를 통째로 받아 둔다
 # (aws s3 sync). 덤프에 적힌 위치(SOURCE_LOG_FILE·POS, 2026-12-17 이후 덤프)부터 끝까지, --until 을 주면 그 시각 직전까지
 # 재생한다. 시각은 **MySQL 컨테이너의 시간대**(운영은 KST)다 — 잘못 지운 시각을 넣으면 그 직전 상태가 된다.
+# --until-pos 는 그 위치 앞까지 재생한다. 잘못 지운 것을 되살릴 때는 시각보다 이쪽을 쓴다 — 큰 삭제는 몇 분 걸리고 끝에 한 번에
+# 확정돼서, 시각으로 자르면 그 사이 저장된 기록을 잃는다(2026-12-25 실험: 시각 1,000여 건, 위치 0건). 위치 찾는 법은 docs/21.
 # 번호가 하나라도 빠졌으면 재생하지 않는다(빠진 구간 뒤를 재생하면 어긋난 DB 가 된다).
 #
 # 파기 기록(docs/decisions/erasure-survives-restore.md): 덤프 뒤에 탈퇴한 회원은 덤프에 살아 있다. 복원할 때 **반드시**
@@ -37,7 +39,7 @@ CONTAINER="${MYSQL_CONTAINER:-shadowfit-mysql}"
 
 log() { printf '%s [restore] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*"; }
 die() { log "실패: $*" >&2; exit 1; }
-usage() { sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+usage() { sed -n '2,/^set -euo/{/^#/p}' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 
 DUMP=""
 INTO=""
@@ -46,6 +48,7 @@ KEEP=0
 ERASURES=""
 BINLOGS=""
 UNTIL=""
+UNTIL_POS=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --into) [ $# -ge 2 ] || usage; INTO="$2"; shift 2;;
@@ -54,6 +57,7 @@ while [ $# -gt 0 ]; do
     --erasures) [ $# -ge 2 ] || usage; ERASURES="$2"; shift 2;;
     --binlogs) [ $# -ge 2 ] || usage; BINLOGS="$2"; shift 2;;
     --until) [ $# -ge 2 ] || usage; UNTIL="$2"; shift 2;;
+    --until-pos) [ $# -ge 2 ] || usage; UNTIL_POS="$2"; shift 2;;
     -h|--help) usage;;
     -*) die "알 수 없는 옵션: $1";;
     *) [ -z "$DUMP" ] || die "덤프 파일은 하나만 받는다"; DUMP="$1"; shift;;
@@ -77,6 +81,12 @@ if [ -n "$UNTIL" ]; then
   [ -n "$BINLOGS" ] || die "--until 은 --binlogs 와 함께 쓴다"
   [[ "$UNTIL" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}\ [0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || die "--until 은 'YYYY-MM-DD HH:MM:SS' 형식(=$UNTIL)"
 fi
+if [ -n "$UNTIL_POS" ]; then
+  [ -n "$BINLOGS" ] || die "--until-pos 는 --binlogs 와 함께 쓴다"
+  [ -z "$UNTIL" ] || die "--until 과 --until-pos 는 하나만 쓴다"
+  [[ "$UNTIL_POS" =~ ^([A-Za-z0-9_-]+\.[0-9]{6}):([1-9][0-9]*)$ ]] || die "--until-pos 는 '<binlog 파일>:<위치>' 형식, 예: binlog.000012:4567 (=$UNTIL_POS)"
+  STOP_FILE="${BASH_REMATCH[1]}"; STOP_POS="${BASH_REMATCH[2]}"
+fi
 if [ -n "$BINLOGS" ]; then
   [ "$ERASURES_ONLY" -eq 0 ] || die "--binlogs 는 덤프와 함께 쓴다"
   [ -d "$BINLOGS" ] || die "binlog 디렉터리가 없다: $BINLOGS"
@@ -96,7 +106,14 @@ if [ -n "$BINLOGS" ]; then
     [ "$num" -lt "$want" ] && continue
     [ "$num" -eq "$want" ] || die "binlog 번호가 비었다: $(printf '%s.%06d' "$prefix" "$want") 이 없다(다음이 $p) — 재생하지 않는다"
     LOGS+=("$p"); want=$((want + 1))
+    # mysqlbinlog 의 --stop-position 은 마지막 파일에만 걸린다 — 멈출 파일을 마지막으로 만든다
+    [ "$p" != "${STOP_FILE:-}" ] || break
   done
+  if [ -n "$UNTIL_POS" ]; then
+    [ "${LOGS[${#LOGS[@]}-1]}" = "$STOP_FILE" ] || die "--until-pos 의 $STOP_FILE 이 재생할 범위($START_FILE 부터 ${LOGS[${#LOGS[@]}-1]} 까지)에 없다"
+    [ "$STOP_FILE" != "$START_FILE" ] || [ "$STOP_POS" -gt "$START_POS" ] || die "--until-pos 가 덤프 시점($START_FILE:$START_POS)보다 앞이다 — 더 오래된 덤프를 쓸 것"
+    [ "$STOP_POS" -le "$(wc -c < "$BINLOGS/$STOP_FILE")" ] || die "--until-pos 의 위치가 $STOP_FILE 의 크기를 넘는다"
+  fi
 fi
 if [ -n "$INTO" ]; then
   case "$INTO" in *[!A-Za-z0-9_]*|'') die "--into 의 DB 이름에는 영문·숫자·_ 만 쓸 수 있다(=$INTO)";; esac
@@ -162,8 +179,15 @@ else
       sql "DROP DATABASE IF EXISTS \`$TARGET\`" || log "임시 DB '$TARGET' 를 지우지 못했다 — 직접 지울 것" >&2
     fi
   }
-  trap drop_temp EXIT
 fi
+# 끝날 때(실패해도) 되돌릴 것: 재생하느라 올린 서버 한도, 확인 모드의 임시 DB
+OLD_PACKET=""
+on_exit() {
+  [ -z "$OLD_PACKET" ] || sql "SET GLOBAL max_allowed_packet = $OLD_PACKET" \
+    || log "⚠️ max_allowed_packet 을 되돌리지 못했다 — SET GLOBAL max_allowed_packet = $OLD_PACKET (재시작해도 돌아온다)" >&2
+  [ -n "$INTO" ] || drop_temp
+}
+trap on_exit EXIT
 
 start="$(date +%s)"
 gzip -dc "$DUMP" | mysql_exec "$TARGET" || die "붓는 중 실패했다 — 대상 DB 가 반쯤 채워졌을 수 있다"
@@ -214,17 +238,24 @@ if [ -n "$BINLOGS" ]; then
   args=(--start-position="$START_POS" --database="$TARGET")
   [ "$SRC_DB" = "$TARGET" ] || args+=(--rewrite-db="$SRC_DB->$TARGET")
   [ -z "$UNTIL" ] || args+=(--stop-datetime="$UNTIL")
+  [ -z "$UNTIL_POS" ] || args+=(--stop-position="$STOP_POS")
   # mysqlbinlog 는 --stop-datetime 을 **자기** 시간대로 읽는다. 일회용 컨테이너는 UTC 라, 운영(KST)에서 고른 시각이 9시간 뒤로 읽혀
   # 막으려던 사고까지 재생했다(2026-12-25). 원본 컨테이너의 UTC 차이를 넘긴다 — 이름(Asia/Seoul)이 아니라 숫자라 tzdata 가 없어도 된다.
   off="$(docker exec "$CONTAINER" date +%z)"
   [[ "$off" =~ ^([+-])([0-9]{2})([0-9]{2})$ ]] || die "MySQL 컨테이너의 시간대를 읽지 못했다: '$off'"
   case "${BASH_REMATCH[1]}" in +) sign=- ;; *) sign=+ ;; esac   # POSIX TZ 는 부호가 반대다
   tz="LOCAL${sign}${BASH_REMATCH[2]}:${BASH_REMATCH[3]}"
+  # mysqlbinlog 는 한 문장이 바꾼 행을 모두 BINLOG 문 하나로 묶는다. 큰 삭제면 서버 한도(기본 64MB)를 넘어 ERROR 1153 으로 멈춘다.
+  # 클라이언트 한도만 올리면 소용없다(2026-12-27 재현: 86MB, 클라이언트 1GB 여도 실패, 서버를 올리면 성공). 재생하는 동안만
+  # MySQL 의 최댓값 1GB 로 올린다 — 새로 붙는 연결에만 적용되고 on_exit 이 되돌린다. 1GB 를 넘는 문장은 여전히 실패한다.
+  packet="$(sql "SELECT @@GLOBAL.max_allowed_packet")"
+  sql "SET GLOBAL max_allowed_packet = 1073741824"
+  OLD_PACKET="$packet"
   start="$(date +%s)"
   log "binlog 재생: ${#LOGS[@]}개, mysqlbinlog 는 $img 에서"
   docker run --rm -e TZ="$tz" -v "$abs:/binlogs:ro" -w /binlogs --entrypoint "${reader[0]}" "$img" "${reader[@]:1}" "${args[@]}" "${LOGS[@]}" \
-    | mysql_exec || die "binlog 재생 중 실패했다 — 대상 DB 가 덤프와 binlog 사이 어딘가다"
-  log "binlog 재생 완료: ${#LOGS[@]}개(${LOGS[0]}:$START_POS → ${LOGS[${#LOGS[@]}-1]})${UNTIL:+, $UNTIL 직전까지}, $(( $(date +%s) - start ))초"
+    | mysql_exec --max-allowed-packet=1G || die "binlog 재생 중 실패했다 — 대상 DB 가 덤프와 binlog 사이 어딘가다"
+  log "binlog 재생 완료: ${#LOGS[@]}개(${LOGS[0]}:$START_POS → ${LOGS[${#LOGS[@]}-1]})${UNTIL:+, $UNTIL 직전까지}${UNTIL_POS:+, $UNTIL_POS 앞까지}, $(( $(date +%s) - start ))초"
 fi
 
 if [ -n "$ERASURES" ]; then
