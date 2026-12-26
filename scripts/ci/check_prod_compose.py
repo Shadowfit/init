@@ -18,6 +18,7 @@
   9. 남이 만든 이미지(mysql·nginx·caddy)는 정확한 버전 + 다이제스트로 고정돼 있다(§4-5) — 태그만 두면 배포의 pull 마다 최신이 뜬다.
   10. MySQL 버전이 운영 compose · dev compose · Testcontainers(MySqlContainerSupport) 에서 같다.
   11. 백엔드·MySQL 의 stop_grace_period 가 Spring 의 웹 종료 대기(기본 30초)보다 길다 — 짧으면 종료 도중 SIGKILL 된다.
+  12. 모든 서비스가 리눅스 권한을 전부 빼고(cap_drop: ALL) ALLOWED_CAPS 에 적은 것만 되돌린다. no-new-privileges 와 읽기 전용 파일 시스템도 본다.
 
 허용 포트를 일부러 바꿀 때는 아래 ALLOWED_PUBLISHED 를 같이 고친다 — 그것이 이 점검의 목적이다(조용히 바뀌지 않게).
 
@@ -73,6 +74,15 @@ BACKEND_WRITE_DIRS = {
     "FEED_PHOTO_DIR": "모임 피드 사진",
     "REFERENCE_VIDEO_DIR": "관리자가 올린 기준 영상",
 }
+
+# 서비스마다 되돌려도 되는 리눅스 권한. 모두 뺀 상태에서 뜨지 않는 것을 보고 더했다(docs/19-deployment.md §6.1).
+# 여기에 없는 서비스는 권한 0개여야 한다. 늘리려면 왜 필요한지 확인하고 여기도 같이 고친다.
+ALLOWED_CAPS = {
+    "mysql": {"CHOWN", "DAC_OVERRIDE", "SETGID", "SETUID"},
+    "ai-nginx": {"CHOWN", "SETGID", "SETUID"},
+}
+# 파일 시스템을 읽기 전용으로 못 거는 서비스. 이유는 docker-compose.prod.yml 의 각 서비스 주석.
+WRITABLE_ROOTFS = {"mysql"}
 
 failures = []
 
@@ -276,10 +286,46 @@ def main():
                 fail(f"{name}={path}({what}) 가 어떤 볼륨에도 들어 있지 않다 — 재배포 때 지워진다. 볼륨 대상: {targets}")
             else:
                 ok(f"{name}={path} 는 볼륨 안")
+        check_hardening(full, empty_env)
         check_pinned_images()
         check_mysql_version_matches()
     finally:
         os.unlink(empty_env)
+
+
+def cap_names(values):
+    """권한 이름을 한 모양으로(cap_chown → CHOWN)."""
+    return {str(v).upper().removeprefix("CAP_") for v in values or []}
+
+
+def check_hardening(full, empty_env):
+    """12. 컨테이너 권한. 프로파일 뒤에 있는 서비스(admin-web·여벌 백엔드)까지 켜고 본다."""
+    print("\n12. 컨테이너 권한은 꼭 필요한 것만")
+    rc, out, err = run_config({**full, "COMPOSE_PROFILES": "admin,surge"}, empty_env)
+    if rc != 0:
+        fail(f"프로파일을 모두 켜고 해석하지 못했다: {err.strip()[:300]}")
+        return
+    for svc, body in sorted(json.loads(out)["services"].items()):
+        problems = []
+        if "ALL" not in cap_names(body.get("cap_drop")):
+            problems.append("cap_drop: [ALL] 이 없다")
+        extra = cap_names(body.get("cap_add")) - ALLOWED_CAPS.get(svc, set())
+        if extra:
+            problems.append(f"허용하지 않은 권한을 더한다: {sorted(extra)}")
+        if body.get("privileged"):
+            problems.append("privileged 다")
+        # 도커는 «no-new-privileges» 와 «:true» 를 같게 본다.
+        if not {"no-new-privileges", "no-new-privileges:true"} & set(body.get("security_opt") or []):
+            problems.append("no-new-privileges 가 없다")
+        if not body.get("read_only") and svc not in WRITABLE_ROOTFS:
+            problems.append("read_only 가 아니다")
+        if svc.startswith("shadowfit-backend") and not any(
+                str(t).startswith("/tmp:") and "exec" in str(t).split(":", 1)[1].split(",") for t in body.get("tmpfs") or []):
+            problems.append("/tmp 에 exec 가 없다 — gRPC 네이티브 라이브러리를 못 부르는데 헬스 체크는 통과한다")
+        for p in problems:
+            fail(f"{svc}: {p}")
+        if not problems:
+            ok(f"{svc}: 더한 권한 {sorted(cap_names(body.get('cap_add'))) or '없음'}" + ("" if body.get("read_only") else " · 쓰기 가능(예외)"))
 
 
 # 우리가 만든 이미지(CI 가 굽는 것)는 IMAGE_TAG 로 커밋에 묶이므로 9번 대상이 아니다.
