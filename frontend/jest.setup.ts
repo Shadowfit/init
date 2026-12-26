@@ -9,6 +9,13 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
+// 카메라 위치 확인(lib/cameraCheckStore) — 운동 화면 시험들은 «이미 확인함» 상태에서 시작한다.
+// 확인 단계는 __tests__/cameraCheck.test.tsx 가 jest.unmock 으로 시험한다.
+jest.mock('@/lib/cameraCheckStore', () => ({
+  needsCameraCheck: jest.fn(() => Promise.resolve(false)),
+  markCameraChecked: jest.fn(() => Promise.resolve()),
+}));
+
 // 건강 관련 안내(lib/healthNotice) — 운동 시작 전 확인창. 운동 화면 시험들은 «이미 확인함» 상태에서 시작한다.
 // 안내 자체는 __tests__/healthNotice.test.tsx 가 jest.unmock 으로 실제 모듈을 시험한다.
 jest.mock('@/lib/healthNotice', () => ({

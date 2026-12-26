@@ -215,11 +215,12 @@ export const UC = [
   },
   {
     id: 'B-08', name: '촬영 환경 점검', status: 'done', actors: ['회원', 'AI 서버'],
-    screen: 'app/(tabs)/exercise.tsx · components/exercise/ReadinessBanner.tsx',
+    screen: 'app/(tabs)/exercise.tsx · components/exercise/CameraCheckOverlay.tsx · components/exercise/ReadinessBanner.tsx',
     api: ['AI: POST /api/v1/pose/frames 응답의 판정 보류 사유'],
     pre: '카메라 권한',
     main: [
       '앱이 휴대폰을 둘 위치를 안내합니다. 스쿼트는 정면에서 45°, 런지는 측면입니다.',
+      '종목마다 첫 운동에서는 전신이 보이는지 먼저 확인하고, 2초 동안 잘 보이면 스스로 시작합니다. 건너뛸 수 있습니다.',
       '머리부터 발목까지 화면에 들어오게 섭니다.',
       '스쿼트는 똑바로 선 자세를 2초 유지해 기준 자세를 잡습니다.',
       '준비가 끝나면 시작하라고 안내합니다.',

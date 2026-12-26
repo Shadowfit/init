@@ -283,21 +283,25 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
     return () => { stopped = true; clearTimeout(timer); };
   }, [endingId, offline, isForeground, finishSession]);
 
-  const handleToggleRecord = async () => {
-    if (busy || endingId != null) return;
-
+  /** 시작 전에 걸러야 할 것 — 카메라 위치 확인 단계도 폰에서 멀어지기 전에 이것부터 부른다. */
+  const prepareStart = async (): Promise<boolean> => {
     // AI 주소가 없거나 https 가 아니면 **시작 전에** 말한다 (이슈 #148).
     //
     // 예전에는 릴리스 빌드가 조용히 http://localhost:8000 을 만들었고, ATS·cleartext 정책이
     // 그걸 막아 «세션은 시작됐는데 카운트가 안 오르는» 상태가 됐다. 원인이 주소라는 단서가
     // 어디에도 없었다. 세션을 만들기 전에 걸러야 DB 에 못 쓸 세션이 안 남는다.
-    if (!isRecording && aiConfigError) {
+    if (aiConfigError) {
       Alert.alert('AI 서버 설정 오류', aiConfigError);
-      return;
+      return false;
     }
 
     // 첫 운동 전 한 번 건강 관련 안내(면책)를 확인받는다. 취소하면 시작하지 않는다.
-    if (!isRecording && !(await ensureHealthNoticeAcknowledged())) return;
+    return ensureHealthNoticeAcknowledged();
+  };
+
+  const handleToggleRecord = async () => {
+    if (busy || endingId != null) return;
+    if (!isRecording && !(await prepareStart())) return;
 
     setBusy(true);
     try {
@@ -442,6 +446,6 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
     sessionId, sessionNonce, aiWorkerIndex,
     isForeground, isScreenFocused,
     feedbackTemplatesRef,
-    handleToggleRecord, handleBack, relink,
+    prepareStart, handleToggleRecord, handleBack, relink,
   };
 }
