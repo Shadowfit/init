@@ -57,7 +57,7 @@ jobs:
           # 백엔드는 uid 10001 로 돈다. 폴더를 Docker 가 만들면 root 것이라 사진·영상을 못 써 500 이 난다(운영은 deploy.sh 가 맞춘다).
           mkdir -p backend/data/feed-photos backend/data/reference-videos
           chmod 777 backend/data/feed-photos backend/data/reference-videos   # 데모 시드(러너 사용자)도 여기에 쓴다
-          # 운영과 같은 컨테이너 권한으로 띄운다 — 권한이 모자라 깨지는 곳을 배포 전에 본다. 뒤 단계의 docker compose 도 같은 파일을 쓴다.
+          # 운영과 같은 컨테이너 권한·네트워크로 띄운다 — 권한이나 연결이 모자라 깨지는 곳을 배포 전에 본다. 뒤 단계의 docker compose 도 같은 파일을 쓴다.
           python3 scripts/ci/hardening_overlay.py > "$RUNNER_TEMP/hardening.yml"
           export COMPOSE_FILE="docker-compose.yml:$RUNNER_TEMP/hardening.yml"
           echo "COMPOSE_FILE=$COMPOSE_FILE" >> "$GITHUB_ENV"
