@@ -161,6 +161,9 @@ services:
       DB_NAME: ${MYSQL_DATABASE:-shadowfit}
       DB_USERNAME: ${DB_USERNAME:?운영 배포에는 필수}
       DB_PASSWORD: ${DB_PASSWORD:?운영 배포에는 필수}
+      # 스키마 변경(Flyway)은 MySQL 이 처음 만드는 계정이 맡고, 앱은 권한을 줄인 DB_USERNAME 으로 붙는다(docs/19-deployment.md §6.3).
+      FLYWAY_USERNAME: ${MYSQL_USER:?운영 배포에는 필수}
+      FLYWAY_PASSWORD: ${MYSQL_PASSWORD:?운영 배포에는 필수}
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?운영 배포에는 필수}
       AI_SERVER_HOST: shadowfit-ai
       AI_SERVER_GRPC_PORT: 8585
