@@ -225,6 +225,7 @@ services:
       - front
       - internal-ai
       - internal-db
+      - aws-api   # 피드 사진 S3 — 이 네트워크에 붙은 컨테이너만 호스트의 AWS 역할을 쓴다(아래 networks)
 
   # 배포 때만 잠깐 뜨는 여벌 — 본체를 바꾸는 동안 요청을 받는다(infra/host/rollout/backend-surge.sh). 평소에는 프로파일이 꺼져 있다.
   # 설정은 본체와 같고, 같은 네트워크 이름(shadowfit-backend)을 써서 앞단·AI 가 주소를 바꾸지 않고 여벌에 닿는다.
@@ -240,6 +241,8 @@ services:
       internal-ai:
         aliases: [shadowfit-backend]
       internal-db:
+        aliases: [shadowfit-backend]
+      aws-api:
         aliases: [shadowfit-backend]
 
   shadowfit-ai:
@@ -396,10 +399,11 @@ services:
     networks:
       - front
 
-# 외부 요청을 받는 컨테이너가 뚫려도 DB 까지 바로 가지 못하게 나눈다. 셋에 다 붙는 것은 백엔드뿐이다(docs/19-deployment.md §6.2).
+# 외부 요청을 받는 컨테이너가 뚫려도 DB 까지 바로 가지 못하게 나눈다. 넷에 다 붙는 것은 백엔드뿐이다(docs/19-deployment.md §6.2).
 #   front        edge → 백엔드·ai-nginx·관리자 웹. 인터넷으로 나갈 수 있다(인증서 발급, 푸시·메일·S3)
 #   internal-ai  ai-nginx·백엔드 ↔ AI
 #   internal-db  백엔드 → MySQL
+#   aws-api      백엔드만. 호스트의 AWS 역할(EC2 메타데이터)을 쓸 수 있는 유일한 길
 # internal: true 라 AI 와 MySQL 은 인터넷에도, EC2 메타데이터에도 못 나간다. 호스트에 게시한 포트도 internal 쪽으로는 안 열린다.
 # 누가 어디에 붙어도 되는지는 scripts/ci/check_prod_compose.py 의 ALLOWED_NETWORKS 가 지킨다.
 networks:
@@ -411,6 +415,14 @@ networks:
   internal-db:
     driver: bridge
     internal: true
+  # 호스트 방화벽(infra/host/firewall/imds-guard.sh)이 이 브리지에서 나온 요청만 EC2 메타데이터로 보낸다 —
+  # 다른 서비스를 여기에 붙이면 그 컨테이너도 운영 비밀값 전체를 읽을 수 있게 된다.
+  # 🔴 이름을 바꿀 때 주의: 여러 네트워크에 붙은 컨테이너의 바깥 요청은 «이름이 사전순으로 앞선» 네트워크로 나간다
+  #    (aws-api < front, internal 은 빠진다). 뒤로 밀리면 백엔드도 막혀 피드 사진이 안 열린다. test-container-network.sh 가 확인한다.
+  aws-api:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: sf-aws   # imds-guard.sh 의 BRIDGE 와 같아야 한다
 
 volumes:
   mysql_data:

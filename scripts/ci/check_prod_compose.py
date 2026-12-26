@@ -86,7 +86,8 @@ ALLOWED_CAPS = {
 WRITABLE_ROOTFS = {"mysql"}
 
 # 서비스가 붙는 네트워크. 외부 요청을 받는 쪽(edge·ai-nginx·admin-web)이 internal-db 에 붙으면 나눈 의미가 없다(docs/19-deployment.md §6.2).
-_BACKEND_NETWORKS = {"front", "internal-ai", "internal-db"}
+# aws-api 는 백엔드만 — 붙은 컨테이너는 호스트의 AWS 역할로 운영 비밀값을 읽을 수 있다(infra/host/firewall/imds-guard.sh).
+_BACKEND_NETWORKS = {"front", "internal-ai", "internal-db", "aws-api"}
 ALLOWED_NETWORKS = {
     "edge": {"front"},
     "admin-web": {"front"},
@@ -367,7 +368,7 @@ def check_networks(full, empty_env):
             ok(f"{name} 는 바깥으로 못 나간다")
         else:
             fail(f"{name} 에 internal: true 가 없다 — AI·MySQL 이 인터넷으로 나갈 수 있다")
-    # 여벌은 세 네트워크 모두에서 본체와 같은 이름으로 불려야 한다. 하나라도 빠지면 교체 중 그쪽 연결이 끊긴다.
+    # 여벌은 모든 네트워크에서 본체와 같은 이름으로 불려야 한다. 하나라도 빠지면 교체 중 그쪽 연결이 끊긴다.
     surge = (cfg["services"].get("shadowfit-backend-surge") or {}).get("networks") or {}
     missing = [n for n in sorted(_BACKEND_NETWORKS) if "shadowfit-backend" not in ((surge.get(n) or {}).get("aliases") or [])]
     if missing:

@@ -57,6 +57,8 @@ QUEUE_WORKFLOWS = [
     "backup-scripts-test.yml",
     "docs-check.yml",
     "frontend-test.yml",
+    "host-firewall-test.yml",
+    "host-units-test.yml",
     "infra-validate.yml",
     "prod-compose-check.yml",
     "shell-syntax-check.yml",
