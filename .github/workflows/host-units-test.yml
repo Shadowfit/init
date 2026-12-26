@@ -1,0 +1,47 @@
+name: Host units test
+
+# 호스트의 정기 작업(infra/host/systemd)이 격리 설정을 건 채로 실제로 도는지 Amazon Linux 2023 의 systemd 에서 한 번씩 돌려 본다.
+# 백업처럼 조용히 멈추면 하루 뒤에야 아는 작업들이라, 스크립트가 바뀔 때도 돈다.
+
+on:
+  workflow_dispatch:   # 머지 큐에서 머지 관문이 부른다(.github/scripts/merge_gate.py «머지 큐»)
+  pull_request:
+    paths:
+      - 'infra/host/**'
+      - 'scripts/backup/**'
+      - 'scripts/ci/check_host_units.py'
+      - 'mysql/my.cnf'
+      - '.github/workflows/host-units-test.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'infra/host/**'
+      - 'scripts/backup/**'
+      - 'scripts/ci/check_host_units.py'
+      - 'mysql/my.cnf'
+      - '.github/workflows/host-units-test.yml'
+
+concurrency:
+  group: host-units-test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  units:
+    name: host units
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: 격리 설정을 빠뜨린 작업이 없는지
+        run: python3 scripts/ci/check_host_units.py
+      # 러너(Ubuntu)에 깔린 MySQL 의 AppArmor 규칙이 경로(/usr/sbin/mysqld)만 보고 시험 컨테이너 안의 MySQL 에도 걸린다. 그러면 자기
+      # 설정 파일을 못 읽어 소켓이 엉뚱한 곳에 생긴다. 운영(Amazon Linux)에는 없는 규칙이라 이 일회용 러너에서만 내린다.
+      - name: 러너의 MySQL AppArmor 규칙 내리기
+        run: |
+          sudo grep mysqld /sys/kernel/security/apparmor/profiles || echo "mysqld 규칙 없음"
+          if [ -f /etc/apparmor.d/usr.sbin.mysqld ]; then sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.mysqld; fi
+      - name: 격리한 채로 실제로 한 번씩
+        run: bash infra/host/systemd/test-units.sh

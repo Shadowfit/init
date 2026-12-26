@@ -195,6 +195,8 @@ curl -s -o /dev/null -w '%{http_code}\n' https://ai.<도메인>/health
 - [x] PR마다 토큰 노출과 보안 취약점 검사
 - [x] 컨테이너의 리눅스 권한을 모두 빼고 꼭 필요한 것만 허용(§6.1)
 - [x] 외부 요청을 받는 컨테이너와 DB의 네트워크를 분리(§6.2)
+- [x] 서버의 AWS 권한은 백엔드 컨테이너만 사용(§6.2)
+- [x] 서버의 정기 작업마다 쓸 수 있는 폴더와 권한을 제한(§6.3)
 
 ### 남은 것
 
@@ -222,19 +224,44 @@ MySQL은 시작 스크립트만 이 권한을 쓰고, `mysqld`는 권한 없이 
 
 ### 6.2 컨테이너 네트워크
 
-운영 컨테이너를 세 네트워크로 나눕니다. 외부 요청을 받는 Caddy가 뚫려도 DB에 바로 접속하지 못하게 하기 위해서입니다.
+운영 컨테이너를 네 네트워크로 나눕니다. 외부 요청을 받는 Caddy가 뚫려도 DB에 바로 접속하지 못하게 하기 위해서입니다.
 
 | 네트워크 | 붙는 컨테이너 | 인터넷으로 나가기 |
 |---|---|---|
 | `front` | edge(Caddy), admin-web, ai-nginx, backend | 가능 (인증서 발급, 푸시 알림, 메일, S3) |
 | `internal-ai` | ai-nginx, backend, ai-server | 불가 |
 | `internal-db` | backend, mysql | 불가 |
+| `aws-api` | backend | 가능. 서버의 AWS 권한을 쓸 수 있는 유일한 길 |
 
 DB에 닿는 것은 백엔드뿐입니다. AI 서버와 MySQL은 인터넷으로 나가지 못하므로, 뚫리더라도 데이터를 밖으로 직접 보낼 수 없습니다.
 
+서버의 방화벽은 `aws-api`에서 나온 요청만 EC2 메타데이터로 보냅니다. 그래서 `front`에 있는 컨테이너가 뚫려도 서버의 AWS 권한을 빌리지 못합니다. 이유와 방법은 [공격 지점 점검 §8-7](./decisions/attack-surface-review-2026-12-09.md)에 있습니다. `aws-api`가 없는 옛 버전으로 되돌리면 백엔드도 막혀 피드 사진이 열리지 않으므로, 그때는 `imds-guard.sh remove`를 실행합니다.
+
 남은 한계가 있습니다. 같은 네트워크 안에서는 포트를 가리지 않습니다. `front`에 있는 컨테이너는 백엔드의 관리 포트(9090)와 gRPC 포트(6565)에도 닿습니다. 백엔드가 뚫리면 DB에도 닿습니다.
 
-어떤 컨테이너가 어디에 붙을 수 있는지는 `scripts/ci/check_prod_compose.py`의 `ALLOWED_NETWORKS`에 적혀 있고, 다르면 PR이 막힙니다.
+어떤 컨테이너가 어디에 붙을 수 있는지는 `scripts/ci/check_prod_compose.py`의 `ALLOWED_NETWORKS`에 적혀 있고, 다르면 PR이 막힙니다. `infra/host/firewall/test-container-network.sh`는 모든 컨테이너 조합을 실제로 두드려 봅니다.
+
+### 6.3 정기 작업의 권한
+
+백업, 지표, 보고 같은 서버의 정기 작업(systemd)은 예전에 모두 제한 없는 root로 돌았습니다. 스크립트 하나가 잘못되면 서버 어디든 지우거나 바꿀 수 있었습니다. 이제 작업마다 서버 전체를 읽기 전용으로 보고, 아래에 적은 곳에만 씁니다. 이 설정은 앱이 서버에서 실행하는 모든 유닛에 들어갑니다.
+
+| 작업 | 실행 계정 | 쓸 수 있는 곳 | 남긴 리눅스 권한 |
+|---|---|---|---|
+| `files-backup` (사진·영상 전송) | 실행할 때만 있는 임시 계정 | 자기 상태 폴더 | 없음 |
+| `backup` (DB 덤프) | root | `/var/backups/shadowfit` | 없음 |
+| `binlog-ship` | root | `/var/lib/shadowfit` | 남의 파일 읽기(binlog가 MySQL 소유) |
+| `slowlog-rotate` | root | `/mnt/shadowfit/mysql` | 남의 파일 쓰기(slow.log가 MySQL 소유) |
+| `imds-guard` (방화벽) | root | 없음 | 네트워크 설정 |
+| 나머지 6개 | root | `/var/lib/shadowfit` | 없음 |
+
+**root로 남긴 이유.** `files-backup`을 뺀 작업은 `docker` 명령을 씁니다(`imds-guard`는 방화벽 때문에 root가 필요합니다). `docker.sock`을 쓸 수 있으면 컨테이너를 띄워 서버 전체를 바꿀 수 있으므로, 일반 계정으로 돌려도 막는 것이 없습니다. 그래서 이 제한은 **스크립트 실수와 오작동의 피해를 줄이는 것**이지, 작업이 해킹됐을 때를 막아 주지는 못합니다. 모든 작업은 서버의 AWS 권한도 그대로 씁니다.
+
+**조심할 것**
+
+- 새 작업에 이 설정을 빠뜨리면 `scripts/ci/check_host_units.py`가 PR을 막습니다.
+- 스크립트가 새 폴더에 쓰게 되면 유닛의 `ReadWritePaths`도 함께 고칩니다. 빠뜨리면 작업이 실패합니다.
+- `infra/host/systemd/test-units.sh`는 Amazon Linux 2023의 systemd에서 모든 작업을 실제로 한 번씩 돌립니다. AWS는 가짜 서버를 씁니다.
+- 이 구성을 처음 배포하면 `files-backup`의 상태 폴더가 바뀌어, 사진과 영상을 S3로 한 번 모두 다시 보냅니다.
 
 ### 6.3 DB 계정
 

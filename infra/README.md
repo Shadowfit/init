@@ -25,6 +25,7 @@ EC2 (AL2023, c7i.xlarge) ◄─────────────────�
 | `terraform/storage.tf` | 번들 버킷, 데이터 EBS(인스턴스와 분리) |
 | `terraform/iam.tf` | 호스트 역할, GitHub OIDC 역할(main 브랜치만) |
 | `host/deploy.sh` | 호스트에서 도는 배포·헬스체크·롤백 |
+| `host/firewall/imds-guard.sh` | 백엔드 말고는 컨테이너가 호스트의 AWS 역할을 못 쓰게 막는 방화벽 규칙. 같은 폴더의 시험이 컨테이너끼리 닿는 범위도 본다 |
 | `../.github/workflows/deploy.yml` | 번들 업로드 → SSM 실행 |
 | `../admin-web/Dockerfile`, `Caddyfile` | 관리자 웹 이미지(정적 파일 + 같은 출처 `/api` → 백엔드). `../.github/workflows/cd-admin-web.yml` 이 빌드·푸시 |
 

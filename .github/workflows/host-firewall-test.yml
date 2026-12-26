@@ -1,0 +1,38 @@
+name: Host firewall test
+
+# 서비스별 네트워크 분리와 EC2 메타데이터 접근 차단(infra/host/firewall/)을 격리된 Docker 안에서 돌려 본다.
+# compose 의 네트워크 이름만 바뀌어도 백엔드의 S3 접근이 끊길 수 있어 docker-compose.prod.yml 이 바뀔 때도 돈다.
+
+on:
+  workflow_dispatch:   # 머지 큐에서 머지 관문이 부른다(.github/scripts/merge_gate.py «머지 큐»)
+  pull_request:
+    paths:
+      - 'infra/host/firewall/**'
+      - 'docker-compose.prod.yml'
+      - '.github/workflows/host-firewall-test.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'infra/host/firewall/**'
+      - 'docker-compose.prod.yml'
+      - '.github/workflows/host-firewall-test.yml'
+
+concurrency:
+  group: host-firewall-test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  imds-guard:
+    name: imds guard (docker ${{ matrix.docker }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        docker: ['25-dind', '29-dind']   # AL2023 의 25, 그리고 다음 판으로 올렸을 때
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash infra/host/firewall/test-container-network.sh ${{ matrix.docker }}

@@ -8,3 +8,29 @@ Requires=docker.service
 Type=oneshot
 EnvironmentFile=/opt/shadowfit/host.env
 ExecStart=/opt/shadowfit/db/rotate-slowlog.sh
+
+# ── 격리 (docs/19-deployment.md §6.3) — 모든 shadowfit-*.service 가 같은 블록을 갖는다. scripts/ci/check_host_units.py 가 본다.
+# 공통 파일(drop-in)로 빼지 않은 이유: 옛 번들을 배포하면 유닛만 옛것이 되고 공통 파일은 남아, 쓸 폴더를 못 열고 백업이 멈춘다.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=tmpfs
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+UMask=0077
+# slow.log 는 MySQL(999) 소유 폴더에 있다 — 이름을 바꾸고 지운다
+CapabilityBoundingSet=CAP_DAC_OVERRIDE
+ReadWritePaths=/mnt/shadowfit/mysql
