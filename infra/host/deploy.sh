@@ -81,7 +81,8 @@ REL="$ROOT/releases/$(basename "$BUNDLE_KEY" .tgz)"
 mkdir -p "$REL"
 log "번들 내려받기: s3://$DEPLOY_BUCKET/$BUNDLE_KEY"
 aws s3 cp "s3://$DEPLOY_BUCKET/$BUNDLE_KEY" /tmp/bundle.tgz --only-show-errors
-tar -xzf /tmp/bundle.tgz -C "$REL"
+# --no-same-owner: root 로 풀면 번들을 만든 러너의 UID(1001)가 그대로 소유자가 된다 → 이 호스트에서 그 번호를 받은 계정이 배포 파일을 고칠 수 있다
+tar -xzf /tmp/bundle.tgz --no-same-owner -C "$REL"
 rm -f /tmp/bundle.tgz
 
 # ── 시크릿 → .env ───────────────────────────────────────────────────────────

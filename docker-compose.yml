@@ -307,7 +307,7 @@ services:
   # 구조를 유지하려고 앞에 둔다. Spring이 세션 시작 응답으로 알려준 워커 인덱스를
   # X-AI-Worker 헤더로 실어 보내면, 그대로 해당 포트로 고정 전달한다(nginx-ai/default.conf).
   ai-nginx:
-    image: nginx:1.31.0-alpine@sha256:2f07d83bf561b506400dc183b1b2003803e39efbd22451f848adaba14d28c7c7
+    image: nginx:1.31.11-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
     container_name: shadowfit-ai-nginx
     restart: unless-stopped
     depends_on:
