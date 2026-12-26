@@ -107,8 +107,8 @@ export default function Reports() {
                       <td>{visibility(t)}</td>
                       <td>
                         <div className="page-actions">
-                          {/* 숨겨진 뒤 작성자가 지운 응원도 삭제로 확정할 수 있다 — 기각하면 작성자가 다시 써서 보이게 할 수 있다 */}
-                          {q.status === 'OPEN' && (t.targetExists || t.moderationStatus === 'HIDDEN') && t.targetType !== 'MEMBER' && (
+                          {/* 신고된 뒤 작성자가 지운 응원(행이 남아 모임이 있다)도 삭제로 확정할 수 있다 — 기각하면 작성자가 다시 써서 보이게 할 수 있다 */}
+                          {q.status === 'OPEN' && (t.targetExists || t.groupId != null) && t.targetType !== 'MEMBER' && (
                             <button className="btn btn-danger btn-sm" onClick={() => setPending({ target: t, kind: 'remove' })}>삭제</button>
                           )}
                           {/* 대상이 이미 지워졌어도 신고는 닫을 수 있어야 한다 — 없으면 «24시간 넘음» 이 영영 남는다 */}
