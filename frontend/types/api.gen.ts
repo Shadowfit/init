@@ -2950,6 +2950,11 @@ export interface components {
             exerciseName: string;
             /** Format: int64 */
             id: number;
+            /**
+             * @description 판정한 규칙(코드 버전-정석 기준-주의 기준). 모르면 null
+             * @example r1-80-60
+             */
+            judgementRule: string | null;
             /** @enum {string} */
             reason: "SCORE_TOO_LOW" | "SCORE_TOO_HIGH" | "WRONG_FEEDBACK" | "NOT_A_REP" | "SHOULD_COUNT";
             /** Format: int32 */

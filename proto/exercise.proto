@@ -214,6 +214,9 @@ message SessionCompleteRequest {
   MeasurementStatus measurement_status = 8; // 측정 상태 — total_reps 가 0 인 이유(위 enum). 모르는 구버전은 0(측정됨)
   AnalysisSource analysis_source = 9;      // 프레임 입력 방식(위 enum). 모르는 구버전은 0(모름)
   string pose_model = 10;                  // 관절 모델(좌표 입력일 때 앱이 알린 값, 예: blazepose_full). 사진 입력·모름은 빈 문자열
+  // 횟수·자세를 판정한 규칙 — «코드 버전-정석 기준-주의 기준», 예: r1-80-60 (2026-12-26, app/core/rule_version.py).
+  // 규칙이나 기준을 바꾸면 값이 달라져 앞뒤 기록을 구분할 수 있다. 모르는 구버전 AI 는 빈 문자열.
+  string judgement_rule = 11;
 }
 
 message SessionCompleteResponse {
