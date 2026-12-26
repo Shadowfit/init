@@ -601,6 +601,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/stats/activation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 가입 주별 첫 운동·재방문
+         * @description 최근 weeks 주(이번 주 포함, 최대 26)에 가입한 회원이 첫 운동 시작 → 완료 → 7일 안 재방문까지 몇 명 왔는지. 최근 주부터. 탈퇴한 회원은 기록이 지워져 빠진다.
+         */
+        get: operations["getActivation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/stats/community": {
         parameters: {
             query?: never;
@@ -2206,6 +2226,39 @@ export interface components {
              * @example 3
              */
             targetSets: number;
+        };
+        /** @description 관리자 대시보드 — 한 주(월~일)에 가입한 회원이 어디까지 왔나 */
+        AdminActivationWeekDto: {
+            /**
+             * Format: int64
+             * @description 그중 운동을 한 번이라도 끝까지 마친 회원(측정된 것이 있는 완료)
+             */
+            completedCount: number;
+            /**
+             * Format: int64
+             * @description 그 주에 가입한 회원. 관리자와 트레이너, 탈퇴한 회원은 빠진다
+             */
+            joinedCount: number;
+            /**
+             * Format: int64
+             * @description 그중 첫 완료 뒤 7일이 다 지나 재방문을 판단할 수 있는 회원
+             */
+            returnDueCount: number;
+            /**
+             * Format: int64
+             * @description returnDueCount 중 첫 완료 다음 날부터 7일 안에 다시 운동을 시작한 회원
+             */
+            returnedCount: number;
+            /**
+             * Format: int64
+             * @description 그중 운동을 한 번이라도 시작한 회원
+             */
+            startedCount: number;
+            /**
+             * Format: date
+             * @description 그 주 월요일
+             */
+            weekStart: string;
         };
         /** @description 관리자 대시보드 — 커뮤니티 지표 */
         AdminCommunityStatsDto: {
@@ -5657,6 +5710,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseAdminSessionListItemDto"];
+                };
+            };
+        };
+    };
+    getActivation: {
+        parameters: {
+            query?: {
+                /** @description 기간 (주, 1~26) */
+                weeks?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminActivationWeekDto"][];
                 };
             };
         };

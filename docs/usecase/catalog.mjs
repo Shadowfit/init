@@ -694,7 +694,7 @@ export const UC = [
   {
     id: 'G-06', name: '회원 · 세션 · 통계 조회', status: 'backend', actors: ['관리자'],
     screen: 'admin-web: Dashboard.tsx · Members.tsx · Sessions.tsx',
-    api: ['GET /admin/members', 'GET /admin/sessions', 'GET /admin/stats/overview · daily · community', 'DELETE /admin/members/{id}'],
+    api: ['GET /admin/members', 'GET /admin/sessions', 'GET /admin/stats/overview · daily · activation · community', 'DELETE /admin/members/{id}'],
     pre: '관리자 권한', main: ['전체 통계와 일별 추이를 봅니다.', '회원과 세션을 검색합니다.', '메일로 삭제 요청을 받으면 본인이 보낸 메일인지 확인하고 회원을 삭제합니다.'],
     alt: [], post: '삭제한 회원은 되돌릴 수 없습니다.',
   },
