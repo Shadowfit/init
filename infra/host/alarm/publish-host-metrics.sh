@@ -24,7 +24,8 @@
 # EC2 기본 지표에는 디스크·컨테이너가 없다(하이퍼바이저는 안을 못 본다). CloudWatch 에이전트를 까는 대신
 # 이 스크립트 하나로 끝낸다 — 호스트 역할은 이미 ShadowFit 네임스페이스에 쓸 수 있다(iam.tf).
 #
-# 마운트가 없으면(데이터 볼륨이 안 붙음) 그 자체가 장애라 실패로 끝낸다 — 이때 MySQL 도 못 떠서 *-down 알람이 울린다.
+# 마운트가 없으면(데이터 볼륨이 안 붙음) 그 자체가 장애라 실패로 끝낸다 — 이때 MySQL 도 시작을 거절해(deploy.sh
+# write_override 의 create_host_path: false, 2026-12-26) *-down 알람이 울린다.
 # Docker·커널 기록을 못 읽으면 그 지표만 건너뛰고 나머지는 올린다.
 # 환경: AWS_REGION(host.env). 시험용으로 MOUNTS·STATE_DIR·NOW·MEMINFO 를 바꿀 수 있다(test-publish-host-metrics.sh).
 set -euo pipefail
