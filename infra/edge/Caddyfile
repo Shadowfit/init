@@ -23,10 +23,18 @@
 }
 
 # 응답에서 앞단 제품·버전을 지운다(KISA WEB-16). ai-nginx 가 붙인 Server 까지 여기서 함께 지워진다.
+# Caddy 가 스스로 내는 오류(413·502·정적 파일 404)에는 바깥 header 가 적용되지 않아 handle_errors 에서 한 번 더 지운다.
 (hide_server) {
 	header {
 		-Server
 		-Via
+	}
+	handle_errors {
+		header {
+			-Server
+			-Via
+		}
+		respond "" {err.status_code}
 	}
 }
 

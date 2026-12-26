@@ -17,7 +17,8 @@ off() { # 번호 설명 서비스...
 unix() {
   local v x
   v=$(sshd -T 2>/dev/null | awk '$1=="permitrootlogin"{print $2}'); ok U-01 $([ "$v" = no ] && echo 1) "PermitRootLogin=$v"
-  local pq; pq=$(cat /etc/security/pwquality.conf /etc/security/pwquality.conf.d/*.conf 2>/dev/null | grep -vE '^\s*#')
+  # libpwquality 는 conf.d 를 먼저, 주 설정을 마지막에 읽는다(Rocky 9 의 1.4.4 에서 확인) → 같은 순서로 읽고 마지막 값을 쓴다
+  local pq; pq=$(cat /etc/security/pwquality.conf.d/*.conf /etc/security/pwquality.conf 2>/dev/null | grep -vE '^\s*#')
   g() { echo "$pq" | sed -nE "s/^\s*$1\s*=\s*(-?[0-9]+).*/\1/p" | tail -1; }
   local ml=$(g minlen) lc=$(g lcredit) uc=$(g ucredit) dc=$(g dcredit) oc=$(g ocredit) mx mn rem
   mx=$(awk '$1=="PASS_MAX_DAYS"{print $2}' /etc/login.defs); mn=$(awk '$1=="PASS_MIN_DAYS"{print $2}' /etc/login.defs)
@@ -46,13 +47,13 @@ unix() {
   filep U-21 /etc/rsyslog.conf 640; filep U-22 /etc/services 644
   v=$(find / -xdev \( -path /var/lib/docker -o -path /var/lib/containerd \) -prune -o -user root -type f \( -perm -4000 -o -perm -2000 \) -print 2>/dev/null | sort)
   # 양호 조건: 남은 것이 전부 rpm 이 설치한 파일이고, 쓰지 않는 것(허용 목록 밖)이 없을 것
-  local allow='/usr/bin/(su|sudo|passwd|crontab|chage|fusermount3?|mount|umount)$|/usr/sbin/(unix_chkpwd|pam_timestamp_check|grub2-set-bootflag|mount.nfs)$|/usr/libexec/(utempter/utempter|openssh/ssh-keysign|dbus-1/dbus-daemon-launch-helper|sssd/.*)$|/usr/lib/polkit-1/polkit-agent-helper-1$'
+  local allow='^(/usr/bin/(su|sudo|passwd|crontab|chage|fusermount3?|mount|umount)|/usr/sbin/(unix_chkpwd|pam_timestamp_check|grub2-set-bootflag|mount\.nfs)|/usr/libexec/(utempter/utempter|openssh/ssh-keysign|dbus-1/dbus-daemon-launch-helper|sssd/[^/]+)|/usr/lib/polkit-1/polkit-agent-helper-1)$'
   x=$(echo "$v" | grep -vE "$allow"); ok U-23 $([ -z "$x" ] && echo 1) "SUID/SGID $(echo "$v" | grep -c .)개, 필요 목록 밖: $(echo ${x:-없음})"
   v=$(for h in $(awk -F: '($3==0||$3>=1000)&&$3<65000{print $1":"$6}' /etc/passwd); do u=${h%%:*}; d=${h#*:}; find "$d" -maxdepth 1 -type f -name '.*' \( -perm /022 -o ! \( -user "$u" -o -user root \) \) 2>/dev/null; done); ok U-24 $([ -z "$v" ] && echo 1) "권한이 넓은 환경 파일: ${v:-없음}"
   v=$(find / -xdev \( -path /var/lib/docker -o -path /var/lib/containerd -o -path /proc -o -path /sys \) -prune -o -type f -perm -002 -print 2>/dev/null); ok U-25 $([ -z "$v" ] && echo 1) "누구나 쓰는 파일: ${v:-없음}"
   v=$(find /dev -type f 2>/dev/null | grep -v '^/dev/shm/'); ok U-26 $([ -z "$v" ] && echo 1) "/dev 안 일반 파일: ${v:-없음}"
   v=$(ls /etc/hosts.equiv /root/.rhosts /home/*/.rhosts 2>/dev/null); ok U-27 $([ -z "$v" ] && echo 1) "rhosts/hosts.equiv: ${v:-없음}"
-  if systemctl is-active -q firewalld; then v="firewalld $(firewall-cmd --get-active-zones | xargs) $(firewall-cmd --list-all | grep -E 'services|sources|rich|ports:' | xargs)"; ok U-28 $(firewall-cmd --list-all | grep -qE 'services:.*\bssh\b' || echo 1) "$v"; else r U-28 취약 "호스트 방화벽 없음(nftables 규칙은 Docker 것뿐)"; fi
+  if systemctl is-active -q firewalld; then x=$(firewall-cmd --list-all); v="firewalld $(firewall-cmd --get-active-zones | xargs) $(grep -E '^\s*(services|sources|ports):' <<<"$x" | xargs) 주소별 규칙: $(firewall-cmd --list-rich-rules | xargs)"; ok U-28 $([ -n "$x" ] && ! grep -qE 'services:.*\bssh\b' <<<"$x" && echo 1) "$v"; else r U-28 취약 "호스트 방화벽 없음(nftables 규칙은 Docker 것뿐)"; fi
   filep U-29 /etc/hosts.lpd 600
   v=$(env -i HOME=/root bash -lc umask | tail -1); ok U-30 $(( (8#$v & 8#022) == 8#022 )) "umask=$v"
   v=$(awk -F: '$3>=1000&&$3<65000{print $1":"$6}' /etc/passwd | while IFS=: read -r u d; do [ -d "$d" ] || continue; [ "$(stat -c %U "$d")" = "$u" ] && (( (8#$(stat -c %a "$d") & 2)==0 )) || echo "$u:$d"; done); ok U-31 $([ -z "$v" ] && echo 1) "잘못된 홈: ${v:-없음}"
@@ -77,7 +78,7 @@ unix() {
   off U-58 SNMP snmpd; if [ -n "$(active snmpd)" ]; then for n in 59 60 61; do r U-$n 수동 "snmpd 켜짐"; done; else for n in 59 60 61; do r U-$n 해당없음 "SNMP 없음"; done; fi
   v=$(sshd -T 2>/dev/null | awk '$1=="banner"{print $2}'); ok U-62 $([ "$v" != none ] && [ -s "$v" ] && [ -s /etc/motd ] && echo 1) "SSH Banner=$v motd=$(wc -c </etc/motd 2>/dev/null)바이트"
   filep U-63 /etc/sudoers 640
-  v=$(dnf -q updateinfo list --security 2>/dev/null | grep -c .); x=$(active dnf-automatic.timer dnf-automatic-install.timer); ok U-64 $([ "$v" = 0 ] && [ -n "$x" ] && echo 1) "밀린 보안 패치 ${v}건, 자동 적용: ${x:-없음}"
+  x=$(active dnf-automatic.timer dnf-automatic-install.timer); if v=$(dnf -q updateinfo list --security 2>/dev/null); then v=$(grep -c . <<<"$v"); else v="조회 실패(확인 못 함) "; fi; ok U-64 $([ "$v" = 0 ] && [ -n "$x" ] && echo 1) "밀린 보안 패치 ${v}건, 자동 적용: ${x:-없음}"
   v=$(chronyc tracking 2>/dev/null | awk -F: '/Leap|Reference/{print $2}' | xargs); ok U-65 $(systemctl is-active -q chronyd && [[ "$v" == *Normal* ]] && echo 1) "chronyd $v"
   ok U-66 $(systemctl is-active -q rsyslog && grep -qE '^\s*authpriv\.\*' /etc/rsyslog.conf && systemctl is-active -q auditd && echo 1) "rsyslog=$(systemctl is-active rsyslog) auditd=$(systemctl is-active auditd) 규칙 $(auditctl -l 2>/dev/null | grep -c '^-')개"
   v=$(find /var/log -type f \( ! -user root -o -perm /133 \) 2>/dev/null); ok U-67 $([ -z "$v" ] && echo 1) "root 소유가 아니거나 644 초과: $(echo ${v:-없음})"
@@ -106,27 +107,35 @@ db() {
 
 web() { # 앞단 Caddy + ai-nginx
   local v x c="curl -sk --max-time 8 --resolve $SITE:443:127.0.0.1 --resolve $SITE:80:127.0.0.1 --resolve api.$SITE:443:127.0.0.1 --resolve ai.$SITE:443:127.0.0.1"
-  local ng; ng=$(docker exec shadowfit-ai-nginx nginx -T 2>/dev/null); local cf; cf=$(docker exec shadowfit-edge cat /etc/caddy/Caddyfile)
+  local ng cf n
+  # 아래 판정에는 «나쁜 것이 안 보이면 양호» 가 많다. 확인할 대상에 닿지 못하면 양호가 나오므로 먼저 닿는지 보고, 아니면 판정하지 않는다.
+  [ -n "$SITE" ] || { echo "웹 점검 실패: SITE 가 필요하다" >&2; return 1; }
+  for n in shadowfit-edge shadowfit-ai-nginx shadowfit-backend shadowfit-ai; do [ "$(docker inspect -f '{{.State.Running}}' $n 2>/dev/null)" = true ] || { echo "웹 점검 실패: $n 컨테이너가 돌고 있지 않다" >&2; return 1; }; done
+  ng=$(docker exec shadowfit-ai-nginx nginx -T 2>/dev/null) && [ -n "$ng" ] || { echo "웹 점검 실패: nginx 설정을 읽지 못했다" >&2; return 1; }
+  cf=$(docker exec shadowfit-edge cat /etc/caddy/Caddyfile) && [ -n "$cf" ] || { echo "웹 점검 실패: Caddyfile 을 읽지 못했다" >&2; return 1; }
+  for n in $SITE api.$SITE ai.$SITE; do $c -o /dev/null https://$n/ || { echo "웹 점검 실패: https://$n 이 응답하지 않는다" >&2; return 1; }; done
   for n in 01 02 03 13 15 23; do r WEB-$n 해당없음 "원문 대상이 Tomcat·IIS·JEUS(내장 Tomcat 은 관리 화면·설정 파일 없음)"; done
   v=$($c -o /dev/null -w '%{http_code}' https://$SITE/account/); x=$(echo "$ng" | grep -cE '^\s*autoindex\s+on'); ok WEB-04 $([ "$x" = 0 ] && ! grep -qE 'file_server\s+browse' <<<"$cf" && echo 1) "nginx autoindex on=$x, Caddy browse 없음, /account/ 응답 $v"
   ok WEB-05 $(grep -qE '^\s*(fastcgi|uwsgi|scgi)_pass|php_fastcgi' <<<"$ng$cf" || echo 1) "CGI·FastCGI 연결 없음"
-  v=$($c --path-as-is -o /dev/null -w '%{http_code}' "https://$SITE/../../etc/passwd"); x=$($c --path-as-is "https://$SITE/%2e%2e/%2e%2e/etc/passwd" | grep -c root:); ok WEB-06 $([ "$x" = 0 ] && echo 1) "../ 요청 응답 $v, passwd 노출 $x"
+  v=$($c --path-as-is -o /dev/null -w '%{http_code}' "https://$SITE/../../etc/passwd"); x=$($c --path-as-is -w '\n응답=%{http_code}' "https://$SITE/%2e%2e/%2e%2e/etc/passwd"); n=${x##*응답=}; x=$(grep -c root: <<<"$x"); ok WEB-06 $([ "$x" = 0 ] && [ "$v" != 000 ] && [ "$n" != 000 ] && echo 1) "../ 요청 응답 $v, passwd 노출 $x"
   v=$(docker exec shadowfit-ai-nginx ls /usr/share/nginx/html 2>/dev/null | xargs); x=$(docker exec shadowfit-edge ls /usr/share/caddy 2>/dev/null | xargs); ok WEB-07 $([ -z "$v$x" ] && echo 1) "이미지 기본 파일 nginx:[$v] caddy:[$x], 실제로 내보내는 곳은 /srv/site"
   v=$(echo "$ng" | grep -oE 'client_max_body_size [^;]+' | xargs); x=$(grep -cE 'max_size' <<<"$cf"); ok WEB-08 $([ -n "$v" ] && [ "$(grep -cE '^(api\.)?\{\$SITE_DOMAIN\}|^api' <<<"$cf")" -gt 0 ] && awk '/^api\./{f=1} f&&/max_size/{s=1} /^}/{f=0} END{exit !s}' <<<"$cf" && echo 1) "ai-nginx: $v, Caddy max_size $x곳(api 쪽은 $(awk '/^api\./{f=1} f&&/max_size/{s=1} /^}/{f=0} END{print s?"있음":"없음"}' <<<"$cf"))"
-  v=$(for n in shadowfit-edge shadowfit-ai-nginx shadowfit-backend shadowfit-ai; do echo -n "$n=$(docker top $n -eo pid,uid,comm | awk 'NR>1{print $2}' | sort -u | xargs | tr ' ' '+') "; done); ok WEB-09 $(grep -qE '=(0 |0$| )' <<<"$v" || echo 1) "프로세스 UID $v"
+  v=$(for n in shadowfit-edge shadowfit-ai-nginx shadowfit-backend shadowfit-ai; do echo -n "$n=$(docker top $n -eo pid,uid,comm | awk 'NR>1{print $2}' | sort -u | xargs | tr ' ' '+') "; done); ok WEB-09 $(grep -qE '[=+]0[+ ]|= ' <<<"$v" || echo 1) "프로세스 UID $v"
   ok WEB-10 $(grep -qE '^\s*forward_proxy' <<<"$cf" || echo 1) "열린 프록시 없음, 대상은 backend·ai·admin-web 고정"
-  ok WEB-11 1 "웹 경로 /srv/site 는 시스템 경로와 분리, 읽기 전용=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/srv/site"}}{{not .RW}}{{end}}{{end}}' shadowfit-edge)"
+  # Claude 선택(사용자 미확정): 원문의 «분리» 를 «호스트의 시스템 폴더 아래가 아닌 전용 폴더» 로 보았다
+  v=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/srv/site"}}{{.Source}} 읽기전용={{not .RW}}{{end}}{{end}}' shadowfit-edge); ok WEB-11 $([ -n "$v" ] && ! grep -qE '^/( |(etc|usr|bin|sbin|lib|lib64|boot|root|proc|sys|dev|run)(/| ))' <<<"$v" && echo 1) "웹 경로 /srv/site ← ${v:-연결 없음}"
   v=$(docker exec shadowfit-edge find /srv/site -type l | wc -l); ok WEB-12 $([ "$v" = 0 ] && ! grep -qE '^\s*alias ' <<<"$ng" && echo 1) "웹 경로 안 링크 ${v}개, nginx alias 없음"
-  v=$(docker exec shadowfit-ai-nginx stat -c '%U %a' /etc/nginx/nginx.conf /etc/nginx/conf.d/default.conf | xargs); x=$(docker exec shadowfit-edge stat -c '%U %a' /etc/caddy/Caddyfile); ok WEB-14 $(grep -qE '[2367]( |$)' <<<"$v $x" || echo 1) "nginx 설정 $v, Caddyfile $x"
-  v=$($c -I https://ai.$SITE/health | tr -d '\r' | grep -iE '^(server|via|x-powered-by)' | xargs); x=$($c -I https://api.$SITE/ | tr -d '\r' | grep -iE '^(server|via|x-powered-by)' | xargs); ok WEB-16 $([ -z "$v$x" ] && echo 1) "ai: [$v] api: [$x]"
+  v=$(docker exec shadowfit-ai-nginx stat -c '%U %a' /etc/nginx/nginx.conf /etc/nginx/conf.d/default.conf | xargs); x=$(docker exec shadowfit-edge stat -c '%U %a' /etc/caddy/Caddyfile); ok WEB-14 $([ "$(wc -w <<<"$v $x")" = 6 ] && for n in $(grep -oE '[0-7]{3,4}' <<<"$v $x"); do (( (8#$n & 8#022) == 0 )) || echo w; done | grep -q w || echo 1) "nginx 설정 $v, Caddyfile $x"
+  # 정상 응답과 Caddy 가 스스로 내는 오류(정적 파일 404)는 헤더가 붙는 길이 달라 둘 다 본다
+  v=""; for n in ai.$SITE/health api.$SITE/ $SITE/none-xyz; do x=$($c -I https://$n | tr -d '\r' | grep -iE '^(HTTP/|server:|via:|x-powered-by:)' | xargs); v="$v$n: [${x:-응답 없음}] "; done; ok WEB-16 $(grep -qiE '응답 없음|(server|via|x-powered-by):' <<<"$v" || echo 1) "$v"
   ok WEB-17 1 "가상 디렉터리 없음(이름별 서버 4개만)"
   v=$($c -X PROPFIND -o /dev/null -w '%{http_code}' https://$SITE/); ok WEB-18 $(grep -qE '^\s*dav_methods|webdav' <<<"$ng$cf" || echo 1) "WebDAV 설정 없음, PROPFIND 응답 $v"
   v=$(grep -c '^\s*templates' <<<"$cf"); ok WEB-19 $(grep -qE '^\s*ssi\s+on' <<<"$ng" || echo 1) "nginx ssi 꺼짐, Caddy templates ${v}곳(읽기 전용 정적 파일에만 적용)"
   v=$(for t in 1.0 1.1 1.2 1.3; do echo -n "$t=$(OPENSSL_CONF=/dev/null curl -sk --max-time 6 --ciphers 'DEFAULT:@SECLEVEL=0' --tlsv$t --tls-max $t --resolve $SITE:443:127.0.0.1 -o /dev/null -w '%{ssl_verify_result}/%{http_code}' https://$SITE/ | cut -d/ -f2) "; done); ok WEB-20 $(grep -qE '1.0=000 1.1=000 1.2=[1-5].* 1.3=[1-5]' <<<"$v" && echo 1) "버전별 HTTP 응답(000=거부) $v"
   v=$($c -o /dev/null -w '%{http_code} %{redirect_url}' http://$SITE/); ok WEB-21 $([[ "$v" == 30*https://* ]] && echo 1) "http 응답 $v"
-  v=$($c https://ai.$SITE/none-xyz | head -c 160); x=$($c -X POST -H 'Expect:' --data-binary @<(head -c 22100000 /dev/zero) https://ai.$SITE/x | head -c 200); ok WEB-22 $(grep -qiE 'nginx|caddy|tomcat|exception|trace' <<<"$v$x" || echo 1) "404 본문 [$v] 큰 요청 본문 [$x]"
+  v=$($c -w ' 응답=%{http_code}' https://ai.$SITE/none-xyz | tail -c 160); x=$($c -w ' 응답=%{http_code}' -X POST -H 'Expect:' --data-binary @<(head -c 22100000 /dev/zero) https://ai.$SITE/x | tail -c 200); ok WEB-22 $(grep -qiE 'nginx|caddy|tomcat|exception|trace|응답=000' <<<"$v$x" || echo 1) "404 본문 [$v] 큰 요청 본문 [$x]"
   v=$(stat -c '%u %a' /mnt/shadowfit/feed-photos); x=$(docker inspect -f '{{range .Mounts}}{{.Destination}} {{end}}' shadowfit-edge); ok WEB-24 $([[ ! "$x" =~ feed ]] && (( (8#${v#* } & 7) == 0 )) && echo 1) "업로드 폴더 UID·권한 $v, 웹 서버에 연결 안 됨"
   r WEB-25 수동 "$(docker exec shadowfit-ai-nginx nginx -v 2>&1) / caddy $(docker exec shadowfit-edge caddy version | cut -d' ' -f1)"
-  v=$(docker exec shadowfit-ai-nginx sh -c 'ls -ld /var/log/nginx; ls -lL /var/log/nginx' | xargs | cut -c1-150); x=$(find /var/lib/docker/containers -name '*-json.log' -perm /007 | wc -l); ok WEB-26 $([ "$x" = 0 ] && echo 1) "표준 출력으로 내보냄, 남이 읽는 컨테이너 로그 ${x}개"
+  v=$(docker exec shadowfit-ai-nginx sh -c 'ls -ld /var/log/nginx; ls -lL /var/log/nginx' | xargs | cut -c1-150); x=$(find /var/lib/docker/containers -name '*-json.log' -perm /007 | wc -l); ok WEB-26 $([ -d /var/lib/docker/containers ] && [ "$x" = 0 ] && echo 1) "표준 출력으로 내보냄, 남이 읽는 컨테이너 로그 ${x}개"
 }
-case "${1:-all}" in unix) unix;; db) db;; web) web;; all) unix; db; web;; esac
+case "${1:-all}" in unix) unix;; db) db;; web) web;; all) rc=0; unix; db || rc=1; web || rc=1; exit $rc;; esac
