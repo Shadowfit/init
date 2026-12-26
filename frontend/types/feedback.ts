@@ -4,7 +4,7 @@ import type { components } from './api.gen';
 
 type S = components['schemas'];
 
-// 백엔드 model/exercise/FeedbackType(8종) + dto/exercises/feedback/* 매칭
+// 백엔드 model/exercise/FeedbackType + dto/exercises/feedback/* 매칭
 
 export type FeedbackType = FeedbackTemplate['feedbackType'];
 
@@ -18,6 +18,8 @@ export const FEEDBACK_TYPE_LABEL: Record<FeedbackType, string> = {
   SHOULDER_TILT: '어깨 비대칭',
   ELBOW_BENT: '팔꿈치 굽음',
   HEAD_DOWN: '고개 숙임',
+  TRUNK_FOLD: '상체만 숙여짐',
+  HEEL_LIFT: '뒤꿈치 들림',
 };
 
 // GET /exercises/{id}/feedback-templates (FeedbackTemplateDto)

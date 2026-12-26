@@ -1729,7 +1729,7 @@
       "FeedbackTemplateDto" : {
         "properties" : {
           "feedbackType" : {
-            "enum" : [ "KNEE_OUT", "KNEE_IN", "HIP_LOW", "HIP_HIGH", "BACK_BENT", "SHOULDER_TILT", "ELBOW_BENT", "HEAD_DOWN" ],
+            "enum" : [ "KNEE_OUT", "KNEE_IN", "HIP_LOW", "HIP_HIGH", "BACK_BENT", "SHOULDER_TILT", "ELBOW_BENT", "HEAD_DOWN", "TRUNK_FOLD", "HEEL_LIFT" ],
             "type" : "string"
           },
           "message" : {
@@ -3525,7 +3525,7 @@
       "SessionFeedbackEventDto" : {
         "properties" : {
           "feedbackType" : {
-            "enum" : [ "KNEE_OUT", "KNEE_IN", "HIP_LOW", "HIP_HIGH", "BACK_BENT", "SHOULDER_TILT", "ELBOW_BENT", "HEAD_DOWN" ],
+            "enum" : [ "KNEE_OUT", "KNEE_IN", "HIP_LOW", "HIP_HIGH", "BACK_BENT", "SHOULDER_TILT", "ELBOW_BENT", "HEAD_DOWN", "TRUNK_FOLD", "HEEL_LIFT" ],
             "type" : "string"
           },
           "id" : {
@@ -3864,7 +3864,7 @@
             "type" : "integer"
           },
           "feedbackType" : {
-            "enum" : [ "KNEE_OUT", "KNEE_IN", "HIP_LOW", "HIP_HIGH", "BACK_BENT", "SHOULDER_TILT", "ELBOW_BENT", "HEAD_DOWN" ],
+            "enum" : [ "KNEE_OUT", "KNEE_IN", "HIP_LOW", "HIP_HIGH", "BACK_BENT", "SHOULDER_TILT", "ELBOW_BENT", "HEAD_DOWN", "TRUNK_FOLD", "HEEL_LIFT" ],
             "type" : "string"
           },
           "maxSyncRate" : {

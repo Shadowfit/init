@@ -3211,7 +3211,7 @@ export interface components {
         };
         FeedbackTemplateDto: {
             /** @enum {string} */
-            feedbackType: "KNEE_OUT" | "KNEE_IN" | "HIP_LOW" | "HIP_HIGH" | "BACK_BENT" | "SHOULDER_TILT" | "ELBOW_BENT" | "HEAD_DOWN";
+            feedbackType: "KNEE_OUT" | "KNEE_IN" | "HIP_LOW" | "HIP_HIGH" | "BACK_BENT" | "SHOULDER_TILT" | "ELBOW_BENT" | "HEAD_DOWN" | "TRUNK_FOLD" | "HEEL_LIFT";
             message: string;
             /** Format: int32 */
             priority: number;
@@ -4323,7 +4323,7 @@ export interface components {
         };
         SessionFeedbackEventDto: {
             /** @enum {string} */
-            feedbackType: "KNEE_OUT" | "KNEE_IN" | "HIP_LOW" | "HIP_HIGH" | "BACK_BENT" | "SHOULDER_TILT" | "ELBOW_BENT" | "HEAD_DOWN";
+            feedbackType: "KNEE_OUT" | "KNEE_IN" | "HIP_LOW" | "HIP_HIGH" | "BACK_BENT" | "SHOULDER_TILT" | "ELBOW_BENT" | "HEAD_DOWN" | "TRUNK_FOLD" | "HEEL_LIFT";
             /** Format: int64 */
             id: number;
             /** Format: date-time */
@@ -4474,7 +4474,7 @@ export interface components {
             /** Format: int64 */
             count: number;
             /** @enum {string} */
-            feedbackType: "KNEE_OUT" | "KNEE_IN" | "HIP_LOW" | "HIP_HIGH" | "BACK_BENT" | "SHOULDER_TILT" | "ELBOW_BENT" | "HEAD_DOWN";
+            feedbackType: "KNEE_OUT" | "KNEE_IN" | "HIP_LOW" | "HIP_HIGH" | "BACK_BENT" | "SHOULDER_TILT" | "ELBOW_BENT" | "HEAD_DOWN" | "TRUNK_FOLD" | "HEEL_LIFT";
             maxSyncRate: number;
             minSyncRate: number;
         };
