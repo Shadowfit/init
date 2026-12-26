@@ -1,0 +1,176 @@
+
+## down-1
+  after-kill    264초  둘 다 안 됨  잠금 잡힘  감시 값 -
+  restarted     289초  둘 다 안 됨  잠금 잡힘  감시 값 0.0
+  watched       289초  둘 다 안 됨  잠금 잡힘  감시 값 0.0
+  second        315초  둘 다 안 됨  잠금 잡힘  감시 값 0.0
+  nextday       555초  정상       잠금 잡힘  감시 값 0.0
+  end           619초  정상       잠금 풀림  감시 값 0.0
+  감시 값 → 0.0  (289초)
+
+## down-2
+  after-kill    264초  둘 다 안 됨  잠금 잡힘  감시 값 -
+  restarted     289초  둘 다 안 됨  잠금 잡힘  감시 값 0.0
+  watched       289초  둘 다 안 됨  잠금 잡힘  감시 값 0.0
+  second        315초  둘 다 안 됨  잠금 잡힘  감시 값 0.0
+  nextday       555초  정상       잠금 잡힘  감시 값 0.0
+  end           619초  정상       잠금 풀림  감시 값 0.0
+  감시 값 → 0.0  (289초)
+
+## down-3
+  after-kill    264초  둘 다 안 됨  잠금 잡힘  감시 값 -
+  restarted     290초  둘 다 안 됨  잠금 잡힘  감시 값 0.0
+  watched       290초  둘 다 안 됨  잠금 잡힘  감시 값 0.0
+  second        315초  둘 다 안 됨  잠금 잡힘  감시 값 0.0
+  nextday       555초  정상       잠금 잡힘  감시 값 0.0
+  end           619초  정상       잠금 풀림  감시 값 0.0
+  감시 값 → 0.0  (290초)
+
+## lock-app-1
+  죽은 뒤 DB 에 남은 명령: Waiting for table metadata lock ALTER TABLE pose_data DROP PARTITION p2026_10
+  after-kill      8초  안 만듦     잠금 잡힘  감시 값 0.0
+  restarted      39초  안 만듦     잠금 잡힘  감시 값 0.0
+  watched       255초  안 만듦     잠금 잡힘  감시 값 0.0
+  second        315초  안 만듦     잠금 잡힘  감시 값 0.0
+  nextday       556초  정상       잠금 잡힘  감시 값 0.0
+  end           619초  정상       잠금 풀림  감시 값 0.0
+  감시 값 → 0.0  (39초)
+
+## lock-app-2
+  죽은 뒤 DB 에 남은 명령: Waiting for table metadata lock ALTER TABLE pose_data DROP PARTITION p2026_10
+  after-kill      7초  안 만듦     잠금 잡힘  감시 값 0.0
+  restarted      31초  안 만듦     잠금 잡힘  감시 값 0.0
+  watched       255초  안 만듦     잠금 잡힘  감시 값 0.0
+  second        315초  안 만듦     잠금 잡힘  감시 값 0.0
+  nextday       555초  정상       잠금 잡힘  감시 값 0.0
+  end           619초  정상       잠금 풀림  감시 값 0.0
+  감시 값 → 0.0  (32초)
+
+## lock-app-3
+  죽은 뒤 DB 에 남은 명령: Waiting for table metadata lock ALTER TABLE pose_data DROP PARTITION p2026_10
+  after-kill      7초  안 만듦     잠금 잡힘  감시 값 0.0
+  restarted      34초  안 만듦     잠금 잡힘  감시 값 0.0
+  watched       255초  안 만듦     잠금 잡힘  감시 값 0.0
+  second        315초  안 만듦     잠금 잡힘  감시 값 0.0
+  nextday       555초  정상       잠금 잡힘  감시 값 0.0
+  end           619초  정상       잠금 풀림  감시 값 0.0
+  감시 값 → 0.0  (33초)
+
+## lock-host-1
+  after-kill      4초  둘 다 안 됨  잠금 잡힘  감시 값 0.0
+  restarted      30초  둘 다 안 됨  잠금 잡힘  감시 값 0.0
+  watched       255초  둘 다 안 됨  잠금 잡힘  감시 값 1.0 pose_partition_expired
+  second        315초  둘 다 안 됨  잠금 잡힘  감시 값 1.0 pose_partition_expired
+  redeployed    341초  둘 다 안 됨  잠금 잡힘  감시 값 0.0
+  nextday       555초  정상       잠금 잡힘  감시 값 0.0
+  end           619초  정상       잠금 풀림  감시 값 0.0
+  감시 값 → 0.0  (29초)
+  감시 값 → 1.0 pose_partition_expired (241초)
+  감시 값 → 0.0  (342초)
+
+## lock-host-2
+  after-kill      5초  둘 다 안 됨  잠금 잡힘  감시 값 0.0
+  restarted      29초  둘 다 안 됨  잠금 잡힘  감시 값 0.0
+  watched       255초  둘 다 안 됨  잠금 잡힘  감시 값 1.0 pose_partition_expired
+  second        315초  둘 다 안 됨  잠금 잡힘  감시 값 1.0 pose_partition_expired
+  redeployed    342초  둘 다 안 됨  잠금 잡힘  감시 값 0.0
+  nextday       555초  정상       잠금 잡힘  감시 값 0.0
+  end           619초  정상       잠금 풀림  감시 값 0.0
+  감시 값 → 0.0  (30초)
+  감시 값 → 1.0 pose_partition_expired (242초)
+  감시 값 → 0.0  (342초)
+
+## lock-host-3
+  after-kill      5초  둘 다 안 됨  잠금 잡힘  감시 값 0.0
+  restarted      31초  둘 다 안 됨  잠금 잡힘  감시 값 0.0
+  watched       255초  둘 다 안 됨  잠금 잡힘  감시 값 1.0 pose_partition_expired
+  second        315초  둘 다 안 됨  잠금 잡힘  감시 값 1.0 pose_partition_expired
+  redeployed    343초  둘 다 안 됨  잠금 잡힘  감시 값 0.0
+  nextday       555초  정상       잠금 잡힘  감시 값 0.0
+  end           619초  정상       잠금 풀림  감시 값 0.0
+  감시 값 → 0.0  (32초)
+  감시 값 → 1.0 pose_partition_expired (242초)
+  감시 값 → 0.0  (343초)
+
+## mid-app-1
+  죽은 뒤 DB 에 남은 명령: Waiting for table metadata lock ALTER TABLE pose_data REORGANIZE PARTITION pfutu
+  after-kill     10초  정상       잠금 잡힘  감시 값 0.0
+  restarted      39초  정상       잠금 잡힘  감시 값 0.0
+  watched       255초  정상       잠금 잡힘  감시 값 0.0
+  second        315초  정상       잠금 잡힘  감시 값 0.0
+  nextday       558초  정상       잠금 잡힘  감시 값 0.0
+  end           619초  정상       잠금 풀림  감시 값 0.0
+  감시 값 → 0.0  (39초)
+
+## mid-app-2
+  죽은 뒤 DB 에 남은 명령: Waiting for table metadata lock ALTER TABLE pose_data REORGANIZE PARTITION pfutu
+  after-kill      8초  정상       잠금 잡힘  감시 값 -
+  restarted      34초  정상       잠금 잡힘  감시 값 0.0
+  watched       255초  정상       잠금 잡힘  감시 값 0.0
+  second        315초  정상       잠금 잡힘  감시 값 0.0
+  nextday       555초  정상       잠금 잡힘  감시 값 0.0
+  end           619초  정상       잠금 풀림  감시 값 0.0
+  감시 값 → 0.0  (34초)
+
+## mid-app-3
+  죽은 뒤 DB 에 남은 명령: Waiting for table metadata lock ALTER TABLE pose_data REORGANIZE PARTITION pfutu
+  after-kill      8초  정상       잠금 잡힘  감시 값 -
+  restarted      36초  정상       잠금 잡힘  감시 값 0.0
+  watched       255초  정상       잠금 잡힘  감시 값 0.0
+  second        315초  정상       잠금 잡힘  감시 값 0.0
+  nextday       555초  정상       잠금 잡힘  감시 값 0.0
+  end           619초  정상       잠금 풀림  감시 값 0.0
+  감시 값 → 0.0  (36초)
+
+## mid-host-1
+  after-kill      5초  안 만듦     잠금 잡힘  감시 값 0.0
+  restarted      30초  안 만듦     잠금 잡힘  감시 값 0.0
+  watched       255초  안 만듦     잠금 잡힘  감시 값 0.0
+  second        315초  안 만듦     잠금 잡힘  감시 값 0.0
+  nextday       555초  정상       잠금 잡힘  감시 값 0.0
+  end           619초  정상       잠금 풀림  감시 값 0.0
+  감시 값 → 0.0  (30초)
+
+## mid-host-2
+  after-kill      5초  안 만듦     잠금 잡힘  감시 값 0.0
+  restarted      30초  안 만듦     잠금 잡힘  감시 값 0.0
+  watched       255초  안 만듦     잠금 잡힘  감시 값 0.0
+  second        315초  안 만듦     잠금 잡힘  감시 값 0.0
+  nextday       555초  정상       잠금 잡힘  감시 값 0.0
+  end           619초  정상       잠금 풀림  감시 값 0.0
+  감시 값 → 0.0  (30초)
+
+## mid-host-3
+  after-kill      5초  안 만듦     잠금 잡힘  감시 값 0.0
+  restarted      33초  안 만듦     잠금 잡힘  감시 값 0.0
+  watched       255초  안 만듦     잠금 잡힘  감시 값 0.0
+  second        315초  안 만듦     잠금 잡힘  감시 값 0.0
+  nextday       555초  정상       잠금 잡힘  감시 값 0.0
+  end           619초  정상       잠금 풀림  감시 값 0.0
+  감시 값 → 0.0  (33초)
+
+## ok-1
+  watched       256초  정상       잠금 풀림  감시 값 0.0
+  second        315초  정상       잠금 잡힘  감시 값 0.0
+  nextday       556초  정상       잠금 잡힘  감시 값 0.0
+  end           619초  정상       잠금 풀림  감시 값 0.0
+
+## ok-2
+  watched       255초  정상       잠금 풀림  감시 값 0.0
+  second        315초  정상       잠금 잡힘  감시 값 0.0
+  nextday       555초  정상       잠금 잡힘  감시 값 0.0
+  end           619초  정상       잠금 풀림  감시 값 0.0
+
+## ok-3
+  watched       255초  정상       잠금 풀림  감시 값 0.0
+  second        315초  정상       잠금 잡힘  감시 값 0.0
+  nextday       555초  정상       잠금 잡힘  감시 값 0.0
+  end           619초  정상       잠금 풀림  감시 값 0.0
+
+## real-1
+  죽은 뒤 DB 에 남은 명령: Waiting for table metadata lock ALTER TABLE pose_data DROP PARTITION p2026_10
+  after-kill      7초  안 만듦     잠금 잡힘  감시 값 -
+  restarted      34초  안 만듦     잠금 잡힘  감시 값 0.0
+  recovered    1920초  정상       잠금 잡힘  감시 값 0.0
+  end          1925초  정상       잠금 잡힘  감시 값 0.0
+  감시 값 → 0.0  (33초)

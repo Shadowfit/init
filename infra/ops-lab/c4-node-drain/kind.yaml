@@ -1,0 +1,12 @@
+# 노드 4개: 관리 1, 공용(백엔드·DB·nginx) 1, AI 용 2. 비우는 것은 AI 용 노드다.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: lab-c4
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - { containerPort: 30080, hostPort: 30080, listenAddress: "127.0.0.1" }
+      - { containerPort: 30000, hostPort: 30000, listenAddress: "127.0.0.1" }
+  - { role: worker, labels: { lab: core } }
+  - { role: worker, labels: { lab: ai } }
+  - { role: worker, labels: { lab: ai } }
