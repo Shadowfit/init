@@ -42,6 +42,8 @@ H2는 빠르지만 MySQL과 동작이 다른 부분이 있습니다. 엔티티�
 
 테스트 설정은 `src/test/resources/application.yml`과 `application-race.yml`에 있습니다. 기본 테스트에서는 gRPC 연결을 끕니다.
 
+H2는 스프링 컨텍스트마다 따로 만들어집니다. 설정(`properties`, `@MockitoBean` 등)이 같은 테스트 클래스는 컨텍스트와 DB를 함께 쓰므로, 롤백되지 않는 데이터는 `@AfterEach`에서 지웁니다.
+
 ### 2.4 실제 MySQL로 테스트하기
 
 `MySqlContainerSupport`를 상속하고 `@ActiveProfiles("race")`를 붙입니다. 컨테이너를 띄우는 시간이 들기 때문에 H2로 확인할 수 없는 경우에만 사용합니다.
