@@ -5,6 +5,7 @@ import { useCameraPermissions } from 'expo-camera';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import ReadinessBanner, { deriveReadiness } from '@/components/exercise/ReadinessBanner';
 import { RestCard, WorkoutMessageCard, WorkoutPanel, selectWorkoutMessage } from '@/components/exercise/WorkoutHud';
+import CameraCheckOverlay from '@/components/exercise/CameraCheckOverlay';
 import MannequinDemo from '@/components/exercise/MannequinDemo';
 import { syncColor as syncColorOf } from '@/constants/sync';
 import {
@@ -27,6 +28,10 @@ import { useDevicePoseChoice } from '@/components/exercise/screen/useDevicePoseC
 import { useSetRest } from '@/components/exercise/screen/useSetRest';
 import { useRestSec } from '@/components/exercise/screen/useRestSec';
 import { SET_CHOICES, positionOf, setLabel } from '@/utils/workoutSets';
+import { useCameraCheck } from '@/components/exercise/screen/useCameraCheck';
+import { markCameraChecked, needsCameraCheck } from '@/lib/cameraCheckStore';
+import { stopSpeaking } from '@/lib/speechPlayer';
+import { cameraCheckPassSpeech, type CameraCheckStatus } from '@/utils/cameraCheck';
 import { useKeepScreenOn } from '@/components/exercise/screen/useKeepScreenOn';
 import { PoseCameraView, isPoseCameraAvailable, type PoseErrorEvent, type PoseFrameEvent } from '@/modules/pose-camera';
 import type { PoseModelVariant } from '@/lib/devicePose/model';
@@ -49,6 +54,7 @@ const DEVICE_TARGET_FPS = 15;
  * - components/exercise/screen/useLiveAnalysis.ts    — AI 응답으로 바뀌는 화면 상태(횟수·싱크로율·배너 입력·토스트)
  * - components/exercise/screen/useWorkoutCues.ts     — 효과음·음성·진동 안내
  * - components/exercise/screen/useSetRest.ts         — 세트 사이 휴식 타이머
+ * - components/exercise/screen/useCameraCheck.ts     — 첫 운동 전 카메라 위치 확인
  * - components/exercise/screen/styles.ts             — 스타일
  */
 export default function ExerciseScreen() {
@@ -78,8 +84,12 @@ export default function ExerciseScreen() {
   const startInputRef = useRef<{ device: boolean; variant: PoseModelVariant } | null>(null);
   const session = useWorkoutSession({ exerciseId, setExerciseId, live: live.actions, offline, router, targetSets, startInputRef });
   const { isRecording, busy, thresholds, setPlan, sessionId, handleToggleRecord, handleBack } = session;
-  // 운동 중 자동 잠금으로 카메라가 멈추지 않게 — 다른 탭으로 가면 푼다.
-  useKeepScreenOn(isRecording && session.isScreenFocused);
+  // 카메라 위치 확인 단계 — 첫 운동 전에 자동으로, 그 뒤에는 «위치 확인» 을 눌렀을 때. 운동이 시작되거나(이어하기 포함) 화면을 떠나면 끝난다.
+  const [checkRequested, setCheckRequested] = useState(false);
+  const checking = checkRequested && !isRecording && !busy && sessionId == null && session.isScreenFocused;
+  if (checkRequested && (isRecording || !session.isScreenFocused)) setCheckRequested(false);
+  // 운동 중(과 위치 확인 중) 자동 잠금으로 카메라가 멈추지 않게 — 다른 탭으로 가면 푼다.
+  useKeepScreenOn((isRecording || checking) && session.isScreenFocused);
 
   const lastRouteExercise = useRef(params.exerciseId);
   useEffect(() => {
@@ -111,6 +121,31 @@ export default function ExerciseScreen() {
     setPlan, restSec, resting: restLeft != null,
   });
 
+  const passCameraCheck = (status: CameraCheckStatus) => {
+    setCheckRequested(false);
+    // 정면인 채로 시간이 지나 넘어간 것은 통과로 적지 않는다 — 다음에 다시 확인한다.
+    if (status === 'OK') void markCameraChecked(exerciseId);
+    announce(cameraCheckPassSpeech(status, isLunge));
+    void handleToggleRecord();
+  };
+  const cameraCheck = useCameraCheck({ active: checking, isLunge, announce, onPass: passCameraCheck });
+  const cancelCameraCheck = useCallback(() => {
+    setCheckRequested(false);
+    stopSpeaking();
+  }, []);
+  const preparing = useRef(false);
+  const handleStart = async (forceCheck: boolean) => {
+    if (busy || preparing.current) return;
+    preparing.current = true;
+    try {
+      if (!forceCheck && !(await needsCameraCheck(exerciseId))) return void handleToggleRecord();
+      // 면책 안내는 폰 앞에 있을 때 받는다 — 확인 단계가 끝나고 뜨면 멀리서 누를 수 없다.
+      if (await session.prepareStart()) setCheckRequested(true);
+    } finally {
+      preparing.current = false;
+    }
+  };
+
   // 입력 방식은 세션 하나 안에서 바뀌면 안 된다 — 서버가 첫 프레임으로 세션의 입력 방식을 고정하고, 다른 쪽은 «세션 없음» 으로
   // 거절한다. 그래서 세션이 열린 순간의 방식·모델을 붙잡아 두고, 세션이 끝나야 다시 고른다. 고르는 건 기기 자동 선택(3단계):
   // 미리보기로 속도를 재 full → lite → 미지원. 읽는 중(choice null)에는 카메라를 띄워 둔다.
@@ -137,10 +172,12 @@ export default function ExerciseScreen() {
   // 프레임 콜백은 네이티브가 부른다 — 둘 다 안정된 함수라 합친 것도 다시 만들어지지 않는다.
   const { onPoseTick, onPoseError: onChoiceError } = devicePose;
   const { onPose: onStreamPose, onPoseError: onStreamError } = deviceStream;
+  const { onPose: onCheckPose } = cameraCheck;
   const onDevicePose = useCallback((e: { nativeEvent: PoseFrameEvent }) => {
     onPoseTick(e.nativeEvent.tMs);
     onStreamPose(e);
-  }, [onPoseTick, onStreamPose]);
+    onCheckPose(e);
+  }, [onPoseTick, onStreamPose, onCheckPose]);
   const onDevicePoseError = useCallback((e: { nativeEvent: PoseErrorEvent }) => {
     onChoiceError(e);
     onStreamError(e);
@@ -208,7 +245,7 @@ export default function ExerciseScreen() {
         {/* 상단 UI 오버레이 */}
         <View style={styles.topOverlay}>
           <TouchableOpacity
-            onPress={handleBack}
+            onPress={checking ? cancelCameraCheck : handleBack}
             accessibilityRole="button"
             accessibilityLabel="뒤로가기"
             style={styles.iconBtn}
@@ -267,6 +304,14 @@ export default function ExerciseScreen() {
               onStop={handleToggleRecord}
             />
           </>
+        ) : checking ? (
+          <CameraCheckOverlay
+            status={cameraCheck.status}
+            isLunge={isLunge}
+            cameraFailed={cameraFailed}
+            onSkip={() => { cancelCameraCheck(); void handleToggleRecord(); }}
+            onCancel={cancelCameraCheck}
+          />
         ) : (
           <>
             {/* 종목 선택과 측정 상태 */}
@@ -349,14 +394,18 @@ export default function ExerciseScreen() {
               </View>
             )}
 
-            {/* 하단: 3D 시범 + 운동 시작 버튼 */}
+            {/* 하단: 위치 확인 + 운동 시작 버튼 + 3D 시범 */}
             <View style={styles.bottomOverlay}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="카메라 위치 확인하고 시작" accessibilityState={{ disabled: busy }} disabled={busy} style={styles.checkBtn} activeOpacity={0.7} onPress={() => { void handleStart(true); }}>
+                <CameraIcon size={18} color={COLORS.primary} strokeWidth={2} />
+                <Text style={styles.refVideoText}>위치 확인</Text>
+              </TouchableOpacity>
               <View style={styles.bottomCenter}>
                 <Text style={styles.recordHint}>버튼을 눌러 운동을 시작하세요</Text>
                 <TouchableOpacity
                   accessibilityState={{ disabled: busy, busy }}
                   style={[styles.recordBtn, busy && { opacity: 0.6 }]}
-                  onPress={handleToggleRecord}
+                  onPress={() => { void handleStart(false); }}
                   disabled={busy}
                   activeOpacity={0.7}
                   accessibilityRole="button"

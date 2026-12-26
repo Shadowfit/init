@@ -101,6 +101,7 @@
 - [session-resume-and-ai-state.md](./session-resume-and-ai-state.md) — 세션 이어하기와 AI 분석 상태의 유실 (확정 — 구현·통합 검증 완료, AI 상태 저장은 당분간 하지 않음)
 - [tts-design.md](./tts-design.md) — TTS 음성 안내 설계 (미상)
 - [ux-mitigations-for-technical-limits.md](./ux-mitigations-for-technical-limits.md) — 기술로 해결하기 어려운 한계(프레임 수·촬영 각도·지연·정확도·서버 용량·종목 수)를 UX로 보완하기 (보류 — 후보·추천 순서까지, 템포 유도는 실기기에서 비교하기 전 가설)
+- [camera-position-check.md](./camera-position-check.md) — 첫 운동 전 카메라 위치 확인: 전신·정면 판정과 자동 시작 (진행중 — 앱에 구현, 기준값 미확정·실기기 확인 전)
 - [withdrawal-with-active-session.md](./withdrawal-with-active-session.md) — 진행 중 세션이 있는 회원의 탈퇴 처리 (확정 — 완화책 구현·배포 완료, 판정 컬럼 교체 완료)
 - [worst-section-rep-resolution.md](./worst-section-rep-resolution.md) — worst 구간을 rep과 초 중 어느 단위로 계산할 것인가(#78) (진행중 — 영향 규모는 측정했지만 실제 데이터로 재현하지 못함)
 - [youtube-coordinate-harvest.md](./youtube-coordinate-harvest.md) — 유튜브 영상에서 좌표 확보(스쿼트 폼 평가 조정용) (보류 — 확인할 것이 많고 할지 정하지 않음)
@@ -197,4 +198,4 @@
 - [weekly-monthly-stat-preaggregation.md](./weekly-monthly-stat-preaggregation.md) — 주간/월간 통계를 미리 집계할지 검토 (보류 — 지금은 시작할 근거가 없음)
 
 ---
-총 157개 파일(README 제외, 2026-12-25 기준). 처음 작성: 2026-09-04, 늦게 오른 문서 추가: 2026-12-10. 이제 PR마다 CI(`docs-check`)가 색인에 빠진 문서가 있는지 검사합니다.
+총 158개 파일(README 제외, 2026-12-26 기준). 처음 작성: 2026-09-04, 늦게 오른 문서 추가: 2026-12-10. 이제 PR마다 CI(`docs-check`)가 색인에 빠진 문서가 있는지 검사합니다.

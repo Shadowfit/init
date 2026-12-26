@@ -108,6 +108,13 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
   },
+  checkBtn: {
+    position: 'absolute',
+    left: SPACING.xxl,
+    bottom: 10,
+    alignItems: 'center',
+    gap: 4,
+  },
   refVideoText: { color: COLORS.textSecondary, fontSize: FONT_SIZE.xs },
 
   // 3D 시범 패널
