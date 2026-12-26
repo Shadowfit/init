@@ -243,6 +243,9 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 | `*-cpu-credit-borrowing` (t 계열만) | EC2 `CPUSurplusCreditBalance` — 기본 허용치를 넘어 크레딧을 빌려 쓰는 중 | 1시간 연속 |
 | `*-cpu-credit-charged` (t 계열만) | EC2 `CPUSurplusCreditsCharged` — 추가 요금이 실제로 붙음 | 1시간 합계 > 0 |
 | `*-cpu-high` | EC2 `CPUUtilization` | 90% 초과 15분 |
+| `*-db-long-transaction` | MySQL 에서 가장 오래 열린 트랜잭션의 나이(호스트 타이머, 5분) | 10분 이상 |
+| `*-db-connections-high` | MySQL 접속 수 ÷ `max_connections` | 50% 이상 |
+| `*-db-lock-timeout` | 행 잠금을 50초 기다리다 실패한 횟수(ERROR 1205) | 5분에 1번 이상 |
 | `*-moderation-pending` · `*-moderation-overdue` | 검토 대기 신고(outbox 지표와 같은 스크립트, 1분) | 새 건이 생김 · 12시간 넘게 대기 |
 | `*-inquiry-pending` · `*-inquiry-overdue` | 답변을 기다리는 1:1 문의(같은 스크립트, 1분) | 새 문의가 옴 · 24시간 넘게 대기 |
 | `*-reference-unfinished` · `*-orphan-files` | 기준 영상 처리 실패·멈춤 · 행 없는 사진·영상 파일 | 새로 늘어남 |
