@@ -35,6 +35,7 @@ df -h / /mnt/shadowfit
 3. `shadowfit-mysql`이 꺼져 있으면 `mountpoint /mnt/shadowfit`으로 데이터 디스크가 붙었는지 봅니다. 붙지 않았으면 MySQL은 일부러 시작하지 않습니다. 빈 DB로 뜨는 것을 막기 위해서입니다.
    - AWS 콘솔에서 데이터 볼륨이 서버에 연결됐는지 확인하고 `sudo mount -a`를 실행합니다.
    - `ls /mnt/shadowfit/mysql`에 파일이 보이면 `docker start shadowfit-mysql`을 실행합니다. 디스크를 붙여도 MySQL이 저절로 켜지지는 않습니다.
+   - 이어서 `docker restart shadowfit-edge`를 실행합니다. 디스크 없이 뜬 앞단은 루트 디스크에 새로 만든 빈 인증서 폴더를 계속 씁니다. [재부팅 실험](../loadtest/results/ops-lab-e6-reboot-2026-12-27/README.md)에서 확인했습니다.
    - **`/mnt/shadowfit/mysql` 폴더를 직접 만들지 않습니다.** 만들면 MySQL이 빈 DB로 뜹니다.
 4. 모두 정상이면 `docker logs --tail 100 shadowfit-edge`에서 인증서 오류를 찾고, 보안 그룹의 443 포트를 확인합니다.
 
@@ -162,7 +163,7 @@ MySQL과 업로드 파일이 있는 디스크가 85%를 넘었습니다. 꽉 차
 26시간 동안 MySQL 백업이 성공하지 않았습니다.
 
 1. `journalctl -u shadowfit-backup -n 50`에서 실패한 이유를 봅니다.
-2. 고친 뒤 `sudo systemctl start shadowfit-backup.service`로 지금 백업합니다.
+2. 고친 뒤 `sudo systemctl start shadowfit-backup.service`로 지금 백업합니다. 실패하면 60초 간격으로 스스로 다시 하지만 6시간에 5번까지입니다. 명령이 바로 실패하고 `journalctl`에 `Start request repeated too quickly`가 보이면 `sudo systemctl reset-failed shadowfit-backup.service`를 먼저 실행합니다.
 3. S3에 오늘 날짜의 덤프가 있는지 봅니다.
 
 ### binlog-ship-missing

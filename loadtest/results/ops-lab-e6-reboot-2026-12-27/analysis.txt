@@ -1,0 +1,227 @@
+
+t1 control-1
+  중단(초) {'api': '0', 'ai': '0', '관리자': '0', '조회': '0', '쓰기': '0'} 유실 없음(확인 0번)
+  부팅 뒤 정상(초) {'mysql': '647', 'ai': '647', 'ai-nginx': '647', 'backend': '647', 'admin-web': '647', 'edge': '647'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 428.7, 'imds-guard.service': 548.8, 'docker.service': 134.3, 'network-online.target': 6.8}
+  정기 작업 실패 [('outbox-metric', '1'), ('binlog-ship', '1'), ('erasure-export', '1')] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-133.195.amzn2023.x86_64 | 2026-12-26 15:57:37 | 25.0.18 | Startup finished in 564ms (firmware) + 981ms (loader) + 454ms (kernel) + 1.315s (initrd) + 6.709s (userspace) = 10.024s  | graphical.target reached after 5.660s in userspace. | running
+
+t1 patch-1
+  중단(초) {'api': '53', 'ai': '25', '관리자': '21', '조회': '54', '쓰기': '55'} 유실 없음(확인 1번)
+  부팅 뒤 정상(초) {'mysql': '20', 'ai': '20', 'ai-nginx': '4', 'backend': '46', 'admin-web': '25', 'edge': '4'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 3.7, 'imds-guard.service': 4.1, 'docker.service': 11.1, 'network-online.target': 6.1}
+  정기 작업 실패 [] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-135.196.amzn2023.x86_64 | 2026-12-26 16:17:09 | 25.0.18 | Startup finished in 508ms (firmware) + 1.027s (loader) + 453ms (kernel) + 1.008s (initrd) + 9.768s (userspace) = 12.765s  | graphical.target reached after 9.674s in userspace. | running
+  패치 중(재부팅 전) 중단 {'api': '0', 'ai': '0', '관리자': '0', '조회': '0', '쓰기': '0'} dnf 68초
+
+t1 graceful-1
+  중단(초) {'api': '52', 'ai': '25', '관리자': '20', '조회': '53', '쓰기': '54'} 유실 없음(확인 1번)
+  부팅 뒤 정상(초) {'mysql': '19', 'ai': '19', 'ai-nginx': '4', 'backend': '46', 'admin-web': '25', 'edge': '4'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 3.6, 'imds-guard.service': 4.1, 'docker.service': 10.6, 'network-online.target': 5.7}
+  정기 작업 실패 [] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-135.196.amzn2023.x86_64 | 2026-12-26 16:23:49 | 25.0.18 | Startup finished in 500ms (firmware) + 1.021s (loader) + 461ms (kernel) + 971ms (initrd) + 9.210s (userspace) = 12.164s  | graphical.target reached after 9.126s in userspace. | running
+
+t1 force-1
+  중단(초) {'api': '45', 'ai': '17', '관리자': '13', '조회': '47', '쓰기': '47'} 유실 없음(확인 1번)
+  부팅 뒤 정상(초) {'mysql': '21', 'ai': '21', 'ai-nginx': '4', 'backend': '47', 'admin-web': '26', 'edge': '4'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 4.5, 'imds-guard.service': 4.4, 'docker.service': 11.9, 'network-online.target': 6.1}
+  정기 작업 실패 [] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-135.196.amzn2023.x86_64 | 2026-12-26 16:30:19 | 25.0.18 | Startup finished in 504ms (firmware) + 1.021s (loader) + 468ms (kernel) + 1.196s (initrd) + 10.275s (userspace) = 13.465s  | graphical.target reached after 10.192s in userspace. | running
+
+t1 force-2
+  중단(초) {'api': '46', 'ai': '18', '관리자': '14', '조회': '46', '쓰기': '47'} 유실 없음(확인 1번)
+  부팅 뒤 정상(초) {'mysql': '21', 'ai': '21', 'ai-nginx': '4', 'backend': '46', 'admin-web': '26', 'edge': '4'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 4.3, 'imds-guard.service': 4.2, 'docker.service': 11.4, 'network-online.target': 5.9}
+  정기 작업 실패 [] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-135.196.amzn2023.x86_64 | 2026-12-26 16:36:51 | 25.0.18 | Startup finished in 513ms (firmware) + 1.027s (loader) + 486ms (kernel) + 1.029s (initrd) + 10.004s (userspace) = 13.060s  | graphical.target reached after 9.905s in userspace. | running
+
+t1 late-1
+  중단(초) {'api': '399', 'ai': '374 깜빡343', '관리자': '372 깜빡351', '조회': '400', '쓰기': '400'} 유실 없음(확인 1번)
+  부팅 뒤 정상(초) {'mysql': '342', 'ai': '20', 'ai-nginx': '4', 'backend': '396', 'admin-web': '25', 'edge': '4'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 60.7, 'imds-guard.service': 4.0, 'docker.service': 10.5, 'network-online.target': 6.0}
+  정기 작업 실패 [('outbox-metric', '4'), ('binlog-ship', '1'), ('erasure-export', '1')] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-135.196.amzn2023.x86_64 | 2026-12-26 16:43:31 | 25.0.18 | Startup finished in 431ms (firmware) + 875ms (loader) + 453ms (kernel) + 1.038s (initrd) + 9.115s (userspace) = 11.913s  | graphical.target reached after 9.060s in userspace. | running
+  혼자 둔 상태:
+    /shadowfit-mysql exited 재시작=0 failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: failed to fulfil mount request: open /mnt/shadowfit/mysql: no such file or directory: unknown
+    /shadowfit-ai running 재시작=0 
+    /shadowfit-ai-nginx running 재시작=0 
+    /shadowfit-backend running 재시작=8 
+    /shadowfit-admin-web running 재시작=0 
+    /shadowfit-edge running 재시작=0
+  루트 디스크에 생긴 것: ['/mnt/shadowfit', '/mnt/shadowfit/reference-videos', '/mnt/shadowfit/caddy', '/mnt/shadowfit/caddy/caddy', '/mnt/shadowfit/caddy/caddy/pki', '/mnt/shadowfit/caddy/caddy/pki/authorities', '/mnt/shadowfit/caddy/caddy/pki/authorities/local', '/mnt/shadowfit/caddy/caddy/pki/authorities/local/root.crt', '/mnt/shadowfit/caddy/caddy/pki/authorities/local/root.key', '/mnt/shadowfit/caddy/caddy/pki/authorities/local/intermediate.crt', '/mnt/shadowfit/caddy/caddy/pki/authorities/local/intermediate.key', '/mnt/shadowfit/caddy/caddy/instance.uuid', '/mnt/shadowfit/caddy/caddy/locks', '/mnt/shadowfit/caddy/caddy/last_clean.json', '/mnt/shadowfit/caddy/caddy/certificates', '/mnt/shadowfit/caddy/caddy/certificates/local', '/mnt/shadowfit/caddy/caddy/certificates/local/admin.localhost', '/mnt/shadowfit/caddy/caddy/certificates/local/admin.localhost/admin.localhost.key', '/mnt/shadowfit/caddy/caddy/certificates/local/admin.localhost/admin.localhost.crt', '/mnt/shadowfit/caddy/caddy/certificates/local/admin.localhost/admin.localhost.json', '/mnt/shadowfit/caddy/caddy/certificates/local/ai.localhost', '/mnt/shadowfit/caddy/caddy/certificates/local/ai.localhost/ai.localhost.key', '/mnt/shadowfit/caddy/caddy/certificates/local/ai.localhost/ai.localhost.crt', '/mnt/shadowfit/caddy/caddy/certificates/local/ai.localhost/ai.localhost.json', '/mnt/shadowfit/caddy/caddy/certificates/local/localhost', '/mnt/shadowfit/caddy/caddy/certificates/local/localhost/localhost.key', '/mnt/shadowfit/caddy/caddy/certificates/local/localhost/localhost.crt', '/mnt/shadowfit/caddy/caddy/certificates/local/localhost/localhost.json', '/mnt/shadowfit/caddy/caddy/certificates/local/api.localhost', '/mnt/shadowfit/caddy/caddy/certificates/local/api.localhost/api.localhost.key', '/mnt/shadowfit/caddy/caddy/certificates/local/api.localhost/api.localhost.crt', '/mnt/shadowfit/caddy/caddy/certificates/local/api.localhost/api.localhost.json', '/mnt/shadowfit/feed-photos']
+
+t1 missed-1
+  중단(초) {'api': '52', 'ai': '24', '관리자': '20', '조회': '53', '쓰기': '54'} 유실 없음(확인 1번)
+  부팅 뒤 정상(초) {'mysql': '19', 'ai': '19', 'ai-nginx': '4', 'backend': '45', 'admin-web': '25', 'edge': '4'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 3.6, 'imds-guard.service': 4.0, 'docker.service': 10.1, 'network-online.target': 5.3}
+  정기 작업 실패 [('restore-verify', '1'), ('slow-query-report', '1'), ('slowlog-rotate', '1'), ('weekly-ops-report', '1')] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-135.196.amzn2023.x86_64 | 2026-12-26 16:53:14 | 25.0.18 | Startup finished in 507ms (firmware) + 1.025s (loader) + 450ms (kernel) + 952ms (initrd) + 9.897s (userspace) = 12.832s  | graphical.target reached after 8.723s in userspace. | degraded | ● shadowfit-restore-verify.service    loaded failed failed Restore the lates
+
+t1 graceful-2
+  중단(초) {'api': '54', 'ai': '24', '관리자': '21', '조회': '55', '쓰기': '56'} 유실 없음(확인 1번)
+  부팅 뒤 정상(초) {'mysql': '20', 'ai': '20', 'ai-nginx': '4', 'backend': '61', 'admin-web': '26', 'edge': '4'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 3.8, 'imds-guard.service': 4.2, 'docker.service': 10.8, 'network-online.target': 6.0}
+  정기 작업 실패 [] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-135.196.amzn2023.x86_64 | 2026-12-26 17:05:23 | 25.0.18 | Startup finished in 504ms (firmware) + 1.023s (loader) + 462ms (kernel) + 1.119s (initrd) + 9.300s (userspace) = 12.409s  | graphical.target reached after 9.232s in userspace. | running
+
+t1 missedfix-1
+  중단(초) {'api': '61', 'ai': '27', '관리자': '21', '조회': '62', '쓰기': '63'} 유실 없음(확인 1번)
+  부팅 뒤 정상(초) {'mysql': '21', 'ai': '21', 'ai-nginx': '4', 'backend': '67', 'admin-web': '26', 'edge': '4'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 3.8, 'imds-guard.service': 4.3, 'docker.service': 11.5, 'network-online.target': 5.7}
+  정기 작업 실패 [('slow-query-report', '1'), ('slowlog-rotate', '1'), ('weekly-ops-report', '1')] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-135.196.amzn2023.x86_64 | 2026-12-26 17:13:55 | 25.0.18 | Startup finished in 506ms (firmware) + 1.018s (loader) + 469ms (kernel) + 1.097s (initrd) + 40.593s (userspace) = 43.684s  | graphical.target reached after 9.968s in userspace. | running
+
+t2 control-2
+  중단(초) {'api': '0', 'ai': '0', '관리자': '0', '조회': '0', '쓰기': '0'} 유실 없음(확인 0번)
+  부팅 뒤 정상(초) {'mysql': '704', 'ai': '704', 'ai-nginx': '704', 'backend': '704', 'admin-web': '704', 'edge': '704'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 553.5, 'imds-guard.service': 661.5, 'docker.service': 133.8, 'network-online.target': 7.2}
+  정기 작업 실패 [('outbox-metric', '1'), ('binlog-ship', '1'), ('erasure-export', '1')] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-133.195.amzn2023.x86_64 | 2026-12-26 15:57:38 | 25.0.18 | Startup finished in 555ms (firmware) + 985ms (loader) + 451ms (kernel) + 1.349s (initrd) + 7.095s (userspace) = 10.436s  | graphical.target reached after 6.059s in userspace. | running
+
+t2 patch-2
+  중단(초) {'api': '52', 'ai': '24', '관리자': '21', '조회': '53', '쓰기': '54'} 유실 없음(확인 1번)
+  부팅 뒤 정상(초) {'mysql': '20', 'ai': '20', 'ai-nginx': '4', 'backend': '45', 'admin-web': '25', 'edge': '4'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 3.8, 'imds-guard.service': 4.3, 'docker.service': 10.3, 'network-online.target': 5.7}
+  정기 작업 실패 [] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-135.196.amzn2023.x86_64 | 2026-12-26 16:18:01 | 25.0.18 | Startup finished in 535ms (firmware) + 1.061s (loader) + 793ms (kernel) + 1.020s (initrd) + 8.500s (userspace) = 11.910s  | graphical.target reached after 8.444s in userspace. | running
+  패치 중(재부팅 전) 중단 {'api': '0', 'ai': '0', '관리자': '0', '조회': '0', '쓰기': '0'} dnf 61초
+
+t2 force-3
+  중단(초) {'api': '45', 'ai': '17', '관리자': '13', '조회': '45', '쓰기': '46'} 유실 없음(확인 1번)
+  부팅 뒤 정상(초) {'mysql': '21', 'ai': '21', 'ai-nginx': '4', 'backend': '47', 'admin-web': '27', 'edge': '4'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 4.1, 'imds-guard.service': 4.2, 'docker.service': 11.7, 'network-online.target': 6.2}
+  정기 작업 실패 [] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-135.196.amzn2023.x86_64 | 2026-12-26 16:24:32 | 25.0.18 | Startup finished in 504ms (firmware) + 1.029s (loader) + 459ms (kernel) + 1.104s (initrd) + 10.236s (userspace) = 13.332s  | graphical.target reached after 10.162s in userspace. | running
+
+t2 graceful-3
+  중단(초) {'api': '53', 'ai': '24', '관리자': '21', '조회': '53', '쓰기': '54'} 유실 없음(확인 1번)
+  부팅 뒤 정상(초) {'mysql': '19', 'ai': '20', 'ai-nginx': '4', 'backend': '46', 'admin-web': '25', 'edge': '4'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 3.6, 'imds-guard.service': 4.1, 'docker.service': 10.7, 'network-online.target': 5.7}
+  정기 작업 실패 [] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-135.196.amzn2023.x86_64 | 2026-12-26 16:31:12 | 25.0.18 | Startup finished in 505ms (firmware) + 1.018s (loader) + 455ms (kernel) + 1.016s (initrd) + 9.285s (userspace) = 12.281s  | graphical.target reached after 9.196s in userspace. | running
+
+t2 graceful-4
+  중단(초) {'api': '52', 'ai': '24', '관리자': '20', '조회': '53', '쓰기': '53'} 유실 없음(확인 1번)
+  부팅 뒤 정상(초) {'mysql': '20', 'ai': '20', 'ai-nginx': '4', 'backend': '46', 'admin-web': '26', 'edge': '4'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 3.7, 'imds-guard.service': 4.1, 'docker.service': 10.7, 'network-online.target': 5.9}
+  정기 작업 실패 [] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-135.196.amzn2023.x86_64 | 2026-12-26 16:37:51 | 25.0.18 | Startup finished in 503ms (firmware) + 1.021s (loader) + 474ms (kernel) + 1.039s (initrd) + 9.194s (userspace) = 12.231s  | graphical.target reached after 9.144s in userspace. | running
+
+t2 late-2
+  중단(초) {'api': '393 깜빡1', 'ai': '370 깜빡340', '관리자': '370 깜빡347', '조회': '394', '쓰기': '394'} 유실 없음(확인 1번)
+  부팅 뒤 정상(초) {'mysql': '342', 'ai': '19', 'ai-nginx': '4', 'backend': '392', 'admin-web': '24', 'edge': '4'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 60.8, 'imds-guard.service': 4.1, 'docker.service': 9.8, 'network-online.target': 5.3}
+  정기 작업 실패 [('outbox-metric', '4'), ('binlog-ship', '1'), ('erasure-export', '1')] 한 번도 성공 못 함 ['erasure-export'] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-135.196.amzn2023.x86_64 | 2026-12-26 16:44:31 | 25.0.18 | Startup finished in 501ms (firmware) + 1.027s (loader) + 469ms (kernel) + 1.044s (initrd) + 8.380s (userspace) = 11.422s  | graphical.target reached after 8.331s in userspace. | running
+  혼자 둔 상태:
+    /shadowfit-mysql exited 재시작=0 failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: failed to fulfil mount request: open /mnt/shadowfit/mysql: no such file or directory: unknown
+    /shadowfit-ai running 재시작=0 
+    /shadowfit-ai-nginx running 재시작=0 
+    /shadowfit-backend running 재시작=8 
+    /shadowfit-admin-web running 재시작=0 
+    /shadowfit-edge running 재시작=0
+  루트 디스크에 생긴 것: ['/mnt/shadowfit', '/mnt/shadowfit/reference-videos', '/mnt/shadowfit/feed-photos', '/mnt/shadowfit/caddy', '/mnt/shadowfit/caddy/caddy', '/mnt/shadowfit/caddy/caddy/pki', '/mnt/shadowfit/caddy/caddy/pki/authorities', '/mnt/shadowfit/caddy/caddy/pki/authorities/local', '/mnt/shadowfit/caddy/caddy/pki/authorities/local/root.crt', '/mnt/shadowfit/caddy/caddy/pki/authorities/local/root.key', '/mnt/shadowfit/caddy/caddy/pki/authorities/local/intermediate.crt', '/mnt/shadowfit/caddy/caddy/pki/authorities/local/intermediate.key', '/mnt/shadowfit/caddy/caddy/instance.uuid', '/mnt/shadowfit/caddy/caddy/locks', '/mnt/shadowfit/caddy/caddy/last_clean.json', '/mnt/shadowfit/caddy/caddy/certificates', '/mnt/shadowfit/caddy/caddy/certificates/local', '/mnt/shadowfit/caddy/caddy/certificates/local/ai.localhost', '/mnt/shadowfit/caddy/caddy/certificates/local/ai.localhost/ai.localhost.key', '/mnt/shadowfit/caddy/caddy/certificates/local/ai.localhost/ai.localhost.crt', '/mnt/shadowfit/caddy/caddy/certificates/local/ai.localhost/ai.localhost.json', '/mnt/shadowfit/caddy/caddy/certificates/local/admin.localhost', '/mnt/shadowfit/caddy/caddy/certificates/local/admin.localhost/admin.localhost.key', '/mnt/shadowfit/caddy/caddy/certificates/local/admin.localhost/admin.localhost.crt', '/mnt/shadowfit/caddy/caddy/certificates/local/admin.localhost/admin.localhost.json', '/mnt/shadowfit/caddy/caddy/certificates/local/api.localhost', '/mnt/shadowfit/caddy/caddy/certificates/local/api.localhost/api.localhost.key', '/mnt/shadowfit/caddy/caddy/certificates/local/api.localhost/api.localhost.crt', '/mnt/shadowfit/caddy/caddy/certificates/local/api.localhost/api.localhost.json', '/mnt/shadowfit/caddy/caddy/certificates/local/localhost', '/mnt/shadowfit/caddy/caddy/certificates/local/localhost/localhost.key', '/mnt/shadowfit/caddy/caddy/certificates/local/localhost/localhost.crt', '/mnt/shadowfit/caddy/caddy/certificates/local/localhost/localhost.json']
+
+t2 missed-2
+  중단(초) {'api': '52', 'ai': '24', '관리자': '20', '조회': '53', '쓰기': '53'} 유실 없음(확인 1번)
+  부팅 뒤 정상(초) {'mysql': '20', 'ai': '20', 'ai-nginx': '4', 'backend': '45', 'admin-web': '25', 'edge': '4'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 3.8, 'imds-guard.service': 4.2, 'docker.service': 10.3, 'network-online.target': 5.5}
+  정기 작업 실패 [('restore-verify', '1'), ('slow-query-report', '1'), ('slowlog-rotate', '1'), ('weekly-ops-report', '1')] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-135.196.amzn2023.x86_64 | 2026-12-26 16:54:11 | 25.0.18 | Startup finished in 503ms (firmware) + 1.020s (loader) + 464ms (kernel) + 1.079s (initrd) + 9.882s (userspace) = 12.949s  | graphical.target reached after 8.799s in userspace. | degraded | ● shadowfit-restore-verify.service    loaded failed failed Restore the late
+
+t2 force-4
+  중단(초) {'api': '44', 'ai': '17', '관리자': '14', '조회': '45', '쓰기': '46'} 유실 없음(확인 1번)
+  부팅 뒤 정상(초) {'mysql': '21', 'ai': '21', 'ai-nginx': '4', 'backend': '46', 'admin-web': '26', 'edge': '4'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 4.4, 'imds-guard.service': 4.2, 'docker.service': 11.5, 'network-online.target': 6.2}
+  정기 작업 실패 [] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-135.196.amzn2023.x86_64 | 2026-12-26 17:06:13 | 25.0.18 | Startup finished in 500ms (firmware) + 1.019s (loader) + 460ms (kernel) + 1.122s (initrd) + 10.047s (userspace) = 13.149s  | graphical.target reached after 9.963s in userspace. | running
+
+t2 missedfix-2
+  중단(초) {'api': '60', 'ai': '25', '관리자': '21', '조회': '62', '쓰기': '62'} 유실 없음(확인 1번)
+  부팅 뒤 정상(초) {'mysql': '21', 'ai': '21', 'ai-nginx': '4', 'backend': '66', 'admin-web': '26', 'edge': '4'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 3.5, 'imds-guard.service': 4.1, 'docker.service': 11.2, 'network-online.target': 6.5}
+  정기 작업 실패 [('slow-query-report', '1'), ('slowlog-rotate', '1'), ('weekly-ops-report', '1')] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-135.196.amzn2023.x86_64 | 2026-12-26 17:13:55 | 25.0.18 | Startup finished in 506ms (firmware) + 1.025s (loader) + 475ms (kernel) + 1.047s (initrd) + 40.207s (userspace) = 43.261s  | graphical.target reached after 9.674s in userspace. | running
+
+t3 control-3
+  중단(초) {'api': '0', 'ai': '0', '관리자': '0', '조회': '0', '쓰기': '0'} 유실 없음(확인 0번)
+  부팅 뒤 정상(초) {'mysql': '648', 'ai': '648', 'ai-nginx': '648', 'backend': '648', 'admin-web': '648', 'edge': '648'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 419.3, 'imds-guard.service': 522.8, 'docker.service': 133.4, 'network-online.target': 6.4}
+  정기 작업 실패 [('outbox-metric', '1'), ('binlog-ship', '1'), ('erasure-export', '1')] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-133.195.amzn2023.x86_64 | 2026-12-26 15:57:38 | 25.0.18 | Startup finished in 558ms (firmware) + 966ms (loader) + 441ms (kernel) + 1.220s (initrd) + 6.473s (userspace) = 9.659s  | graphical.target reached after 5.397s in userspace. | running
+
+t3 patch-3
+  중단(초) {'api': '52', 'ai': '25', '관리자': '21', '조회': '53', '쓰기': '54'} 유실 없음(확인 1번)
+  부팅 뒤 정상(초) {'mysql': '20', 'ai': '20', 'ai-nginx': '4', 'backend': '46', 'admin-web': '26', 'edge': '4'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 3.6, 'imds-guard.service': 4.1, 'docker.service': 11.0, 'network-online.target': 6.1}
+  정기 작업 실패 [] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-135.196.amzn2023.x86_64 | 2026-12-26 16:17:10 | 25.0.18 | Startup finished in 505ms (firmware) + 1.026s (loader) + 488ms (kernel) + 959ms (initrd) + 9.623s (userspace) = 12.601s  | graphical.target reached after 9.556s in userspace. | running
+  패치 중(재부팅 전) 중단 {'api': '0', 'ai': '0', '관리자': '0', '조회': '0', '쓰기': '0'} dnf 66초
+
+t3 graceful-5
+  중단(초) {'api': '52', 'ai': '25', '관리자': '20', '조회': '53', '쓰기': '54'} 유실 없음(확인 1번)
+  부팅 뒤 정상(초) {'mysql': '19', 'ai': '21', 'ai-nginx': '4', 'backend': '48', 'admin-web': '25', 'edge': '4'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 3.6, 'imds-guard.service': 4.1, 'docker.service': 10.8, 'network-online.target': 6.0}
+  정기 작업 실패 [] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-135.196.amzn2023.x86_64 | 2026-12-26 16:23:48 | 25.0.18 | Startup finished in 505ms (firmware) + 1.022s (loader) + 464ms (kernel) + 1.058s (initrd) + 9.308s (userspace) = 12.358s  | graphical.target reached after 9.238s in userspace. | running
+
+t3 force-5
+  중단(초) {'api': '45', 'ai': '16', '관리자': '13', '조회': '45', '쓰기': '46'} 유실 없음(확인 1번)
+  부팅 뒤 정상(초) {'mysql': '20', 'ai': '20', 'ai-nginx': '4', 'backend': '46', 'admin-web': '26', 'edge': '4'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 4.1, 'imds-guard.service': 4.3, 'docker.service': 11.0, 'network-online.target': 5.5}
+  정기 작업 실패 [] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-135.196.amzn2023.x86_64 | 2026-12-26 16:30:19 | 25.0.18 | Startup finished in 508ms (firmware) + 1.025s (loader) + 465ms (kernel) + 1.227s (initrd) + 9.476s (userspace) = 12.703s  | graphical.target reached after 9.356s in userspace. | running
+
+t3 missed-3
+  중단(초) {'api': '52', 'ai': '24', '관리자': '20', '조회': '53', '쓰기': '54'} 유실 없음(확인 1번)
+  부팅 뒤 정상(초) {'mysql': '20', 'ai': '20', 'ai-nginx': '4', 'backend': '45', 'admin-web': '26', 'edge': '4'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 3.9, 'imds-guard.service': 4.4, 'docker.service': 10.4, 'network-online.target': 5.6}
+  정기 작업 실패 [('restore-verify', '1'), ('slow-query-report', '1'), ('slowlog-rotate', '1'), ('weekly-ops-report', '1')] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-135.196.amzn2023.x86_64 | 2026-12-26 16:36:58 | 25.0.18 | Startup finished in 508ms (firmware) + 1.025s (loader) + 491ms (kernel) + 1.014s (initrd) + 9.973s (userspace) = 13.013s  | graphical.target reached after 8.890s in userspace. | degraded | ● shadowfit-restore-verify.service    loaded failed failed Restore the late
+
+t3 late-3
+  중단(초) {'api': '398 깜빡1', 'ai': '373 깜빡344', '관리자': '373 깜빡350', '조회': '399', '쓰기': '400'} 유실 없음(확인 1번)
+  부팅 뒤 정상(초) {'mysql': '342', 'ai': '20', 'ai-nginx': '4', 'backend': '397', 'admin-web': '25', 'edge': '4'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 60.7, 'imds-guard.service': 4.3, 'docker.service': 10.4, 'network-online.target': 5.9}
+  정기 작업 실패 [('outbox-metric', '4'), ('binlog-ship', '1'), ('erasure-export', '1')] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-135.196.amzn2023.x86_64 | 2026-12-26 16:49:08 | 25.0.18 | Startup finished in 508ms (firmware) + 1.022s (loader) + 465ms (kernel) + 1.161s (initrd) + 8.797s (userspace) = 11.953s  | graphical.target reached after 8.748s in userspace. | running
+  혼자 둔 상태:
+    /shadowfit-mysql exited 재시작=0 failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: failed to fulfil mount request: open /mnt/shadowfit/mysql: no such file or directory: unknown
+    /shadowfit-ai running 재시작=0 
+    /shadowfit-ai-nginx running 재시작=0 
+    /shadowfit-backend running 재시작=8 
+    /shadowfit-admin-web running 재시작=0 
+    /shadowfit-edge running 재시작=0
+  루트 디스크에 생긴 것: ['/mnt/shadowfit', '/mnt/shadowfit/reference-videos', '/mnt/shadowfit/caddy', '/mnt/shadowfit/caddy/caddy', '/mnt/shadowfit/caddy/caddy/pki', '/mnt/shadowfit/caddy/caddy/pki/authorities', '/mnt/shadowfit/caddy/caddy/pki/authorities/local', '/mnt/shadowfit/caddy/caddy/pki/authorities/local/root.crt', '/mnt/shadowfit/caddy/caddy/pki/authorities/local/root.key', '/mnt/shadowfit/caddy/caddy/pki/authorities/local/intermediate.crt', '/mnt/shadowfit/caddy/caddy/pki/authorities/local/intermediate.key', '/mnt/shadowfit/caddy/caddy/locks', '/mnt/shadowfit/caddy/caddy/instance.uuid', '/mnt/shadowfit/caddy/caddy/last_clean.json', '/mnt/shadowfit/caddy/caddy/certificates', '/mnt/shadowfit/caddy/caddy/certificates/local', '/mnt/shadowfit/caddy/caddy/certificates/local/api.localhost', '/mnt/shadowfit/caddy/caddy/certificates/local/api.localhost/api.localhost.key', '/mnt/shadowfit/caddy/caddy/certificates/local/api.localhost/api.localhost.crt', '/mnt/shadowfit/caddy/caddy/certificates/local/api.localhost/api.localhost.json', '/mnt/shadowfit/caddy/caddy/certificates/local/ai.localhost', '/mnt/shadowfit/caddy/caddy/certificates/local/ai.localhost/ai.localhost.key', '/mnt/shadowfit/caddy/caddy/certificates/local/ai.localhost/ai.localhost.crt', '/mnt/shadowfit/caddy/caddy/certificates/local/ai.localhost/ai.localhost.json', '/mnt/shadowfit/caddy/caddy/certificates/local/admin.localhost', '/mnt/shadowfit/caddy/caddy/certificates/local/admin.localhost/admin.localhost.key', '/mnt/shadowfit/caddy/caddy/certificates/local/admin.localhost/admin.localhost.crt', '/mnt/shadowfit/caddy/caddy/certificates/local/admin.localhost/admin.localhost.json', '/mnt/shadowfit/caddy/caddy/certificates/local/localhost', '/mnt/shadowfit/caddy/caddy/certificates/local/localhost/localhost.key', '/mnt/shadowfit/caddy/caddy/certificates/local/localhost/localhost.crt', '/mnt/shadowfit/caddy/caddy/certificates/local/localhost/localhost.json', '/mnt/shadowfit/feed-photos']
+
+t3 missedfix-3
+  중단(초) {'api': '61', 'ai': '26', '관리자': '21', '조회': '62', '쓰기': '62'} 유실 없음(확인 1번)
+  부팅 뒤 정상(초) {'mysql': '21', 'ai': '21', 'ai-nginx': '5', 'backend': '66', 'admin-web': '25', 'edge': '5'} 재시작 {}
+  부팅 순서(초) {'mnt-shadowfit.mount': 4.2, 'imds-guard.service': 4.9, 'docker.service': 10.7, 'network-online.target': 6.2}
+  정기 작업 실패 [('slow-query-report', '1'), ('slowlog-rotate', '1'), ('weekly-ops-report', '1')] 한 번도 성공 못 함 [] | 흐름 통과
+  메타데이터 backend 200 / ai URLError <urlopen error [Errno 101] Network is unreachable> / edge URLError <urlopen error [Errno 111] Connection refused> / mysql URLError <urlopen error [Errno 101] Network is unreachable>
+  시스템 6.18.65-135.196.amzn2023.x86_64 | 2026-12-26 17:13:58 | 25.0.18 | Startup finished in 509ms (firmware) + 1.025s (loader) + 468ms (kernel) + 975ms (initrd) + 40.040s (userspace) = 43.018s  | graphical.target reached after 9.290s in userspace. | running

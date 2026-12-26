@@ -108,7 +108,7 @@ Flyway 마이그레이션의 테이블을 기준으로 나눴습니다(2026-11-0
 | 장애 | 예 | 데이터·binlog | 현재 RPO (측정·추론) | 현재 RTO |
 |---|---|---|---|---|
 | **프로세스 죽음** | OOM kill, mysqld 크래시 | 디스크에 남음 | **0**. 커밋된 데이터는 디스크에 있음(`innodb_flush_log_at_trx_commit=1`·`sync_binlog=1`) | 가정 피크 1.9~2.4초 · 최대 쓰기 33.6~35.1초([재기동 측정](../../loadtest/results/process-restart-rto-2026-11-08/README.md)) |
-| **호스트 재부팅** | OS 패치, 인스턴스 재시작 | 남음 | 0 | ⬜ 미측정 |
+| **호스트 재부팅** | OS 패치, 인스턴스 재시작 | 남음 | **0**(정상 8판·강제 5판에서 확인한 값 유실 0) | API 44~54초([재부팅 측정](../../loadtest/results/ops-lab-e6-reboot-2026-12-27/README.md), 빈 DB·t3.medium). 데이터 디스크가 늦게 붙으면 사람이 다시 켜야 함 |
 | **논리 사고** | 실수로 `DROP TABLE`·대량 `DELETE` | 남음(사고도 binlog에 기록) | **사고 직전**. PITR로 확인(백업 문서 Q5) | 백업 넣기(물리 약 174초 · 논리 약 21분, 1억 행) **+ binlog 재생(1GB당 약 2분 15초, 병렬이면 약 절반)**([재생 측정](../../loadtest/results/binlog-replay-time-2026-11-07/README.md)) |
 | **호스트·디스크 상실** | EBS 고장, 인스턴스 삭제, `compose down -v`, 랜섬웨어 | 🔴 **binlog도 함께 사라짐** | 🔴 **정의할 수 없음**. 마지막 백업 시점까지인데 백업 주기와 위치가 없음 | 새 서버 준비(**약 140초**, 빈 EC2가 MySQL 쿼리를 받기까지, [측정](../../loadtest/results/server-prep-and-ship-cost-2026-11-08/README.md)) + 백업 넣기. **백업이 서버 밖에 없으면 복구 불가** |
 
