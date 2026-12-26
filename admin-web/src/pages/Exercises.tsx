@@ -103,12 +103,17 @@ function ExerciseForm({ initial, categories, onClose, onSaved }: {
   const up = (k: keyof FormState) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
 
   const save = async () => {
+    // 서버는 이 둘을 비울 수 없다 — 그냥 보내면 저장된 것처럼 보이고 옛 값이 남는다.
+    if (initial?.code && !f.code.trim()) return setError('코드는 비울 수 없어요.');
+    if (initial && !f.expectedDurationMinutes) return setError('예상 운동 시간을 입력해주세요.');
     setBusy(true);
     setError(null);
+    // 수정에서 null 은 «안 바꿈» 이라, 칸을 비웠으면 빈 문자열을 보내야 지워진다.
+    const empty = initial ? '' : null;
     const body = {
       name: f.name.trim(), code: f.code.trim() || null, categoryId: Number(f.categoryId),
-      description: f.description.trim() || null, preferredUrl: f.preferredUrl.trim() || null,
-      targetJoints: jointsJson(f.targetJoints), expectedDurationMinutes: f.expectedDurationMinutes ? Number(f.expectedDurationMinutes) : null,
+      description: f.description.trim() || empty, preferredUrl: f.preferredUrl.trim() || empty,
+      targetJoints: jointsJson(f.targetJoints) ?? empty, expectedDurationMinutes: f.expectedDurationMinutes ? Number(f.expectedDurationMinutes) : null,
     };
     try {
       const d = initial
