@@ -287,10 +287,26 @@ def main():
             else:
                 ok(f"{name}={path} 는 볼륨 안")
         check_hardening(full, empty_env)
+        check_db_accounts(full, empty_env)
         check_pinned_images()
         check_mysql_version_matches()
     finally:
         os.unlink(empty_env)
+
+
+def check_db_accounts(full, empty_env):
+    """14. 앱과 Flyway 의 DB 계정(docs/19-deployment.md §6.3). 뒤바뀌면 앱이 표를 지울 수 있는 계정으로 붙는데 겉으로는 멀쩡하다."""
+    print("\n14. 앱은 DB_USERNAME, Flyway 는 MYSQL_USER 로 붙는다")
+    env = {**full, "MYSQL_USER": "owner", "MYSQL_PASSWORD": "owner-pw", "DB_USERNAME": "app", "DB_PASSWORD": "app-pw", "COMPOSE_PROFILES": "surge"}
+    rc, out, err = run_config(env, empty_env)
+    if rc != 0:
+        fail(f"해석하지 못했다: {err.strip()[:300]}")
+        return
+    want = {"DB_USERNAME": "app", "DB_PASSWORD": "app-pw", "FLYWAY_USERNAME": "owner", "FLYWAY_PASSWORD": "owner-pw"}
+    for svc in ("shadowfit-backend", "shadowfit-backend-surge"):
+        got = json.loads(out)["services"][svc].get("environment") or {}
+        wrong = [k for k, v in want.items() if got.get(k) != v]
+        fail(f"{svc}: 잘못 이어진 값 {wrong}") if wrong else ok(svc)
 
 
 def cap_names(values):

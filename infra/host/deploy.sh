@@ -460,6 +460,18 @@ if ! SCHEMA_UNCHANGED_FILE="$SCHEMA_UNCHANGED_FILE" BACKUP_S3_URI="${BACKUP_S3_U
 fi
 SCHEMA_UNCHANGED="$(cat "$SCHEMA_UNCHANGED_FILE")"; rm -f "$SCHEMA_UNCHANGED_FILE"
 
+# ── DB 계정 (docs/19-deployment.md §6.3) ─────────────────────────────────────
+# 새 백엔드가 붙을 앱 계정을 먼저 맞춘다. 못 맞추면 백엔드가 못 뜨므로 아무것도 바꾸지 않고 멈춘다.
+# MySQL 이 안 떠 있으면(새 호스트) MySQL 만 먼저 올린다. 계정은 덤프에 없어 복구한 호스트에서도 여기서 다시 만든다.
+if [ "$(docker inspect -f '{{.State.Running}}' shadowfit-mysql 2>/dev/null || true)" != true ]; then
+  write_override "$BACKEND_TAG" "$AI_TAG" "$ADMIN_TAG"
+  dc up -d mysql
+fi
+if ! bash "$REL/infra/host/db/apply-app-user.sh" "$ENV_FILE"; then
+  log "배포 중단 — DB 계정을 맞추지 못했다. 백엔드·AI 는 그대로다"
+  exit 1
+fi
+
 log "배포: backend=$BACKEND_TAG ai=$AI_TAG admin-web=${ADMIN_TAG:-없음} (이전: backend=${CUR_BACKEND_TAG:-없음} ai=${CUR_AI_TAG:-없음} admin-web=${CUR_ADMIN_TAG:-없음})"
 if rollout "$BACKEND_TAG" "$AI_TAG" "$ADMIN_TAG"; then
   cat > "$STATE" <<EOF

@@ -108,6 +108,9 @@ jobs:
       # MySQL 느린 쿼리 기록 회전(하루 1번, 3일 보관) — 임시 폴더와 가짜 docker 로 돈다.
       - name: 느린 쿼리 기록 회전
         run: bash infra/host/db/test-rotate-slowlog.sh
+      # 앱 계정 권한(app-user.sql) — 일회용 MySQL 로 데이터가 든 DB 를 두 계정으로 옮겨 본다.
+      - name: DB 앱 계정 권한
+        run: bash infra/host/db/test-apply-app-user.sh
       - name: 쿼리 주간 보고
         run: python infra/host/db/test_slow_query_report.py -v
       - name: 주간 운영 요약
