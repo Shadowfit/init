@@ -8,6 +8,7 @@
 # 2. 증가분: 3 → 5 면 OutboxFailedNew=2, 5 → 4(정리로 감소)면 0.
 # 3. 지표 줄이 없으면 지표를 올리지 않고 실패한다.
 # 4. 데이터 규칙 게이지(§4-8)는 규칙별 줄을 더해 DataRuleViolations 로 올리고, 없으면 그 지표만 건너뛴다.
+# 7. 가장 느린 주소: 처음은 기준만, 5번 미만·실시간 연결·파일 올리기는 뺀다. 8. AI 서킷만 센다.
 # 5. 관리자 할 일 게이지: 수준값과 증가분. 6. 요청·5xx 카운터: 처음은 0(기준), 그 뒤 증가분, 재기동으로 줄면 지금 값.
 set -euo pipefail
 
@@ -106,6 +107,37 @@ http() { printf '%s\n' "http_server_requests_seconds_count{method=\"GET\",status
 http 1.0E3 4; run; want Http5xx 0 "처음은 기준만"; want HttpRequests 0 "처음은 기준만"
 http 1.02E3 7; run; want Http5xx 3 "4 → 7 = 3"; want HttpRequests 23 "지수 표기도 읽는다"
 http 10 2; run; want Http5xx 2 "재기동으로 줄면 지금 값"
+rm -f "$WORK/rules"
+
+echo "7. 가장 느린 주소"
+rm -f "$WORK"/app-*.last
+uri() { # 메서드 주소 상태 횟수 합계초
+  printf '%s\n' "http_server_requests_seconds_count{application=\"shadowfit\",method=\"$1\",status=\"$3\",uri=\"$2\"} $4" \
+    "http_server_requests_seconds_sum{application=\"shadowfit\",method=\"$1\",status=\"$3\",uri=\"$2\"} $5"; }
+R="/sessions/{sessionId}/reattach"
+{ uri GET /a 200 100 1; uri POST "$R" 200 10 0.5; } > "$WORK/rules"; run; want SlowestUriMs "" "처음은 기준만"
+{ uri GET /a 200 200 2; uri POST "$R" 200 13 9.5; uri POST "$R" 503 2 6; } > "$WORK/rules"; run
+want SlowestUriMs 3000 "상태 코드를 합쳐 (9+6)초 / 5번"
+grep -q "MetricName=SlowestUriMs,Value=3000,Unit=Milliseconds" "$WORK/aws.log" && ok "단위 ms" || bad "단위"
+{ uri GET /a 200 300 3; uri POST "$R" 200 17 60; uri POST "$R" 503 2 6; } > "$WORK/rules"; run
+want SlowestUriMs 10 "4번 불린 느린 주소는 세지 않는다"
+{ uri GET /a 200 400 4; uri GET "/coaching/trainer/{userId}/stream" 200 9 9000; uri POST "/groups/{groupId}/shares" 201 9 90
+  uri POST "/admin/exercises/{exerciseId}/reference-video" 200 9 90; } > "$WORK/rules"; run
+want SlowestUriMs 10 "실시간 연결·파일 올리기는 뺀다"
+{ uri GET /a 200 6 12; } > "$WORK/rules"; run; want SlowestUriMs 2000 "재기동으로 줄면 지금 값 전체"
+run; want SlowestUriMs "" "그 사이 요청이 없으면 올리지 않는다"
+cp "$WORK/bin/aws" "$WORK/aws.ok"; printf '#!/usr/bin/env bash\nexit 1\n' > "$WORK/bin/aws"
+{ uri GET /a 200 16 42; } > "$WORK/rules"; run && bad "전송 실패인데 성공으로 끝났다" || true
+cp "$WORK/aws.ok" "$WORK/bin/aws"; run; want SlowestUriMs 3000 "전송에 실패한 1분은 다음에 다시 센다"
+rm -f "$WORK/rules"
+
+echo "8. AI 서킷"
+run; want CircuitOpen "" "서킷 게이지 없음 → 건너뜀"
+breaker() { local s; for s in closed disabled forced_open half_open metrics_only open; do
+  echo "resilience4j_circuitbreaker_state{name=\"$1\",state=\"$s\"} $([ "$s" = "$2" ] && echo 1.0 || echo 0.0)"; done; }
+{ breaker aiServer-0 closed; breaker aiServer-1 closed; breaker expoPush open; } > "$WORK/rules"; run
+want CircuitOpen 0 "푸시 서킷은 세지 않는다"
+{ breaker aiServer-0 open; breaker aiServer-1 half_open; } > "$WORK/rules"; run; want CircuitOpen 2 "열림 + 시험 중"
 rm -f "$WORK/rules"
 
 echo

@@ -18,6 +18,10 @@
 #   ReferenceUnfinished·ReferenceUnfinishedNew  기준 영상 처리 실패·멈춤 — §3-2, ReferenceExtractionMetrics
 #   OrphanFiles·OrphanFilesNew               행 없는 사진·영상 파일 — §2-2, OrphanFileMonitor(하루 1회)
 #   HttpRequests·Http5xx                     백엔드가 받은 요청 수와 5xx 응답 수(둘 다 증가분) — §1-10
+# 느려짐 (2026-12-26, loadtest/results/ops-lab-d1-alarm-lag-2026-12-26). 5xx 없이 느려지기만 하는 장애를 잡는다:
+#   SlowestUriMs   직전 실행 뒤 5번 이상 불린 주소 가운데 평균 응답 시간이 가장 긴 것(ms). 그런 주소가 없으면 올리지 않는다.
+#                  어느 주소인지는 이 스크립트의 로그에 남는다. 실시간 연결과 파일 올리기는 오래 걸리는 것이 정상이라 뺀다.
+#   CircuitOpen    열렸거나 시험 중(half_open)인 AI 서킷 수. 10초 만에 half_open 으로 넘어가므로 open 만 세면 놓친다.
 #
 # 관리 포트(9090)는 호스트로 매핑하지 않으므로 컨테이너 안에서 읽는다(docker-compose.prod.yml).
 # 못 읽으면 지표를 올리지 않고 실패로 끝낸다 — «0 으로 보고»하면 백엔드가 죽어도 평온해 보인다.
@@ -111,6 +115,41 @@ level ReferenceUnfinished "$(sum_of shadowfit_reference_unfinished)"
 level OrphanFiles "$(sum_of shadowfit_files_orphan)"
 counter HttpRequests "$(sum_of http_server_requests_seconds_count)"
 counter Http5xx "$(sum_of http_server_requests_seconds_count 'status="5')"
+
+# ── 느려짐 (2026-12-26) ──────────────────────────────────────────────────────
+# 주소별 누적 «횟수 합계초» 를 남겨 두고 직전 실행과 뺀다. 상태 코드가 달라도 같은 주소면 합친다.
+SLOW_MIN_CALLS=5   # Claude 선택(사용자 미확정): 이보다 적게 불린 주소는 한 번의 느린 요청에 평균이 흔들린다
+uri_times="$(printf '%s\n' "$body" | awk '
+  $1 ~ /^http_server_requests_seconds_(count|sum)\{/ {
+    if (!match($0, /method="[^"]*"/)) next
+    m = substr($0, RSTART + 8, RLENGTH - 9)
+    if (!match($0, /uri="[^"]*"/)) next
+    u = substr($0, RSTART + 5, RLENGTH - 6)
+    if (u ~ /^\/coaching\/trainer\/.*\/stream$/ || u ~ /^\/groups\/[^\/]*\/shares$/ || u ~ /\/reference-video$/ || u ~ / /) next
+    k = m " " u; seen[k] = 1
+    if ($1 ~ /_count\{/) c[k] += $NF; else s[k] += $NF
+  }
+  END { for (k in seen) printf "%s %.0f %.6f\n", k, c[k], s[k] }')"
+if [[ -n "$uri_times" ]]; then
+  if [[ -r "$STATE_DIR/app-UriTimes.last" ]]; then   # 없으면(첫 실행) 기준만 잡는다
+    # 백엔드가 다시 떠 횟수가 줄었으면 지금 값 전체를 늘어난 양으로 본다.
+    slowest="$(printf '%s\n' "$uri_times" | awk -v min="$SLOW_MIN_CALLS" -v prevfile="$STATE_DIR/app-UriTimes.last" '
+      BEGIN { while ((getline line < prevfile) > 0) { split(line, p, " "); pc[p[1] " " p[2]] = p[3]; ps[p[1] " " p[2]] = p[4] } }
+      { k = $1 " " $2; n = $3; t = $4; if (n >= pc[k] + 0) { n -= pc[k]; t -= ps[k] }
+        if (n >= min && t / n >= best) { best = t / n; who = k } }
+      END { if (who != "") printf "%.0f %s", best * 1000, who }')"
+    if [[ -n "$slowest" ]]; then
+      extra+=("MetricName=SlowestUriMs,Value=${slowest%% *},Unit=Milliseconds")
+      summary+=" SlowestUriMs=${slowest%% *}(${slowest#* })"
+    fi
+  fi
+  remember UriTimes "$uri_times"
+fi
+circuits="$(sum_of resilience4j_circuitbreaker_state 'name="aiServer[^"]*".*state="(open|half_open|forced_open)"')"
+if [[ -n "$circuits" ]]; then
+  extra+=("MetricName=CircuitOpen,Value=$circuits,Unit=Count")
+  summary+=" CircuitOpen=$circuits"
+fi
 
 region_args=()
 [[ -n "${AWS_REGION:-}" ]] && region_args=(--region "$AWS_REGION")

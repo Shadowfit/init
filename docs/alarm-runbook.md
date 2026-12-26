@@ -88,6 +88,26 @@ OS가 멈춘 것으로 보여 서버가 자동으로 재부팅됐습니다.
 2. 로그의 `cid`를 Logs Insights의 저장 쿼리에 넣어 요청 하나를 끝까지 따라갑니다.
 3. 배포 직후라면 롤백을 먼저 생각합니다.
 
+### slow-response
+
+평균 응답이 1초를 넘는 주소가 2분째 있습니다. 서버 오류가 하나도 없어도 울립니다.
+
+1. `journalctl -u shadowfit-outbox-metric --since -10min | grep SlowestUriMs`에서 어느 주소인지 봅니다.
+2. `/sessions` 아래의 주소면 AI 서버를 의심합니다. `docker stats --no-stream`으로 CPU를 보고, `ai-circuit-open`이 함께 왔으면 그 절을 봅니다.
+3. 여러 주소가 함께 느리면 DB나 서버 전체를 봅니다. `free -m`과 `docker exec -it shadowfit-mysql mysql -u shadowfit -p shadowfit`의 `SHOW FULL PROCESSLIST`를 확인합니다.
+
+AI 응답이 3초씩 늦어지면 종료 처리가 밀려, 실험에서는 약 12분 뒤부터 새 운동 시작이 막혔습니다. 사용자가 적어 1분에 5번 이상 불린 주소가 없으면 이 알람은 울리지 않습니다.
+
+### ai-circuit-open
+
+AI 호출이 계속 실패해 백엔드가 호출을 끊었습니다. 새로 시작한 운동은 분석되지 않습니다.
+
+1. `docker ps`에서 `shadowfit-ai`가 떠 있는지, `docker logs --tail 100 shadowfit-ai`에 오류가 있는지 봅니다.
+2. AI가 떠 있는데 계속 열려 있으면 느린 것일 수 있습니다. 호출이 5초를 넘으면 실패로 셉니다. `docker stats --no-stream`을 봅니다.
+3. 방금 배포했으면 롤백을 먼저 생각합니다.
+
+서킷은 다음 AI 호출이 성공해야 닫힙니다. 고친 뒤에도 알람이 남아 있으면 운동을 한 번 시작해 봅니다.
+
 ### log-errors
 
 ERROR 로그가 갑자기 늘었습니다. CloudWatch Logs Insights의 저장 쿼리 `shadowfit-prod/최근 ERROR`에서 어느 컨테이너의 어떤 오류인지 봅니다. 사용자에게 영향이 없는 같은 줄이 반복된다면 로그 수준이나 기준값을 고칩니다.

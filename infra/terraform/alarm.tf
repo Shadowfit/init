@@ -153,6 +153,9 @@ resource "aws_cloudwatch_metric_alarm" "outbox_metric_missing" {
 #    지표는 1번과 같은 스크립트가 올리므로 끊기면 2번이 알린다.
 #    ⚠️ Claude 선택(사용자 미확정, 2026-12-24): 신고 대기 12시간(ModerationMetrics 주석의 값), 문의 대기 24시간(답변 기한을 아직 안 정했다),
 #    5xx 5분에 5건(잰 값이 아니다).
+#    slow-response·ai-circuit-open(2026-12-26)은 1분 묶음 2번 연속이다. 기준은 Claude 선택(사용자 미확정)이지만 실험 기록에 대입해 골랐다:
+#    정상일 때 가장 느린 주소가 74ms 였고, AI 3초·6초 지연을 131~172초에 잡는다(CloudWatch 집계 지연을 뺀 계산값). 2초로 올리면 6초 지연을 놓친다
+#    (loadtest/results/ops-lab-d1-alarm-lag-2026-12-26). 1번만으로 울리면 1분 빠르지만 잠깐 열렸다 닫히는 서킷에도 울릴 수 있다.
 locals {
   app_alarms = {
     moderation-pending = {
@@ -204,6 +207,24 @@ locals {
       ok        = true
       text      = "백엔드가 5분 동안 5xx 를 5번 넘게 돌려줬다. 확인: docker logs --since 10m shadowfit-backend"
     }
+    slow-response = {
+      metric    = "SlowestUriMs"
+      statistic = "Maximum"
+      threshold = 1000
+      period    = 60
+      periods   = 2
+      ok        = true
+      text      = "평균 응답이 1초를 넘는 주소가 2분째 있다(5xx 가 없어도 운다). 어느 주소인지: journalctl -u shadowfit-outbox-metric --since -10min | grep SlowestUriMs"
+    }
+    ai-circuit-open = {
+      metric    = "CircuitOpen"
+      statistic = "Maximum"
+      threshold = 0
+      period    = 60
+      periods   = 2
+      ok        = true
+      text      = "백엔드가 AI 서버 호출을 끊은 지 2분째다 — 운동 분석이 시작되지 않는다. 확인: docker ps · docker logs --tail 100 shadowfit-ai"
+    }
   }
 }
 
@@ -215,8 +236,8 @@ resource "aws_cloudwatch_metric_alarm" "app" {
   namespace           = "ShadowFit"
   metric_name         = each.value.metric
   statistic           = each.value.statistic
-  period              = 300
-  evaluation_periods  = 1
+  period              = try(each.value.period, 300)
+  evaluation_periods  = try(each.value.periods, 1)
   threshold           = each.value.threshold
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "notBreaching"
