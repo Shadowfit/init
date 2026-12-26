@@ -1,0 +1,119 @@
+U-01	취약	PermitRootLogin=without-password 
+U-02	취약	minlen=미설정 소/대/숫자/특수=0/0/0/0 MAX=99999 MIN=0 기억=없음 
+U-03	취약	pam_faillock 줄 system-auth=0 password-auth=0 deny=미설정 
+U-04	양호	shadow 미사용 계정: 없음 
+U-05	양호	root 외 UID 0: 없음 
+U-06	취약	/etc/pam.d/su pam_wheel: 꺼짐 
+U-07	취약	원문이 예로 든 기본 계정 등: lp games ftp / 로그인 가능: root rocky 
+U-08	양호	root 그룹 추가 구성원: 없음; wheel= 
+U-09	양호	구성원 없는 일반 그룹: 없음 
+U-10	양호	겹치는 UID: 없음 
+U-11	양호	로그인 셸이 있는 시스템 계정: 없음 
+U-12	취약	TMOUT=미설정 
+U-13	양호	ENCRYPT_METHOD=SHA512, 약한 해시 계정: 없음 
+U-14	양호	PATH=/root/.local/bin:/root/bin:/usr/local/sbin:/usr/sbin:/usr/local/bin:/usr/bin 
+U-15	취약	2개(400에서 자름) /mnt/shadowfit/reference-videos /mnt/shadowfit/feed-photos 
+U-16	양호	/etc/passwd root 644 
+U-17	양호	root 소유가 아니거나 누구나 쓰는 시작 파일: 없음 
+U-18	양호	/etc/shadow root 0 
+U-19	양호	/etc/hosts root 644 
+U-20	해당없음	(x)inetd 없음 
+U-21	취약	/etc/rsyslog.conf root 644 (기준 root, 640 이하) 
+U-22	양호	/etc/services root 644 
+U-23	취약	SUID/SGID 18개, 필요 목록 밖: /usr/bin/gpasswd /usr/bin/newgrp /usr/bin/pkexec /usr/bin/write 
+U-24	양호	권한이 넓은 환경 파일: 없음 
+U-25	양호	누구나 쓰는 파일: 없음 
+U-26	양호	/dev 안 일반 파일: 없음 
+U-27	양호	rhosts/hosts.equiv: 없음 
+U-28	취약	호스트 방화벽 없음(nftables 규칙은 Docker 것뿐) 
+U-29	해당없음	/etc/hosts.lpd 없음 
+U-30	양호	umask=0022 
+U-31	양호	잘못된 홈: 없음 
+U-32	양호	로그인 가능 계정 중 홈이 없는 것: 없음 
+U-33	양호	확인이 필요한 숨김 파일: 없음 
+U-34	양호	finger 서비스 없음 또는 꺼짐 
+U-35	양호	FTP·Samba·NFS 공유 서비스 없음 또는 꺼짐 
+U-36	양호	r 계열 서비스 없음 또는 꺼짐 
+U-37	취약	기준 초과: /usr/bin/crontab(4755) /etc/crontab(644) /etc/cron.d/0hourly(644) /etc/cron.deny(644) 
+U-38	양호	echo·discard·daytime·chargen 서비스 없음 또는 꺼짐 
+U-39	양호	NFS 서비스 없음 또는 꺼짐 
+U-40	해당없음	NFS 공유 없음 
+U-41	양호	automount 서비스 없음 또는 꺼짐 
+U-42	취약	RPC: rpcbind.service rpcbind.service(enabled) rpcbind.socket rpcbind.socket(enabled) 111번: 2개 대기 
+U-43	양호	NIS 서비스 없음 또는 꺼짐 
+U-44	양호	tftp·talk 서비스 없음 또는 꺼짐 
+U-45	해당없음	메일 서버 없음(25번 대기 없음) 
+U-46	해당없음	메일 서버 없음(25번 대기 없음) 
+U-47	해당없음	메일 서버 없음(25번 대기 없음) 
+U-48	해당없음	메일 서버 없음(25번 대기 없음) 
+U-49	해당없음	DNS 서버 없음 
+U-50	해당없음	DNS 서버 없음 
+U-51	해당없음	DNS 서버 없음 
+U-52	양호	Telnet 서비스 없음 또는 꺼짐 
+U-53	해당없음	FTP 서버 없음 
+U-54	양호	FTP 서비스 없음 
+U-55	양호	ftp 계정 셸: /sbin/nologin 
+U-56	해당없음	FTP 서버 없음 
+U-57	해당없음	FTP 서버 없음 
+U-58	양호	SNMP 서비스 없음 또는 꺼짐 
+U-59	해당없음	SNMP 없음 
+U-60	해당없음	SNMP 없음 
+U-61	해당없음	SNMP 없음 
+U-62	취약	SSH Banner=none motd=0바이트 
+U-63	양호	/etc/sudoers root 440 
+U-64	취약	밀린 보안 패치 94건, 자동 적용: 없음 
+U-65	양호	chronyd A9FEA97B (169.254.169.123) Normal 
+U-66	양호	rsyslog=active auditd=active 규칙 0개 
+U-67	취약	root 소유가 아니거나 644 초과: /var/log/btmp /var/log/lastlog /var/log/wtmp 
+D-01	양호	비밀번호 없는 열린 계정: 없음 
+D-02	수동	열린 계정: root@% shadowfit@% root@localhost 
+D-03	취약	validate_password=0 default_password_lifetime=0 
+D-04	양호	root 외 관리자: 없음 
+D-05	해당없음	대상 DBMS 아님(Oracle·Altibase·Tibero) 
+D-06	양호	앱 전용 계정 1개, 지금 접속: root,shadowfit 
+D-07	양호	mysqld UID=999 (호스트 이름 systemd-coredump) 
+D-08	양호	SHA-256 미만 인증: 없음 
+D-09	해당없음	대상 DBMS 아님(Oracle·Altibase·Tibero) 
+D-10	취약	모든 곳에서 받는 계정: root@% shadowfit@%, 호스트 공개 포트: 없음 
+D-11	양호	시스템 테이블을 읽는 일반 계정: 없음 
+D-12	해당없음	원문 대상에 MySQL 없음 
+D-13	해당없음	원문 대상에 MySQL 없음 
+D-14	해당없음	원문 대상에 MySQL 없음 
+D-15	해당없음	원문 대상에 MySQL 없음 
+D-16	해당없음	원문 대상에 MySQL 없음 
+D-17	해당없음	원문 대상에 MySQL 없음 
+D-18	해당없음	원문 대상에 MySQL 없음 
+D-19	해당없음	원문 대상에 MySQL 없음 
+D-20	해당없음	원문 대상에 MySQL 없음 
+D-21	양호	GRANT OPTION 을 가진 일반 계정: 없음 
+D-22	해당없음	원문 대상에 MySQL 없음 
+D-23	해당없음	원문 대상에 MySQL 없음 
+D-24	해당없음	원문 대상에 MySQL 없음 
+D-25	수동	MySQL 8.4.13 
+D-26	해당없음	원문 대상에 MySQL 없음 
+WEB-01	해당없음	원문 대상이 Tomcat·IIS·JEUS(내장 Tomcat 은 관리 화면·설정 파일 없음) 
+WEB-02	해당없음	원문 대상이 Tomcat·IIS·JEUS(내장 Tomcat 은 관리 화면·설정 파일 없음) 
+WEB-03	해당없음	원문 대상이 Tomcat·IIS·JEUS(내장 Tomcat 은 관리 화면·설정 파일 없음) 
+WEB-13	해당없음	원문 대상이 Tomcat·IIS·JEUS(내장 Tomcat 은 관리 화면·설정 파일 없음) 
+WEB-15	해당없음	원문 대상이 Tomcat·IIS·JEUS(내장 Tomcat 은 관리 화면·설정 파일 없음) 
+WEB-23	해당없음	원문 대상이 Tomcat·IIS·JEUS(내장 Tomcat 은 관리 화면·설정 파일 없음) 
+WEB-04	양호	nginx autoindex on=0, Caddy browse 없음, /account/ 응답 404 
+WEB-05	양호	CGI·FastCGI 연결 없음 
+WEB-06	양호	../ 요청 응답 404, passwd 노출 0 
+WEB-07	취약	이미지 기본 파일 nginx:[50x.html index.html] caddy:[index.html], 실제로 내보내는 곳은 /srv/site 
+WEB-08	취약	ai-nginx: client_max_body_size 21m, Caddy max_size 1곳(api 쪽은 없음) 
+WEB-09	취약	프로세스 UID shadowfit-edge=0 shadowfit-ai-nginx=0+101 shadowfit-backend=10001 shadowfit-ai=10001  
+WEB-10	양호	열린 프록시 없음, 대상은 backend·ai·admin-web 고정 
+WEB-11	양호	웹 경로 /srv/site 는 시스템 경로와 분리, 읽기 전용=true 
+WEB-12	양호	웹 경로 안 링크 0개, nginx alias 없음 
+WEB-14	양호	nginx 설정 root 644 root 664, Caddyfile root 664 
+WEB-16	취약	ai: [server: nginx/1.31.0 via: 1.1 Caddy] api: [via: 1.1 Caddy] 
+WEB-17	양호	가상 디렉터리 없음(이름별 서버 4개만) 
+WEB-18	양호	WebDAV 설정 없음, PROPFIND 응답 405 
+WEB-19	양호	nginx ssi 꺼짐, Caddy templates 1곳(읽기 전용 정적 파일에만 적용) 
+WEB-20	양호	버전별 HTTP 응답(000=거부) 1.0=000 1.1=000 1.2=200 1.3=200  
+WEB-21	양호	http 응답 308 https://shadowfit.localhost/ 
+WEB-22	양호	404 본문 [{"detail":"Missing bearer token"}] 큰 요청 본문 [] 
+WEB-24	취약	업로드 폴더 UID·권한 10001 755, 웹 서버에 연결 안 됨 
+WEB-25	수동	nginx version: nginx/1.31.0 / caddy v2.11.9 
+WEB-26	양호	표준 출력으로 내보냄, 남이 읽는 컨테이너 로그 0개 
