@@ -73,7 +73,8 @@ with tarfile.open(sys.argv[1]) as t:
     jar = zipfile.ZipFile(io.BytesIO(t.extractfile("app.jar").read()))
 found = {}
 for n in jar.namelist():
-    m = re.search(r"/db/migration/V([0-9]+(?:[._][0-9]+)*)__[^/]*\.sql$", n)
+    # 옛 이미지의 jar 는 BOOT-INF/classes/ 아래, 라이브러리를 나눈 지금 이미지의 jar 는 맨 위에 둔다(backend/Dockerfile). 롤백 때는 옛 것도 온다.
+    m = re.search(r"(?:^|/)db/migration/V([0-9]+(?:[._][0-9]+)*)__[^/]*\.sql$", n)
     if m: found[norm(m.group(1))] = m.group(1)
 if not found: sys.exit("이미지에서 마이그레이션을 하나도 못 찾았다")
 applied, base = set(), None

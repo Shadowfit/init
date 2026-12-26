@@ -28,7 +28,7 @@ setup(){ local V=v2.29.7 P=/usr/local/lib/docker/cli-plugins U; U=https://github
   docker rm -f a3-registry >/dev/null 2>&1 || true; docker run -d --name a3-registry --restart always -p 127.0.0.1:5000:5000 registry:2 >/dev/null
   local b=$W/build; rm -rf $b; mkdir -p $b; cd $b
   docker run --rm --entrypoint cat a1-backend:rig /app/app.jar > mig.jar
-  python3 -c "import zipfile; z=zipfile.ZipFile('mig.jar','a'); z.writestr('BOOT-INF/classes/db/migration/V9990__lab_a3.sql','CREATE TABLE lab_a3 (id INT PRIMARY KEY);')"
+  python3 -c "import zipfile; z=zipfile.ZipFile('mig.jar','a'); z.writestr('db/migration/V9990__lab_a3.sql','CREATE TABLE lab_a3 (id INT PRIMARY KEY);')"
   local bad='ENV SPRING_APPLICATION_JSON={\"grpc\":{\"client\":{\"fastapi-client\":{\"address\":\"static://shadowfit-ai:9999\"}}}}'
   img(){ printf "$2" | docker build -q -t "$R/$1" -f - . >/dev/null; docker push -q "$R/$1" >/dev/null; }
   img backend:good1 'FROM a1-backend:rig\nLABEL lab=good1\n'; img backend:good2 'FROM a1-backend:rig\nLABEL lab=good2\n'
