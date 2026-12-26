@@ -19,6 +19,7 @@
   10. MySQL 버전이 운영 compose · dev compose · Testcontainers(MySqlContainerSupport) 에서 같다.
   11. 백엔드·MySQL 의 stop_grace_period 가 Spring 의 웹 종료 대기(기본 30초)보다 길다 — 짧으면 종료 도중 SIGKILL 된다.
   12. 모든 서비스가 리눅스 권한을 전부 빼고(cap_drop: ALL) ALLOWED_CAPS 에 적은 것만 되돌린다. no-new-privileges 와 읽기 전용 파일 시스템도 본다.
+  13. 서비스가 붙은 네트워크가 ALLOWED_NETWORKS 와 같고, INTERNAL_NETWORKS 는 바깥으로 못 나간다(internal: true).
 
 허용 포트를 일부러 바꿀 때는 아래 ALLOWED_PUBLISHED 를 같이 고친다 — 그것이 이 점검의 목적이다(조용히 바뀌지 않게).
 
@@ -83,6 +84,19 @@ ALLOWED_CAPS = {
 }
 # 파일 시스템을 읽기 전용으로 못 거는 서비스. 이유는 docker-compose.prod.yml 의 각 서비스 주석.
 WRITABLE_ROOTFS = {"mysql"}
+
+# 서비스가 붙는 네트워크. 외부 요청을 받는 쪽(edge·ai-nginx·admin-web)이 internal-db 에 붙으면 나눈 의미가 없다(docs/19-deployment.md §6.2).
+_BACKEND_NETWORKS = {"front", "internal-ai", "internal-db"}
+ALLOWED_NETWORKS = {
+    "edge": {"front"},
+    "admin-web": {"front"},
+    "ai-nginx": {"front", "internal-ai"},
+    "shadowfit-ai": {"internal-ai"},
+    "shadowfit-backend": _BACKEND_NETWORKS,
+    "shadowfit-backend-surge": _BACKEND_NETWORKS,
+    "mysql": {"internal-db"},
+}
+INTERNAL_NETWORKS = {"internal-ai", "internal-db"}
 
 failures = []
 
@@ -287,6 +301,7 @@ def main():
             else:
                 ok(f"{name}={path} 는 볼륨 안")
         check_hardening(full, empty_env)
+        check_networks(full, empty_env)
         check_pinned_images()
         check_mysql_version_matches()
     finally:
@@ -326,6 +341,39 @@ def check_hardening(full, empty_env):
             fail(f"{svc}: {p}")
         if not problems:
             ok(f"{svc}: 더한 권한 {sorted(cap_names(body.get('cap_add'))) or '없음'}" + ("" if body.get("read_only") else " · 쓰기 가능(예외)"))
+
+
+def check_networks(full, empty_env):
+    """13. 네트워크 분리. 프로파일 뒤에 있는 서비스까지 켜고 본다."""
+    print("\n13. 서비스마다 정해진 네트워크에만 붙는다")
+    rc, out, err = run_config({**full, "COMPOSE_PROFILES": "admin,surge"}, empty_env)
+    if rc != 0:
+        fail(f"프로파일을 모두 켜고 해석하지 못했다: {err.strip()[:300]}")
+        return
+    cfg = json.loads(out)
+    for svc, body in sorted(cfg["services"].items()):
+        nets = body.get("networks") or {}
+        want = ALLOWED_NETWORKS.get(svc)
+        if body.get("network_mode"):
+            fail(f"{svc}: network_mode={body['network_mode']} — 네트워크 분리를 벗어난다")
+        elif want is None:
+            fail(f"{svc}: ALLOWED_NETWORKS 에 없다 — 어디에 붙어야 하는지 정하고 적을 것(지금 {sorted(nets)})")
+        elif set(nets) != want:
+            fail(f"{svc}: 네트워크 {sorted(nets)} — {sorted(want)} 이어야 한다")
+        else:
+            ok(f"{svc}: {', '.join(sorted(nets))}")
+    for name in sorted(INTERNAL_NETWORKS):
+        if (cfg.get("networks", {}).get(name) or {}).get("internal"):
+            ok(f"{name} 는 바깥으로 못 나간다")
+        else:
+            fail(f"{name} 에 internal: true 가 없다 — AI·MySQL 이 인터넷으로 나갈 수 있다")
+    # 여벌은 세 네트워크 모두에서 본체와 같은 이름으로 불려야 한다. 하나라도 빠지면 교체 중 그쪽 연결이 끊긴다.
+    surge = (cfg["services"].get("shadowfit-backend-surge") or {}).get("networks") or {}
+    missing = [n for n in sorted(_BACKEND_NETWORKS) if "shadowfit-backend" not in ((surge.get(n) or {}).get("aliases") or [])]
+    if missing:
+        fail(f"shadowfit-backend-surge: {missing} 에 shadowfit-backend 별칭이 없다")
+    else:
+        ok("여벌 백엔드가 모든 네트워크에서 shadowfit-backend 로 불린다")
 
 
 # 우리가 만든 이미지(CI 가 굽는 것)는 IMAGE_TAG 로 커밋에 묶이므로 9번 대상이 아니다.

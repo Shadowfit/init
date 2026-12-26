@@ -12,6 +12,7 @@ sleep() { SECONDS=$((SECONDS + 1)); }
 dc() {
   echo "$*" >> "$WORK/calls"
   case "$*" in
+    "config --format json") echo "$CONFIG_JSON" ;;
     "config --hash"*) echo "shadowfit-backend $WANT_HASH" ;;
     *" up "*) SURGE_EXISTS=1; return "$UP_RC" ;;
     *" rm "*) SURGE_EXISTS="" ;;
@@ -22,7 +23,8 @@ docker() {
     "inspect -f {{.State.Health.Status}} shadowfit-backend") echo "$MAIN_HEALTH" ;;
     "inspect -f {{.State.Health.Status}} shadowfit-backend-surge") echo "$SURGE_HEALTH" ;;
     *config-hash*) echo old ;;
-    *IPAddress*) [ -n "$SURGE_EXISTS" ] && echo 10.0.0.9 ;;
+    *'$n'*shadowfit-mysql) echo "$MYSQL_NETS " ;;
+    *IPAddress*) [ -n "$SURGE_EXISTS" ] && echo "10.0.0.9 10.0.1.9 " ;;
     "inspect shadowfit-backend-surge") [ -n "$SURGE_EXISTS" ] ;;
     logs*) : ;;
     *) echo "예상 못 한 docker 호출: $*" >&2; return 1 ;;
@@ -34,6 +36,8 @@ source "$HERE/backend-surge.sh"
 reset() {
   : > "$WORK/log"; : > "$WORK/calls"
   MAIN_HEALTH=healthy SURGE_HEALTH=healthy WANT_HASH=new SURGE_EXISTS="" UP_RC=0 SCHEMA_UNCHANGED=1
+  MYSQL_NETS=shadowfit_internal-db
+  CONFIG_JSON='{"services":{"mysql":{"networks":{"internal-db":null}}},"networks":{"internal-db":{"name":"shadowfit_internal-db"}}}'
   echo "BACKEND_MEM_LIMIT=1024m" > "$ENV_FILE"
   printf 'MemTotal: 4000000 kB\nMemAvailable: %d kB\n' $((1024 * 1024)) > "$MEMINFO"
 }
@@ -46,6 +50,9 @@ skip() { backend_surge_up; check "$1: 배포는 계속" $? 0; check "$1: 여벌 
 reset; MAIN_HEALTH=none;        skip "첫 배포"        "정상이 아니다"
 reset; WANT_HASH=old;           skip "바뀐 것 없음"   "바뀌지 않는다"
 reset; SCHEMA_UNCHANGED="";     skip "새 마이그레이션" "마이그레이션"
+reset; MYSQL_NETS=shadowfit_shadowfit-net; skip "네트워크가 바뀜" "네트워크 구성이 바뀐다"
+reset; MYSQL_NETS=shadowfit_internal-db2;   skip "이름이 비슷할 뿐" "네트워크 구성이 바뀐다"
+reset; CONFIG_JSON="";                      skip "네트워크를 못 읽음" "네트워크 구성이 바뀐다"
 reset; echo "BACKEND_MEM_LIMIT=1025m" > "$ENV_FILE"; skip "메모리 부족" "1024MiB < 백엔드 상한 1025MiB"
 reset; echo "BACKEND_MEM_LIMIT=2g" > "$ENV_FILE";    skip "2g 표기"     "2048MiB"
 reset; : > "$ENV_FILE";         skip "상한 값 없음"   "읽지 못했다"

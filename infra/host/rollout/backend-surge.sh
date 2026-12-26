@@ -11,6 +11,7 @@
 
 BACKEND=shadowfit-backend
 SURGE=shadowfit-backend-surge
+MYSQL=shadowfit-mysql
 MEMINFO="${MEMINFO:-/proc/meminfo}"
 # Claude 선택(사용자 미확정): 180초 — 기동이 1분 안팎이고, SSM 제한 900초 안에 실패 → 롤백까지 끝나야 한다.
 SURGE_WAIT_SEC="${SURGE_WAIT_SEC:-180}"
@@ -25,6 +26,16 @@ mem_mib() {
     *[gG]) printf '%d' "$(( ${1%[gG]} * 1024 ))" 2>/dev/null ;;
     *) return 1 ;;
   esac
+}
+
+# 지금 떠 있는 MySQL 이 새 compose 가 정한 네트워크에 이미 붙어 있나. 네트워크 구성이 바뀌는 배포에서는 여벌만 새 네트워크에 떠서
+# DB 를 못 찾고, 그러면 «새 이미지가 못 뜬다» 로 배포가 멈춘다. 알아내지 못해도 실패로 본다(바로 교체하는 쪽이 안전하다).
+backend_db_reachable() {
+  local want have n
+  want="$(dc config --format json 2>/dev/null | jq -r '. as $c | $c.services.mysql.networks | keys[] | $c.networks[.].name' 2>/dev/null)"
+  have=" $(docker inspect -f '{{range $n, $_ := .NetworkSettings.Networks}}{{$n}} {{end}}' "$MYSQL" 2>/dev/null)"
+  [ -n "$want" ] || return 1
+  for n in $want; do [[ "$have" == *" $n "* ]] || return 1; done
 }
 
 # 여벌을 띄우지 않을 이유. 빈 문자열이면 띄운다.
@@ -43,6 +54,9 @@ backend_surge_reason() {
   if [ "${SCHEMA_UNCHANGED:-}" != 1 ]; then
     echo "새 DB 마이그레이션이 있다(또는 확인하지 못했다)"; return
   fi
+  if ! backend_db_reachable; then
+    echo "컨테이너 네트워크 구성이 바뀐다(또는 확인하지 못했다) — 여벌이 지금 DB 에 닿지 못한다"; return
+  fi
   local limit need avail
   limit="$(sed -n 's/^BACKEND_MEM_LIMIT=//p' "$ENV_FILE" | tail -1)"
   if ! need="$(mem_mib "$limit")"; then
@@ -58,7 +72,8 @@ backend_surge_reason() {
 # 여벌이 요청에 답하나. 호스트 포트를 열지 않으므로 컨테이너 IP 로 묻는다(deploy.sh 의 중단 시간 재기).
 backend_surge_answers() {
   local ip
-  ip="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$SURGE" 2>/dev/null)" && [ -n "$ip" ] \
+  # 네트워크가 여럿이라 주소도 여럿이다 — 호스트에서는 어느 쪽으로든 닿으므로 첫 번째를 쓴다.
+  ip="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' "$SURGE" 2>/dev/null)" && ip="${ip%% *}" && [ -n "$ip" ] \
     && curl -s -o /dev/null --max-time 2 "http://$ip:8080/"
 }
 
