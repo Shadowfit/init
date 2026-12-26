@@ -133,6 +133,7 @@ CREATE TABLE exercise_sessions (
     measurement_status   VARCHAR(30) NULL,        -- 측정하지 못한 이유. NULL이면 정상
     analysis_source      VARCHAR(10) NULL,        -- 관절을 찾은 곳
     pose_model           VARCHAR(30) NULL,
+    judgement_rule       VARCHAR(40) NULL,        -- 횟수·자세를 판정한 규칙. 예: r1-80-60
     status               ENUM('IN_PROGRESS','COMPLETED','CANCELLED','FAILED'),
     version              BIGINT NOT NULL DEFAULT 0,
     FOREIGN KEY (member_id) REFERENCES users(id) ON DELETE CASCADE,
