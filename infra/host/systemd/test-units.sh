@@ -87,11 +87,17 @@ docker run -d --name shadowfit-mysql -e MYSQL_ROOT_PASSWORD=test -e MYSQL_DATABA
   -v $REL/mysql/my.cnf:/etc/mysql/conf.d/charset.cnf:ro "$MYSQL_IMAGE" --innodb-buffer-pool-size=64M --performance-schema=ON >/dev/null || exit 1
 printf 'shadowfit_outbox_failed 0.0\nshadowfit_data_rule_violations 0.0\nhttp_server_requests_seconds_count{status="200"} 5\n' > /srv/metrics; chmod 644 /srv/metrics
 docker run -d --name shadowfit-backend -v /srv/metrics:/srv/actuator/prometheus:ro "$CADDY_IMAGE" caddy file-server --root /srv --listen :9090 >/dev/null || exit 1
-# 로그가 아니라 TCP 접속으로 본다 — 초기화용 임시 서버는 TCP 를 안 열고, 로그의 «port: 33060» 은 3306 으로 잘못 읽힌다.
-up=""
-for _ in $(seq 240); do docker exec -e MYSQL_PWD=test shadowfit-mysql mysql -h127.0.0.1 -uroot -e "SELECT 1" shadowfit >/dev/null 2>&1 && { up=1; break; }; sleep 1; done
-[ -n "$up" ] || { echo "MySQL 이 240초 안에 안 떴다"; docker logs --tail 20 shadowfit-mysql; exit 1; }
-sql() { docker exec -i -e MYSQL_PWD=test shadowfit-mysql mysql -uroot -N shadowfit; }
+# 로그의 문구가 아니라 실제 접속으로 본다. 초기화용 임시 서버는 TCP 를 안 여니 TCP 가 되면 진짜 서버이고, 작업들은 소켓으로 붙으니 소켓도 본다.
+sql() { docker exec -i -e MYSQL_PWD=test shadowfit-mysql mysql "$@" -uroot -N shadowfit; }
+up="" tcp=""
+for _ in $(seq 240); do
+  if sql -h127.0.0.1 -e "SELECT 1" >/dev/null 2>&1; then
+    sql -e "SELECT 1" >/dev/null 2>&1 && { up=1; break; }
+    [ -n "$tcp" ] || { tcp=1; echo "TCP 는 되는데 소켓이 아직 안 된다:"; docker exec shadowfit-mysql ls -la /var/run/mysqld/; docker logs --tail 12 shadowfit-mysql; }
+  fi
+  sleep 1
+done
+[ -n "$up" ] || { echo "MySQL 이 240번 안에 안 떴다"; docker exec shadowfit-mysql ls -la /var/run/mysqld/; docker logs --tail 30 shadowfit-mysql; exit 1; }
 sql <<'SQL' || exit 1
 CREATE TABLE users (id BIGINT PRIMARY KEY, created_at DATETIME, note VARCHAR(2000));
 CREATE TABLE member_erasures (member_id BIGINT PRIMARY KEY, member_created_at DATETIME, erased_at DATETIME);
