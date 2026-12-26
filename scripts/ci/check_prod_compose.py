@@ -96,6 +96,7 @@ ALLOWED_NETWORKS = {
     "shadowfit-backend-surge": _BACKEND_NETWORKS,
     "mysql": {"internal-db"},
 }
+HEAP_DUMP_CLEANUP = "infra/host/tmpfiles/shadowfit-heapdump.conf"
 INTERNAL_NETWORKS = {"internal-ai", "internal-db"}
 
 failures = []
@@ -303,6 +304,7 @@ def main():
         check_hardening(full, empty_env)
         check_networks(full, empty_env)
         check_db_accounts(full, empty_env)
+        check_heap_dump(cfg)
         check_pinned_images()
         check_mysql_version_matches()
     finally:
@@ -322,6 +324,27 @@ def check_db_accounts(full, empty_env):
         got = json.loads(out)["services"][svc].get("environment") or {}
         wrong = [k for k, v in want.items() if got.get(k) != v]
         fail(f"{svc}: 잘못 이어진 값 {wrong}") if wrong else ok(svc)
+
+
+def check_heap_dump(cfg):
+    """15. 힙 덤프가 볼륨에 남고, 호스트의 삭제 규칙이 그 볼륨을 가리킨다. 어긋나면 회원 정보가 든 파일이 조용히 계속 남는다."""
+    print("\n15. 힙 덤프는 볼륨에 남고 삭제 규칙이 있다")
+    backend = cfg["services"]["shadowfit-backend"]
+    found = re.search(r"-XX:HeapDumpPath=(\S+)", (backend.get("environment") or {}).get("JAVA_OPTS") or "")
+    if not found:
+        fail("JAVA_OPTS 에 -XX:HeapDumpPath 가 없다 — 메모리가 모자라 죽었을 때 원인을 볼 파일이 남지 않는다")
+        return
+    folder = os.path.dirname(found.group(1))
+    volume = next((v.get("source") for v in backend.get("volumes") or [] if v.get("target") == folder and v.get("type") == "volume"), None)
+    if not volume:
+        fail(f"{folder} 가 이름 있는 볼륨이 아니다 — 덤프가 컨테이너와 함께 사라지거나 써지지 않는다")
+        return
+    with open(HEAP_DUMP_CLEANUP, encoding="utf-8") as f:
+        rules = [line for line in f if line.startswith("e ")]
+    if any(f"_{volume}/_data" in line for line in rules):
+        ok(f"{folder} = 볼륨 {volume}, 삭제 규칙 있음")
+    else:
+        fail(f"{HEAP_DUMP_CLEANUP} 에 볼륨 {volume} 의 규칙이 없다 — 회원 정보가 든 덤프가 지워지지 않는다")
 
 
 def cap_names(values):

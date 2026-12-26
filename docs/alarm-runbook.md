@@ -73,6 +73,7 @@ OS가 멈춘 것으로 보여 서버가 자동으로 재부팅됐습니다.
 1. `journalctl -u shadowfit-host-metric --since '30 min ago'`에서 어느 컨테이너인지 찾습니다.
 2. `docker inspect <이름> --format '{{.State.OOMKilled}} {{.State.ExitCode}}'`로 끝난 이유를 봅니다.
 3. `docker logs --since 30m <이름>`에서 다시 뜨기 직전의 로그를 봅니다.
+4. 백엔드의 `ExitCode`가 3이고 로그에 `OutOfMemoryError`가 있으면 JVM의 힙이 모자란 것입니다. 서버는 덤프를 남기고 스스로 다시 뜹니다. 아래 «백엔드 안을 들여다보기»의 순서로 봅니다.
 
 ### container-oom
 
@@ -81,6 +82,33 @@ OS가 멈춘 것으로 보여 서버가 자동으로 재부팅됐습니다.
 1. `journalctl -k | grep -i 'out of memory'`에서 무엇이 죽었는지 봅니다.
 2. `docker stats --no-stream`과 `free -m`으로 지금 여유를 봅니다.
 3. 반복되면 `infra/terraform/variables.tf`의 메모리 한도, AI 워커 수, 인스턴스 크기를 다시 정합니다.
+
+### 백엔드 안을 들여다보기
+
+운영 이미지에는 `jcmd`, `jmap`이 없습니다. 아래 방법은 서버를 멈추지 않습니다.
+
+**응답이 멈췄을 때**: 스레드가 무엇을 기다리는지 로그에 찍습니다. 10초 간격으로 세 번 찍어 같은 곳에 머무는 스레드를 찾습니다.
+
+```bash
+docker kill --signal=QUIT shadowfit-backend
+docker logs --since 1m shadowfit-backend
+```
+
+**메모리가 계속 늘 때**: 옆에 JDK 컨테이너를 잠깐 띄워 클래스별 개수를 봅니다. 회원 정보는 나오지 않습니다. 세는 동안 전체 GC가 한 번 일어나 응답이 잠깐 멈춥니다. 시간을 두고 두 번 떠서 늘어난 클래스를 찾습니다.
+
+```bash
+docker run --rm --pid=container:shadowfit-backend --user 10001:10001 --cap-drop ALL --network none \
+  eclipse-temurin:21-jdk jcmd 1 GC.class_histogram | head -40
+```
+
+**힙이 모자라 다시 떴을 때**: 덤프가 `backend_dump` 볼륨에 있습니다.
+
+```bash
+ls -la /var/lib/docker/volumes/*_backend_dump/_data
+```
+
+- 덤프에는 회원 정보와 비밀값이 들어 있을 수 있습니다. 메신저, 이슈, 백업 버킷에 올리지 않습니다. 서버 밖으로 꺼내 분석하는 방법은 아직 정하지 않았습니다.
+- 처음 것 하나만 남습니다. 다 봤으면 바로 지웁니다. 지워야 다음 덤프가 남습니다. 두면 7일 뒤 지워집니다.
 
 ## 오류와 느려짐
 
