@@ -57,7 +57,9 @@ PY
 
 reset(){ local t; for t in $(systemctl list-unit-files 'shadowfit-*.timer' --no-legend | awk '{print $1}'); do systemctl disable --now "$t" >/dev/null 2>&1 || true; done
   docker ps -aq --filter label=com.docker.compose.project=shadowfit | xargs -r docker rm -f >/dev/null; docker network rm shadowfit_shadowfit-net >/dev/null 2>&1 || true
+  mountpoint -q /mnt/shadowfit && umount /mnt/shadowfit
   rm -rf /opt/shadowfit /mnt/shadowfit "$W/s3/deploy/state" "$W/s3/deploy/caddy"; mkdir -p /opt/shadowfit /mnt/shadowfit/{mysql,reference-videos,feed-photos}
+  mount --bind /mnt/shadowfit /mnt/shadowfit # deploy.sh 는 데이터 디스크가 붙어 있어야 진행한다(2026-12-26)
   cat > /opt/shadowfit/host.env <<'ENV'
 AWS_REGION=ap-northeast-2
 SSM_PREFIX=/lab
