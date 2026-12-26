@@ -6,6 +6,8 @@ import type {
   WeeklyReportResponse,
   DailyActivityResponse,
   SessionReportResponse,
+  VerdictReport,
+  VerdictReportRequest,
 } from '@/types/report';
 import type { DailyLogRequest } from '@/utils/dailyLog';
 
@@ -34,6 +36,12 @@ export const reportService = {
   // 세션 단위 상세 보고서
   getSessionReport: (sessionId: number) =>
     api.get<SessionReportResponse>(`/reports/session/${sessionId}`),
+
+  // 판정 오류 신고 — 이 세션에서 내가 보낸 것 / 보내기(같은 회차에 다시 보내면 이유만 바뀐다)
+  getVerdictReports: (sessionId: number) =>
+    api.get<VerdictReport[]>(`/reports/session/${sessionId}/verdict-reports`),
+  reportVerdict: (sessionId: number, body: VerdictReportRequest) =>
+    api.post<VerdictReport>(`/reports/session/${sessionId}/verdict-reports`, body),
 
   // 운동 일지(메모·기분) 저장. 같은 날이면 덮어쓰고 memo·mood 를 둘 다 대입한다 — 한쪽만 보내면 다른 쪽이 지워지므로
   // 항상 buildDailyLogRequest(utils/dailyLog.ts)로 만든 본문을 보낸다. 응답은 204.

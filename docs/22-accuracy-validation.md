@@ -47,6 +47,8 @@
 - 회차별 결과가 없으면 `rep_no`와 `ai_rep_label`을 비워 둡니다. 이때는 횟수만 비교합니다.
 - 분석하지 못한 영상은 `measured_status`에 `no_person`, `no_rep`, `not_fully_visible` 등을 적습니다. `ok`가 아닌 영상은 따로 집계합니다.
 
+관리자 웹 «판정 신고»에서 받은 `labels.csv`와 `results.csv`도 같은 형식입니다. 회원이 틀렸다고 한 회차만 모은 것이라 **영상 결과와 합치지 않습니다**([판정 오류 신고](./decisions/verdict-report.md)).
+
 ## 4. 비교
 
 ```bash

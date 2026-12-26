@@ -5,6 +5,7 @@ import { AlertTriangle, Sparkles, type LucideIcon } from '@/components/ui/icons'
 import { COLORS, SPACING } from '@/constants/Colors';
 import FeedbackTimeline from '@/components/report/FeedbackTimeline';
 import PoseSnapshot from '@/components/report/PoseSnapshot';
+import VerdictReport from '@/components/report/VerdictReport';
 import type { SessionFeedbackSummary } from '@/types/feedback';
 import { FEEDBACK_TYPE_LABEL } from '@/types/feedback';
 import type { SessionReportResponse } from '@/types/report';
@@ -182,6 +183,7 @@ export function RepTrendSection({ report, rejected, thresholds, getSyncColor }: 
       {rejected > 0 && (
         <Text style={styles.trendNote}>회색 ✕ = 미인정 시도 — 횟수엔 안 들어가고 점수엔 들어가요</Text>
       )}
+      <VerdictReport sessionId={report.sessionId} reps={report.repTrend} />
     </View>
   );
 }

@@ -300,7 +300,7 @@ export interface paths {
          * 문의 목록
          * @description OPEN(기본)은 오래 기다린 것부터, ANSWERED 는 최근에 답한 것부터.
          */
-        get: operations["list_4"];
+        get: operations["list_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -654,6 +654,66 @@ export interface paths {
          */
         get: operations["getOverview"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/verdict-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 판정 오류 신고 목록
+         * @description OPEN(기본)은 오래 기다린 것부터, REVIEWED 는 최근에 확인한 것부터.
+         */
+        get: operations["list_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/verdict-reports/labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 라벨 내보내기
+         * @description 정답을 정한 신고만 accuracy_report.py 의 labels.csv·results.csv 내용으로 준다.
+         */
+        get: operations["labels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/verdict-reports/{id}/truth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 정답 정하기 (다시 정하면 덮어쓴다)
+         * @description 없는 신고 404(VR004).
+         */
+        put: operations["review"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1305,7 +1365,7 @@ export interface paths {
          * 내 문의 목록
          * @description 최근 것부터 100건. 답변이 있으면 함께 온다.
          */
-        get: operations["mine"];
+        get: operations["mine_1"];
         put?: never;
         /**
          * 문의하기
@@ -1895,6 +1955,27 @@ export interface paths {
         get: operations["getSessionReport"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/session/{sessionId}/verdict-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 이 세션에서 내가 보낸 판정 오류 신고 */
+        get: operations["mine"];
+        put?: never;
+        /**
+         * 판정 오류 신고 (같은 회차에 다시 보내면 이유만 바뀐다)
+         * @description 리포트에 없는 회차 404(VR001), 관리자가 이미 확인한 회차 409(VR002), 회차 종류와 안 맞는 이유 400(VR003).
+         */
+        post: operations["report_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2795,6 +2876,39 @@ export interface components {
              * @example 42
              */
             todaySessionCount: number;
+        };
+        AdminVerdictReportDto: {
+            /** @description 그 회차의 교정 알림 종류(FeedbackType) */
+            aiFeedback: string[];
+            /** @description AI 가 좋은 자세로 보았다(정석 기준 이상이고 교정 알림 없음) */
+            aiGood: boolean;
+            /**
+             * Format: double
+             * @description 가장 깊이 앉았을 때의 무릎각(도)
+             */
+            aiKneeAngle: number | null;
+            /** @description 세지 않은 이유(RejectedAttemptReason) */
+            aiRejectReason: string | null;
+            /** Format: double */
+            aiSyncRate: number;
+            counted: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            exerciseName: string;
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            reason: "SCORE_TOO_LOW" | "SCORE_TOO_HIGH" | "WRONG_FEEDBACK" | "NOT_A_REP" | "SHOULD_COUNT";
+            /** Format: int32 */
+            repNo: number;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            /** @description 확인한 관리자 */
+            reviewedBy: string | null;
+            /** Format: int64 */
+            sessionId: number;
+            /** @enum {string|null} */
+            truth: "GOOD" | "BAD" | "NOT_A_REP" | "UNKNOWN" | null;
         };
         Agreed: {
             /** Format: date-time */
@@ -4069,6 +4183,35 @@ export interface components {
             totalPages: number;
         };
         /** @description 페이징 목록 응답 */
+        PageResponseAdminVerdictReportDto: {
+            /** @description 현재 페이지 내용 */
+            content: components["schemas"]["AdminVerdictReportDto"][];
+            /**
+             * Format: int32
+             * @description 현재 페이지 번호 (0부터)
+             * @example 0
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 페이지 크기
+             * @example 20
+             */
+            size: number;
+            /**
+             * Format: int64
+             * @description 조건에 맞는 전체 건수
+             * @example 1234
+             */
+            totalElements: number;
+            /**
+             * Format: int32
+             * @description 전체 페이지 수
+             * @example 62
+             */
+            totalPages: number;
+        };
+        /** @description 페이징 목록 응답 */
         PageResponseModerationActionDto: {
             /** @description 현재 페이지 내용 */
             content: components["schemas"]["ModerationActionDto"][];
@@ -4481,6 +4624,47 @@ export interface components {
         UnreadAnswerCountDto: {
             /** Format: int64 */
             count: number;
+        };
+        VerdictLabelExportDto: {
+            /**
+             * Format: int32
+             * @description 들어간 회차 수
+             */
+            count: number;
+            /** @description labels.csv 내용 — 사람이 확인한 정답 */
+            labels: string;
+            /** @description results.csv 내용 — 신고할 때의 AI 판정 */
+            results: string;
+        };
+        VerdictReportDto: {
+            counted: boolean;
+            /** @enum {string} */
+            reason: "SCORE_TOO_LOW" | "SCORE_TOO_HIGH" | "WRONG_FEEDBACK" | "NOT_A_REP" | "SHOULD_COUNT";
+            /** Format: int32 */
+            repNo: number;
+            /** @description 관리자가 확인했다 — 이유를 더 바꿀 수 없다 */
+            reviewed: boolean;
+        };
+        VerdictReportRequestDto: {
+            /** @description 인정 회차면 true, 미인정 시도면 false */
+            counted: boolean;
+            /**
+             * @description SHOULD_COUNT 는 미인정 시도에만, 나머지는 인정 회차에만
+             * @enum {string}
+             */
+            reason: "SCORE_TOO_LOW" | "SCORE_TOO_HIGH" | "WRONG_FEEDBACK" | "NOT_A_REP" | "SHOULD_COUNT";
+            /**
+             * Format: int32
+             * @description counted 면 repNumber, 아니면 attemptNumber
+             */
+            repNo: number;
+        };
+        VerdictReviewRequestDto: {
+            /**
+             * @description GOOD · BAD · NOT_A_REP · UNKNOWN(알 수 없음, 라벨에서 뺀다)
+             * @enum {string}
+             */
+            truth: "GOOD" | "BAD" | "NOT_A_REP" | "UNKNOWN";
         };
         /** @description 운동세션 시작 req dto(앱->스프링) */
         VideoRequestDto: {
@@ -5038,7 +5222,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query?: {
                 status?: "OPEN" | "ANSWERED";
@@ -5537,6 +5721,74 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["AdminStatsOverviewDto"];
                 };
+            };
+        };
+    };
+    list_4: {
+        parameters: {
+            query?: {
+                status?: "OPEN" | "REVIEWED";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseAdminVerdictReportDto"];
+                };
+            };
+        };
+    };
+    labels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerdictLabelExportDto"];
+                };
+            };
+        };
+    };
+    review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerdictReviewRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -6367,7 +6619,7 @@ export interface operations {
             };
         };
     };
-    mine: {
+    mine_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -7103,6 +7355,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SessionReportResponseDto"];
+                };
+            };
+        };
+    };
+    mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerdictReportDto"][];
+                };
+            };
+        };
+    };
+    report_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerdictReportRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerdictReportDto"];
                 };
             };
         };
