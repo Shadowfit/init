@@ -302,9 +302,14 @@ services:
       # 워커 프로세스 수 — entrypoint.sh 가 이 값으로 몇 개를 띄우고 포트를 어떻게 나눌지
       # 정한다. 위 shadowfit-backend 의 AI_CHANNEL_POOL_SIZE 와 같은 소스다.
       AI_WORKER_COUNT: ${AI_WORKER_COUNT:-3}
+      # Spring 이 받기 전의 회차 좌표·완료 통보를 파일로 남긴다 — AI 가 재시작해도 이어 보낸다. 끄려면 AI_SPOOL_DIR= 로 비운다.
+      AI_SPOOL_DIR: ${AI_SPOOL_DIR-/var/spool/shadowfit-ai}
     volumes:
       # 위 shadowfit-backend 와 같은 폴더 — 읽기 전용.
       - ${REFERENCE_VIDEO_HOST_DIR:-./data/reference-videos}:/data/reference-videos:ro
+      # 루트 디스크의 이름 있는 볼륨 — 컨테이너를 다시 만들어도 남는다. 몸 좌표라 매일 스냅숏을 뜨는 데이터 디스크(/mnt/shadowfit)에는
+      # 두지 않는다(docs/decisions/ai-result-spool.md).
+      - ai_spool:/var/spool/shadowfit-ai
     healthcheck:
       # 워커 0(8000)만 보던 것을 AI_WORKER_COUNT 만큼 전부 확인한다 — dev(docker-compose.yml, #580)와 같다.
       # entrypoint.sh 가 죽은 워커만 다시 띄우므로(D5), 워커 0 만 보면 다른 워커가 못 뜨는 상태가 healthy 로 숨는다(#430).
@@ -417,6 +422,8 @@ networks:
 
 volumes:
   mysql_data:
+    driver: local
+  ai_spool:
     driver: local
   caddy_data:
   caddy_config:
