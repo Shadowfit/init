@@ -5,7 +5,8 @@
 관련 문서: [`./on-device-pose-detection.md`](./on-device-pose-detection.md)(A안. 이 문서 §1의 전제) ·
 [`./architecture-review-2026-08-11.md`](./architecture-review-2026-08-11.md)(8월 회고. 결함과 다시 설계한다면 바꿀 것) ·
 [`../adr/0008-defer-redis-introduction.md`](../adr/0008-defer-redis-introduction.md) ·
-[`./binlog-shipper-ops.md`](./binlog-shipper-ops.md)
+[`./binlog-shipper-ops.md`](./binlog-shipper-ops.md) ·
+[`../tasks/46-infra-book-chapters-2026-12-27.md`](../tasks/46-infra-book-chapters-2026-12-27.md)(인프라 책에서 가져와 적용할 장)
 
 ---
 
