@@ -354,7 +354,7 @@ export const UC = [
   {
     id: 'C-01', name: '세션 리포트', status: 'done', demo: 6, actors: ['회원'],
     screen: 'app/report/[id].tsx',
-    api: ['GET /reports/session/{id}', 'GET /sessions/{id}/feedback-summary', 'GET /sessions/{id}/feedbacks'],
+    api: ['GET /reports/session/{id}', 'GET /sessions/{id}/feedback-summary', 'GET /sessions/{id}/feedbacks', 'GET · POST /reports/session/{id}/verdict-reports'],
     pre: '끝낸 운동',
     main: [
       '운동을 끝내거나 홈에서 운동 기록을 눌러 리포트를 엽니다.',
@@ -368,8 +368,9 @@ export const UC = [
       '결과를 아직 정리하는 중이면 안내하고 잠시 뒤 다시 불러옵니다.',
       'AI 결과를 끝내 받지 못했으면 저장된 자세 기록으로 만든 리포트라고 알려 줍니다.',
       '횟수만 측정하는 종목이면 싱크로율을 표시하지 않습니다.',
+      '회차 판정이 틀렸으면 «이 판정이 틀렸어요»에서 회차와 이유를 골라 알립니다. 관리자가 확인합니다(G-08).',
     ],
-    post: '읽기 전용. 이 화면에서 동작 비교(C-07), 공유(E-14), 삭제(B-10)로 이어집니다.',
+    post: '리포트의 점수와 횟수는 바뀌지 않습니다. 이 화면에서 동작 비교(C-07), 공유(E-14), 삭제(B-10)로 이어집니다.',
   },
   {
     id: 'C-07', name: '3D 동작 비교', status: 'done', actors: ['회원'],
@@ -699,11 +700,11 @@ export const UC = [
   },
   {
     id: 'G-08', name: '신고 처리 · 회원 정지', status: 'backend', actors: ['관리자'],
-    screen: 'admin-web: Reports.tsx · Members.tsx',
-    api: ['GET /admin/reports', 'POST /admin/reports/targets/{targetType}/{targetId}/remove · restore', 'GET /admin/moderation-actions', 'POST /admin/members/{id}/suspend', 'POST /admin/members/{id}/unsuspend'],
-    pre: '관리자 권한, 접수된 신고(E-15)',
+    screen: 'admin-web: Reports.tsx · Members.tsx · VerdictReports.tsx',
+    api: ['GET /admin/reports', 'POST /admin/reports/targets/{targetType}/{targetId}/remove · restore', 'GET /admin/moderation-actions', 'POST /admin/members/{id}/suspend', 'POST /admin/members/{id}/unsuspend', 'GET /admin/verdict-reports', 'PUT /admin/verdict-reports/{id}/truth', 'GET /admin/verdict-reports/labels'],
+    pre: '관리자 권한, 접수된 신고(E-15, C-01)',
     main: ['신고가 오래된 순서로 내용을 확인합니다.', '글을 지우거나, 신고를 기각하거나, 회원을 7일·30일·영구 정지합니다.', '조치 기록에서 누가 언제 처리했는지 봅니다.'],
-    alt: ['잘못 숨긴 글은 복구할 수 있습니다.', '관리자 계정은 정지할 수 없습니다.'],
+    alt: ['잘못 숨긴 글은 복구할 수 있습니다.', '관리자 계정은 정지할 수 없습니다.', '판정 오류 신고(C-01)는 «판정 신고»에서 정답을 정하고 라벨 파일로 받습니다.'],
     post: '정지된 회원은 로그인할 수 없고 글과 응원도 보이지 않습니다. 정지가 끝나면 다시 보입니다.',
   },
   {

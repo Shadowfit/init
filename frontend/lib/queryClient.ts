@@ -59,5 +59,6 @@ export const queryKeys = {
   // `report` 접두를 쓰지 않는다 — 기록 삭제가 reportAll 을 무효화하는데, 그때 열려 있는 «방금 지운 리포트» 를 다시 받게 된다.
   sessionReport: (sessionId: number) => ['session-report', sessionId] as const,
   sessionFeedback: (sessionId: number) => ['session-feedback', sessionId] as const,
+  verdictReports: (sessionId: number) => ['verdict-reports', sessionId] as const,
   tts: (email: string) => ['preferences', 'tts', email] as const,
 };

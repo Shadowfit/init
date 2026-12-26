@@ -13,6 +13,7 @@ import Categories from './pages/Categories';
 import Groups from './pages/Groups';
 import FeedPosts from './pages/FeedPosts';
 import Reports from './pages/Reports';
+import VerdictReports from './pages/VerdictReports';
 
 export default function App() {
   const { user, ready } = useAuth();
@@ -33,6 +34,7 @@ const NAV = [
     { to: '/', label: '대시보드', icon: Icon.dashboard, end: true },
     { to: '/members', label: '회원', icon: Icon.users },
     { to: '/sessions', label: '운동 세션', icon: Icon.activity },
+    { to: '/verdict-reports', label: '판정 신고', icon: Icon.flag },
     { to: '/inquiries', label: '문의', icon: Icon.message },
     { to: '/notices', label: '공지사항', icon: Icon.megaphone },
     { to: '/outbox', label: '전송 실패', icon: Icon.activity },
@@ -87,6 +89,7 @@ function Shell() {
           <Route path="/members" element={<Members />} />
           <Route path="/sessions" element={<Sessions />} />
           <Route path="/outbox" element={<OutboxFailed />} />
+          <Route path="/verdict-reports" element={<VerdictReports />} />
           <Route path="/inquiries" element={<Inquiries />} />
           <Route path="/notices" element={<Notices />} />
           <Route path="/exercises" element={<Exercises />} />

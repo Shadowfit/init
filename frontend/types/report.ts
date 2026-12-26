@@ -130,3 +130,8 @@ export type LungeStepLengthAnalysis = S['LungeStepLengthAnalysisDto'];
 export type SessionSet = S['SessionSetDto'];
 
 export type SessionReportResponse = S['SessionReportResponseDto'];
+
+/* ── 판정 오류 신고 (docs/decisions/verdict-report.md) ── */
+export type VerdictReport = S['VerdictReportDto'];
+export type VerdictReportRequest = S['VerdictReportRequestDto'];
+export type VerdictReason = VerdictReport['reason'];
