@@ -1,0 +1,21 @@
+# AI Pod 의 gRPC 포트(8585)는 shadowfit-backend 서비스 계정만 부를 수 있다. HTTP(8000)는 건드리지 않는다.
+apiVersion: policy.linkerd.io/v1alpha1
+kind: MeshTLSAuthentication
+metadata: { name: only-backend, namespace: shadowfit }
+spec:
+  identityRefs: [{ kind: ServiceAccount, name: shadowfit-backend }]
+---
+apiVersion: policy.linkerd.io/v1alpha1
+kind: AuthorizationPolicy
+metadata: { name: ai-grpc-only-backend, namespace: shadowfit }
+spec:
+  targetRef: { group: policy.linkerd.io, kind: Server, name: shadowfit-ai-grpc }
+  requiredAuthenticationRefs: [{ group: policy.linkerd.io, kind: MeshTLSAuthentication, name: only-backend }]
+---
+apiVersion: policy.linkerd.io/v1beta3
+kind: Server
+metadata: { name: shadowfit-ai-grpc, namespace: shadowfit }
+spec:
+  podSelector: { matchLabels: { app: shadowfit-ai } }
+  port: grpc
+  proxyProtocol: gRPC

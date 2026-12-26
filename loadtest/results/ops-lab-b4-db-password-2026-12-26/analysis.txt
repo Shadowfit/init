@@ -1,0 +1,107 @@
+## back-1  요청 2191  앞단 끊김 37 (67~199초)  서버 오류 0 (-) {}  p95 87 최대 1462ms
+   0 normal · 20 alter dual · 20 deploy new · 129 deployed new 0 · 149 deploy old · 272 deployed old 0 · 292 alter back · 293 alter discard · 313 end   old 됨 / new 안 됨
+    29 0 URLError <urlopen error [Errno 111] Connection refused>
+    6 0 URLError <urlopen error [Errno 104] Connection reset by peer>
+    1 0 URLError <urlopen error TLS/SSL connection has been closed (EOF) (_ssl
+    1 0 URLError <urlopen error [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert 
+## back-2  요청 2191  앞단 끊김 35 (68~199초)  서버 오류 0 (-) {}  p95 90 최대 1491ms
+   0 normal · 20 alter dual · 20 deploy new · 129 deployed new 0 · 149 deploy old · 272 deployed old 0 · 293 alter back · 293 alter discard · 313 end   old 됨 / new 안 됨
+    31 0 URLError <urlopen error [Errno 111] Connection refused>
+    3 0 URLError <urlopen error [Errno 104] Connection reset by peer>
+    1 0 URLError <urlopen error TLS/SSL connection has been closed (EOF) (_ssl
+## back-3  요청 2086  앞단 끊김 35 (67~199초)  서버 오류 0 (-) {}  p95 97 최대 1957ms
+   0 normal · 20 alter dual · 20 deploy new · 129 deployed new 0 · 149 deploy old · 258 deployed old 0 · 278 alter back · 278 alter discard · 298 end   old 됨 / new 안 됨
+    30 0 URLError <urlopen error [Errno 111] Connection refused>
+    5 0 URLError <urlopen error [Errno 104] Connection reset by peer>
+## control-1  요청 1155  앞단 끊김 18 (67~70초)  서버 오류 0 (-) {}  p95 91 최대 1480ms
+   0 normal · 20 deploy new · 145 deployed new 0 · 165 end   old 됨 / new 안 됨
+    16 0 URLError <urlopen error [Errno 111] Connection refused>
+    1 0 URLError <urlopen error TLS/SSL connection has been closed (EOF) (_ssl
+    1 0 URLError <urlopen error [Errno 104] Connection reset by peer>
+## control-2  요청 1155  앞단 끊김 18 (67~70초)  서버 오류 0 (-) {}  p95 90 최대 1418ms
+   0 normal · 20 deploy new · 145 deployed new 0 · 165 end   old 됨 / new 안 됨
+    15 0 URLError <urlopen error [Errno 111] Connection refused>
+    2 0 URLError <urlopen error TLS/SSL connection has been closed (EOF) (_ssl
+    1 0 URLError <urlopen error [Errno 104] Connection reset by peer>
+## control-3  요청 1156  앞단 끊김 17 (68~71초)  서버 오류 0 (-) {}  p95 91 최대 1163ms
+   0 normal · 20 deploy new · 145 deployed new 0 · 165 end   old 됨 / new 안 됨
+    14 0 URLError <urlopen error [Errno 111] Connection refused>
+    2 0 URLError <urlopen error [Errno 104] Connection reset by peer>
+    1 0 URLError <urlopen error TLS/SSL connection has been closed (EOF) (_ssl
+## dual-1  요청 1183  앞단 끊김 18 (67~70초)  서버 오류 0 (-) {}  p95 87 최대 1772ms
+   0 normal · 20 alter dual · 20 deploy new · 129 deployed new 0 · 149 alter discard · 169 end   old 안 됨 / new 됨
+    15 0 URLError <urlopen error [Errno 111] Connection refused>
+    2 0 URLError <urlopen error [Errno 104] Connection reset by peer>
+    1 0 URLError <urlopen error TLS/SSL connection has been closed (EOF) (_ssl
+## dual-2  요청 1260  앞단 끊김 22 (68~71초)  서버 오류 0 (-) {}  p95 76 최대 1152ms
+   0 normal · 20 alter dual · 20 deploy new · 140 deployed new 0 · 160 alter discard · 180 end   old 안 됨 / new 됨
+    14 0 URLError <urlopen error [Errno 111] Connection refused>
+    6 0 URLError <urlopen error [Errno 104] Connection reset by peer>
+    1 0 RemoteDisconnected Remote end closed connection without response
+    1 0 URLError <urlopen error TLS/SSL connection has been closed (EOF) (_ssl
+## dual-3  요청 1183  앞단 끊김 19 (67~70초)  서버 오류 0 (-) {}  p95 94 최대 1422ms
+   0 normal · 20 alter dual · 20 deploy new · 128 deployed new 0 · 149 alter discard · 169 end   old 안 됨 / new 됨
+    16 0 URLError <urlopen error [Errno 111] Connection refused>
+    2 0 URLError <urlopen error [Errno 104] Connection reset by peer>
+    1 0 URLError <urlopen error [SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert 
+## dualboth-1  요청 1351  앞단 끊김 165 (74~96초)  서버 오류 14 (70~72초) {503: 14}  p95 84 최대 1322ms
+   0 normal · 20 alter dual · 20 deploy new · 153 deployed new 0 · 173 alter discard · 193 end   old 안 됨 / new 됨
+    81 0 URLError <urlopen error [Errno 111] Connection refused>
+    57 0 URLError <urlopen error TLS/SSL connection has been closed (EOF) (_ssl
+    15 0 URLError <urlopen error [Errno 104] Connection reset by peer>
+    14 503 {"status":503,"code":"C009","message":"일시적으로 서비스를 이용할 수 없습니다. 잠�
+## dualboth-2  요청 1323  앞단 끊김 165 (72~94초)  서버 오류 14 (68~70초) {503: 14}  p95 82 최대 1119ms
+   0 normal · 20 alter dual · 20 deploy new · 149 deployed new 0 · 169 alter discard · 189 end   old 안 됨 / new 됨
+    81 0 URLError <urlopen error [Errno 111] Connection refused>
+    61 0 URLError <urlopen error TLS/SSL connection has been closed (EOF) (_ssl
+    14 503 {"status":503,"code":"C009","message":"일시적으로 서비스를 이용할 수 없습니다. 잠�
+    12 0 URLError <urlopen error [Errno 104] Connection reset by peer>
+## dualboth-3  요청 1456  앞단 끊김 161 (72~94초)  서버 오류 14 (69~71초) {503: 14}  p95 80 최대 1163ms
+   0 normal · 20 alter dual · 20 deploy new · 168 deployed new 0 · 188 alter discard · 208 end   old 안 됨 / new 됨
+    81 0 URLError <urlopen error [Errno 111] Connection refused>
+    51 0 URLError <urlopen error TLS/SSL connection has been closed (EOF) (_ssl
+    22 0 URLError <urlopen error [Errno 104] Connection reset by peer>
+    14 503 {"status":503,"code":"C009","message":"일시적으로 서비스를 이용할 수 없습니다. 잠�
+## once-1  요청 1043  앞단 끊김 17 (67~70초)  서버 오류 0 (-) {}  p95 91 최대 1528ms
+   0 normal · 20 alter once · 20 deploy new · 129 deployed new 0 · 149 end   old 안 됨 / new 됨
+    15 0 URLError <urlopen error [Errno 111] Connection refused>
+    2 0 URLError <urlopen error [Errno 104] Connection reset by peer>
+## once-2  요청 1050  앞단 끊김 20 (67~70초)  서버 오류 0 (-) {}  p95 86 최대 1177ms
+   0 normal · 20 alter once · 20 deploy new · 130 deployed new 0 · 150 end   old 안 됨 / new 됨
+    15 0 URLError <urlopen error [Errno 111] Connection refused>
+    3 0 URLError <urlopen error TLS/SSL connection has been closed (EOF) (_ssl
+    2 0 URLError <urlopen error [Errno 104] Connection reset by peer>
+## once-3  요청 1155  앞단 끊김 16 (68~70초)  서버 오류 1 (127~127초) {502: 1}  p95 89 최대 1944ms
+   0 normal · 20 alter once · 20 deploy new · 145 deployed new 0 · 165 end   old 안 됨 / new 됨
+    15 0 URLError <urlopen error [Errno 111] Connection refused>
+    1 0 URLError <urlopen error TLS/SSL connection has been closed (EOF) (_ssl
+    1 502 
+## pooldual-1  요청 17080  앞단 끊김 0 (-)  서버 오류 0 (-) {}  p95 23 최대 205ms
+   0 normal · 20 alter dual · 2440 end   old 됨 / new 됨
+## poolonce-1  요청 17080  앞단 끊김 3897 (1860~2440초)  서버 오류 961 (1746~1884초) {503: 961}  p95 25 최대 161ms
+   0 normal · 20 alter once · 2440 end   old 안 됨 / new 됨
+    3897 0 timeout The read operation timed out
+    961 503 {"status":503,"code":"C009","message":"일시적으로 서비스를 이용할 수 없습니다. 잠�
+## poolonce-2  요청 17080  앞단 끊김 3863 (1861~2440초)  서버 오류 959 (1751~1889초) {503: 959}  p95 25 최대 610ms
+   0 normal · 20 alter once · 2440 end   old 안 됨 / new 됨
+    3863 0 timeout The read operation timed out
+    959 503 {"status":503,"code":"C009","message":"일시적으로 서비스를 이용할 수 없습니다. 잠�
+## poolonce-3  요청 17080  앞단 끊김 3830 (1870~2440초)  서버 오류 956 (1756~1894초) {503: 956}  p95 26 최대 494ms
+   0 normal · 20 alter once · 2440 end   old 안 됨 / new 됨
+    3830 0 timeout The read operation timed out
+    956 503 {"status":503,"code":"C009","message":"일시적으로 서비스를 이용할 수 없습니다. 잠�
+## typo-1  요청 3234  앞단 끊김 0 (-)  서버 오류 0 (-) {}  p95 35 최대 351ms
+   0 normal · 20 deploy typo · 395 deployed typo 1 · 415 deploy old · 442 deployed old 0 · 462 end   old 됨 / new 안 됨
+## typo-2  요청 3220  앞단 끊김 0 (-)  서버 오류 0 (-) {}  p95 38 최대 387ms
+   0 normal · 20 deploy typo · 395 deployed typo 1 · 415 deploy old · 440 deployed old 0 · 460 end   old 됨 / new 안 됨
+## typo-3  요청 3227  앞단 끊김 0 (-)  서버 오류 0 (-) {}  p95 37 최대 401ms
+   0 normal · 20 deploy typo · 395 deployed typo 1 · 415 deploy old · 441 deployed old 0 · 461 end   old 됨 / new 안 됨
+# 합계 (요청·앞단 끊김·서버 오류)
+back      3판  2191·37·0  2191·35·0  2086·35·0
+control   3판  1155·18·0  1155·18·0  1156·17·0
+dual      3판  1183·18·0  1260·22·0  1183·19·0
+dualboth  3판  1351·165·14  1323·165·14  1456·161·14
+once      3판  1043·17·0  1050·20·0  1155·16·1
+pooldual  1판  17080·0·0
+poolonce  3판  17080·3897·961  17080·3863·959  17080·3830·956
+typo      3판  3234·0·0  3220·0·0  3227·0·0

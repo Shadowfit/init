@@ -8,7 +8,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 C="bundle-test-$$"; V="bundle-verify-$$"; IMG="bundle-test-img-$$"
 WORK="$(mktemp -d)"
 PASS=0; FAIL=0
-cleanup() { docker rm -f -v "$C" "$V" >/dev/null 2>&1 || true; docker rmi -f "$IMG:new" "$IMG:same" "$IMG:empty" >/dev/null 2>&1 || true; rm -rf "$WORK"; }
+cleanup() { docker rm -f -v "$C" "$V" >/dev/null 2>&1 || true; docker rmi -f "$IMG:new" "$IMG:same" "$IMG:empty" "$IMG:oldsame" "$IMG:oldnew" >/dev/null 2>&1 || true; rm -rf "$WORK"; }
 trap cleanup EXIT
 ok()  { PASS=$((PASS + 1)); printf '  ✓ %s\n' "$1"; }
 bad() { FAIL=$((FAIL + 1)); printf '  ✗ %s\n' "$1"; }
@@ -90,22 +90,25 @@ check "형식이 다른 경로(../)는 건너뛴다" grep -q "형식이 다른 �
 echo keep > "$WORK/rp/$P1"; rest; [ "$(cat "$WORK/rp/$P1")" = keep ] && ok "이미 있는 파일은 덮지 않는다" || bad "덮어썼다"
 
 echo "3. 마이그레이션 직전 백업"
-image() { # image <태그> <마이그레이션 파일 이름…>
+image() { # image <태그> <마이그레이션 파일 이름…>   JAR_ROOT: jar 안의 클래스 위치(지금 이미지는 맨 위, 옛 이미지는 BOOT-INF/classes/)
   local tag="$1"; shift; mkdir -p "$WORK/img"
-  (cd "$WORK/img" && "$PY" - app.jar "$@") <<'PYEOF'
+  (cd "$WORK/img" && "$PY" - app.jar "${JAR_ROOT:-}" "$@") <<'PYEOF'
 import sys, zipfile
 with zipfile.ZipFile(sys.argv[1], "w") as z:
-    z.writestr("BOOT-INF/classes/application.yml", "")
-    for n in sys.argv[2:]: z.writestr("BOOT-INF/classes/db/migration/" + n, "select 1;")
+    z.writestr(sys.argv[2] + "application.yml", "")
+    for n in sys.argv[3:]: z.writestr(sys.argv[2] + "db/migration/" + n, "select 1;")
 PYEOF
   printf 'FROM mysql:8.4.13\nCOPY app.jar /app/app.jar\n' > "$WORK/img/Dockerfile"
   (cd "$WORK/img" && docker build -q -t "$IMG:$tag" . >/dev/null)
 }
 image same V1__baseline.sql V2__two.sql; image new V1__baseline.sql V2__two.sql V3__three.sql V10__ten.sql; image empty
+JAR_ROOT=BOOT-INF/classes/ image oldsame V1__baseline.sql V2__two.sql; JAR_ROOT=BOOT-INF/classes/ image oldnew V1__baseline.sql V2__two.sql V3__three.sql
 pre() { rm -rf "$WORK/bk"; PYTHON="$PY" BACKUP_DIR="$WORK/bk" BACKUP_MIN_BYTES=100 bash "$HERE/pre-migration-backup.sh" "$@" > "$WORK/pre.out" 2>&1; }
 dumps() { ls "$WORK/bk"/*.sql.gz 2>/dev/null | wc -l | tr -d ' '; }
 pre "$IMG:same" && [ "$(dumps)" = 0 ] && ok "새 마이그레이션이 없으면 뜨지 않는다" || bad "$(cat "$WORK/pre.out")"
 pre "$IMG:new" && [ "$(dumps)" = 1 ] && grep -q "V3 V10 " "$WORK/pre.out" && ok "있으면 먼저 뜨고 무엇인지 남긴다" || bad "$(cat "$WORK/pre.out")"
+pre "$IMG:oldsame" && [ "$(dumps)" = 0 ] && ok "라이브러리를 나누기 전 이미지(BOOT-INF)도 읽는다 — 새것 없음" || bad "$(cat "$WORK/pre.out")"
+pre "$IMG:oldnew" && [ "$(dumps)" = 1 ] && grep -q "마이그레이션: V3 " "$WORK/pre.out" && ok "라이브러리를 나누기 전 이미지도 읽는다 — 새것 있음" || bad "$(cat "$WORK/pre.out")"
 pre "$IMG:empty" && [ "$(dumps)" = 1 ] && ok "목록을 못 읽으면 뜬다" || bad "$(cat "$WORK/pre.out")"
 if BACKUP_KEEP=abc pre "$IMG:new"; then bad "백업이 실패했는데 통과"; else ok "백업이 실패하면 종료 코드 1(배포 중단)"; fi
 touch "$WORK/aws_fail"

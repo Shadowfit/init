@@ -25,6 +25,8 @@ on:
       - 'ai-server/entrypoint.sh'
       - 'docker-compose.prod.yml'
       - 'scripts/ci/hardening_overlay.py'
+      - 'infra/host/db/app-user.sql'
+      - 'infra/host/db/apply-app-user.sh'
 
 concurrency:
   group: full-stack-${{ github.ref }}
@@ -49,6 +51,7 @@ jobs:
           sed -i \
             -e "s|^MYSQL_ROOT_PASSWORD=.*|MYSQL_ROOT_PASSWORD=$(rand)|" \
             -e "s|^MYSQL_PASSWORD=.*|MYSQL_PASSWORD=${db_pw}|" \
+            -e "s|^DB_USERNAME=.*|DB_USERNAME=shadowfit_app|" \
             -e "s|^DB_PASSWORD=.*|DB_PASSWORD=${db_pw}|" \
             -e "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')|" \
             -e "s|^INTERNAL_API_TOKEN=.*|INTERNAL_API_TOKEN=$(rand)|" \
@@ -61,6 +64,9 @@ jobs:
           python3 scripts/ci/hardening_overlay.py > "$RUNNER_TEMP/hardening.yml"
           export COMPOSE_FILE="docker-compose.yml:$RUNNER_TEMP/hardening.yml"
           echo "COMPOSE_FILE=$COMPOSE_FILE" >> "$GITHUB_ENV"
+          # 앱은 운영처럼 권한을 줄인 계정으로 붙는다. 비밀번호를 같게 둔 것은 뒤 단계의 시드·계약 시험이 shadowfit 으로도 붙기 때문이다.
+          docker compose up -d mysql
+          bash infra/host/db/apply-app-user.sh .env
           docker compose up -d --build mysql shadowfit-backend shadowfit-ai ai-nginx
           for _ in $(seq 1 60); do
             if docker compose exec -T shadowfit-backend wget -qO- http://localhost:9090/actuator/health >/dev/null 2>&1 \

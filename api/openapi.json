@@ -1099,6 +1099,11 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "judgementRule" : {
+            "description" : "판정한 규칙(코드 버전-정석 기준-주의 기준). 모르면 null",
+            "example" : "r1-80-60",
+            "type" : [ "string", "null" ]
+          },
           "reason" : {
             "enum" : [ "SCORE_TOO_LOW", "SCORE_TOO_HIGH", "WRONG_FEEDBACK", "NOT_A_REP", "SHOULD_COUNT" ],
             "type" : "string"
@@ -1124,7 +1129,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "aiFeedback", "aiGood", "aiKneeAngle", "aiRejectReason", "aiSyncRate", "counted", "createdAt", "exerciseName", "id", "reason", "repNo", "reviewedAt", "reviewedBy", "sessionId", "truth" ],
+        "required" : [ "aiFeedback", "aiGood", "aiKneeAngle", "aiRejectReason", "aiSyncRate", "counted", "createdAt", "exerciseName", "id", "judgementRule", "reason", "repNo", "reviewedAt", "reviewedBy", "sessionId", "truth" ],
         "type" : "object"
       },
       "Agreed" : {
@@ -1741,7 +1746,7 @@
             "type" : "string"
           },
           "description" : {
-            "description" : "설명",
+            "description" : "설명. 생략하면 안 바뀌고, 빈 문자열이면 비운다",
             "type" : "string"
           },
           "expectedDurationMinutes" : {
@@ -1759,13 +1764,13 @@
             "type" : "string"
           },
           "preferredUrl" : {
-            "description" : "대표 영상 URL",
+            "description" : "대표 영상 URL. 생략하면 안 바뀌고, 빈 문자열이면 비운다",
             "maxLength" : 500,
             "minLength" : 0,
             "type" : "string"
           },
           "targetJoints" : {
-            "description" : "분석 대상 관절 (JSON 문자열). 형식이 JSON 이 아니면 400",
+            "description" : "분석 대상 관절 (JSON 문자열). 형식이 JSON 이 아니면 400. 생략하면 안 바뀌고, 빈 문자열이면 비운다",
             "type" : "string"
           }
         },

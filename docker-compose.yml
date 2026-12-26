@@ -123,6 +123,9 @@ services:
       DB_HOST: shadowfit-mysql
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
+      # 운영처럼 Flyway 는 MYSQL_USER 로 붙는다. 로컬은 두 계정이 같아도 된다(.env.example).
+      FLYWAY_USERNAME: ${MYSQL_USER}
+      FLYWAY_PASSWORD: ${MYSQL_PASSWORD}
       # 필수 여부는 AI 서비스 쪽 같은 키에 걸어 뒀다 (#430 주석 참고).
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN}
       AI_SERVER_HOST: shadowfit-ai

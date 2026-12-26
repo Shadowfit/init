@@ -67,6 +67,7 @@ aws ssm start-session --target <인스턴스 ID> --document-name AWS-StartPortFo
    aws ssm put-parameter --type SecureString --name /shadowfit/prod/JWT_SECRET --value "<값>"
    ```
    필수: `MYSQL_ROOT_PASSWORD` `MYSQL_USER` `MYSQL_PASSWORD` `DB_USERNAME` `DB_PASSWORD` `JWT_SECRET`
+   (`MYSQL_USER` 는 스키마 변경용, `DB_USERNAME` 은 앱용 계정 — docs/19-deployment.md §6.3)
    `INTERNAL_API_TOKEN` `CORS_ALLOWED_ORIGINS`(관리자 웹 주소, `*` 불가 — 관리자 웹이 없으면 호스트 주소).
    GHCR 패키지가 비공개면 `GHCR_USER`·`GHCR_TOKEN`(read:packages)도 넣는다.
    ⚠️ 값에 `$` 가 있어도 `deploy.sh` 가 이스케이프하지만, 되도록 피한다.

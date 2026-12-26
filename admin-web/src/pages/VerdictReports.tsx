@@ -95,6 +95,7 @@ export default function VerdictReports() {
                       <td style={{ whiteSpace: 'nowrap' }}>
                         <div className="cell-main">{v.exerciseName} · {v.counted ? `${v.repNo}회차` : `미인정 ${v.repNo}`}</div>
                         <div className="cell-sub mono">세션 #{v.sessionId}</div>
+                        <div className="cell-sub mono" title="판정 규칙: 코드 버전-정석 기준-주의 기준">{v.judgementRule ?? '규칙 모름'}</div>
                       </td>
                       <td>
                         <Sync value={v.aiSyncRate} />{' '}
