@@ -22,12 +22,21 @@
 	admin off
 }
 
+# 응답에서 앞단 제품·버전을 지운다(KISA WEB-16). ai-nginx 가 붙인 Server 까지 여기서 함께 지워진다.
+(hide_server) {
+	header {
+		-Server
+		-Via
+	}
+}
+
 # 공개 안내 페이지(infra/edge/site) — 지금은 «계정 및 데이터 삭제»(/account/delete) 하나다.
 # 구글 플레이 Data safety 가 «앱 밖 웹에서 계정 삭제를 요청할 URL» 을 요구한다(문서 39 A-2).
 # 페이지는 같은 출처의 /api/ 로 로그인·탈퇴 두 요청만 보낸다 — 그래서 CORS(CORS_ALLOWED_ORIGINS)를 넓히지 않는다.
 # 그 둘 말고는 /api/ 아래 무엇도 백엔드로 넘기지 않는다(관리자·내부 경로가 이 주소로 새지 않게).
 # templates: delete.html 이 문의 메일 주소를 env SUPPORT_EMAIL(SSM, 선택)에서 읽는다 — 비어 있으면 «메일로 요청» 절이 빠진다.
 {$SITE_DOMAIN} {
+	import hide_server
 	handle /api/* {
 		@login {
 			method POST
@@ -63,8 +72,14 @@
 }
 
 api.{$SITE_DOMAIN} {
+	import hide_server
 	# encode 를 걸지 않는다: 코칭 스트림이 SSE(text/event-stream)라 압축 버퍼가 이벤트를 붙잡으면 안 된다.
-	#
+	# 본문 상한(KISA WEB-08). 백엔드 multipart 상한(application.yml 50MB = 50MiB)과 같은 값 — JSON 본문에는 백엔드 상한이 없다.
+	# Claude 선택(사용자 미확정): 50MiB.
+	request_body {
+		max_size 50MiB
+	}
+
 	# 관리자 API 는 이 주소로 내보내지 않는다 — 앱은 /admin 을 부르지 않고, 관리자 웹은 admin.<도메인> 의 /api/admin 으로 간다.
 	# 여기가 열려 있으면 아래 admin. 의 IP 허용 목록이 우회된다(attack-surface-review-2026-12-09 §2).
 	# `;` 꼴: Spring 이 경로 매개변수(/admin;x/…)를 떼고 맞추므로 앞단에서도 같은 경로로 본다.
@@ -78,6 +93,7 @@ api.{$SITE_DOMAIN} {
 }
 
 ai.{$SITE_DOMAIN} {
+	import hide_server
 	# 지표는 밖에 내보내지 않는다(문서 38 C2: nginx `location /` 가 /metrics 까지 통과시키던 문제).
 	@internal path /metrics /metrics/*
 	respond @internal 404
@@ -90,6 +106,7 @@ ai.{$SITE_DOMAIN} {
 }
 
 admin.{$SITE_DOMAIN} {
+	import hide_server
 	# 허용 목록 — SSM 의 ADMIN_ALLOWED_IPS(CIDR 을 공백으로 구분). 비어 있으면 전체 허용이다(예전과 같다).
 	# remote_ip 는 실제 접속 주소라 X-Forwarded-For 로 속일 수 없다.
 	# Claude 선택(사용자 미확정): 기본값을 «전체 허용» 으로 둔 것 — 관리자 IP 가 정해지지 않은 채 막으면 관리자도 못 들어간다.
