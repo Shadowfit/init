@@ -15,6 +15,12 @@ export const LM = {
   LEFT_FOOT: 31, RIGHT_FOOT: 32,
 } as const;
 
+/** 비교가 실제로 읽는 관절 8개 — 각도(features.ts)와 3D 골격(viz.ts)은 이것만 쓴다. 기록기도 이것만 저장한다. */
+export const COMPARED_LANDMARKS: readonly number[] = [
+  LM.LEFT_SHOULDER, LM.RIGHT_SHOULDER, LM.LEFT_HIP, LM.RIGHT_HIP,
+  LM.LEFT_KNEE, LM.RIGHT_KNEE, LM.LEFT_ANKLE, LM.RIGHT_ANKLE,
+];
+
 /** 랜드마크 한 점: [x, y, z, visibility]. x=너비 기준 0~1, y=높이 기준 0~1(아래로 증가). */
 export type LandmarkTuple = [number, number, number, number];
 
@@ -35,6 +41,8 @@ export interface MotionRecording {
   /** 이미지 너비/높이. x 를 이 값으로 곱해야 y 와 같은 길이 단위가 된다. */
   aspect: number;
   frames: RecordedFrame[];
+  /** 운동이 길어 기록이 한도에서 멈췄는가 — 그 뒤 회차는 frames 에 없다 */
+  truncated?: boolean;
 }
 
 /** 3D 관절 위치 (미터, y 위쪽, z 앞쪽, x 는 사람의 왼쪽이 +). 기준 모션(마네킹)에서 읽는다. */

@@ -141,6 +141,11 @@ export default function CompareScreen() {
             </Text>
           </View>
         )}
+        {recording.truncated && (
+          <Text style={styles.footnote}>
+            운동이 길어서 앞부분 {Math.floor(recording.frames[recording.frames.length - 1].t / 60)}분까지만 기록했어요. 그 뒤 회차는 비교에 나오지 않아요.
+          </Text>
+        )}
         {refError && <Text style={[styles.body, { color: COLORS.error }]}>기준 시범을 읽지 못했어요: {refError}</Text>}
 
         {/* 중앙: 3D 비교 장면 */}
