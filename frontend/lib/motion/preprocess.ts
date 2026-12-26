@@ -1,4 +1,4 @@
-import { LM, type LandmarkTuple, type MotionRecording, type RecordedFrame, type Side } from './types';
+import { COMPARED_LANDMARKS, LM, type LandmarkTuple, type MotionRecording, type RecordedFrame, type Side } from './types';
 
 /**
  * 좌표 기록 전처리 — 신뢰도 낮은 프레임 걸러내기, 짧은 끊김 메우기, 떨림 줄이기.
@@ -85,6 +85,7 @@ class OneEuro {
 
 /**
  * 기록을 정리한다: ① 신뢰도 판정 ② 짧은 끊김 보간 ③ One-Euro 평활화.
+ * 평활화는 비교에 쓰는 관절 8개만 한다 — 30분 기록(27,000장)에서 안 쓰는 25개까지 거르면 비교 화면이 늦게 열린다.
  * 입력은 바꾸지 않는다. 반환 길이는 입력과 같다(프레임을 버리지 않고 ok=false 로 표시).
  */
 export function cleanRecording(rec: MotionRecording): CleanFrame[] {
@@ -92,7 +93,7 @@ export function cleanRecording(rec: MotionRecording): CleanFrame[] {
   const out: CleanFrame[] = frames.map((f) => ({
     t: f.t, reps: f.reps, lead: f.lead,
     ok: usable(f.lm), interpolated: false,
-    lm: f.lm ? f.lm.map((p) => [...p] as LandmarkTuple) : null,
+    lm: f.lm ? f.lm.slice() : null,   // 점은 아래에서 바꿔 끼우기만 하고 고치지 않는다
   }));
 
   // ② 짧은 끊김 보간
@@ -116,15 +117,15 @@ export function cleanRecording(rec: MotionRecording): CleanFrame[] {
   }
 
   // ③ 평활화 — 쓸 수 있는 프레임만, 시간 순서대로. 점마다 x·y·z 를 따로 거른다.
-  const filters: OneEuro[][] = Array.from({ length: 33 }, () => [new OneEuro(), new OneEuro(), new OneEuro()]);
+  const filters: OneEuro[][] = COMPARED_LANDMARKS.map(() => [new OneEuro(), new OneEuro(), new OneEuro()]);
   let lastT = -Infinity;
   for (const f of out) {
     if (!f.ok || !f.lm) continue;
     if (f.t - lastT > FILTER_RESET_SEC) filters.forEach((fs) => fs.forEach((x) => x.reset()));
-    f.lm = f.lm.map((p, idx) => {
-      const fs = filters[idx];
-      return [fs[0].filter(p[0], f.t), fs[1].filter(p[1], f.t), fs[2].filter(p[2], f.t), p[3]] as LandmarkTuple;
-    });
+    for (let k = 0; k < COMPARED_LANDMARKS.length; k++) {
+      const idx = COMPARED_LANDMARKS[k], p = f.lm[idx], fs = filters[k];
+      f.lm[idx] = [fs[0].filter(p[0], f.t), fs[1].filter(p[1], f.t), fs[2].filter(p[2], f.t), p[3]];
+    }
     lastT = f.t;
   }
   return out;

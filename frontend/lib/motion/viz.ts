@@ -2,7 +2,7 @@ import { median } from './geometry';
 import { cleanRecording, type CleanFrame } from './preprocess';
 import type { RepComparison, ReferenceSet } from './analysis';
 import type { PreparedReference } from './reference';
-import { JOINT_NAMES, LM, SEGMENT_LABEL, type JointName, type MotionRecording, type SegmentId, type Vec3 } from './types';
+import { COMPARED_LANDMARKS, JOINT_NAMES, SEGMENT_LABEL, type JointName, type MotionRecording, type SegmentId, type Vec3 } from './types';
 
 /**
  * 비교 결과 → 3D 장면에 넣을 데이터 (사용자 골격 좌표·기준 시각·관절별 오차).
@@ -26,10 +26,6 @@ export interface MotionPayload {
   note: string;
 }
 
-const IDX: number[] = [
-  LM.LEFT_SHOULDER, LM.RIGHT_SHOULDER, LM.LEFT_HIP, LM.RIGHT_HIP,
-  LM.LEFT_KNEE, LM.RIGHT_KNEE, LM.LEFT_ANKLE, LM.RIGHT_ANKLE,
-];
 /** 오차를 색(초록→빨강)으로 바꿀 때 «빨강 = 1» 이 되는 크기. 시각화용 눈금이다(점수·문장의 문턱과 별개). */
 const VIS_SCALE: Record<string, number> = {
   knee: 15, hip: 20, lean: 12, drop: 0.15,
@@ -38,7 +34,7 @@ const VIS_SCALE: Record<string, number> = {
 
 function lm3(clean: CleanFrame, aspect: number): Vec3[] {
   // 이미지 높이를 1로 두는 단위: x 에 비율을 곱하고, y 는 뒤집는다(위가 +)
-  return IDX.map((i) => {
+  return COMPARED_LANDMARKS.map((i) => {
     const p = clean.lm![i];
     return [(p[0] - 0.5) * aspect, -(p[1] - 0.5), 0] as Vec3;   // 깊이(z)는 쓰지 않는다 — 아래 설명
   });
