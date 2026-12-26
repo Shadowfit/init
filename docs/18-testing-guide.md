@@ -70,6 +70,7 @@ Docker가 켜져 있어도 이 테스트를 빼려면 `-Dmysql.container=false`�
 | 보안 | `JwtAuthFilterTest`, `AdminAuthorizationIntegrationTest` |
 | 지표와 로그 | `SessionMetricsRecordingTest`, `CorrelationIdFilterTest` |
 | 통합 | `ExerciseSessionFlowIntegrationTest`, `SocialJourneyIntegrationTest` |
+| 의존 방향 | `ArchitectureTest`. 새 위반이 생기거나 목록에 있던 위반을 고치면 실패 |
 | 외부 API(Gemini) | `WeeklyReportOutputValidatorTest`, `WeeklyReportLlmOutboxIntegrationTest` |
 
 이름이 `ExplainCaptureTest`로 끝나는 것은 실행 계획을 기록하는 도구입니다. 평소에는 실행되지 않으며, 별도 DB가 필요합니다. `SessionMetricsExportNamesTest`가 실패하면 [Grafana 대시보드](../monitoring/README.md)의 지표 이름도 함께 바꿔야 합니다.
