@@ -26,6 +26,9 @@ on:
       - 'infra/host/alarm/**'
       - 'infra/host/db/**'
       - 'mysql/my.cnf'
+      - 'infra/host/deploy.sh'
+      - 'infra/host/test-mysql-data-mount.sh'
+      - 'docker-compose.prod.yml'
       - 'infra/host/rollout/**'
       - 'infra/host/smoke/**'
       - 'nginx-ai/**'
@@ -48,6 +51,9 @@ on:
       - 'infra/host/alarm/**'
       - 'infra/host/db/**'
       - 'mysql/my.cnf'
+      - 'infra/host/deploy.sh'
+      - 'infra/host/test-mysql-data-mount.sh'
+      - 'docker-compose.prod.yml'
       - 'infra/host/rollout/**'
       - 'infra/host/smoke/**'
       - 'nginx-ai/**'
@@ -115,6 +121,9 @@ jobs:
       # 바인드 마운트 설정 파일을 내용 해시 경로에 두는 것(배포마다 MySQL 이 재생성되던 것) — 임시 폴더로 돈다.
       - name: 설정 파일 고정 경로(pin-conf)
         run: bash infra/host/conf/test-pin-conf.sh
+      # 데이터 디스크가 안 붙은 부팅에서 MySQL 이 빈 DB 로 뜨지 않게 하는 연결인지 — compose 설정만 합쳐 본다.
+      - name: MySQL 데이터 폴더 연결
+        run: bash infra/host/test-mysql-data-mount.sh
 
       - name: 백엔드 겹쳐 교체 판단 시험
         run: bash infra/host/rollout/test-backend-surge.sh

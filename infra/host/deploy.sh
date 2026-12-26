@@ -76,6 +76,14 @@ if [ -z "$MYSQL_ONLY" ] && { [ -z "$BACKEND_TAG" ] || [ -z "$AI_TAG" ]; }; then
   exit 1
 fi
 
+# ── 데이터 디스크 ───────────────────────────────────────────────────────────
+# 안 붙은 채 진행하면 아래 mkdir 들이 루트 디스크에 폴더를 만들고, 나중에 디스크가 붙으면 그 파일들이 가려진다.
+# MySQL 폴더는 여기서 만들지 않는다(user_data 가 만든다) — 엉뚱한 빈 디스크가 붙었을 때도 새 DB 로 뜨지 않게.
+if ! mountpoint -q /mnt/shadowfit; then
+  echo "데이터 디스크가 /mnt/shadowfit 에 붙어 있지 않다 — 배포 중단. 볼륨 연결을 확인하고 mount -a 뒤 다시 배포한다(docs/alarm-runbook.md api-down)"
+  exit 1
+fi
+
 # ── 번들 ────────────────────────────────────────────────────────────────────
 REL="$ROOT/releases/$(basename "$BUNDLE_KEY" .tgz)"
 mkdir -p "$REL"
@@ -163,7 +171,13 @@ services:
     image: $IMAGE_REPO/ai-server:$2
   mysql:
     volumes:
-      - /mnt/shadowfit/mysql:/var/lib/mysql
+      # 짧은 표기(경로:경로)는 폴더가 없으면 Docker 가 빈 폴더를 만든다. fstab 이 nofail 이라 데이터 디스크가 안 붙어도 부팅되는데,
+      # 그때 MySQL 이 빈 DB 로 새로 떠 회원이 0명인 채 정상처럼 돌았다(2026-12-26 재현). 폴더가 없으면 시작을 거절하게 한다.
+      - type: bind
+        source: /mnt/shadowfit/mysql
+        target: /var/lib/mysql
+        bind:
+          create_host_path: false
       - $MYSQL_CNF:/etc/mysql/conf.d/charset.cnf:ro
   ai-nginx:
     volumes:
