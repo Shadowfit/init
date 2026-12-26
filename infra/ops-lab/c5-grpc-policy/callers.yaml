@@ -1,0 +1,24 @@
+# 부르는 Pod 셋: 백엔드와 같은 신원 / 다른 신원 / 메시 밖. 이미지는 AI 이미지(파이썬 gRPC 와 exercise_pb2 가 들어 있다)
+apiVersion: v1
+kind: Pod
+metadata: { name: caller-backend, namespace: shadowfit }
+spec:
+  serviceAccountName: shadowfit-backend
+  nodeSelector: { lab: ai }
+  containers: [{ name: c, image: "shadowfit-lab/ai:dev", imagePullPolicy: Never, command: [sleep, infinity] }]
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: caller-other, namespace: shadowfit }
+spec:
+  serviceAccountName: other
+  nodeSelector: { lab: ai }
+  containers: [{ name: c, image: "shadowfit-lab/ai:dev", imagePullPolicy: Never, command: [sleep, infinity] }]
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: caller-nomesh, namespace: shadowfit, annotations: { linkerd.io/inject: disabled } }
+spec:
+  serviceAccountName: other
+  nodeSelector: { lab: ai }
+  containers: [{ name: c, image: "shadowfit-lab/ai:dev", imagePullPolicy: Never, command: [sleep, infinity] }]

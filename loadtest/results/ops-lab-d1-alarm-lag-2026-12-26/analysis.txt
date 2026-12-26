@@ -1,0 +1,230 @@
+
+== control-1  장애 960초  사용자 영향 시작 없음  5분 지표 위상 150초
+   정상 start 90건 실패 0(5xx 0·무응답 0) p50 40 p95 58ms  reattach 90건 실패 0(5xx 0·무응답 0) p50 54 p95 86ms  end 90건 실패 0(5xx 0·무응답 0) p50 33 p95 45ms  list 900건 실패 0(5xx 0·무응답 0) p50 8 p95 19ms  active 900건 실패 0(5xx 0·무응답 0) p50 8 p95 20ms
+   장애 start 480건 실패 0(5xx 0·무응답 0) p50 33 p95 52ms  reattach 480건 실패 0(5xx 0·무응답 0) p50 41 p95 70ms  end 480건 실패 0(5xx 0·무응답 0) p50 26 p95 41ms  list 4800건 실패 0(5xx 0·무응답 0) p50 6 p95 15ms  active 4800건 실패 0(5xx 0·무응답 0) p50 6 p95 17ms
+   복구 start 90건 실패 0(5xx 0·무응답 0) p50 30 p95 47ms  reattach 90건 실패 0(5xx 0·무응답 0) p50 41 p95 67ms  end 90건 실패 0(5xx 0·무응답 0) p50 25 p95 33ms  list 900건 실패 0(5xx 0·무응답 0) p50 6 p95 14ms  active 900건 실패 0(5xx 0·무응답 0) p50 6 p95 15ms
+   지표를 남긴 뒤 CloudWatch 에 올라가기까지 중앙 -1.4초 최대 4.8초
+
+== control-2  장애 960초  사용자 영향 시작 없음  5분 지표 위상 95초
+   정상 start 90건 실패 0(5xx 0·무응답 0) p50 39 p95 62ms  reattach 90건 실패 0(5xx 0·무응답 0) p50 54 p95 77ms  end 90건 실패 0(5xx 0·무응답 0) p50 31 p95 50ms  list 900건 실패 0(5xx 0·무응답 0) p50 8 p95 17ms  active 900건 실패 0(5xx 0·무응답 0) p50 8 p95 20ms
+   장애 start 480건 실패 0(5xx 0·무응답 0) p50 31 p95 45ms  reattach 480건 실패 0(5xx 0·무응답 0) p50 41 p95 63ms  end 480건 실패 0(5xx 0·무응답 0) p50 24 p95 36ms  list 4800건 실패 0(5xx 0·무응답 0) p50 6 p95 14ms  active 4800건 실패 0(5xx 0·무응답 0) p50 6 p95 16ms
+   복구 start 90건 실패 0(5xx 0·무응답 0) p50 29 p95 43ms  reattach 90건 실패 0(5xx 0·무응답 0) p50 39 p95 61ms  end 90건 실패 0(5xx 0·무응답 0) p50 24 p95 35ms  list 900건 실패 0(5xx 0·무응답 0) p50 6 p95 13ms  active 900건 실패 0(5xx 0·무응답 0) p50 6 p95 14ms
+   지표를 남긴 뒤 CloudWatch 에 올라가기까지 중앙 -1.4초 최대 3.2초
+
+== control-3  장애 960초  사용자 영향 시작 없음  5분 지표 위상 163초
+   정상 start 90건 실패 0(5xx 0·무응답 0) p50 41 p95 58ms  reattach 90건 실패 0(5xx 0·무응답 0) p50 58 p95 82ms  end 90건 실패 0(5xx 0·무응답 0) p50 32 p95 49ms  list 900건 실패 0(5xx 0·무응답 0) p50 8 p95 19ms  active 900건 실패 0(5xx 0·무응답 0) p50 8 p95 22ms
+   장애 start 480건 실패 0(5xx 0·무응답 0) p50 33 p95 48ms  reattach 480건 실패 0(5xx 0·무응답 0) p50 40 p95 69ms  end 480건 실패 0(5xx 0·무응답 0) p50 25 p95 38ms  list 4800건 실패 0(5xx 0·무응답 0) p50 6 p95 15ms  active 4800건 실패 0(5xx 0·무응답 0) p50 7 p95 17ms
+   복구 start 90건 실패 0(5xx 0·무응답 0) p50 31 p95 45ms  reattach 90건 실패 0(5xx 0·무응답 0) p50 40 p95 63ms  end 90건 실패 0(5xx 0·무응답 0) p50 24 p95 34ms  list 900건 실패 0(5xx 0·무응답 0) p50 6 p95 14ms  active 900건 실패 0(5xx 0·무응답 0) p50 6 p95 15ms
+   지표를 남긴 뒤 CloudWatch 에 올라가기까지 중앙 -1.4초 최대 4.9초
+
+== disk-1  장애 960초  사용자 영향 시작 +0초  5분 지표 위상 52초
+   정상 start 90건 실패 0(5xx 0·무응답 0) p50 40 p95 64ms  reattach 90건 실패 0(5xx 0·무응답 0) p50 56 p95 87ms  end 90건 실패 0(5xx 0·무응답 0) p50 32 p95 51ms  list 900건 실패 0(5xx 0·무응답 0) p50 8 p95 19ms  active 900건 실패 0(5xx 0·무응답 0) p50 8 p95 20ms
+   장애 start 480건 실패 477(5xx 0·무응답 474) p50 15016 p95 15017ms  reattach 4건 실패 0(5xx 0·무응답 0) p50 54 p95 77ms  end 7건 실패 6(5xx 6·무응답 0) p50 31 p95 81ms  list 4801건 실패 4547(5xx 0·무응답 4547) p50 15016 p95 15016ms  active 4801건 실패 4562(5xx 0·무응답 4562) p50 15015 p95 15016ms
+   복구 start 90건 실패 76(5xx 0·무응답 0) p50 13 p95 57ms  reattach 15건 실패 0(5xx 0·무응답 0) p50 43 p95 136ms  end 15건 실패 0(5xx 0·무응답 0) p50 19 p95 88ms  list 900건 실패 0(5xx 0·무응답 0) p50 6 p95 23ms  active 900건 실패 0(5xx 0·무응답 0) p50 7 p95 25ms
+   알람 [지금] http-5xx: OK→ALARM 장애 시작 +225초
+   알람 [지금] disk-data: OK→ALARM 장애 시작 +573초
+   알람 [지금] log-errors: OK→ALARM 장애 시작 +53초
+   알람 [지금] api-down: OK→ALARM 장애 시작 +237초
+   알람 [지금] api-down: ALARM→OK 장애 시작 +1137초
+   알람 [추가] backend-metric-missing: OK→ALARM 장애 시작 +587초
+   알람 [추가] backend-metric-missing: ALARM→OK 장애 시작 +1067초
+   지표를 남긴 뒤 CloudWatch 에 올라가기까지 중앙 -1.3초 최대 5.3초
+
+== disk-2  장애 960초  사용자 영향 시작 +0초  5분 지표 위상 81초
+   정상 start 90건 실패 0(5xx 0·무응답 0) p50 41 p95 70ms  reattach 90건 실패 0(5xx 0·무응답 0) p50 59 p95 99ms  end 90건 실패 0(5xx 0·무응답 0) p50 35 p95 55ms  list 900건 실패 0(5xx 0·무응답 0) p50 8 p95 20ms  active 900건 실패 0(5xx 0·무응답 0) p50 8 p95 25ms
+   장애 start 480건 실패 476(5xx 0·무응답 475) p50 15013 p95 15017ms  reattach 4건 실패 0(5xx 0·무응답 0) p50 49 p95 63ms  end 7건 실패 6(5xx 6·무응답 0) p50 36 p95 91ms  list 4801건 실패 4551(5xx 0·무응답 4551) p50 15012 p95 15016ms  active 4801건 실패 4560(5xx 0·무응답 4560) p50 15011 p95 15016ms
+   복구 start 90건 실패 79(5xx 0·무응답 0) p50 13 p95 755ms  reattach 13건 실패 0(5xx 0·무응답 0) p50 56 p95 826ms  end 13건 실패 0(5xx 0·무응답 0) p50 22 p95 79ms  list 900건 실패 0(5xx 0·무응답 0) p50 7 p95 409ms  active 900건 실패 0(5xx 0·무응답 0) p50 7 p95 587ms
+   알람 [지금] http-5xx: OK→ALARM 장애 시작 +204초
+   알람 [지금] disk-data: OK→ALARM 장애 시작 +587초
+   알람 [지금] log-errors: OK→ALARM 장애 시작 +77초
+   알람 [지금] api-down: OK→ALARM 장애 시작 +298초
+   알람 [추가] backend-metric-missing: OK→ALARM 장애 시작 +513초
+   알람 [추가] backend-metric-missing: ALARM→OK 장애 시작 +1053초
+   지표를 남긴 뒤 CloudWatch 에 올라가기까지 중앙 -1.4초 최대 3.5초
+
+== disk-3  장애 960초  사용자 영향 시작 +0초  5분 지표 위상 55초
+   정상 start 90건 실패 0(5xx 0·무응답 0) p50 42 p95 65ms  reattach 90건 실패 0(5xx 0·무응답 0) p50 55 p95 90ms  end 90건 실패 0(5xx 0·무응답 0) p50 31 p95 49ms  list 900건 실패 0(5xx 0·무응답 0) p50 8 p95 19ms  active 900건 실패 0(5xx 0·무응답 0) p50 8 p95 21ms
+   장애 start 480건 실패 478(5xx 0·무응답 474) p50 15014 p95 15017ms  reattach 3건 실패 0(5xx 0·무응답 0) p50 49 p95 60ms  end 6건 실패 5(5xx 5·무응답 0) p50 27 p95 144ms  list 4801건 실패 4547(5xx 0·무응답 4547) p50 15012 p95 15016ms  active 4801건 실패 4545(5xx 0·무응답 4545) p50 15012 p95 15016ms
+   복구 start 90건 실패 71(5xx 0·무응답 0) p50 13 p95 40ms  reattach 20건 실패 0(5xx 0·무응답 0) p50 44 p95 481ms  end 20건 실패 0(5xx 0·무응답 0) p50 22 p95 44ms  list 900건 실패 0(5xx 0·무응답 0) p50 6 p95 20ms  active 900건 실패 0(5xx 0·무응답 0) p50 6 p95 22ms
+   알람 [지금] http-5xx: OK→ALARM 장애 시작 +185초
+   알람 [지금] disk-data: OK→ALARM 장애 시작 +533초
+   알람 [지금] disk-data: ALARM→OK 장애 시작 +1133초
+   알람 [지금] log-errors: OK→ALARM 장애 시작 +58초
+   알람 [지금] api-down: OK→ALARM 장애 시작 +254초
+   알람 [추가] slow-response: OK→ALARM 장애 시작 +1087초
+   알람 [추가] backend-metric-missing: OK→ALARM 장애 시작 +525초
+   알람 [추가] backend-metric-missing: ALARM→OK 장애 시작 +1005초
+   지표를 남긴 뒤 CloudWatch 에 올라가기까지 중앙 -1.4초 최대 4.7초
+
+== mem-1  장애 1051초  사용자 영향 시작 +60초  5분 지표 위상 215초
+   정상 start 90건 실패 0(5xx 0·무응답 0) p50 42 p95 67ms  reattach 90건 실패 0(5xx 0·무응답 0) p50 55 p95 83ms  end 90건 실패 0(5xx 0·무응답 0) p50 33 p95 54ms  list 900건 실패 0(5xx 0·무응답 0) p50 8 p95 21ms  active 900건 실패 0(5xx 0·무응답 0) p50 9 p95 23ms
+   장애 start 44건 실패 13(5xx 0·무응답 13) p50 44 p95 969869ms  reattach 32건 실패 2(5xx 0·무응답 2) p50 56 p95 17227ms  end 35건 실패 5(5xx 0·무응답 5) p50 34 p95 969930ms  list 442건 실패 117(5xx 2·무응답 115) p50 8 p95 969869ms  active 441건 실패 116(5xx 1·무응답 115) p50 9 p95 969870ms
+   복구 start 571건 실패 521(5xx 171·무응답 292) p50 15009 p95 15020ms  reattach 50건 실패 30(5xx 4·무응답 26) p50 15008 p95 15018ms  end 49건 실패 13(5xx 1·무응답 12) p50 8597 p95 15016ms  list 5714건 실패 4503(5xx 991·무응답 3512) p50 15013 p95 15021ms  active 5715건 실패 4481(5xx 990·무응답 3491) p50 15013 p95 15021ms
+   알람 [지금] api-down: OK→ALARM 장애 시작 +279초
+   알람 [지금] ai-down: OK→ALARM 장애 시작 +242초
+   알람 [지금] ai-down: ALARM→OK 장애 시작 +1202초
+   알람 [추가] backend-metric-missing: OK→ALARM 장애 시작 +542초
+   알람 [추가] backend-metric-missing: ALARM→OK 장애 시작 +1082초
+   지표를 남긴 뒤 CloudWatch 에 올라가기까지 중앙 -0.2초 최대 11.2초
+
+== mem-2  장애 1051초  사용자 영향 시작 +60초  5분 지표 위상 182초
+   정상 start 90건 실패 0(5xx 0·무응답 0) p50 41 p95 60ms  reattach 90건 실패 0(5xx 0·무응답 0) p50 56 p95 84ms  end 90건 실패 0(5xx 0·무응답 0) p50 30 p95 49ms  list 900건 실패 0(5xx 0·무응답 0) p50 8 p95 19ms  active 900건 실패 0(5xx 0·무응답 0) p50 8 p95 21ms
+   장애 start 43건 실패 9(5xx 0·무응답 9) p50 40 p95 836984ms  reattach 35건 실패 2(5xx 0·무응답 2) p50 55 p95 51690ms  end 38건 실패 5(5xx 0·무응답 5) p50 28 p95 88498ms  list 435건 실패 91(5xx 0·무응답 91) p50 8 p95 836981ms  active 434건 실패 90(5xx 0·무응답 90) p50 8 p95 836971ms
+   복구 start 162건 실패 114(5xx 112·무응답 0) p50 3280 p95 11189ms  reattach 11건 실패 11(5xx 11·무응답 0) p50 1983 p95 3425ms  list 795건 실패 366(5xx 366·무응답 0) p50 4519 p95 11854ms  active 774건 실패 372(5xx 372·무응답 0) p50 4315 p95 11644ms
+   알람 [지금] outbox-failed-new: OK→ALARM 장애 시작 +1139초
+   알람 [지금] outbox-failed-new: ALARM→OK 장애 시작 +2039초
+   알람 [지금] outbox-metric-missing: OK→ALARM 장애 시작 +2616초
+   알람 [지금] api-down: OK→ALARM 장애 시작 +288초
+   알람 [지금] ai-down: OK→ALARM 장애 시작 +303초
+   알람 [추가] backend-metric-missing: OK→ALARM 장애 시작 +602초
+   알람 [추가] backend-metric-missing: ALARM→OK 장애 시작 +1142초
+   알람 [추가] backend-metric-missing: OK→ALARM 장애 시작 +1622초
+   지표를 남긴 뒤 CloudWatch 에 올라가기까지 중앙 -0.3초 최대 70.0초
+
+== mem-3  장애 961초  사용자 영향 시작 +60초  5분 지표 위상 195초
+   정상 start 90건 실패 0(5xx 0·무응답 0) p50 40 p95 62ms  reattach 90건 실패 0(5xx 0·무응답 0) p50 56 p95 84ms  end 90건 실패 0(5xx 0·무응답 0) p50 31 p95 48ms  list 900건 실패 0(5xx 0·무응답 0) p50 8 p95 18ms  active 900건 실패 0(5xx 0·무응답 0) p50 8 p95 20ms
+   장애 start 58건 실패 12(5xx 0·무응답 12) p50 73 p95 814232ms  reattach 35건 실패 2(5xx 0·무응답 2) p50 50 p95 16259ms  end 38건 실패 5(5xx 0·무응답 5) p50 30 p95 750125ms  list 582건 실패 120(5xx 0·무응답 120) p50 17 p95 785424ms  active 582건 실패 121(5xx 0·무응답 121) p50 18 p95 743626ms
+   복구 start 512건 실패 459(5xx 129·무응답 279) p50 15013 p95 15055ms  reattach 65건 실패 51(5xx 11·무응답 26) p50 2591 p95 15023ms  end 63건 실패 14(5xx 1·무응답 13) p50 10972 p95 15016ms  list 5123건 실패 4076(5xx 453·무응답 3623) p50 15015 p95 15267ms  active 5123건 실패 4076(5xx 459·무응답 3617) p50 15015 p95 15233ms
+   알람 [지금] outbox-failed-new: OK→ALARM 장애 시작 +1009초
+   알람 [지금] log-errors: OK→ALARM 장애 시작 +992초
+   알람 [지금] api-down: OK→ALARM 장애 시작 +311초
+   알람 [지금] ai-down: OK→ALARM 장애 시작 +285초
+   알람 [지금] ai-down: ALARM→OK 장애 시작 +1125초
+   알람 [추가] slow-response: OK→ALARM 장애 시작 +1093초
+   알람 [추가] circuit-open: OK→ALARM 장애 시작 +1041초
+   알람 [추가] backend-metric-missing: OK→ALARM 장애 시작 +592초
+   알람 [추가] backend-metric-missing: ALARM→OK 장애 시작 +1012초
+   지표를 남긴 뒤 CloudWatch 에 올라가기까지 중앙 -0.2초 최대 5.2초
+
+== noai-1  장애 962초  사용자 영향 시작 +0초  5분 지표 위상 155초
+   정상 start 90건 실패 0(5xx 0·무응답 0) p50 39 p95 60ms  reattach 90건 실패 0(5xx 0·무응답 0) p50 56 p95 81ms  end 90건 실패 0(5xx 0·무응답 0) p50 33 p95 50ms  list 901건 실패 0(5xx 0·무응답 0) p50 8 p95 19ms  active 901건 실패 0(5xx 0·무응답 0) p50 8 p95 21ms
+   장애 start 481건 실패 15(5xx 0·무응답 0) p50 27 p95 38ms  reattach 466건 실패 466(5xx 10·무응답 0) p50 15 p95 24ms  end 466건 실패 0(5xx 0·무응답 0) p50 12 p95 21ms  list 4808건 실패 0(5xx 0·무응답 0) p50 6 p95 15ms  active 4808건 실패 0(5xx 0·무응답 0) p50 6 p95 16ms
+   복구 start 90건 실패 5(5xx 0·무응답 0) p50 28 p95 40ms  reattach 85건 실패 44(5xx 0·무응답 0) p50 20 p95 56ms  end 85건 실패 0(5xx 0·무응답 0) p50 15 p95 31ms  list 901건 실패 0(5xx 0·무응답 0) p50 6 p95 14ms  active 901건 실패 0(5xx 0·무응답 0) p50 6 p95 14ms
+   알람 [지금] http-5xx: OK→ALARM 장애 시작 +120초
+   알람 [지금] http-5xx: ALARM→OK 장애 시작 +420초
+   알람 [지금] outbox-failed-new: OK→ALARM 장애 시작 +116초
+   알람 [지금] log-errors: OK→ALARM 장애 시작 +103초
+   알람 [추가] circuit-open: OK→ALARM 장애 시작 +120초
+   알람 [추가] circuit-open: ALARM→OK 장애 시작 +1140초
+   지표를 남긴 뒤 CloudWatch 에 올라가기까지 중앙 -1.4초 최대 5.8초
+
+== noai-2  장애 962초  사용자 영향 시작 +0초  5분 지표 위상 247초
+   정상 start 90건 실패 0(5xx 0·무응답 0) p50 42 p95 66ms  reattach 90건 실패 0(5xx 0·무응답 0) p50 51 p95 91ms  end 90건 실패 0(5xx 0·무응답 0) p50 32 p95 46ms  list 900건 실패 0(5xx 0·무응답 0) p50 8 p95 19ms  active 900건 실패 0(5xx 0·무응답 0) p50 8 p95 23ms
+   장애 start 481건 실패 15(5xx 0·무응답 0) p50 28 p95 42ms  reattach 466건 실패 466(5xx 11·무응답 0) p50 16 p95 27ms  end 466건 실패 0(5xx 0·무응답 0) p50 13 p95 23ms  list 4808건 실패 0(5xx 0·무응답 0) p50 7 p95 16ms  active 4808건 실패 0(5xx 0·무응답 0) p50 7 p95 17ms
+   복구 start 90건 실패 5(5xx 0·무응답 0) p50 29 p95 42ms  reattach 85건 실패 29(5xx 0·무응답 0) p50 34 p95 56ms  end 85건 실패 0(5xx 0·무응답 0) p50 20 p95 31ms  list 900건 실패 0(5xx 0·무응답 0) p50 6 p95 16ms  active 900건 실패 0(5xx 0·무응답 0) p50 6 p95 16ms
+   알람 [지금] http-5xx: OK→ALARM 장애 시작 +112초
+   알람 [지금] http-5xx: ALARM→OK 장애 시작 +412초
+   알람 [지금] outbox-failed-new: OK→ALARM 장애 시작 +93초
+   알람 [지금] log-errors: OK→ALARM 장애 시작 +93초
+   알람 [추가] circuit-open: OK→ALARM 장애 시작 +106초
+   알람 [추가] circuit-open: ALARM→OK 장애 시작 +1126초
+   지표를 남긴 뒤 CloudWatch 에 올라가기까지 중앙 -1.4초 최대 3.3초
+
+== noai-3  장애 962초  사용자 영향 시작 +0초  5분 지표 위상 222초
+   정상 start 90건 실패 0(5xx 0·무응답 0) p50 43 p95 63ms  reattach 90건 실패 0(5xx 0·무응답 0) p50 57 p95 84ms  end 90건 실패 0(5xx 0·무응답 0) p50 33 p95 52ms  list 900건 실패 0(5xx 0·무응답 0) p50 8 p95 21ms  active 900건 실패 0(5xx 0·무응답 0) p50 8 p95 24ms
+   장애 start 481건 실패 15(5xx 0·무응답 0) p50 28 p95 43ms  reattach 466건 실패 466(5xx 10·무응답 0) p50 16 p95 29ms  end 466건 실패 0(5xx 0·무응답 0) p50 13 p95 25ms  list 4808건 실패 0(5xx 0·무응답 0) p50 7 p95 16ms  active 4808건 실패 0(5xx 0·무응답 0) p50 7 p95 17ms
+   복구 start 90건 실패 5(5xx 0·무응답 0) p50 29 p95 42ms  reattach 85건 실패 32(5xx 0·무응답 0) p50 33 p95 54ms  end 85건 실패 0(5xx 0·무응답 0) p50 20 p95 39ms  list 900건 실패 0(5xx 0·무응답 0) p50 6 p95 16ms  active 900건 실패 0(5xx 0·무응답 0) p50 6 p95 16ms
+   알람 [지금] http-5xx: OK→ALARM 장애 시작 +150초
+   알람 [지금] http-5xx: ALARM→OK 장애 시작 +450초
+   알람 [지금] outbox-failed-new: OK→ALARM 장애 시작 +126초
+   알람 [지금] log-errors: OK→ALARM 장애 시작 +51초
+   알람 [추가] circuit-open: OK→ALARM 장애 시작 +123초
+   알람 [추가] circuit-open: ALARM→OK 장애 시작 +1143초
+   지표를 남긴 뒤 CloudWatch 에 올라가기까지 중앙 -1.4초 최대 5.0초
+
+== slow3-1  장애 960초  사용자 영향 시작 +0초  5분 지표 위상 99초
+   정상 start 90건 실패 0(5xx 0·무응답 0) p50 38 p95 59ms  reattach 90건 실패 0(5xx 0·무응답 0) p50 58 p95 79ms  end 90건 실패 0(5xx 0·무응답 0) p50 31 p95 47ms  list 900건 실패 0(5xx 0·무응답 0) p50 7 p95 17ms  active 900건 실패 0(5xx 0·무응답 0) p50 8 p95 20ms
+   장애 start 480건 실패 127(5xx 0·무응답 0) p50 30 p95 47ms  reattach 355건 실패 0(5xx 0·무응답 0) p50 3041 p95 3064ms  end 358건 실패 0(5xx 0·무응답 0) p50 26 p95 42ms  list 4800건 실패 0(5xx 0·무응답 0) p50 6 p95 15ms  active 4800건 실패 0(5xx 0·무응답 0) p50 7 p95 16ms
+   복구 start 90건 실패 2(5xx 0·무응답 0) p50 29 p95 42ms  reattach 86건 실패 0(5xx 0·무응답 0) p50 40 p95 60ms  end 83건 실패 0(5xx 0·무응답 0) p50 23 p95 33ms  list 900건 실패 0(5xx 0·무응답 0) p50 6 p95 13ms  active 900건 실패 0(5xx 0·무응답 0) p50 6 p95 15ms
+   알람 [추가] slow-response: OK→ALARM 장애 시작 +189초
+   알람 [추가] slow-response: ALARM→OK 장애 시작 +849초
+   지표를 남긴 뒤 CloudWatch 에 올라가기까지 중앙 -1.4초 최대 6.8초
+
+== slow3-2  장애 960초  사용자 영향 시작 +0초  5분 지표 위상 263초
+   정상 start 90건 실패 0(5xx 0·무응답 0) p50 43 p95 68ms  reattach 90건 실패 0(5xx 0·무응답 0) p50 57 p95 84ms  end 90건 실패 0(5xx 0·무응답 0) p50 33 p95 50ms  list 900건 실패 0(5xx 0·무응답 0) p50 8 p95 20ms  active 900건 실패 0(5xx 0·무응답 0) p50 8 p95 23ms
+   장애 start 480건 실패 126(5xx 0·무응답 0) p50 32 p95 49ms  reattach 356건 실패 0(5xx 0·무응답 0) p50 3041 p95 3068ms  end 359건 실패 0(5xx 0·무응답 0) p50 26 p95 44ms  list 4800건 실패 0(5xx 0·무응답 0) p50 7 p95 15ms  active 4800건 실패 0(5xx 0·무응답 0) p50 7 p95 17ms
+   복구 start 90건 실패 2(5xx 0·무응답 0) p50 32 p95 44ms  reattach 86건 실패 0(5xx 0·무응답 0) p50 39 p95 63ms  end 83건 실패 0(5xx 0·무응답 0) p50 24 p95 34ms  list 900건 실패 0(5xx 0·무응답 0) p50 6 p95 15ms  active 900건 실패 0(5xx 0·무응답 0) p50 6 p95 17ms
+   알람 [추가] slow-response: OK→ALARM 장애 시작 +170초
+   알람 [추가] slow-response: ALARM→OK 장애 시작 +830초
+   지표를 남긴 뒤 CloudWatch 에 올라가기까지 중앙 -1.4초 최대 3.1초
+
+== slow3-3  장애 960초  사용자 영향 시작 +0초  5분 지표 위상 153초
+   정상 start 90건 실패 0(5xx 0·무응답 0) p50 41 p95 62ms  reattach 90건 실패 0(5xx 0·무응답 0) p50 59 p95 83ms  end 90건 실패 0(5xx 0·무응답 0) p50 28 p95 52ms  list 900건 실패 0(5xx 0·무응답 0) p50 8 p95 18ms  active 900건 실패 0(5xx 0·무응답 0) p50 8 p95 21ms
+   장애 start 480건 실패 127(5xx 0·무응답 0) p50 29 p95 48ms  reattach 355건 실패 0(5xx 0·무응답 0) p50 3040 p95 3064ms  end 358건 실패 0(5xx 0·무응답 0) p50 26 p95 39ms  list 4800건 실패 0(5xx 0·무응답 0) p50 6 p95 15ms  active 4800건 실패 0(5xx 0·무응답 0) p50 6 p95 16ms
+   복구 start 90건 실패 2(5xx 0·무응답 0) p50 31 p95 40ms  reattach 86건 실패 0(5xx 0·무응답 0) p50 37 p95 69ms  end 83건 실패 0(5xx 0·무응답 0) p50 25 p95 34ms  list 900건 실패 0(5xx 0·무응답 0) p50 6 p95 15ms  active 900건 실패 0(5xx 0·무응답 0) p50 6 p95 16ms
+   알람 [추가] slow-response: OK→ALARM 장애 시작 +148초
+   알람 [추가] slow-response: ALARM→OK 장애 시작 +808초
+   지표를 남긴 뒤 CloudWatch 에 올라가기까지 중앙 -0.1초 최대 10.9초
+
+== slow6-1  장애 960초  사용자 영향 시작 +0초  5분 지표 위상 177초
+   정상 start 90건 실패 0(5xx 0·무응답 0) p50 43 p95 73ms  reattach 90건 실패 0(5xx 0·무응답 0) p50 60 p95 88ms  end 90건 실패 0(5xx 0·무응답 0) p50 33 p95 56ms  list 900건 실패 0(5xx 0·무응답 0) p50 8 p95 21ms  active 900건 실패 0(5xx 0·무응답 0) p50 9 p95 23ms
+   장애 start 480건 실패 9(5xx 0·무응답 0) p50 29 p95 46ms  reattach 471건 실패 471(5xx 125·무응답 0) p50 17 p95 5034ms  end 471건 실패 0(5xx 0·무응답 0) p50 13 p95 26ms  list 4800건 실패 0(5xx 0·무응답 0) p50 7 p95 16ms  active 4800건 실패 0(5xx 0·무응답 0) p50 7 p95 17ms
+   복구 start 90건 실패 3(5xx 0·무응답 0) p50 31 p95 47ms  reattach 87건 실패 5(5xx 0·무응답 0) p50 40 p95 61ms  end 87건 실패 0(5xx 0·무응답 0) p50 24 p95 37ms  list 900건 실패 0(5xx 0·무응답 0) p50 6 p95 17ms  active 900건 실패 0(5xx 0·무응답 0) p50 6 p95 16ms
+   알람 [지금] http-5xx: OK→ALARM 장애 시작 +116초
+   알람 [지금] outbox-failed-new: OK→ALARM 장애 시작 +134초
+   알람 [지금] log-errors: OK→ALARM 장애 시작 +52초
+   알람 [추가] slow-response: OK→ALARM 장애 시작 +199초
+   알람 [추가] slow-response: ALARM→OK 장애 시작 +379초
+   알람 [추가] slow-response: OK→ALARM 장애 시작 +499초
+   알람 [추가] slow-response: ALARM→OK 장애 시작 +619초
+   알람 [추가] slow-response: OK→ALARM 장애 시작 +739초
+   알람 [추가] slow-response: ALARM→OK 장애 시작 +859초
+   알람 [추가] circuit-open: OK→ALARM 장애 시작 +122초
+   알람 [추가] circuit-open: ALARM→OK 장애 시작 +1082초
+   지표를 남긴 뒤 CloudWatch 에 올라가기까지 중앙 -1.4초 최대 6.4초
+
+== slow6-2  장애 960초  사용자 영향 시작 +0초  5분 지표 위상 222초
+   정상 start 90건 실패 0(5xx 0·무응답 0) p50 40 p95 57ms  reattach 90건 실패 0(5xx 0·무응답 0) p50 57 p95 81ms  end 90건 실패 0(5xx 0·무응답 0) p50 30 p95 48ms  list 900건 실패 0(5xx 0·무응답 0) p50 7 p95 19ms  active 900건 실패 0(5xx 0·무응답 0) p50 8 p95 20ms
+   장애 start 480건 실패 6(5xx 0·무응답 0) p50 28 p95 46ms  reattach 474건 실패 474(5xx 125·무응답 0) p50 17 p95 5033ms  end 474건 실패 0(5xx 0·무응답 0) p50 13 p95 23ms  list 4800건 실패 0(5xx 0·무응답 0) p50 6 p95 15ms  active 4800건 실패 0(5xx 0·무응답 0) p50 6 p95 16ms
+   복구 start 90건 실패 2(5xx 0·무응답 0) p50 28 p95 41ms  reattach 88건 실패 3(5xx 0·무응답 0) p50 41 p95 59ms  end 88건 실패 0(5xx 0·무응답 0) p50 22 p95 32ms  list 900건 실패 0(5xx 0·무응답 0) p50 6 p95 14ms  active 900건 실패 0(5xx 0·무응답 0) p50 6 p95 14ms
+   알람 [지금] http-5xx: OK→ALARM 장애 시작 +97초
+   알람 [지금] outbox-failed-new: OK→ALARM 장애 시작 +88초
+   알람 [지금] log-errors: OK→ALARM 장애 시작 +87초
+   알람 [추가] slow-response: OK→ALARM 장애 시작 +148초
+   알람 [추가] slow-response: ALARM→OK 장애 시작 +328초
+   알람 [추가] slow-response: OK→ALARM 장애 시작 +448초
+   알람 [추가] slow-response: ALARM→OK 장애 시작 +1048초
+   알람 [추가] circuit-open: OK→ALARM 장애 시작 +84초
+   알람 [추가] circuit-open: ALARM→OK 장애 시작 +1044초
+   지표를 남긴 뒤 CloudWatch 에 올라가기까지 중앙 -1.4초 최대 3.8초
+
+== slow6-3  장애 960초  사용자 영향 시작 +0초  5분 지표 위상 138초
+   정상 start 90건 실패 0(5xx 0·무응답 0) p50 43 p95 62ms  reattach 90건 실패 0(5xx 0·무응답 0) p50 59 p95 100ms  end 90건 실패 0(5xx 0·무응답 0) p50 34 p95 50ms  list 900건 실패 0(5xx 0·무응답 0) p50 8 p95 21ms  active 900건 실패 0(5xx 0·무응답 0) p50 8 p95 23ms
+   장애 start 480건 실패 9(5xx 0·무응답 0) p50 29 p95 45ms  reattach 471건 실패 471(5xx 117·무응답 0) p50 17 p95 5035ms  end 471건 실패 0(5xx 0·무응답 0) p50 14 p95 23ms  list 4800건 실패 0(5xx 0·무응답 0) p50 7 p95 16ms  active 4800건 실패 0(5xx 0·무응답 0) p50 7 p95 18ms
+   복구 start 90건 실패 3(5xx 0·무응답 0) p50 32 p95 46ms  reattach 87건 실패 7(5xx 0·무응답 0) p50 38 p95 65ms  end 87건 실패 0(5xx 0·무응답 0) p50 24 p95 35ms  list 900건 실패 0(5xx 0·무응답 0) p50 6 p95 15ms  active 900건 실패 0(5xx 0·무응답 0) p50 6 p95 17ms
+   알람 [지금] http-5xx: OK→ALARM 장애 시작 +137초
+   알람 [지금] outbox-failed-new: OK→ALARM 장애 시작 +114초
+   알람 [지금] log-errors: OK→ALARM 장애 시작 +87초
+   알람 [추가] slow-response: OK→ALARM 장애 시작 +212초
+   알람 [추가] slow-response: ALARM→OK 장애 시작 +872초
+   알람 [추가] slow-response: OK→ALARM 장애 시작 +1052초
+   알람 [추가] slow-response: ALARM→OK 장애 시작 +1112초
+   알람 [추가] circuit-open: OK→ALARM 장애 시작 +102초
+   알람 [추가] circuit-open: ALARM→OK 장애 시작 +1062초
+   지표를 남긴 뒤 CloudWatch 에 올라가기까지 중앙 -1.4초 최대 5.1초
+
+# 합계 — 장애 시작부터
+control  3판  사용자 영향 [None, None, None]초  지금 알람 첫 도착 ['—', '—', '—']  추가 알람까지 넣으면 ['—', '—', '—']
+disk     3판  사용자 영향 [0, 0, 0]초  지금 알람 첫 도착 ['0.9분', '1.3분', '1.0분']  추가 알람까지 넣으면 ['0.9분', '1.3분', '1.0분']
+           [지금] api-down: 3/3판  [237, 298, 254]초
+           [지금] disk-data: 3/3판  [573, 587, 533]초
+           [지금] http-5xx: 3/3판  [225, 204, 185]초
+           [지금] log-errors: 3/3판  [53, 77, 58]초
+           [추가] backend-metric-missing: 3/3판  [587, 513, 525]초
+mem      3판  사용자 영향 [60, 60, 60]초  지금 알람 첫 도착 ['4.0분', '4.8분', '4.7분']  추가 알람까지 넣으면 ['4.0분', '4.8분', '4.7분']
+           [지금] ai-down: 3/3판  [242, 303, 285]초
+           [지금] api-down: 3/3판  [279, 288, 311]초
+           [추가] backend-metric-missing: 3/3판  [542, 602, 592]초
+noai     3판  사용자 영향 [0, 0, 0]초  지금 알람 첫 도착 ['1.7분', '1.5분', '0.9분']  추가 알람까지 넣으면 ['1.7분', '1.5분', '0.9분']
+           [지금] http-5xx: 3/3판  [120, 112, 150]초
+           [지금] log-errors: 3/3판  [103, 93, 51]초
+           [지금] outbox-failed-new: 3/3판  [116, 93, 126]초
+           [추가] circuit-open: 3/3판  [120, 106, 123]초
+slow3    3판  사용자 영향 [0, 0, 0]초  지금 알람 첫 도착 ['—', '—', '—']  추가 알람까지 넣으면 ['3.1분', '2.8분', '2.5분']
+           [추가] slow-response: 3/3판  [189, 170, 148]초
+slow6    3판  사용자 영향 [0, 0, 0]초  지금 알람 첫 도착 ['0.9분', '1.5분', '1.5분']  추가 알람까지 넣으면 ['0.9분', '1.4분', '1.5분']
+           [지금] http-5xx: 3/3판  [116, 97, 137]초
+           [지금] log-errors: 3/3판  [52, 87, 87]초
+           [지금] outbox-failed-new: 3/3판  [134, 88, 114]초
+           [추가] circuit-open: 3/3판  [122, 84, 102]초
+           [추가] slow-response: 3/3판  [199, 148, 212]초

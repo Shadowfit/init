@@ -1,0 +1,194 @@
+
+## n20-1
+  rest 0        40초 운동만  묶음  2400 실패 0 p50 7 p95 301 p99 431 최대 561ms 밀림 4.0%  CPU 47% steal 0.0% AI 메모리 161MB nice -
+  accepted 1    44초 겹침   묶음  2617 실패 0 p50 21 p95 461 p99 630 최대 938ms 밀림 13.3%  CPU 95% steal 0.5% AI 메모리 403MB nice 0
+  rest 1        40초 운동만  묶음  2401 실패 0 p50 6 p95 196 p99 323 최대 434ms 밀림 0.8%  CPU 43% steal 0.2% AI 메모리 162MB nice -
+  accepted 2    41초 겹침   묶음  2449 실패 0 p50 16 p95 369 p99 484 최대 650ms 밀림 6.9%  CPU 94% steal 0.0% AI 메모리 403MB nice 0
+  rest 2        40초 운동만  묶음  2401 실패 0 p50 6 p95 77 p99 228 최대 481ms 밀림 0.2%  CPU 36% steal 0.3% AI 메모리 162MB nice -
+  finished 1 READY None; finished 2 READY None | /a8-mysql 0 false / /a8-ai 0 false / /a8-backend 0 false / 
+
+## n20-2
+  rest 0        40초 운동만  묶음  2400 실패 0 p50 7 p95 234 p99 364 최대 561ms 밀림 1.7%  CPU 47% steal 0.4% AI 메모리 167MB nice -
+  accepted 1    46초 겹침   묶음  2754 실패 0 p50 21 p95 477 p99 607 최대 772ms 밀림 15.2%  CPU 94% steal 0.0% AI 메모리 433MB nice 0
+  rest 1        40초 운동만  묶음  2401 실패 0 p50 7 p95 170 p99 295 최대 410ms 밀림 0.5%  CPU 42% steal 0.0% AI 메모리 194MB nice -
+  accepted 2    43초 겹침   묶음  2551 실패 0 p50 17 p95 483 p99 847 최대 1076ms 밀림 13.6%  CPU 93% steal 1.2% AI 메모리 433MB nice 0
+  rest 2        40초 운동만  묶음  2401 실패 0 p50 7 p95 100 p99 244 최대 432ms 밀림 0.3%  CPU 40% steal 0.3% AI 메모리 191MB nice -
+  finished 1 READY None; finished 2 READY None | /a8-mysql 0 false / /a8-ai 0 false / /a8-backend 0 false / 
+
+## n20-3
+  rest 0        40초 운동만  묶음  2401 실패 0 p50 9 p95 302 p99 439 최대 605ms 밀림 4.2%  CPU 51% steal 4.4% AI 메모리 162MB nice -
+  accepted 1    48초 겹침   묶음  2886 실패 0 p50 25 p95 524 p99 676 최대 940ms 밀림 16.3%  CPU 95% steal 0.5% AI 메모리 415MB nice 0
+  rest 1        40초 운동만  묶음  2401 실패 0 p50 7 p95 196 p99 334 최대 534ms 밀림 1.1%  CPU 42% steal 2.0% AI 메모리 167MB nice -
+  accepted 2    43초 겹침   묶음  2586 실패 0 p50 19 p95 510 p99 728 최대 975ms 밀림 13.4%  CPU 91% steal 1.1% AI 메모리 410MB nice 0
+  rest 2        40초 운동만  묶음  2402 실패 0 p50 6 p95 98 p99 243 최대 458ms 밀림 0.3%  CPU 36% steal 1.0% AI 메모리 168MB nice -
+  finished 1 READY None; finished 2 READY None | /a8-mysql 0 false / /a8-ai 0 false / /a8-backend 0 false / 
+
+## n20-4
+  rest 0        40초 운동만  묶음  2401 실패 0 p50 7 p95 301 p99 461 최대 614ms 밀림 3.7%  CPU 46% steal 0.7% AI 메모리 164MB nice -
+  accepted 1    46초 겹침   묶음  2770 실패 0 p50 21 p95 487 p99 616 최대 758ms 밀림 15.1%  CPU 95% steal 0.8% AI 메모리 431MB nice 0
+  rest 1        40초 운동만  묶음  2401 실패 0 p50 7 p95 265 p99 587 최대 860ms 밀림 3.5%  CPU 45% steal 3.7% AI 메모리 190MB nice -
+  accepted 2    46초 겹침   묶음  2753 실패 0 p50 20 p95 566 p99 1037 최대 1420ms 밀림 13.6%  CPU 90% steal 2.1% AI 메모리 425MB nice 0
+  rest 2        40초 운동만  묶음  2400 실패 0 p50 7 p95 128 p99 245 최대 382ms 밀림 0.2%  CPU 39% steal 0.7% AI 메모리 188MB nice -
+  finished 1 READY None; finished 2 READY None | /a8-mysql 0 false / /a8-ai 0 false / /a8-backend 0 false / 
+
+## n20-5
+  rest 0        40초 운동만  묶음  2401 실패 0 p50 7 p95 291 p99 395 최대 601ms 밀림 3.3%  CPU 48% steal 1.6% AI 메모리 161MB nice -
+  accepted 1    45초 겹침   묶음  2693 실패 0 p50 26 p95 524 p99 652 최대 819ms 밀림 18.0%  CPU 94% steal 0.1% AI 메모리 405MB nice 0
+  rest 1        40초 운동만  묶음  2401 실패 0 p50 7 p95 183 p99 303 최대 504ms 밀림 0.8%  CPU 47% steal 2.0% AI 메모리 167MB nice 0
+  accepted 2    44초 겹침   묶음  2649 실패 0 p50 20 p95 464 p99 619 최대 795ms 밀림 12.3%  CPU 94% steal 1.2% AI 메모리 407MB nice 0
+  rest 2        40초 운동만  묶음  2400 실패 0 p50 7 p95 177 p99 730 최대 1149ms 밀림 3.0%  CPU 42% steal 2.2% AI 메모리 165MB nice -
+  finished 1 READY None; finished 2 READY None | /a8-mysql 0 false / /a8-ai 0 false / /a8-backend 0 false / 
+
+## y0-1
+  rest 0        40초 운동만  묶음     0 실패 0 p50 nan p95 nan p99 nan 최대 0ms 밀림 nan%  CPU 3% steal 0.0% AI 메모리 106MB nice -
+  accepted 1    24초 겹침   묶음     0 실패 0 p50 nan p95 nan p99 nan 최대 0ms 밀림 nan%  CPU 71% steal 0.1% AI 메모리 349MB nice 10
+  rest 1        40초 운동만  묶음     0 실패 0 p50 nan p95 nan p99 nan 최대 0ms 밀림 nan%  CPU 4% steal 0.0% AI 메모리 109MB nice -
+  accepted 2    24초 겹침   묶음     0 실패 0 p50 nan p95 nan p99 nan 최대 0ms 밀림 nan%  CPU 73% steal 1.4% AI 메모리 350MB nice 10
+  rest 2        40초 운동만  묶음     0 실패 0 p50 nan p95 nan p99 nan 최대 0ms 밀림 nan%  CPU 3% steal 0.0% AI 메모리 109MB nice -
+  finished 1 READY None; finished 2 READY None | /a8-mysql 0 false / /a8-ai 0 false / /a8-backend 0 false / 
+
+## y0-2
+  rest 0        40초 운동만  묶음     0 실패 0 p50 nan p95 nan p99 nan 최대 0ms 밀림 nan%  CPU 4% steal 1.0% AI 메모리 106MB nice -
+  accepted 1    26초 겹침   묶음     0 실패 0 p50 nan p95 nan p99 nan 최대 0ms 밀림 nan%  CPU 71% steal 1.7% AI 메모리 352MB nice 10
+  rest 1        40초 운동만  묶음     0 실패 0 p50 nan p95 nan p99 nan 최대 0ms 밀림 nan%  CPU 3% steal 0.0% AI 메모리 111MB nice -
+  accepted 2    27초 겹침   묶음     0 실패 0 p50 nan p95 nan p99 nan 최대 0ms 밀림 nan%  CPU 72% steal 6.7% AI 메모리 352MB nice 10
+  rest 2        40초 운동만  묶음     0 실패 0 p50 nan p95 nan p99 nan 최대 0ms 밀림 nan%  CPU 3% steal 0.0% AI 메모리 111MB nice -
+  finished 1 READY None; finished 2 READY None | /a8-mysql 0 false / /a8-ai 0 false / /a8-backend 0 false / 
+
+## y0-3
+  rest 0        40초 운동만  묶음     0 실패 0 p50 nan p95 nan p99 nan 최대 0ms 밀림 nan%  CPU 5% steal 0.1% AI 메모리 107MB nice -
+  accepted 1    30초 겹침   묶음     0 실패 0 p50 nan p95 nan p99 nan 최대 0ms 밀림 nan%  CPU 70% steal 7.7% AI 메모리 351MB nice 10
+  rest 1        40초 운동만  묶음     0 실패 0 p50 nan p95 nan p99 nan 최대 0ms 밀림 nan%  CPU 5% steal 0.7% AI 메모리 109MB nice -
+  accepted 2    27초 겹침   묶음     0 실패 0 p50 nan p95 nan p99 nan 최대 0ms 밀림 nan%  CPU 70% steal 4.5% AI 메모리 351MB nice 10
+  rest 2        40초 운동만  묶음     0 실패 0 p50 nan p95 nan p99 nan 최대 0ms 밀림 nan%  CPU 4% steal 1.3% AI 메모리 109MB nice -
+  finished 1 READY None; finished 2 READY None | /a8-mysql 0 false / /a8-ai 0 false / /a8-backend 0 false / 
+
+## y10-1
+  rest 0        40초 운동만  묶음  1200 실패 0 p50 6 p95 30 p99 55 최대 172ms 밀림 0.0%  CPU 27% steal 0.0% AI 메모리 137MB nice -
+  accepted 1    31초 겹침   묶음   936 실패 0 p50 11 p95 49 p99 112 최대 195ms 밀림 0.0%  CPU 85% steal 0.6% AI 메모리 380MB nice 10
+  rest 1        40초 운동만  묶음  1200 실패 0 p50 6 p95 20 p99 37 최대 195ms 밀림 0.0%  CPU 21% steal 0.0% AI 메모리 140MB nice -
+  accepted 2    32초 겹침   묶음   959 실패 0 p50 11 p95 51 p99 94 최대 374ms 밀림 0.1%  CPU 85% steal 0.3% AI 메모리 381MB nice 10
+  rest 2        40초 운동만  묶음  1200 실패 0 p50 6 p95 17 p99 37 최대 60ms 밀림 0.0%  CPU 20% steal 0.7% AI 메모리 140MB nice -
+  finished 1 READY None; finished 2 READY None | /a8-mysql 0 false / /a8-ai 0 false / /a8-backend 0 false / 
+
+## y10-2
+  rest 0        40초 운동만  묶음  1201 실패 0 p50 6 p95 26 p99 50 최대 133ms 밀림 0.0%  CPU 25% steal 0.7% AI 메모리 136MB nice -
+  accepted 1    31초 겹침   묶음   936 실패 0 p50 11 p95 46 p99 175 최대 365ms 밀림 0.1%  CPU 83% steal 1.1% AI 메모리 378MB nice 10
+  rest 1        40초 운동만  묶음  1200 실패 0 p50 6 p95 19 p99 31 최대 104ms 밀림 0.0%  CPU 24% steal 0.0% AI 메모리 137MB nice -
+  accepted 2    31초 겹침   묶음   923 실패 0 p50 11 p95 48 p99 104 최대 181ms 밀림 0.0%  CPU 85% steal 1.4% AI 메모리 380MB nice 10
+  rest 2        40초 운동만  묶음  1200 실패 0 p50 6 p95 22 p99 260 최대 549ms 밀림 0.7%  CPU 26% steal 2.3% AI 메모리 138MB nice -
+  finished 1 READY None; finished 2 READY None | /a8-mysql 0 false / /a8-ai 0 false / /a8-backend 0 false / 
+
+## y10-3
+  rest 0        40초 운동만  묶음  1200 실패 0 p50 7 p95 27 p99 44 최대 150ms 밀림 0.0%  CPU 26% steal 1.1% AI 메모리 135MB nice -
+  accepted 1    35초 겹침   묶음  1053 실패 0 p50 12 p95 433 p99 785 최대 949ms 밀림 5.8%  CPU 82% steal 5.3% AI 메모리 379MB nice 10
+  rest 1        40초 운동만  묶음  1201 실패 0 p50 7 p95 24 p99 57 최대 150ms 밀림 0.0%  CPU 25% steal 1.8% AI 메모리 137MB nice -
+  accepted 2    33초 겹침   묶음   986 실패 0 p50 12 p95 43 p99 82 최대 104ms 밀림 0.0%  CPU 79% steal 0.8% AI 메모리 380MB nice 10
+  rest 2        40초 운동만  묶음  1200 실패 0 p50 7 p95 46 p99 501 최대 880ms 밀림 1.8%  CPU 25% steal 4.0% AI 메모리 138MB nice -
+  finished 1 READY None; finished 2 READY None | /a8-mysql 0 false / /a8-ai 0 false / /a8-backend 0 false / 
+
+## y20-1
+  rest 0        40초 운동만  묶음  2402 실패 0 p50 7 p95 289 p99 416 최대 524ms 밀림 3.6%  CPU 45% steal 1.1% AI 메모리 195MB nice -
+  accepted 1    46초 겹침   묶음  2753 실패 0 p50 13 p95 255 p99 398 최대 535ms 밀림 2.5%  CPU 87% steal 0.0% AI 메모리 484MB nice 10
+  rest 1        40초 운동만  묶음  2401 실패 0 p50 7 p95 124 p99 234 최대 368ms 밀림 0.1%  CPU 41% steal 0.6% AI 메모리 244MB nice -
+  accepted 2    42초 겹침   묶음  2532 실패 0 p50 13 p95 322 p99 451 최대 530ms 밀림 4.4%  CPU 93% steal 0.4% AI 메모리 484MB nice 10
+  rest 2        40초 운동만  묶음  2400 실패 0 p50 7 p95 107 p99 222 최대 304ms 밀림 0.0%  CPU 37% steal 0.0% AI 메모리 244MB nice -
+  finished 1 READY None; finished 2 READY None | /a8-mysql 0 false / /a8-ai 0 false / /a8-backend 0 false / 
+
+## y20-2
+  rest 0        40초 운동만  묶음  2401 실패 0 p50 7 p95 287 p99 414 최대 634ms 밀림 3.3%  CPU 49% steal 0.7% AI 메모리 162MB nice -
+  accepted 1    44초 겹침   묶음  2631 실패 0 p50 13 p95 373 p99 501 최대 780ms 밀림 6.9%  CPU 92% steal 0.0% AI 메모리 405MB nice 10
+  rest 1        40초 운동만  묶음  2401 실패 0 p50 7 p95 161 p99 308 최대 485ms 밀림 0.7%  CPU 43% steal 0.4% AI 메모리 165MB nice -
+  accepted 2    42초 겹침   묶음  2529 실패 0 p50 13 p95 365 p99 491 최대 662ms 밀림 6.4%  CPU 93% steal 0.6% AI 메모리 406MB nice 10
+  rest 2        40초 운동만  묶음  2400 실패 0 p50 7 p95 90 p99 370 최대 514ms 밀림 1.2%  CPU 41% steal 1.9% AI 메모리 166MB nice -
+  finished 1 READY None; finished 2 READY None | /a8-mysql 0 false / /a8-ai 0 false / /a8-backend 0 false / 
+
+## y20-3
+  rest 0        40초 운동만  묶음  2401 실패 0 p50 8 p95 324 p99 507 최대 702ms 밀림 4.7%  CPU 52% steal 3.9% AI 메모리 166MB nice -
+  accepted 1    62초 겹침   묶음  3725 실패 0 p50 25 p95 568 p99 778 최대 957ms 밀림 15.5%  CPU 94% steal 9.3% AI 메모리 423MB nice 10
+  rest 1        40초 운동만  묶음  2401 실패 0 p50 12 p95 261 p99 411 최대 640ms 밀림 2.5%  CPU 59% steal 11.6% AI 메모리 182MB nice -
+  accepted 2    80초 겹침   묶음  4776 실패 0 p50 44 p95 848 p99 1127 최대 1460ms 밀림 23.8%  CPU 93% steal 15.5% AI 메모리 425MB nice 10
+  rest 2        40초 운동만  묶음  2401 실패 0 p50 20 p95 463 p99 703 최대 825ms 밀림 9.8%  CPU 68% steal 21.3% AI 메모리 184MB nice -
+  finished 1 READY None; finished 2 READY None | /a8-mysql 0 false / /a8-ai 0 false / /a8-backend 0 false / 
+
+## y20-4
+  rest 0        40초 운동만  묶음  2401 실패 0 p50 8 p95 342 p99 474 최대 664ms 밀림 5.4%  CPU 52% steal 3.8% AI 메모리 161MB nice -
+  accepted 1    47초 겹침   묶음  2830 실패 0 p50 16 p95 445 p99 608 최대 849ms 밀림 11.6%  CPU 95% steal 1.1% AI 메모리 408MB nice 10
+  rest 1        40초 운동만  묶음  2401 실패 0 p50 7 p95 194 p99 303 최대 424ms 밀림 0.6%  CPU 46% steal 3.1% AI 메모리 168MB nice -
+  accepted 2    44초 겹침   묶음  2663 실패 0 p50 14 p95 299 p99 432 최대 666ms 밀림 3.4%  CPU 92% steal 0.5% AI 메모리 410MB nice 10
+  rest 2        40초 운동만  묶음  2400 실패 0 p50 7 p95 330 p99 796 최대 1069ms 밀림 4.9%  CPU 44% steal 3.8% AI 메모리 168MB nice -
+  finished 1 READY None; finished 2 READY None | /a8-mysql 0 false / /a8-ai 0 false / /a8-backend 0 false / 
+
+## y20-5
+  rest 0        40초 운동만  묶음  2401 실패 0 p50 8 p95 304 p99 456 최대 733ms 밀림 3.9%  CPU 51% steal 3.1% AI 메모리 161MB nice -
+  accepted 1    49초 겹침   묶음  2949 실패 0 p50 15 p95 380 p99 531 최대 723ms 밀림 7.6%  CPU 95% steal 0.4% AI 메모리 406MB nice 10
+  rest 1        40초 운동만  묶음  2400 실패 0 p50 7 p95 176 p99 305 최대 467ms 밀림 0.6%  CPU 45% steal 0.8% AI 메모리 164MB nice -
+  accepted 2    43초 겹침   묶음  2576 실패 0 p50 13 p95 362 p99 505 최대 729ms 밀림 6.3%  CPU 94% steal 1.1% AI 메모리 407MB nice 10
+  rest 2        40초 운동만  묶음  2400 실패 0 p50 7 p95 173 p99 493 최대 778ms 밀림 1.7%  CPU 43% steal 3.4% AI 메모리 165MB nice -
+  finished 1 READY None; finished 2 READY None | /a8-mysql 0 false / /a8-ai 0 false / /a8-backend 0 false / 
+
+## y30-1
+  rest 0        40초 운동만  묶음  3602 실패 0 p50 34 p95 664 p99 816 최대 1015ms 밀림 30.3%  CPU 67% steal 0.5% AI 메모리 182MB nice -
+  accepted 1    71초 겹침   묶음  6382 실패 0 p50 205 p95 851 p99 1132 최대 1654ms 밀림 40.8%  CPU 99% steal 0.0% AI 메모리 426MB nice 10
+  rest 1        40초 운동만  묶음  3601 실패 0 p50 7 p95 473 p99 584 최대 820ms 밀림 13.8%  CPU 59% steal 1.1% AI 메모리 186MB nice -
+  accepted 2    62초 겹침   묶음  5611 실패 0 p50 76 p95 659 p99 810 최대 1023ms 밀림 29.3%  CPU 97% steal 0.0% AI 메모리 430MB nice 10
+  rest 2        40초 운동만  묶음  3601 실패 0 p50 7 p95 353 p99 472 최대 630ms 밀림 6.3%  CPU 54% steal 0.4% AI 메모리 186MB nice -
+  finished 1 READY None; finished 2 READY None | /a8-mysql 0 false / /a8-ai 0 false / /a8-backend 0 false / 
+
+## y30-2
+  rest 0        40초 운동만  묶음  3601 실패 0 p50 28 p95 636 p99 740 최대 1028ms 밀림 28.6%  CPU 68% steal 0.5% AI 메모리 183MB nice -
+  accepted 1    73초 겹침   묶음  6555 실패 0 p50 232 p95 896 p99 1269 최대 1722ms 밀림 43.0%  CPU 99% steal 0.0% AI 메모리 426MB nice 10
+  rest 1        40초 운동만  묶음  3601 실패 0 p50 8 p95 538 p99 664 최대 888ms 밀림 19.9%  CPU 64% steal 1.4% AI 메모리 187MB nice -
+  accepted 2    67초 겹침   묶음  6005 실패 0 p50 120 p95 647 p99 802 최대 1102ms 밀림 31.9%  CPU 97% steal 0.0% AI 메모리 440MB nice 10
+  rest 2        40초 운동만  묶음  3601 실패 0 p50 7 p95 427 p99 587 최대 765ms 밀림 9.8%  CPU 57% steal 0.0% AI 메모리 198MB nice -
+  finished 1 READY None; finished 2 READY None | /a8-mysql 0 false / /a8-ai 0 false / /a8-backend 0 false / 
+
+## y30-3
+  rest 0        40초 운동만  묶음  3601 실패 0 p50 10 p95 589 p99 692 최대 875ms 밀림 23.3%  CPU 63% steal 0.0% AI 메모리 183MB nice -
+  accepted 1    84초 겹침   묶음  7583 실패 0 p50 287 p95 1077 p99 1393 최대 1721ms 밀림 46.8%  CPU 95% steal 0.6% AI 메모리 428MB nice 10
+  rest 1        40초 운동만  묶음  3602 실패 0 p50 8 p95 529 p99 745 최대 1116ms 밀림 16.0%  CPU 60% steal 1.9% AI 메모리 187MB nice -
+  accepted 2    66초 겹침   묶음  5980 실패 0 p50 35 p95 627 p99 812 최대 1044ms 밀림 22.7%  CPU 93% steal 0.6% AI 메모리 442MB nice 10
+  rest 2        40초 운동만  묶음  3600 실패 0 p50 7 p95 394 p99 546 최대 751ms 밀림 8.2%  CPU 54% steal 0.0% AI 메모리 199MB nice -
+  finished 1 READY None; finished 2 READY None | /a8-mysql 0 false / /a8-ai 0 false / /a8-backend 0 false / 
+
+## y5-1
+  rest 0        40초 운동만  묶음   600 실패 0 p50 6 p95 15 p99 27 최대 61ms 밀림 0.0%  CPU 14% steal 0.2% AI 메모리 123MB nice -
+  accepted 1    28초 겹침   묶음   417 실패 0 p50 11 p95 33 p99 55 최대 65ms 밀림 0.0%  CPU 78% steal 0.0% AI 메모리 366MB nice 10
+  rest 1        40초 운동만  묶음   600 실패 0 p50 6 p95 14 p99 44 최대 78ms 밀림 0.0%  CPU 14% steal 1.0% AI 메모리 125MB nice -
+  accepted 2    27초 겹침   묶음   407 실패 0 p50 11 p95 25 p99 47 최대 82ms 밀림 0.0%  CPU 73% steal 0.0% AI 메모리 366MB nice 10
+  rest 2        40초 운동만  묶음   600 실패 0 p50 6 p95 12 p99 25 최대 52ms 밀림 0.0%  CPU 11% steal 0.3% AI 메모리 125MB nice -
+  finished 1 READY None; finished 2 READY None | /a8-mysql 0 false / /a8-ai 0 false / /a8-backend 0 false / 
+
+## y5-2
+  rest 0        40초 운동만  묶음   601 실패 0 p50 6 p95 13 p99 20 최대 45ms 밀림 0.0%  CPU 12% steal 0.0% AI 메모리 123MB nice -
+  accepted 1    30초 겹침   묶음   449 실패 0 p50 12 p95 37 p99 84 최대 293ms 밀림 0.0%  CPU 76% steal 2.9% AI 메모리 367MB nice 10
+  rest 1        40초 운동만  묶음   600 실패 0 p50 7 p95 16 p99 45 최대 79ms 밀림 0.0%  CPU 13% steal 0.7% AI 메모리 125MB nice -
+  accepted 2    28초 겹침   묶음   424 실패 0 p50 12 p95 29 p99 48 최대 78ms 밀림 0.0%  CPU 72% steal 0.0% AI 메모리 367MB nice 10
+  rest 2        40초 운동만  묶음   600 실패 0 p50 7 p95 13 p99 41 최대 71ms 밀림 0.0%  CPU 11% steal 0.4% AI 메모리 125MB nice -
+  finished 1 READY None; finished 2 READY None | /a8-mysql 0 false / /a8-ai 0 false / /a8-backend 0 false / 
+
+## y5-3
+  rest 0        40초 운동만  묶음   600 실패 0 p50 6 p95 22 p99 50 최대 81ms 밀림 0.0%  CPU 16% steal 2.3% AI 메모리 125MB nice -
+  accepted 1    29초 겹침   묶음   433 실패 0 p50 12 p95 35 p99 80 최대 179ms 밀림 0.0%  CPU 77% steal 1.6% AI 메모리 369MB nice 10
+  rest 1        40초 운동만  묶음   600 실패 0 p50 6 p95 12 p99 28 최대 49ms 밀림 0.0%  CPU 14% steal 0.0% AI 메모리 132MB nice 10
+  accepted 2    27초 겹침   묶음   410 실패 0 p50 11 p95 30 p99 49 최대 79ms 밀림 0.0%  CPU 76% steal 1.4% AI 메모리 369MB nice 10
+  rest 2        40초 운동만  묶음   600 실패 0 p50 6 p95 12 p99 44 최대 132ms 밀림 0.0%  CPU 12% steal 0.5% AI 메모리 128MB nice -
+  finished 1 READY None; finished 2 READY None | /a8-mysql 0 false / /a8-ai 0 false / /a8-backend 0 false / 
+
+# 요약 — 구간별 값의 중앙값(최소~최대)
+n20 운동만  구간 15개  p50 7(6~9)  p95 196(77~302)  p99 334(228~730)ms  밀림 1(0~4)%  실패 0
+n20 겹침   구간 10개  p50 21(16~26)  p95 485(369~566)  p99 641(484~1037)ms  밀림 14(7~18)%  실패 0
+n20 추출 10번  45(41~48)초
+y0  추출 6번  26(24~30)초
+y5  운동만  구간 9개  p50 6(6~7)  p95 13(12~22)  p99 41(20~50)ms  밀림 0(0~0)%  실패 0
+y5  겹침   구간 6개  p50 12(11~12)  p95 31(25~37)  p99 52(47~84)ms  밀림 0(0~0)%  실패 0
+y5  추출 6번  28(27~30)초
+y10 운동만  구간 9개  p50 6(6~7)  p95 24(17~46)  p99 50(31~501)ms  밀림 0(0~2)%  실패 0
+y10 겹침   구간 6개  p50 11(11~12)  p95 49(43~433)  p99 108(82~785)ms  밀림 0(0~6)%  실패 0
+y10 추출 6번  32(31~35)초
+y20 운동만  구간 15개  p50 7(7~20)  p95 261(90~463)  p99 414(222~796)ms  밀림 2(0~10)%  실패 0
+y20 겹침   구간 10개  p50 13(13~44)  p95 369(255~848)  p99 503(398~1127)ms  밀림 7(3~24)%  실패 0
+y20 추출 10번  45(42~80)초
+y30 운동만  구간 9개  p50 8(7~34)  p95 529(353~664)  p99 664(472~816)ms  밀림 16(6~30)%  실패 0
+y30 겹침   구간 6개  p50 163(35~287)  p95 755(627~1077)  p99 972(802~1393)ms  밀림 36(23~47)%  실패 0
+y30 추출 6번  69(62~84)초
