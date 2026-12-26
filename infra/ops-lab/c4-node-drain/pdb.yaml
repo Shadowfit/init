@@ -1,0 +1,6 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: shadowfit-ai, namespace: shadowfit }
+spec:
+  maxUnavailable: 1
+  selector: { matchLabels: { app: shadowfit-ai } }

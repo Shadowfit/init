@@ -1,0 +1,38 @@
+flow-dml-1   흐름 통과  파티션 14→14개  감시 «지났는데 남은 파티션» 10.0  거절 로그 0
+flow-dml-2   흐름 통과  파티션 14→14개  감시 «지났는데 남은 파티션» 10.0  거절 로그 0
+flow-dml-3   흐름 통과  파티션 14→14개  감시 «지났는데 남은 파티션» 10.0  거절 로그 0
+flow-one-0   흐름 통과  파티션 14→5개  감시 «지났는데 남은 파티션» 0.0  거절 로그 0
+flow-one-1   흐름 통과  파티션 14→5개  감시 «지났는데 남은 파티션» 0.0  거절 로그 0
+flow-one-2   흐름 통과  파티션 14→5개  감시 «지났는데 남은 파티션» 0.0  거절 로그 0
+flow-one-3   흐름 통과  파티션 14→5개  감시 «지났는데 남은 파티션» 0.0  거절 로그 0
+flow-part-1  흐름 통과  파티션 14→5개  감시 «지났는데 남은 파티션» 0.0  거절 로그 0
+flow-part-2  흐름 통과  파티션 14→5개  감시 «지났는데 남은 파티션» 0.0  거절 로그 0
+flow-part-3  흐름 통과  파티션 14→5개  감시 «지났는데 남은 파티션» 0.0  거절 로그 0
+# 앱 계정이 실제로 보낸 문장 × 표
+dml   ALTER    1개: pose_data
+dml   DELETE   4개: group_events, member_erasures, pose_data, users
+dml   INSERT   14개: daily_logs, exercise_session_sets, exercise_sessions, id, member_erasures, outbox_events, pose_data, refresh_token, session_feedback_logs, session_report_poses, session_reports, shedlock, total_exercise_time, users
+dml   SELECT   23개
+dml   UPDATE   4개: exercise_sessions, outbox_events, shedlock, users
+one   ALTER    5개: event_cheers, exercises, group_events, pose_data, session_reports
+one   CREATE   6개: (표 없음), group_events, group_invitations, group_members, moderation_actions, shadowfit
+one   DELETE   6개: group_events, member_erasures, pose_data, tmp_anchor_keep, tmp_pose_dup, users
+one   DROP     3개: tmp_anchor_keep, tmp_anchor_sessions, tmp_pose_dup
+one   INSERT   19개: daily_logs, exercise_references, exercise_session_sets, exercise_sessions, id, member_erasures, outbox_events, pose_data, refresh_token, session_feedback_logs, session_report_poses, session_reports, shadowfit, shedlock, tmp_anchor_keep, tmp_anchor_sessions, tmp_pose_dup, total_exercise_time, users
+one   REPLACE  1개: exercises
+one   SELECT   25개
+one   UPDATE   6개: categories, exercise_sessions, exercises, outbox_events, shedlock, users
+part  ALTER    1개: pose_data
+part  DELETE   4개: group_events, member_erasures, pose_data, users
+part  INSERT   14개: daily_logs, exercise_session_sets, exercise_sessions, id, member_erasures, outbox_events, pose_data, refresh_token, session_feedback_logs, session_report_poses, session_reports, shedlock, total_exercise_time, users
+part  SELECT   23개
+part  UPDATE   4개: exercise_sessions, outbox_events, shedlock, users
+# 시험
+tests-all-one-1      전체 1558 실패 0 건너뜀 7  종료 코드·시간 0 473초
+tests-all-part-1     전체 1558 실패 0 건너뜀 7  종료 코드·시간 0 483초
+tests-mysql-dml-1    전체 74 실패 0 건너뜀 2  종료 코드·시간 0 261초
+tests-mysql-dml-2    전체 74 실패 0 건너뜀 2  종료 코드·시간 0 254초
+tests-mysql-one-0    전체 74 실패 0 건너뜀 2  종료 코드·시간 0 445초
+tests-mysql-one-1    전체 74 실패 0 건너뜀 2  종료 코드·시간 0 256초
+tests-mysql-part-1   전체 74 실패 0 건너뜀 2  종료 코드·시간 0 264초
+tests-mysql-part-2   전체 74 실패 0 건너뜀 2  종료 코드·시간 0 252초

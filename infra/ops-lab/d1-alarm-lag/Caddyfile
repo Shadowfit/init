@@ -1,0 +1,9 @@
+:8080 {
+	handle /ai-health {
+		rewrite * /health
+		reverse_proxy shadowfit-ai:8000
+	}
+	handle {
+		reverse_proxy d1-backend:8080
+	}
+}
