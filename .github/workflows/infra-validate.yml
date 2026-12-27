@@ -29,6 +29,7 @@ on:
       - 'infra/host/deploy.sh'
       - 'infra/host/test-mysql-data-mount.sh'
       - 'docker-compose.prod.yml'
+      - 'infra/host/patch/**'
       - 'infra/host/rollout/**'
       - 'infra/host/smoke/**'
       - 'nginx-ai/**'
@@ -54,6 +55,7 @@ on:
       - 'infra/host/deploy.sh'
       - 'infra/host/test-mysql-data-mount.sh'
       - 'docker-compose.prod.yml'
+      - 'infra/host/patch/**'
       - 'infra/host/rollout/**'
       - 'infra/host/smoke/**'
       - 'nginx-ai/**'
@@ -114,6 +116,9 @@ jobs:
       # MySQL 느린 쿼리 기록 회전(하루 1번, 3일 보관) — 임시 폴더와 가짜 docker 로 돈다.
       - name: 느린 쿼리 기록 회전
         run: bash infra/host/db/test-rotate-slowlog.sh
+      # 매주 OS 보안 업데이트 — 가짜 dnf 로 재부팅·실패·배포와 겹침을 본다.
+      - name: OS 보안 업데이트
+        run: bash infra/host/patch/test-os-patch.sh
       # 앱 계정 권한(app-user.sql) — 일회용 MySQL 로 데이터가 든 DB 를 두 계정으로 옮겨 본다.
       - name: DB 앱 계정 권한
         run: bash infra/host/db/test-apply-app-user.sh

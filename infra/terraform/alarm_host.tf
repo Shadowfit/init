@@ -7,6 +7,7 @@
 #   4-1) binlog 반출            ShadowFit/BinlogShipped 가 30분째 없음 (shadowfit-binlog-ship.service 의 ExecStartPost)
 #   4-2) DB 밖 파일 반출        ShadowFit/FilesBackupSucceeded 가 30분째 없음 (shadowfit-files-backup.service 의 ExecStartPost)
 #   4-3) 덤프 복원 확인         ShadowFit/RestoreVerifiedAgeDays 가 8 이상 (verify-latest-dump.sh, 매주)
+#   4-4) OS 보안 업데이트       ShadowFit/OsPatchedAgeDays 가 15 이상 (infra/host/patch/os-patch.sh, 매주)
 #
 # 왜 밖에서 보나: 호스트 안의 타이머는 호스트가 죽으면 같이 죽는다. 그 경우 «데이터 없음» 알람이 늦게(15~20분)
 # 울릴 뿐이고, 인증서 만료·보안 그룹·Caddy 설정처럼 «서버는 멀쩡한데 밖에서 안 닿는» 장애는 아예 못 본다.
@@ -234,6 +235,24 @@ resource "aws_cloudwatch_metric_alarm" "restore_verify_stale" {
   period              = 3600
   evaluation_periods  = 1
   threshold           = 8
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "missing"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn]
+}
+
+# ── 4-4) OS 보안 업데이트(매주) ──────────────────────────────────────────────────
+# 15일 = 두 번 연달아 놓침. 한 번은 저장소가 잠깐 안 되거나 배포와 겹쳐서도 놓친다. (Claude 선택, 사용자 미확정)
+# 서버를 2주 넘게 꺼 뒀다 켜도 운다 — 그동안 패치를 못 받은 것이 맞다.
+resource "aws_cloudwatch_metric_alarm" "os_patch_stale" {
+  alarm_name          = "${var.name}-os-patch-stale"
+  alarm_description   = "서버가 15일째 OS 보안 업데이트를 끝내지 못했다. 확인: journalctl -u shadowfit-os-patch · 다시(재부팅될 수 있다, API 약 1분 중단): systemctl start shadowfit-os-patch.service"
+  namespace           = "ShadowFit"
+  metric_name         = "OsPatchedAgeDays"
+  statistic           = "Maximum"
+  period              = 3600
+  evaluation_periods  = 1
+  threshold           = 15
   comparison_operator = "GreaterThanOrEqualToThreshold"
   treat_missing_data  = "missing"
   alarm_actions       = [aws_sns_topic.alerts.arn]

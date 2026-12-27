@@ -274,6 +274,14 @@ MySQL과 업로드 파일이 있는 디스크가 85%를 넘었습니다. 꽉 차
 2. `sudo systemctl start shadowfit-restore-verify.service`로 다시 확인합니다.
 3. 또 실패하면 새로 백업하고 그 파일로 확인합니다.
 
+### os-patch-stale
+
+15일 동안 서버의 OS 보안 업데이트가 끝나지 않았습니다. 서비스는 정상입니다. 서버를 2주 넘게 꺼 뒀다 켜도 울립니다.
+
+1. `journalctl -u shadowfit-os-patch -n 50`에서 실패한 이유를 봅니다. `배포가 끝나지 않아`가 있으면 배포와 겹친 것입니다.
+2. 사용자가 적은 시간에 `sudo systemctl start shadowfit-os-patch.service`로 다시 합니다. **바뀐 것이 있으면 서버가 재부팅되고 API가 1분쯤 끊깁니다.**
+3. 재부팅한 뒤 `docker ps`로 컨테이너가 모두 떴는지 봅니다.
+
 ## 데이터
 
 ### outbox-failed-new

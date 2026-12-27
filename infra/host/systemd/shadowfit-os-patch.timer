@@ -1,0 +1,13 @@
+[Unit]
+Description=Weekly Amazon Linux security updates
+
+[Timer]
+# 호스트는 UTC 다. 토 20:30 UTC = 일 05:30 KST — 백업(03:10)·스냅숏(03:40)·복원 확인(04:30) 뒤라, 잘못돼도 되돌릴 것이 방금 만들어져 있다.
+# ⚠️ Claude 선택(사용자 미확정, 2026-12-27): 요일·시각·주 1회.
+OnCalendar=Sat *-*-* 20:30:00
+# 다른 주간 작업과 달리 Persistent 를 켜지 않는다 — 서버를 켜자마자 패치하고 재부팅하면 켠 사람이 하던 일(배포)과 부딪힌다.
+# 놓친 것은 os-patch-stale 알람이 알린다.
+Persistent=false
+
+[Install]
+WantedBy=timers.target

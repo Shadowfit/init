@@ -19,6 +19,7 @@
 #   DbDeadlocks        지난 실행 이후 교착 횟수. 알람은 없다 — 앱이 다시 시도하는 교착도 센다. 평소 값을 보려고 올린다.
 #   RestoreVerifiedAgeDays  덤프가 되살려지는 것을 마지막으로 확인한 지 며칠(verify-latest-dump.sh, 매주). 8 이상이면 알람.
 #                      알람이 «7일 넘게 성공 없음» 을 직접 볼 수 없어(CloudWatch 평가 창은 최대 7일) 날수를 올린다.
+#   OsPatchedAgeDays   OS 보안 업데이트를 마지막으로 끝낸 지 며칠(infra/host/patch/os-patch.sh, 매주). 15 이상이면 알람. 2026-12-27 추가.
 #
 # 왜 재시작·OOM 을 따로 세나: backend·ai-server 는 mem_limit 을 넘으면 커널이 죽이고 Docker 가 바로 다시 띄운다.
 # 몇 초 만에 살아나 헬스 체크(*-down)로는 안 보이고, 진행 중이던 운동 세션만 끊긴다. ai-server 는 워커 프로세스 하나만
@@ -201,6 +202,14 @@ if [[ "$verified" =~ ^[0-9]+$ ]]; then
   age=$(( (NOW - verified) / 86400 ))
   data+=("MetricName=RestoreVerifiedAgeDays,Value=$age,Unit=Count")
   summary+=("restore-verified=${age}일 전")
+fi
+
+# ── OS 보안 업데이트를 마지막으로 끝낸 지 며칠 ──────────────────────────────────
+patched="$(cat "$STATE_DIR/os-patched.at" 2>/dev/null || true)"
+if [[ "$patched" =~ ^[0-9]+$ ]]; then
+  age=$(( (NOW - patched) / 86400 ))
+  data+=("MetricName=OsPatchedAgeDays,Value=$age,Unit=Count")
+  summary+=("os-patched=${age}일 전")
 fi
 
 aws cloudwatch put-metric-data "${region_args[@]}" --namespace "$NAMESPACE" --metric-data "${data[@]}"

@@ -152,7 +152,15 @@ check "느린 쿼리 기록을 돌렸다" "$(ls /mnt/shadowfit/mysql/slow.log.1 
 run imds-guard        ''
 check "방화벽 규칙이 있다" "$(iptables -S DOCKER-USER | grep -c SHADOWFIT-IMDS)" 1
 
-echo "── 격리 안에서 못 하는 것"
+# 진짜 dnf 로 돈다. 재부팅만 가짜 — 이 컨테이너가 꺼지면 시험도 끝난다.
+mkdir -p /run/systemd/system/shadowfit-os-patch.service.d
+printf '[Service]\nEnvironment="REBOOT=touch /run/rebooted"\n' > /run/systemd/system/shadowfit-os-patch.service.d/test.conf
+chmod -R a+rX /run/systemd/system/shadowfit-os-patch.service.d; systemctl daemon-reload
+rm -f /var/lib/shadowfit/os-patched.at
+run os-patch          ''
+check "OS 패치 시각이 남는다" "$(grep -cE '^[0-9]+$' /var/lib/shadowfit/os-patched.at)" 1
+
+echo "── 격리 안에서 못 하는 것 (os-patch 는 격리하지 않아 뺀다)"
 mkdir -p /root/secret && echo x > /root/secret/key
 cat > /usr/local/bin/probe <<'PROBE'
 #!/bin/bash
@@ -160,12 +168,12 @@ r() { "$@" >/dev/null 2>&1 && echo 됨 || echo 안됨; }
 echo "PROBE uid0=$([ "$(id -u)" = 0 ] && echo 예 || echo 아니오) etc쓰기=$(r touch /etc/probe) 스크립트쓰기=$(r touch /opt/shadowfit/probe) 사진쓰기=$(r touch /mnt/shadowfit/feed-photos/probe) root폴더=$(r cat /root/secret/key) 비밀값=$(r cat /opt/shadowfit/host.env) 도커=$(r docker ps) cap=$(awk '/CapEff/{print $2}' /proc/self/status)"
 PROBE
 chmod 755 /usr/local/bin/probe
-for u in $(cd $REL/infra/host/systemd && ls shadowfit-*.service | sed 's/^shadowfit-//; s/\.service$//'); do
+for u in $(cd $REL/infra/host/systemd && ls shadowfit-*.service | grep -v os-patch | sed 's/^shadowfit-//; s/\.service$//'); do
   d="/run/systemd/system/shadowfit-$u.service.d"; mkdir -p "$d"; chmod 755 "$d"
   printf '[Service]\nExecStart=\nExecStartPost=\nExecStart=/usr/local/bin/probe\n' > "$d/probe.conf"; chmod 644 "$d/probe.conf"
 done
 systemctl daemon-reload
-for u in $(cd $REL/infra/host/systemd && ls shadowfit-*.service | sed 's/^shadowfit-//; s/\.service$//'); do
+for u in $(cd $REL/infra/host/systemd && ls shadowfit-*.service | grep -v os-patch | sed 's/^shadowfit-//; s/\.service$//'); do
   systemctl restart "shadowfit-$u.service"; sleep 0.3
   got="$(journalctl -u "shadowfit-$u.service" -o cat --no-pager | sed -n 's/^PROBE //p' | tail -1)"
   case "$u" in

@@ -240,6 +240,7 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 | `*-api-down` · `*-ai-down` (us-east-1) | Route 53 헬스 체커가 밖에서 `https://api.`·`ai.<도메인>/health` | 30초 × 3 실패 → 비정상, 그게 2분 |
 | `*-instance-status-check` | EC2 `StatusCheckFailed` | 3분 연속 |
 | `*-disk-root` · `*-disk-data` | 호스트 타이머(5분)가 올리는 `ShadowFit/DiskUsedPercent` | 85% 초과 10분 |
+| `*-os-patch-stale` | 호스트 타이머(5분)가 올리는 `ShadowFit/OsPatchedAgeDays` — 매주 일 05:30 KST `shadowfit-os-patch` 가 끝나면 0 | 15일 이상 |
 | `*-backup-missing` | `shadowfit-backup.service` 성공 시 `ExecStartPost` 가 올리는 `BackupSucceeded` | 26시간째 성공 없음 |
 | `*-container-restarts` · `*-container-oom` | 같은 호스트 타이머가 올리는 `ShadowFit/ContainerRestarts`(컨테이너별 RestartCount 증가분)·`OomKills`(커널 기록의 «out of memory: Killed process» 줄) | 5분 안에 1번이라도 |
 | `*-cpu-credit-borrowing` (t 계열만) | EC2 `CPUSurplusCreditBalance` — 기본 허용치를 넘어 크레딧을 빌려 쓰는 중 | 1시간 연속 |
