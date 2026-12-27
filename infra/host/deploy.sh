@@ -391,6 +391,12 @@ else
   log "⚠️ 지표 타이머 설치 실패 — 앱 배포는 계속하지만 outbox·디스크 알람이 «데이터 없음» 으로 울릴 것이다"
 fi
 
+# ── 힙 덤프 지우기 — OS 가 하루 한 번 도는 정리 작업에 규칙만 더한다. 실패해도 배포를 막지 않되 크게 알린다 ──
+if [ -f "$REL/infra/host/tmpfiles/shadowfit-heapdump.conf" ]; then
+  install -m 0644 "$REL/infra/host/tmpfiles/shadowfit-heapdump.conf" /etc/tmpfiles.d/ \
+    || log "⚠️ 힙 덤프 정리 규칙 설치 실패 — 덤프가 생기면 직접 지워야 한다(회원 정보가 들어 있을 수 있다)"
+fi
+
 # ── 파기 기록 내보내기 타이머 (docs/decisions/erasure-survives-restore.md) ────────────────
 # 백업과 같은 방침: 멱등, 실패해도 배포를 막지 않되 크게 알린다. 옛 번들에는 폴더가 없다.
 install_erasure_export() {

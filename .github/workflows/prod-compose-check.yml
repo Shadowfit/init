@@ -13,6 +13,7 @@ on:
       - 'docker-compose.yml'
       - 'backend/src/test/java/com/shadowfit/support/MySqlContainerSupport.java'
       - 'scripts/ci/check_prod_compose.py'
+      - 'infra/host/tmpfiles/**'
       - '.github/workflows/prod-compose-check.yml'
   push:
     branches: [main]
@@ -21,6 +22,7 @@ on:
       - 'docker-compose.yml'
       - 'backend/src/test/java/com/shadowfit/support/MySqlContainerSupport.java'
       - 'scripts/ci/check_prod_compose.py'
+      - 'infra/host/tmpfiles/**'
       - '.github/workflows/prod-compose-check.yml'
 
 concurrency:
