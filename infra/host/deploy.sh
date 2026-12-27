@@ -368,6 +368,23 @@ else
   log "⚠️ 덤프 복원 확인 타이머 설치 실패 — 덤프가 되살려지는지 아무도 확인하지 않는다"
 fi
 
+# ── OS 보안 업데이트(매주, 바뀐 것이 있으면 재부팅) — infra/host/patch/os-patch.sh ─────────────
+install_os_patch() {
+  mkdir -p "$ROOT/patch" /var/lib/shadowfit \
+    && install -m 0755 "$REL/infra/host/patch/os-patch.sh" "$ROOT/patch/os-patch.sh" \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-os-patch.service" /etc/systemd/system/ \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-os-patch.timer"   /etc/systemd/system/ \
+    && systemctl daemon-reload \
+    && systemctl enable --now shadowfit-os-patch.timer || return 1
+  # 복원 확인과 같은 이유로 «설치한 때» 부터 센다. 그때 패치가 됐다는 뜻은 아니다.
+  [ -f /var/lib/shadowfit/os-patched.at ] || date +%s > /var/lib/shadowfit/os-patched.at
+}
+if install_os_patch; then
+  log "OS 보안 업데이트 타이머 설치 완료: $(systemctl list-timers shadowfit-os-patch.timer --no-legend | head -1)"
+else
+  log "⚠️ OS 보안 업데이트 타이머 설치 실패 — 서버가 보안 패치를 받지 않는다"
+fi
+
 # ── outbox FAILED 지표 발행 타이머 설치 (알람은 infra/terraform/alarm.tf) ─────────
 # 백업과 같은 방침: 멱등, 실패해도 배포를 막지 않되 크게 알린다.
 install_outbox_metric() {

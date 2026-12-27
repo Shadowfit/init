@@ -20,6 +20,10 @@ CAPS = {"binlog-ship": "CAP_DAC_READ_SEARCH", "slowlog-rotate": "CAP_DAC_OVERRID
 WRITABLE = {"backup": "/var/backups/shadowfit", "slowlog-rotate": "/mnt/shadowfit/mysql"}
 
 
+# 격리하지 않는 작업. os-patch 는 /usr·/boot·/etc 를 바꾸는 것이 일이라 읽기 전용으로는 돌 수 없다. 여기에 더하기 전에 정말 그런지 본다.
+UNCONFINED = {"os-patch"}
+
+
 def service_section(path):
     out, inside = {}, False
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -34,6 +38,8 @@ def service_section(path):
 
 def problems(path):
     name = path.stem.removeprefix("shadowfit-")
+    if name in UNCONFINED:
+        return
     have = service_section(path)
     for key, want in REQUIRED.items():
         if have.get(key) != [want]:
@@ -52,7 +58,8 @@ def main():
     for path in units:
         found = list(problems(path))
         failed += bool(found)
-        print(f"  {'✗' if found else '✓'} {path.name}" + "".join(f"\n      {p}" for p in found))
+        note = " (격리 안 함 — 허용 목록)" if path.stem.removeprefix("shadowfit-") in UNCONFINED else ""
+        print(f"  {'✗' if found else '✓'} {path.name}{note}" + "".join(f"\n      {p}" for p in found))
     if failed:
         sys.exit(f"실패 {failed}개")
     print("통과")

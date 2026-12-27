@@ -11,6 +11,7 @@
 # 6. 디스크 지표는 그대로 올린다.
 # 7. 느린 쿼리: 처음은 0(기준), 4 → 9 면 5, MySQL 재시작으로 9 → 2 면 2, 못 읽으면 그 지표만 빠진다.
 # 8. 덤프 복원 확인: 기록이 없으면 지표가 빠지고, 있으면 지난 날수(내림)를 올린다.
+# 8-1. OS 보안 업데이트도 같은 방식이다.
 # 9. 메모리: MemAvailable(MemFree 가 아니라)·쓴 스왑을 MiB 로. 스왑이 없으면 0, 못 읽거나 항목이 빠지면 0 이 아니라 지표가 빠진다.
 # 10. 전송이 실패하면 기준을 옮기지 않아 다음 실행이 그 사건을 다시 센다.
 set -euo pipefail
@@ -125,6 +126,10 @@ echo "8. 덤프 복원 확인 시각"
 echo 4000 > "$WORK/state/restore-verified.at"
 run $((4000 + 8 * 86400 - 1)); expect RestoreVerifiedAgeDays 7 "8일 되기 1초 전은 7"
 run $((4000 + 8 * 86400));     expect RestoreVerifiedAgeDays 8 "8일이면 8"
+[ -z "$(metric OsPatchedAgeDays)" ] && ok "OS 패치 기록이 없으면 지표만 빠진다" || bad "OS 패치 기록이 없는데 올렸다"
+echo 4000 > "$WORK/state/os-patched.at"
+run $((4000 + 15 * 86400 - 1)); expect OsPatchedAgeDays 14 "15일 되기 1초 전은 14"
+run $((4000 + 15 * 86400));     expect OsPatchedAgeDays 15 "15일이면 15"
 
 echo "9. 메모리"
 [ -z "$(metric MemAvailableMiB)" ] && [ -z "$(metric SwapUsedMiB)" ] && ok "못 읽으면 메모리 지표만 빠진다" || bad "meminfo 가 없는데 올렸다"
