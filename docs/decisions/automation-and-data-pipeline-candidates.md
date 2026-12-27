@@ -144,6 +144,8 @@ Dependabot 설정(`.github/dependabot.yml`, 7개 생태계)은 꼼꼼한데 **�
 
 > **1-25 — 2026-12-24 구현(병합 뒤 첫 실행 전).** `security-alerts.yml`이 매일 09:10 KST에 새로 생긴 치명·높음을, 월요일에는 열린 경고 전체 요약을 Discord로 보냅니다(배포 알림과 같은 경로라 운영 서버가 꺼져 있어도 갑니다). 저장소가 공개라 **이슈·실행 요약·로그에는 목록을 남기지 않고 개수만 찍습니다.** 안 쓰는 기능의 경고를 이유를 적고 닫는 것은 사람이 합니다.
 
+> **1-26 — 2026-12-27 구현(토큰 등록 전).** `dependabot-auto-merge.yml`이 Gradle·pip·npm의 patch·minor PR에 자동 병합을 켭니다. merge-gate와 머지 큐는 그대로 거칩니다. 메이저와 Docker·compose·Terraform·GitHub Actions는 사람이 봅니다. 새 버전은 나온 지 7일이 지나야 PR이 열립니다(`cooldown`, 보안 업데이트 제외). 머지 큐에는 `GITHUB_TOKEN`으로 넣을 수 없어 **사람이 Dependabot 시크릿 `DEPENDABOT_MERGE_TOKEN`을 등록해야** 동작합니다. 자동 배포가 켜져 있으면 병합이 곧 배포입니다. 큰 버전 PR의 라벨과 안내 댓글은 만들지 않았습니다. 대상과 7일은 Claude 선택입니다(사용자 미확정).
+>
 > **1-27 — 2026-12-11 적용.** `ai-server/requirements.in`(사람이 고치는 원본, 기존 내용 그대로) → `requirements.txt`(pip-compile 7.7.0, **정확한 버전 + sha256 해시**, 59개). 테스트용도 `requirements-dev.in` → `.txt`(운영 고정본을 `-c` 제약으로). 푸는 곳은 `ai-server/scripts/lock_requirements.sh` — 운영 이미지와 같은 `python:3.12-slim`(linux/amd64) 컨테이너 안입니다(Windows에서 풀면 `uvloop` 같은 리눅스 전용 의존성이 빠집니다). Dockerfile·CI는 `--require-hashes`로 설치합니다. `ai-server-test.yml`에 «잠금 파일이 .in과 맞는가» 단계 — `--upgrade` 없이 다시 풀어 diff가 있으면 실패(.in만 고치고 안 푼 PR을 잡는다, 로컬에서 .in을 바꾸면 diff가 생기는 것 확인). Dependabot `pip`는 pip-compile 머리말을 알아보고 .in 범위 안에서 .txt를 다시 풉니다. 확인: 같은 컨테이너에서 해시 강제 설치 후 pytest 450 통과·1 건너뜀. 처음 고정한 버전은 «오늘 새로 빌드하면 들어갈 버전»입니다(예: grpcio 1.86.0) — mediapipe 0.10.21·numpy 1.26.4·protobuf 4.25.9 묶음은 그대로.
 
 ## 2. Spring
