@@ -157,7 +157,8 @@ terraform destroy -target=aws_instance.app -target=aws_eip.app -target=aws_volum
 terraform apply        # 다시 올릴 때
 ```
 
-⚠️ 인자 없는 `terraform destroy` 는 데이터 볼륨까지 지운다.
+인자 없는 `terraform destroy` 는 데이터 볼륨에서 «Instance cannot be destroyed» 오류로 멈추고 아무것도 지우지 않는다(`storage.tf` 의 `prevent_destroy`).
+볼륨까지 일부러 지울 때는 스냅숏을 먼저 뜨고, `prevent_destroy` 줄을 로컬에서만 뺀 뒤 지운다. 다시 올릴 때 `data_snapshot_id` 에 그 스냅숏을 준다. AWS 콘솔에서 직접 지우는 것은 막지 못한다.
 ⚠️ 지금 데이터 볼륨은 20GB 인데 `data_volume_gb` 기본값은 50 이다. 그대로 `apply` 하면 볼륨을 50GB 로 **늘린다**(EBS 는 줄일 수 없다). 늘릴 뜻이 없으면 `-var data_volume_gb=20` 을 준다(2026-12-11 재기동 때 그렇게 했다 — plan 11 추가·3 변경·0 삭제).
 ⚠️ 다시 올리면 고정 IP 가 바뀐다 → SSM `SITE_DOMAIN`·`CORS_ALLOWED_ORIGINS` 를 `terraform output sslip_domain` 으로 갱신한 뒤 배포한다(위 «공개 주소·TLS»). GitHub 변수 `DEPLOY_INSTANCE_ID` 는 예비값이라 옛 ID 로 남아도 배포는 태그로 찾는다.
 다시 올리면 호스트가 새로 만들어져 로컬 `state.env` 가 없지만, `deploy.sh` 가 배포 버킷의 사본(`state/state.env`)을 읽으므로
