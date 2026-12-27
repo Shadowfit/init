@@ -360,6 +360,8 @@ CI(`frontend-test.yml`)는 타입 검사(`tsc --noEmit`), 노드 테스트 15개
 
 > **2026-12-09 시작.** 기준 파일 `api/openapi.json`(§2-8)을 백엔드 시험 `OpenApiContractTest`가 지키고, `tools/api-types`(openapi-typescript, 앱이 TS 7이라 따로 둠)가 `frontend/types/api.gen.ts`·`admin-web/src/api.gen.ts`를 만들며 프론트 CI가 어긋남을 막습니다. 손으로 쓴 타입은 **`frontend/types/auth.ts`만** 생성 타입으로 옮겼습니다. 옮기면서 백엔드 `UserRole`의 `TRAINER`가 앱 타입에 빠져 있던 것을 찾았습니다. **같은 날 나머지도 옮겼습니다.** 앱 `types/` 10개와 `admin-web/src/types.ts`의 서버 계약 타입이 모두 생성 타입 별칭입니다(손으로 남은 것은 ai-server 계약 `pose.ts`, 피드 JSON 문자열 안쪽, 화면 상태뿐). 그러려고 백엔드 스펙을 사실에 맞췄습니다: 응답 전용 스키마는 모든 속성 필수(Jackson이 null도 키를 쓴다, `SwaggerConfig`), null이 올 수 있는 필드는 `@Schema(nullable = true)`, 문자열 등급·사유는 `allowableValues`. 옮기며 **앱 활동 화면의 «오늘» 강조가 한 번도 켜지지 않던 결함**(서버는 `today`, 앱은 `isToday`를 읽음)을 찾아 고쳤습니다. §2-9 깨지는 변경 경고도 같은 날 붙였습니다.
 
+> **2026-12-27: AI 서버 계약 `pose.ts`도 옮겼습니다.** 앱이 부르는 `/pose/frames`만 뽑은 `api/ai-openapi.json`을 AI 서버 시험 `tests/test_openapi_contract.py`가 지키고, 같은 `tools/api-types`가 `frontend/types/ai.gen.ts`를 만듭니다. AI 모델과 앱 타입이 어긋나면 AI 서버나 프론트 CI가 실패합니다. 미인정 사유(`reason`)는 서버에서 문자열이라 값의 종류까지는 막지 못합니다. 옛 앱을 깨뜨리는 변경을 알리는 oasdiff 검사(§2-9)는 아직 백엔드 스펙만 봅니다.
+
 gRPC 계약은 `proto/` 한 벌에서 생성하고, CI가 재생성 뒤 `git diff --exit-code`로 어긋남을 막습니다(#726). 그런데 REST는 **`frontend/types/*.ts`를 손으로 씁니다.** 백엔드 DTO의 필드 이름·타입이 바뀌어도 프론트 타입 검사는 통과하고, 실행할 때 화면이 깨집니다. springdoc은 이미 백엔드 의존성에 있습니다(`build.gradle`, 운영에서는 UI·문서 경로가 꺼져 있음). CI에서 테스트 프로파일로 `openapi.json`을 뽑고 TS 타입을 생성한 뒤 `git diff --exit-code`로 검사합니다. proto와 같은 방식입니다. 처음에는 손으로 쓴 타입과 생성된 타입을 비교해서 **지금 이미 어긋난 곳**부터 찾습니다.
 
 ### 5-2. 🟢 EAS 빌드·OTA 배포 자동화
