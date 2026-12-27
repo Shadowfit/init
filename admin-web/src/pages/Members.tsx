@@ -3,7 +3,7 @@ import { api } from '../api';
 import { SuspendModal, TargetActions } from '../components/MemberModeration';
 import { day, dt, LEVEL, PERSONA, SESSION_STATUS, suspension } from '../format';
 import type { MemberDetail, MemberListItem, Page, Persona, WorkoutLevel } from '../types';
-import { Badge, Drawer, ErrorBox, Modal, PageHead, Pager, Spinner, Sync, useLoad, useToast } from '../ui';
+import { Badge, Drawer, ErrorBox, Modal, PageHead, Pager, RowButton, SortTh, Spinner, Sync, useLoad, useToast } from '../ui';
 
 type Sort = 'CREATED_AT' | 'USERNAME';
 
@@ -22,7 +22,7 @@ export default function Members() {
   );
 
   const sortBy = (s: Sort) => set({ sort: s, asc: q.sort === s ? !q.asc : s === 'USERNAME' });
-  const arrow = (s: Sort) => (q.sort === s ? (q.asc ? ' ↑' : ' ↓') : '');
+  const sortTh = (s: Sort) => ({ active: q.sort === s, asc: q.asc, onSort: () => sortBy(s) });
 
   return (
     <>
@@ -62,15 +62,15 @@ export default function Members() {
             <div className="table-wrap">
               <table className="data">
                 <thead><tr>
-                  <th className="sortable" onClick={() => sortBy('USERNAME')}>회원{arrow('USERNAME')}</th>
+                  <SortTh label="회원" {...sortTh('USERNAME')} />
                   <th>페르소나</th><th>운동 수준</th><th>온보딩</th>
-                  <th className="sortable" onClick={() => sortBy('CREATED_AT')}>가입일{arrow('CREATED_AT')}</th>
+                  <SortTh label="가입일" {...sortTh('CREATED_AT')} />
                 </tr></thead>
                 <tbody>
                   {data.content.length === 0 && <tr><td colSpan={5} className="empty">조건에 맞는 회원이 없어요.</td></tr>}
                   {data.content.map((m) => (
                     <tr key={m.id} className="clickable" onClick={() => setOpenId(m.id)}>
-                      <td><div className="cell-main">{m.username}{suspension(m.suspendedUntil) && <> <Badge tone="b-danger">정지 중</Badge></>}</div><div className="cell-sub">{m.email}</div></td>
+                      <td><div className="cell-main"><RowButton>{m.username}</RowButton>{suspension(m.suspendedUntil) && <> <Badge tone="b-danger">정지 중</Badge></>}</div><div className="cell-sub">{m.email}</div></td>
                       <td>{PERSONA[m.selectedPersona]}</td>
                       <td>{m.workoutLevel ? LEVEL[m.workoutLevel] : <span className="cell-sub">—</span>}</td>
                       <td>{m.onboardingCompleted ? <Badge tone="b-ok">완료</Badge> : <Badge tone="b-neutral">미완료</Badge>}</td>
