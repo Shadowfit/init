@@ -97,7 +97,28 @@ docker logs --since 1m shadowfit-backend
 
 `docker kill --signal=QUIT`는 쓰지 않습니다. 스레드는 찍히지만 Docker가 사람이 멈춘 컨테이너로 여겨, 다음에 서버가 죽어도 다시 띄우지 않습니다.
 
-**메모리가 계속 늘 때**: 옆에 JDK 컨테이너를 잠깐 띄워 클래스별 개수를 봅니다. 회원 정보는 나오지 않습니다. 세는 동안 전체 GC가 한 번 일어나 응답이 잠깐 멈춥니다. 시간을 두고 두 번 떠서 늘어난 클래스를 찾습니다.
+스레드 대부분이 `HikariPool.getConnection`에서 기다리면 DB 커넥션이 바닥난 것입니다.
+
+먼저 누수 경고를 봅니다. 운영에서는 커넥션을 60초 넘게 쥔 코드의 위치가 로그에 남습니다. 아래 명령은 경고 시각과 빌려 간 코드의 자리를 한 줄씩 보여 줍니다.
+
+```bash
+docker logs --since 1h shadowfit-backend 2>&1 | awk '/leak detection triggered|reported leaked/ {
+  at = match($0, /at com\.shadowfit[^\\]*/) ? substr($0, RSTART, RLENGTH) : "(돌려줌, 또는 우리 코드가 아님)"
+  print substr($0, 16, 19), at }' | tail -20
+```
+
+나중에 돌려주면 로그에 `Previously reported leaked connection`이 남습니다. 그때는 새는 것이 아니라 오래 걸린 작업입니다. 경고가 없으면 스레드로 찾습니다. 많이 보이는 `CustomUserDetailsService`는 피해를 보는 쪽입니다. **기다리지 않는 스레드** 중 우리 서비스 코드에 있는 것을 찾습니다. 그런 스레드가 없으면 빌린 커넥션을 닫지 않은 것이므로, 오래 쉬는 연결의 마지막 쿼리를 봅니다.
+
+```bash
+docker exec shadowfit-mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "
+  SELECT p.PROCESSLIST_TIME sec, LEFT(s.SQL_TEXT, 120) last_sql
+  FROM performance_schema.threads p JOIN performance_schema.events_statements_current s USING (THREAD_ID)
+  WHERE p.PROCESSLIST_COMMAND = \"Sleep\" ORDER BY sec DESC LIMIT 15"'
+```
+
+커넥션이 바닥나면 서버는 스스로 회복하지 않습니다. 위 내용을 남긴 뒤 `docker restart shadowfit-backend`로 다시 띄웁니다.
+
+**메모리가 계속 늘 때**: 옆에 JDK 컨테이너를 잠깐 띄워 클래스별 개수를 봅니다. 늘고 있는지만 알 수 있고 누가 쥐고 있는지는 덤프를 봐야 합니다. 회원 정보는 나오지 않습니다. 세는 동안 전체 GC가 한 번 일어나 응답이 잠깐 멈춥니다. 시간을 두고 두 번 떠서 늘어난 클래스를 찾습니다.
 
 ```bash
 docker run --rm --pid=container:shadowfit-backend --user 10001:10001 --cap-drop ALL --network none \
@@ -110,7 +131,16 @@ docker run --rm --pid=container:shadowfit-backend --user 10001:10001 --cap-drop 
 ls -la /var/lib/docker/volumes/*_backend_dump/_data
 ```
 
-- 덤프에는 회원 정보와 비밀값이 들어 있을 수 있습니다. 메신저, 이슈, 백업 버킷에 올리지 않습니다. 서버 밖으로 꺼내 분석하는 방법은 아직 정하지 않았습니다.
+서버 안에서 요약합니다. 메모리를 쥔 경로가 클래스와 필드 이름으로만 나오고 회원 정보는 나오지 않습니다. 1~3분 걸리고 디스크를 500MB쯤 잠깐 씁니다. `free -m`의 `available`이 700MB보다 적으면 서버가 한가할 때 합니다.
+
+```bash
+DIAG=$(ls -dt /opt/shadowfit/releases/*/infra/host/diag | head -1)
+DUMP=$(ls -d /var/lib/docker/volumes/*_backend_dump/_data)
+docker run --rm --network none --cap-drop ALL --user 10001:10001 --memory 700m -v "$DUMP:/d:ro" -v "$DIAG:/s:ro" \
+  eclipse-temurin:21-jdk java -Xmx300m /s/HeapOwners.java /d/backend.hprof.gz
+```
+
+- 덤프에는 회원 정보와 비밀값이 들어 있을 수 있습니다. 메신저, 이슈, 백업 버킷에 올리지 않습니다. 서버 밖으로 꺼내지 않고 위 방법으로 봅니다.
 - 처음 것 하나만 남습니다. 다 봤으면 바로 지웁니다. 지워야 다음 덤프가 남습니다. 두면 7일 뒤 지워집니다.
 
 ## 오류와 느려짐

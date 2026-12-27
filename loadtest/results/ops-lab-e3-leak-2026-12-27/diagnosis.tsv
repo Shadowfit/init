@@ -1,0 +1,13 @@
+r01	none	-	지표 변화 없음
+r02	abandon	goals	DB 마지막 쿼리
+r03	heap	notifications	덤프: NotificationService.buffer(ThreadLocal)
+r04	heap	notices	덤프: NoticeService.recent
+r05	held	exercises	스레드 덤프: ExerciseCatalogService.getCatalog 가 소켓 읽기
+r06	held	notices	스레드 덤프: NoticeService.published 가 소켓 읽기
+r07	abandon	notices	DB 마지막 쿼리
+r08	abandon	exercises	DB 마지막 쿼리
+r09	heap	goals	덤프: GoalService.pending
+r10	held	notifications	스레드 덤프: NotificationService.unreadCount 가 소켓 읽기
+d01	held	notifications	스레드 덤프: NotificationService.unreadCount 가 소켓 읽기
+d02	abandon	notifications	DB 마지막 쿼리·감지 경고
+d03	abandon	notices	DB 마지막 쿼리·감지 경고
