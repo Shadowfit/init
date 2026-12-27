@@ -17,6 +17,10 @@ on:
       - '.github/scripts/test_deploy_notify.py'
       - '.github/scripts/deploy_pair.py'
       - '.github/scripts/test_deploy_pair.py'
+      - '.github/scripts/image_scan.py'
+      - '.github/scripts/test_image_scan.py'
+      - '.trivyignore.yaml'
+      - '.github/workflows/image-scan-weekly.yml'
       - '.github/workflows/deploy.yml'
       - '.github/scripts/drift_summary.py'
       - '.github/scripts/test_drift_summary.py'
@@ -42,6 +46,10 @@ on:
       - '.github/scripts/test_deploy_notify.py'
       - '.github/scripts/deploy_pair.py'
       - '.github/scripts/test_deploy_pair.py'
+      - '.github/scripts/image_scan.py'
+      - '.github/scripts/test_image_scan.py'
+      - '.trivyignore.yaml'
+      - '.github/workflows/image-scan-weekly.yml'
       - '.github/workflows/deploy.yml'
       - '.github/scripts/drift_summary.py'
       - '.github/scripts/test_drift_summary.py'
@@ -102,6 +110,8 @@ jobs:
         run: python .github/scripts/test_deploy_notify.py -v
       - name: 같은 커밋 묶음 배포 (§1-16)
         run: python .github/scripts/test_deploy_pair.py -v
+      - name: 취약점이 있으면 배포 막기 (§3-6)
+        run: pip install -q pyyaml && python .github/scripts/test_image_scan.py -v
       - name: drift_summary (Terraform 어긋남 알림 — 값이 새지 않는지 포함)
         run: python .github/scripts/test_drift_summary.py -v
       - name: stack_logs (전체 스택 검사의 오류 기록)

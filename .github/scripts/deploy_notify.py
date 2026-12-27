@@ -25,7 +25,7 @@ HEAD = {
     "rollback_failed": "🔴 배포 실패 — 롤백도 실패, 수동 확인 필요",
     "failed": "🔴 배포 실패",
     "cancelled": "⚪ 배포 취소됨",
-    "build_failed": "🔴 이미지 빌드 실패 — 배포하지 않았다",
+    "build_failed": "🔴 이미지 빌드 실패 또는 CRITICAL 취약점 — 배포하지 않았다",
 }
 
 
