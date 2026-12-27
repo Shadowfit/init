@@ -1,5 +1,6 @@
-import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
+import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Icon } from './ui';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
@@ -52,6 +53,7 @@ const NAV = [
 
 function Shell() {
   const { user, logout } = useAuth();
+  const { pathname } = useLocation();
 
   return (
     <div className="shell">
@@ -84,21 +86,24 @@ function Shell() {
         </div>
       </nav>
       <main className="main">
-        <Routes>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/members" element={<Members />} />
-          <Route path="/sessions" element={<Sessions />} />
-          <Route path="/outbox" element={<OutboxFailed />} />
-          <Route path="/verdict-reports" element={<VerdictReports />} />
-          <Route path="/inquiries" element={<Inquiries />} />
-          <Route path="/notices" element={<Notices />} />
-          <Route path="/exercises" element={<Exercises />} />
-          <Route path="/categories" element={<Categories />} />
-          <Route path="/groups" element={<Groups />} />
-          <Route path="/feed-posts" element={<FeedPosts />} />
-          <Route path="/reports" element={<Reports />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        {/* 한 화면이 깨져도 메뉴는 남긴다. key 가 주소라 다른 메뉴로 옮기면 오류도 풀린다 */}
+        <ErrorBoundary key={pathname}>
+          <Routes>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/members" element={<Members />} />
+            <Route path="/sessions" element={<Sessions />} />
+            <Route path="/outbox" element={<OutboxFailed />} />
+            <Route path="/verdict-reports" element={<VerdictReports />} />
+            <Route path="/inquiries" element={<Inquiries />} />
+            <Route path="/notices" element={<Notices />} />
+            <Route path="/exercises" element={<Exercises />} />
+            <Route path="/categories" element={<Categories />} />
+            <Route path="/groups" element={<Groups />} />
+            <Route path="/feed-posts" element={<FeedPosts />} />
+            <Route path="/reports" element={<Reports />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </ErrorBoundary>
       </main>
     </div>
   );

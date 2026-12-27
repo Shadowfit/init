@@ -74,6 +74,7 @@ OS가 멈춘 것으로 보여 서버가 자동으로 재부팅됐습니다.
 1. `journalctl -u shadowfit-host-metric --since '30 min ago'`에서 어느 컨테이너인지 찾습니다.
 2. `docker inspect <이름> --format '{{.State.OOMKilled}} {{.State.ExitCode}}'`로 끝난 이유를 봅니다.
 3. `docker logs --since 30m <이름>`에서 다시 뜨기 직전의 로그를 봅니다.
+4. 백엔드의 `ExitCode`가 3이고 로그에 `OutOfMemoryError`가 있으면 JVM의 힙이 모자란 것입니다. 서버는 덤프를 남기고 스스로 다시 뜹니다. 아래 «백엔드 안을 들여다보기»의 순서로 봅니다.
 
 ### container-oom
 
@@ -82,6 +83,73 @@ OS가 멈춘 것으로 보여 서버가 자동으로 재부팅됐습니다.
 1. `journalctl -k | grep -i 'out of memory'`에서 무엇이 죽었는지 봅니다.
 2. `docker stats --no-stream`과 `free -m`으로 지금 여유를 봅니다.
 3. 반복되면 `infra/terraform/variables.tf`의 메모리 한도, AI 워커 수, 인스턴스 크기를 다시 정합니다.
+
+### container-ai-worker
+
+AI 워커 하나가 죽어 그 워커만 다시 떴습니다. 컨테이너와 다른 워커의 세션은 그대로입니다. 죽은 워커의 운동 세션은 백엔드가 다시 붙입니다.
+
+1. `docker logs --since 15m shadowfit-ai`에서 «종료 status=» 줄을 찾고, 그 바로 앞의 오류를 봅니다.
+2. `status=137`이고 `container-oom`이 함께 왔으면 메모리 문제입니다. 그 절을 봅니다.
+3. 같은 워커가 1분 안에 여섯 번 죽으면 컨테이너 전체가 내려갑니다. 배포 직후면 이전 버전으로 되돌립니다.
+
+### 백엔드 안을 들여다보기
+
+운영 이미지에는 `jcmd`, `jmap`이 없습니다. 아래 방법은 서버를 멈추지 않습니다.
+
+**응답이 멈췄을 때**: 스레드가 무엇을 기다리는지 로그에 찍습니다. 10초 간격으로 세 번 찍어 같은 곳에 머무는 스레드를 찾습니다.
+
+```bash
+docker exec shadowfit-backend sh -c 'kill -3 1'
+docker logs --since 1m shadowfit-backend
+```
+
+`docker kill --signal=QUIT`는 쓰지 않습니다. 스레드는 찍히지만 Docker가 사람이 멈춘 컨테이너로 여겨, 다음에 서버가 죽어도 다시 띄우지 않습니다.
+
+스레드 대부분이 `HikariPool.getConnection`에서 기다리면 DB 커넥션이 바닥난 것입니다.
+
+먼저 누수 경고를 봅니다. 운영에서는 커넥션을 60초 넘게 쥔 코드의 위치가 로그에 남습니다. 아래 명령은 경고 시각과 빌려 간 코드의 자리를 한 줄씩 보여 줍니다.
+
+```bash
+docker logs --since 1h shadowfit-backend 2>&1 | awk '/leak detection triggered|reported leaked/ {
+  at = match($0, /at com\.shadowfit[^\\]*/) ? substr($0, RSTART, RLENGTH) : "(돌려줌, 또는 우리 코드가 아님)"
+  print substr($0, 16, 19), at }' | tail -20
+```
+
+나중에 돌려주면 로그에 `Previously reported leaked connection`이 남습니다. 그때는 새는 것이 아니라 오래 걸린 작업입니다. 경고가 없으면 스레드로 찾습니다. 많이 보이는 `CustomUserDetailsService`는 피해를 보는 쪽입니다. **기다리지 않는 스레드** 중 우리 서비스 코드에 있는 것을 찾습니다. 그런 스레드가 없으면 빌린 커넥션을 닫지 않은 것이므로, 오래 쉬는 연결의 마지막 쿼리를 봅니다.
+
+```bash
+docker exec shadowfit-mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "
+  SELECT p.PROCESSLIST_TIME sec, LEFT(s.SQL_TEXT, 120) last_sql
+  FROM performance_schema.threads p JOIN performance_schema.events_statements_current s USING (THREAD_ID)
+  WHERE p.PROCESSLIST_COMMAND = \"Sleep\" ORDER BY sec DESC LIMIT 15"'
+```
+
+커넥션이 바닥나면 서버는 스스로 회복하지 않습니다. 위 내용을 남긴 뒤 `docker restart shadowfit-backend`로 다시 띄웁니다.
+
+**메모리가 계속 늘 때**: 옆에 JDK 컨테이너를 잠깐 띄워 클래스별 개수를 봅니다. 늘고 있는지만 알 수 있고 누가 쥐고 있는지는 덤프를 봐야 합니다. 회원 정보는 나오지 않습니다. 세는 동안 전체 GC가 한 번 일어나 응답이 잠깐 멈춥니다. 시간을 두고 두 번 떠서 늘어난 클래스를 찾습니다.
+
+```bash
+docker run --rm --pid=container:shadowfit-backend --user 10001:10001 --cap-drop ALL --network none \
+  eclipse-temurin:21-jdk jcmd 1 GC.class_histogram | head -40
+```
+
+**힙이 모자라 다시 떴을 때**: 덤프가 `backend_dump` 볼륨에 있습니다.
+
+```bash
+ls -la /var/lib/docker/volumes/*_backend_dump/_data
+```
+
+서버 안에서 요약합니다. 메모리를 쥔 경로가 클래스와 필드 이름으로만 나오고 회원 정보는 나오지 않습니다. 1~3분 걸리고 디스크를 500MB쯤 잠깐 씁니다. `free -m`의 `available`이 700MB보다 적으면 서버가 한가할 때 합니다.
+
+```bash
+DIAG=$(ls -dt /opt/shadowfit/releases/*/infra/host/diag | head -1)
+DUMP=$(ls -d /var/lib/docker/volumes/*_backend_dump/_data)
+docker run --rm --network none --cap-drop ALL --user 10001:10001 --memory 700m -v "$DUMP:/d:ro" -v "$DIAG:/s:ro" \
+  eclipse-temurin:21-jdk java -Xmx300m /s/HeapOwners.java /d/backend.hprof.gz
+```
+
+- 덤프에는 회원 정보와 비밀값이 들어 있을 수 있습니다. 메신저, 이슈, 백업 버킷에 올리지 않습니다. 서버 밖으로 꺼내지 않고 위 방법으로 봅니다.
+- 처음 것 하나만 남습니다. 다 봤으면 바로 지웁니다. 지워야 다음 덤프가 남습니다. 두면 7일 뒤 지워집니다.
 
 ## 오류와 느려짐
 
@@ -132,6 +200,60 @@ CPU가 오래 높습니다. 앱이 느려질 수 있습니다.
 ### cpu-credit-charged
 
 CPU 추가 요금이 붙었습니다. 일시적이면 그냥 둡니다. 계속되면 `c7i.large`로 바꾸는 편이 쌀 수 있습니다([측정 결과](../loadtest/results/pose-frames-capacity-burstable-2026-12-17/)).
+
+## DB 안의 문제
+
+먼저 MySQL에 접속합니다.
+
+```bash
+docker exec -it shadowfit-mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot'
+```
+
+### db-long-transaction
+
+트랜잭션 하나가 10분 넘게 열려 있습니다. 사용자 요청은 아직 멀쩡할 수 있지만, 오래 둘수록 종료 알림 조회가 느려집니다. 행을 잠근 채라면 다른 요청이 막힙니다([실험](../loadtest/results/ops-lab-b3-long-trx-2026-12-25/README.md)).
+
+1. 가장 오래된 것부터 봅니다. `trx_rows_locked`가 0보다 크면 다른 요청을 막고 있을 수 있습니다.
+
+   ```sql
+   SELECT t.trx_started, t.trx_mysql_thread_id AS id, p.USER, p.HOST, p.COMMAND, p.TIME, t.trx_rows_locked, t.trx_rows_modified
+     FROM information_schema.INNODB_TRX t
+     LEFT JOIN performance_schema.processlist p ON p.ID = t.trx_mysql_thread_id
+    ORDER BY t.trx_started;
+   ```
+
+2. 백업(`mysqldump`)이나 직접 실행한 큰 작업이면 끝나기를 기다립니다.
+3. `COMMAND`가 `Sleep`이고 아무도 쓰지 않는 접속이면 `KILL <id>;`로 끊습니다. **저장하지 않은 변경은 취소됩니다.** `trx_rows_modified`가 크면 되돌리는 데도 시간이 걸립니다.
+4. `USER`가 앱 계정이면 백엔드가 트랜잭션을 닫지 못한 것입니다. 끊기 전에 `docker logs --since 30m shadowfit-backend`를 저장해 둡니다.
+
+`id`가 0이면 `KILL`로 끊을 수 없습니다. 접속 없이 남은 트랜잭션이므로 `XA RECOVER;`를 확인합니다.
+
+### db-connections-high
+
+접속이 한도의 절반을 넘었습니다. 백엔드는 15개, 배포로 두 대가 겹쳐도 30개까지만 씁니다. 다른 곳에서 접속을 쌓고 있을 가능성이 큽니다.
+
+1. 누가 쓰는지 봅니다.
+
+   ```sql
+   SELECT USER, SUBSTRING_INDEX(HOST, ':', 1) AS host, COMMAND, COUNT(*) FROM performance_schema.processlist GROUP BY 1, 2, 3 ORDER BY 4 DESC;
+   ```
+
+2. `docker ps`에서 `shadowfit-backend-surge`가 배포 뒤에도 남아 있는지 봅니다.
+3. 풀 크기(`application.yml`의 `maximum-pool-size`)를 최근에 바꿨는지 봅니다. 일부러 늘렸다면 알람 기준도 함께 고칩니다.
+
+### db-lock-timeout
+
+쿼리가 행 잠금을 50초 기다리다 실패했습니다. 그 요청은 오류가 났거나 다시 시도됐습니다.
+
+1. `docker logs --since 15m shadowfit-backend | grep -i 'lock wait timeout'`에서 어떤 요청인지 봅니다.
+2. 아직 막혀 있으면 누가 막고 있는지 봅니다.
+
+   ```sql
+   SELECT waiting_pid, blocking_pid, locked_table, wait_age FROM sys.innodb_lock_waits;
+   ```
+
+3. `blocking_pid`가 오래된 트랜잭션이면 [db-long-transaction](#db-long-transaction)의 순서를 따릅니다.
+4. 이미 풀렸고 다시 오지 않으면 로그만 남겨 둡니다. 같은 요청에서 되풀이되면 그 기능이 행을 잠그는 순서와 시간을 봅니다.
 
 ## 디스크
 
@@ -189,6 +311,14 @@ MySQL과 업로드 파일이 있는 디스크가 85%를 넘었습니다. 꽉 차
 1. `journalctl -u shadowfit-restore-verify -n 50`을 봅니다.
 2. `sudo systemctl start shadowfit-restore-verify.service`로 다시 확인합니다.
 3. 또 실패하면 새로 백업하고 그 파일로 확인합니다.
+
+### os-patch-stale
+
+15일 동안 서버의 OS 보안 업데이트가 끝나지 않았습니다. 서비스는 정상입니다. 서버를 2주 넘게 꺼 뒀다 켜도 울립니다.
+
+1. `journalctl -u shadowfit-os-patch -n 50`에서 실패한 이유를 봅니다. `배포가 끝나지 않아`가 있으면 배포와 겹친 것입니다.
+2. 사용자가 적은 시간에 `sudo systemctl start shadowfit-os-patch.service`로 다시 합니다. **바뀐 것이 있으면 서버가 재부팅되고 API가 1분쯤 끊깁니다.**
+3. 재부팅한 뒤 `docker ps`로 컨테이너가 모두 떴는지 봅니다.
 
 ## 데이터
 

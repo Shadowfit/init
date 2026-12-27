@@ -20,6 +20,7 @@ on:
     paths:
       - 'ai-server/**'
       - 'proto/**'
+      - 'api/ai-openapi.json'   # 앱이 부르는 AI API 계약 — tests/test_openapi_contract.py
       - '.github/workflows/ai-server-test.yml'
       # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
       - '.github/scripts/test_count_guard.py'
@@ -29,6 +30,7 @@ on:
     paths:
       - 'ai-server/**'
       - 'proto/**'
+      - 'api/ai-openapi.json'   # 앱이 부르는 AI API 계약 — tests/test_openapi_contract.py
       - '.github/workflows/ai-server-test.yml'
       # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
       - '.github/scripts/test_count_guard.py'
@@ -132,7 +134,11 @@ jobs:
           set -o pipefail
           pip install -q coverage==7.18.0
           # 요약 단계가 tail 로 읽으므로 stderr 도 합친다.
-          python -m coverage run --branch --source=app -m pytest tests -q --junitxml=test-results.xml 2>&1 | tee test-output.txt
+          python -m coverage run --branch --source=app -m pytest tests -q -o junit_logging=all --junitxml=test-results.xml 2>&1 | tee test-output.txt
+
+      # 시험이 지나간 로그에 이메일·JWT·세션 nonce 가 찍혔으면 실패한다(§1-21). backend-test.yml 과 같은 검사다.
+      - name: 로그에 개인정보·토큰이 찍히는가
+        run: python .github/scripts/log_pii_check.py --results ai-server
 
       # 커버리지는 보고만 한다(§6-5) — 기준 미달로 실패시키지 않는다(backend-test.yml 의 JaCoCo 요약과 같다).
       # 별도 프로세스에서 도는 코드(기준 영상 추출 자식)는 세지 않아 실제보다 낮게 나온다.

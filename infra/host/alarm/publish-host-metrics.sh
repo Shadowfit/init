@@ -7,14 +7,21 @@
 #     /mnt/shadowfit   데이터 볼륨 — MySQL 데이터·인증서·기준 영상
 #   ContainerRestarts  지난 실행 이후 컨테이너가 다시 뜬 횟수(restart: unless-stopped 가 살린 것). 2026-12-17 추가.
 #   OomKills           지난 실행 이후 커널이 메모리 부족으로 죽인 프로세스 수. 2026-12-17 추가.
+#   AiWorkerRestarts   지난 실행 이후 AI 워커 하나가 죽어 entrypoint.sh 가 그 워커만 다시 띄운 횟수. 2026-12-27 추가.
+#                      컨테이너는 그대로라 ContainerRestarts 에 안 잡히고, 메모리 때문이 아니면 OomKills 에도 안 잡힌다.
 #   MemAvailableMiB    스왑 없이 새로 쓸 수 있는 메모리(/proc/meminfo MemAvailable — free 와 달리 회수 가능한 캐시를 포함).
 #   SwapUsedMiB        쓰고 있는 스왑. 스왑이 없는 호스트는 0. 둘 다 2026-12-24 추가, 알람은 없다 — OomKills 는 죽은 뒤에야
 #                      오르므로 그 전의 추세를 보려는 것이고, 기준값은 운영에서 평소 값을 본 뒤 정한다.
 #                      5분에 한 번 찍는 순간값이라 그 사이의 짧은 급증은 안 보인다.
 #   SlowQueries        지난 실행 이후 MySQL 느린 쿼리 수(long_query_time 0.5초, mysql/my.cnf). 2026-12-17 추가. 알람은 없다 —
 #                      문장은 데이터 볼륨의 slow.log 에서 본다(docs/decisions/slow-query-log.md).
+#   DbOldestTrxSeconds MySQL 에서 가장 오래 열려 있는 트랜잭션의 나이(초). 없으면 0. 아래 셋과 함께 2026-12-27 추가.
+#   DbConnectionsPercent  MySQL 접속 수 ÷ max_connections(%).
+#   DbLockTimeouts     지난 실행 이후 행 잠금을 50초 기다리다 실패한 횟수(ERROR 1205).
+#   DbDeadlocks        지난 실행 이후 교착 횟수. 알람은 없다 — 앱이 다시 시도하는 교착도 센다. 평소 값을 보려고 올린다.
 #   RestoreVerifiedAgeDays  덤프가 되살려지는 것을 마지막으로 확인한 지 며칠(verify-latest-dump.sh, 매주). 8 이상이면 알람.
 #                      알람이 «7일 넘게 성공 없음» 을 직접 볼 수 없어(CloudWatch 평가 창은 최대 7일) 날수를 올린다.
+#   OsPatchedAgeDays   OS 보안 업데이트를 마지막으로 끝낸 지 며칠(infra/host/patch/os-patch.sh, 매주). 15 이상이면 알람. 2026-12-27 추가.
 #
 # 왜 재시작·OOM 을 따로 세나: backend·ai-server 는 mem_limit 을 넘으면 커널이 죽이고 Docker 가 바로 다시 띄운다.
 # 몇 초 만에 살아나 헬스 체크(*-down)로는 안 보이고, 진행 중이던 운동 세션만 끊긴다. ai-server 는 워커 프로세스 하나만
@@ -127,6 +134,20 @@ else
   data+=("MetricName=OomKills,Value=0,Unit=Count")
   summary+=("oom=0(기준)")
 fi
+# ── AI 워커 재기동 (2026-12-27) ────────────────────────────────────────────────
+# entrypoint.sh 가 워커를 다시 띄울 때마다 한 줄씩 남긴다. 창(지난 실행 시각부터)은 OOM 과 같이 쓴다.
+# 문구를 바꾸면 여기서 못 센다 — test-publish-host-metrics.sh 가 두 파일을 대조한다.
+WORKER_LINE="이 워커만 다시 띄운다"
+if [[ ! -f "$oom_state" ]]; then
+  data+=("MetricName=AiWorkerRestarts,Value=0,Unit=Count")
+elif ai_log="$(docker logs --since "$since" --until "$NOW" "${AI_CONTAINER:-shadowfit-ai}" 2>&1)"; then
+  workers="$(grep -cF "$WORKER_LINE" <<< "$ai_log" || true)"
+  data+=("MetricName=AiWorkerRestarts,Value=$workers,Unit=Count")
+  summary+=("ai-workers=$workers")
+  [[ "$workers" -gt 0 ]] && log "AI 워커: $(grep -F "$WORKER_LINE" <<< "$ai_log" | tail -3 | tr '\n' ' ')" >&2
+else
+  log "AI 컨테이너의 로그를 읽지 못했다 — 워커 재기동 지표를 건너뛴다" >&2
+fi
 keep "$oom_state" "$NOW"
 
 # ── 느린 쿼리 수 (2026-12-17, docs/decisions/slow-query-log.md) ──────────────────────────
@@ -151,6 +172,45 @@ else
   log "MySQL Slow_queries 를 읽지 못했다 — 느린 쿼리 지표를 건너뛴다" >&2
 fi
 
+# ── MySQL 안의 상태: 오래 열린 트랜잭션·접속·잠금 (2026-12-27) ─────────────────────────────
+# 트랜잭션 하나를 열어 두면 옛 행을 못 치워 종료 알림 조회가 p95 10 → 53ms 로 느려지는데, 사용자 요청은 멀쩡해 다른 알람에
+# 안 걸린다(loadtest/results/ops-lab-b3-long-trx-2026-12-25). 5분마다 찍는 순간값이라 그 사이에 끝난 것은 안 보인다.
+# 이 조회 자신의 트랜잭션은 뺀다. SQL 문은 남기지 않는다 — 이메일 같은 값이 들어 있을 수 있다.
+db="$(docker exec -i "$MYSQL_CONTAINER" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot -N -B' 2>/dev/null <<'SQL' || true
+SELECT 'conn', VARIABLE_VALUE, @@max_connections FROM performance_schema.global_status WHERE VARIABLE_NAME = 'Threads_connected';
+SELECT NAME, COUNT FROM information_schema.INNODB_METRICS WHERE NAME IN ('lock_timeouts', 'lock_deadlocks') AND STATUS = 'enabled';
+SELECT 'trx', GREATEST(TIMESTAMPDIFF(SECOND, t.trx_started, NOW()), 0), t.trx_mysql_thread_id, COALESCE(p.USER, '-'), COALESCE(p.COMMAND, '-')
+  FROM information_schema.INNODB_TRX t LEFT JOIN performance_schema.processlist p ON p.ID = t.trx_mysql_thread_id
+ WHERE t.trx_mysql_thread_id <> CONNECTION_ID() ORDER BY t.trx_started LIMIT 1;
+SELECT 'end';
+SQL
+)"
+# 끝 표시가 없으면 중간에 실패한 것이다 — «트랜잭션 없음» 으로 읽어 0 을 올리지 않게 모두 건너뛴다.
+if grep -qx end <<< "$db"; then
+  read -r trx_age trx_who < <(awk -F'\t' '$1 == "trx" { print $2, "접속 " $3 " 사용자 " $4 " 상태 " $5; f = 1 } END { if (!f) print 0, "-" }' <<< "$db")
+  data+=("MetricName=DbOldestTrxSeconds,Value=$trx_age,Unit=Seconds")
+  summary+=("db-trx=${trx_age}초")
+  [[ "$trx_age" -ge 600 ]] && log "오래 열린 트랜잭션: ${trx_age}초, $trx_who" >&2
+  conn="$(awk -F'\t' '$1 == "conn" && $3 > 0 { printf "%d", $2 * 100 / $3 }' <<< "$db")"
+  if [[ -n "$conn" ]]; then
+    data+=("MetricName=DbConnectionsPercent,Value=$conn,Unit=Percent")
+    summary+=("db-conn=${conn}%")
+  fi
+  # 누적값의 늘어난 만큼 — 느린 쿼리와 같은 규칙(처음은 0, MySQL 이 다시 떠 줄었으면 지금 값).
+  for pair in lock_timeouts:DbLockTimeouts lock_deadlocks:DbDeadlocks; do
+    now_n="$(awk -F'\t' -v k="${pair%%:*}" '$1 == k { print $2 }' <<< "$db")"
+    [[ "$now_n" =~ ^[0-9]+$ ]] || continue
+    f="$STATE_DIR/db-${pair%%:*}.state"
+    prev="$(cat "$f" 2>/dev/null || true)"
+    if [[ "$prev" =~ ^[0-9]+$ ]]; then new=$(( now_n >= prev ? now_n - prev : now_n )); else new=0; fi
+    keep "$f" "$now_n"
+    data+=("MetricName=${pair##*:},Value=$new,Unit=Count")
+    summary+=("${pair%%:*}=$new")
+  done
+else
+  log "MySQL 내부 상태를 읽지 못했다 — 트랜잭션·접속·잠금 지표를 건너뛴다" >&2
+fi
+
 # ── 덤프 복원을 마지막으로 확인한 지 며칠 ──────────────────────────────────────
 # 기준 시각은 deploy.sh 가 설치할 때 처음 만든다. 없으면(옛 배포) 이 지표만 건너뛴다.
 verified="$(cat "$STATE_DIR/restore-verified.at" 2>/dev/null || true)"
@@ -158,6 +218,14 @@ if [[ "$verified" =~ ^[0-9]+$ ]]; then
   age=$(( (NOW - verified) / 86400 ))
   data+=("MetricName=RestoreVerifiedAgeDays,Value=$age,Unit=Count")
   summary+=("restore-verified=${age}일 전")
+fi
+
+# ── OS 보안 업데이트를 마지막으로 끝낸 지 며칠 ──────────────────────────────────
+patched="$(cat "$STATE_DIR/os-patched.at" 2>/dev/null || true)"
+if [[ "$patched" =~ ^[0-9]+$ ]]; then
+  age=$(( (NOW - patched) / 86400 ))
+  data+=("MetricName=OsPatchedAgeDays,Value=$age,Unit=Count")
+  summary+=("os-patched=${age}일 전")
 fi
 
 aws cloudwatch put-metric-data "${region_args[@]}" --namespace "$NAMESPACE" --metric-data "${data[@]}"

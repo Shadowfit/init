@@ -4,7 +4,7 @@ services:
 
   mysql:
     # 운영(docker-compose.prod.yml)과 같은 버전 — 거기 주석 참고(§4-5)
-    image: mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+    image: mysql:8.4.13@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea
     container_name: shadowfit-mysql
     restart: unless-stopped
     environment:
@@ -355,7 +355,7 @@ services:
       - shadowfit-net
 
   grafana:
-    image: grafana/grafana:13.4.0
+    image: grafana/grafana:13.4.1
     container_name: shadowfit-grafana
     profiles: ["obs"]
     restart: unless-stopped

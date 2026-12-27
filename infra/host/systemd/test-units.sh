@@ -87,6 +87,8 @@ docker run -d --name shadowfit-mysql -e MYSQL_ROOT_PASSWORD=test -e MYSQL_DATABA
   -v $REL/mysql/my.cnf:/etc/mysql/conf.d/charset.cnf:ro "$MYSQL_IMAGE" --innodb-buffer-pool-size=64M --performance-schema=ON >/dev/null || exit 1
 printf 'shadowfit_outbox_failed 0.0\nshadowfit_data_rule_violations 0.0\nhttp_server_requests_seconds_count{status="200"} 5\n' > /srv/metrics; chmod 644 /srv/metrics
 docker run -d --name shadowfit-backend -v /srv/metrics:/srv/actuator/prometheus:ro "$CADDY_IMAGE" caddy file-server --root /srv --listen :9090 >/dev/null || exit 1
+# AI 자리 — host-metric 이 이 컨테이너의 로그에서 워커 재기동을 센다
+docker run -d --name shadowfit-ai "$CADDY_IMAGE" sleep infinity >/dev/null || exit 1
 # 로그의 문구가 아니라 실제 접속으로 본다. 초기화용 임시 서버는 TCP 를 안 여니 TCP 가 되면 진짜 서버이고, 작업들은 소켓으로 붙으니 소켓도 본다.
 sql() { docker exec -i -e MYSQL_PWD=test shadowfit-mysql mysql "$@" -uroot -N shadowfit; }
 up="" tcp=""
@@ -141,7 +143,9 @@ check "두 번째에는 같은 파일을 다시 안 보낸다(상태가 남는�
 run restore-verify    ''
 check "복원 확인 시각이 남는다" "$(grep -cE '^[0-9]+$' /var/lib/shadowfit/restore-verified.at)" 1
 run host-metric       'DiskUsedPercent'
+docker exec shadowfit-ai sh -c 'echo "워커 1 종료 — 이 워커만 다시 띄운다" > /proc/1/fd/1'; sleep 2   # 지표는 초 단위로 끊어 읽는다
 run host-metric       'SlowQueries'
+check "AI 워커 재기동을 센다" "$(journalctl -u shadowfit-host-metric.service -o cat --no-pager | grep -cE ' ai-workers=1( |$)')" 1
 check "지표를 건너뛴 것이 없다" "$(journalctl -u shadowfit-host-metric.service -o cat --no-pager | grep -c 건너뛴다)" 0
 check "OOM 지표(커널 기록 읽기)" "$(journalctl -u shadowfit-host-metric.service -o cat --no-pager | grep -cE ' oom=0( |$)' | awk '{print ($1 > 0)}')" 1
 run outbox-metric     'OutboxFailed'
@@ -152,7 +156,15 @@ check "느린 쿼리 기록을 돌렸다" "$(ls /mnt/shadowfit/mysql/slow.log.1 
 run imds-guard        ''
 check "방화벽 규칙이 있다" "$(iptables -S DOCKER-USER | grep -c SHADOWFIT-IMDS)" 1
 
-echo "── 격리 안에서 못 하는 것"
+# 진짜 dnf 로 돈다. 재부팅만 가짜 — 이 컨테이너가 꺼지면 시험도 끝난다.
+mkdir -p /run/systemd/system/shadowfit-os-patch.service.d
+printf '[Service]\nEnvironment="REBOOT=touch /run/rebooted"\n' > /run/systemd/system/shadowfit-os-patch.service.d/test.conf
+chmod -R a+rX /run/systemd/system/shadowfit-os-patch.service.d; systemctl daemon-reload
+rm -f /var/lib/shadowfit/os-patched.at
+run os-patch          ''
+check "OS 패치 시각이 남는다" "$(grep -cE '^[0-9]+$' /var/lib/shadowfit/os-patched.at)" 1
+
+echo "── 격리 안에서 못 하는 것 (os-patch 는 격리하지 않아 뺀다)"
 mkdir -p /root/secret && echo x > /root/secret/key
 cat > /usr/local/bin/probe <<'PROBE'
 #!/bin/bash
@@ -160,12 +172,12 @@ r() { "$@" >/dev/null 2>&1 && echo 됨 || echo 안됨; }
 echo "PROBE uid0=$([ "$(id -u)" = 0 ] && echo 예 || echo 아니오) etc쓰기=$(r touch /etc/probe) 스크립트쓰기=$(r touch /opt/shadowfit/probe) 사진쓰기=$(r touch /mnt/shadowfit/feed-photos/probe) root폴더=$(r cat /root/secret/key) 비밀값=$(r cat /opt/shadowfit/host.env) 도커=$(r docker ps) cap=$(awk '/CapEff/{print $2}' /proc/self/status)"
 PROBE
 chmod 755 /usr/local/bin/probe
-for u in $(cd $REL/infra/host/systemd && ls shadowfit-*.service | sed 's/^shadowfit-//; s/\.service$//'); do
+for u in $(cd $REL/infra/host/systemd && ls shadowfit-*.service | grep -v os-patch | sed 's/^shadowfit-//; s/\.service$//'); do
   d="/run/systemd/system/shadowfit-$u.service.d"; mkdir -p "$d"; chmod 755 "$d"
   printf '[Service]\nExecStart=\nExecStartPost=\nExecStart=/usr/local/bin/probe\n' > "$d/probe.conf"; chmod 644 "$d/probe.conf"
 done
 systemctl daemon-reload
-for u in $(cd $REL/infra/host/systemd && ls shadowfit-*.service | sed 's/^shadowfit-//; s/\.service$//'); do
+for u in $(cd $REL/infra/host/systemd && ls shadowfit-*.service | grep -v os-patch | sed 's/^shadowfit-//; s/\.service$//'); do
   systemctl restart "shadowfit-$u.service"; sleep 0.3
   got="$(journalctl -u "shadowfit-$u.service" -o cat --no-pager | sed -n 's/^PROBE //p' | tail -1)"
   case "$u" in

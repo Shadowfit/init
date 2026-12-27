@@ -1,0 +1,15 @@
+[Unit]
+Description=Install Amazon Linux security updates and reboot if anything changed
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/shadowfit/patch/os-patch.sh
+# 배포 잠금 대기(최대 30분) + 내려받기·설치. 설치 도중에 끊으면 패키지가 반만 바뀌므로 넉넉히 둔다.
+TimeoutStartSec=2h
+Nice=10
+
+# ── 다른 shadowfit-*.service 와 달리 격리하지 않는다 (docs/19-deployment.md §6.3) ──
+# 이 작업이 하는 일이 /usr·/boot·/etc 를 바꾸는 것이다. 패키지의 설치 스크립트가 무엇을 쓸지 미리 정할 수도 없다.
+# scripts/ci/check_host_units.py 의 UNCONFINED 에 있어야 한다.

@@ -1,0 +1,101 @@
+name: Dependabot auto-merge
+
+# Dependabot 의 작은 업데이트(patch·minor)는 검사가 모두 통과하면 사람 없이 머지 큐로 보낸다.
+# docs/decisions/automation-and-data-pipeline-candidates.md §1-26
+#
+# 검사를 건너뛰는 것이 아니다. «자동 병합» 을 켜 둘 뿐이라 merge-gate 와 머지 큐를 똑같이 거치고, 하나라도 실패하면 열린 채 남는다.
+#
+# 사람이 보는 것 — ⚠️ Claude 선택(사용자 미확정, 2026-12-27)
+#   - 메이저: 정책은 docs/decisions/major-version-upgrade-policy.md
+#   - docker·docker_compose: MySQL·앞단처럼 병합이 곧 운영 컨테이너 재생성이고, PR 검사가 그 이미지를 다 돌려 보지 않는다
+#   - terraform: 병합해도 사람이 apply 해야 끝난다
+#   - github_actions: 비밀값을 쥔 채 도는 코드다. 태그를 메이저로만 적어 어차피 거의 메이저로 온다
+#
+# 왜 토큰이 따로 필요한가: main 에 머지 큐가 있으면 GITHUB_TOKEN 으로는 큐에 넣을 수 없다.
+#   https://docs.github.com/en/code-security/dependabot/working-with-dependabot/automating-dependabot-with-github-actions
+# Dependabot 이 연 PR 에는 Actions 시크릿이 안 오고 **Dependabot 시크릿**만 온다. 그래서 --app dependabot 으로 넣는다:
+#   gh secret set DEPENDABOT_MERGE_TOKEN --app dependabot --repo Shadowfit/init
+#   (fine-grained 토큰 · 이 저장소만 · Contents: write, Pull requests: write)
+# 토큰이 없으면 경고만 남기고 통과한다. 빨강으로 두면 merge-gate 가 그것을 세어 사람도 병합할 수 없다.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  auto-merge:
+    name: 작은 업데이트면 자동 병합
+    # actor 도 본다 — Dependabot 브랜치에 사람이 커밋을 얹으면 자동으로 켜지 않는다. 이미 켜져 있던 것은 아래 human-push 가 끈다.
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]' && github.repository == 'Shadowfit/init'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # 커밋이 정말 Dependabot 이 서명한 것인지도 여기서 확인한다. 병합 토큰은 주지 않는다.
+      - name: 무엇을 올리는 PR 인가
+        id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      # PR 의 코드는 받지 않는다(checkout 없음). 병합 토큰이 있는 단계에서 PR 의 코드가 돌지 않게.
+      - name: 자동 병합 켜기
+        env:
+          GH_TOKEN: ${{ secrets.DEPENDABOT_MERGE_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          ACTION: ${{ github.event.action }}
+          ECOSYSTEM: ${{ steps.meta.outputs.package-ecosystem }}
+          UPDATE: ${{ steps.meta.outputs.update-type }}
+        run: |
+          say() { echo "$1"; echo "$1" >> "$GITHUB_STEP_SUMMARY"; }
+          case "$ECOSYSTEM/$UPDATE" in
+            gradle/version-update:semver-patch | gradle/version-update:semver-minor | \
+            pip/version-update:semver-patch | pip/version-update:semver-minor | \
+            npm_and_yarn/version-update:semver-patch | npm_and_yarn/version-update:semver-minor) small=1 ;;
+            *) small= ;;
+          esac
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::DEPENDABOT_MERGE_TOKEN 이 없다 — 자동 병합을 켜지 않는다. 넣는 법은 이 워크플로 머리말"
+          elif [ -n "$small" ]; then
+            # 판정한 커밋에만 켠다 — 그 사이 PR 이 바뀌었으면 거절된다.
+            gh pr merge --auto --match-head-commit "$HEAD_SHA" "$PR_URL"
+            say "자동 병합을 켰다 ($ECOSYSTEM, $UPDATE)"
+          else
+            say "사람이 볼 업데이트다 ($ECOSYSTEM, ${UPDATE:-종류 모름})"
+            # 작은 업데이트로 켜 둔 PR 을 Dependabot 이 메이저로 바꿔 놓은 경우 — 켠 것을 되돌린다.
+            # 조회가 실패하면 이 단계도 실패한다(켜진 채 조용히 넘어가지 않게).
+            if [ "$ACTION" = synchronize ]; then
+              on=$(gh pr view "$PR_URL" --json autoMergeRequest -q '.autoMergeRequest != null')
+              if [ "$on" = true ]; then
+                gh pr merge --disable-auto "$PR_URL"
+                say "켜져 있던 자동 병합을 껐다"
+              fi
+            fi
+          fi
+
+  # 쓰기 권한이 있는 사람이 커밋을 얹어도 GitHub 는 켜진 자동 병합을 끄지 않는다. 사람이 바꾼 것은 사람이 병합하게 끈다.
+  # 사람이 일으킨 실행에는 Dependabot 시크릿이 오지 않아 GITHUB_TOKEN 을 쓴다.
+  human-push:
+    name: 사람이 커밋을 얹으면 자동 병합 끄기
+    if: github.event.action == 'synchronize' && github.event.pull_request.user.login == 'dependabot[bot]' && github.actor != 'dependabot[bot]' && github.repository == 'Shadowfit/init'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: 켜져 있으면 끈다
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          on=$(gh pr view "$PR_URL" --json autoMergeRequest -q '.autoMergeRequest != null')
+          if [ "$on" = true ]; then
+            gh pr merge --disable-auto "$PR_URL"
+            echo "사람이 커밋을 얹어 자동 병합을 껐다" >> "$GITHUB_STEP_SUMMARY"
+          fi

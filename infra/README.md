@@ -157,7 +157,8 @@ terraform destroy -target=aws_instance.app -target=aws_eip.app -target=aws_volum
 terraform apply        # 다시 올릴 때
 ```
 
-⚠️ 인자 없는 `terraform destroy` 는 데이터 볼륨까지 지운다.
+인자 없는 `terraform destroy` 는 데이터 볼륨에서 «Instance cannot be destroyed» 오류로 멈추고 아무것도 지우지 않는다(`storage.tf` 의 `prevent_destroy`).
+볼륨까지 일부러 지울 때는 스냅숏을 먼저 뜨고, `prevent_destroy` 줄을 로컬에서만 뺀 뒤 지운다. 다시 올릴 때 `data_snapshot_id` 에 그 스냅숏을 준다. AWS 콘솔에서 직접 지우는 것은 막지 못한다.
 ⚠️ 지금 데이터 볼륨은 20GB 인데 `data_volume_gb` 기본값은 50 이다. 그대로 `apply` 하면 볼륨을 50GB 로 **늘린다**(EBS 는 줄일 수 없다). 늘릴 뜻이 없으면 `-var data_volume_gb=20` 을 준다(2026-12-11 재기동 때 그렇게 했다 — plan 11 추가·3 변경·0 삭제).
 ⚠️ 다시 올리면 고정 IP 가 바뀐다 → SSM `SITE_DOMAIN`·`CORS_ALLOWED_ORIGINS` 를 `terraform output sslip_domain` 으로 갱신한 뒤 배포한다(위 «공개 주소·TLS»). GitHub 변수 `DEPLOY_INSTANCE_ID` 는 예비값이라 옛 ID 로 남아도 배포는 태그로 찾는다.
 다시 올리면 호스트가 새로 만들어져 로컬 `state.env` 가 없지만, `deploy.sh` 가 배포 버킷의 사본(`state/state.env`)을 읽으므로
@@ -239,11 +240,15 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 | `*-api-down` · `*-ai-down` (us-east-1) | Route 53 헬스 체커가 밖에서 `https://api.`·`ai.<도메인>/health` | 30초 × 3 실패 → 비정상, 그게 2분 |
 | `*-instance-status-check` | EC2 `StatusCheckFailed` | 3분 연속 |
 | `*-disk-root` · `*-disk-data` | 호스트 타이머(5분)가 올리는 `ShadowFit/DiskUsedPercent` | 85% 초과 10분 |
+| `*-os-patch-stale` | 호스트 타이머(5분)가 올리는 `ShadowFit/OsPatchedAgeDays` — 매주 일 05:30 KST `shadowfit-os-patch` 가 끝나면 0 | 15일 이상 |
 | `*-backup-missing` | `shadowfit-backup.service` 성공 시 `ExecStartPost` 가 올리는 `BackupSucceeded` | 26시간째 성공 없음 |
 | `*-container-restarts` · `*-container-oom` | 같은 호스트 타이머가 올리는 `ShadowFit/ContainerRestarts`(컨테이너별 RestartCount 증가분)·`OomKills`(커널 기록의 «out of memory: Killed process» 줄) | 5분 안에 1번이라도 |
 | `*-cpu-credit-borrowing` (t 계열만) | EC2 `CPUSurplusCreditBalance` — 기본 허용치를 넘어 크레딧을 빌려 쓰는 중 | 1시간 연속 |
 | `*-cpu-credit-charged` (t 계열만) | EC2 `CPUSurplusCreditsCharged` — 추가 요금이 실제로 붙음 | 1시간 합계 > 0 |
 | `*-cpu-high` | EC2 `CPUUtilization` | 90% 초과 15분 |
+| `*-db-long-transaction` | MySQL 에서 가장 오래 열린 트랜잭션의 나이(호스트 타이머, 5분) | 10분 이상 |
+| `*-db-connections-high` | MySQL 접속 수 ÷ `max_connections` | 50% 이상 |
+| `*-db-lock-timeout` | 행 잠금을 50초 기다리다 실패한 횟수(ERROR 1205) | 5분에 1번 이상 |
 | `*-moderation-pending` · `*-moderation-overdue` | 검토 대기 신고(outbox 지표와 같은 스크립트, 1분) | 새 건이 생김 · 12시간 넘게 대기 |
 | `*-inquiry-pending` · `*-inquiry-overdue` | 답변을 기다리는 1:1 문의(같은 스크립트, 1분) | 새 문의가 옴 · 24시간 넘게 대기 |
 | `*-reference-unfinished` · `*-orphan-files` | 기준 영상 처리 실패·멈춤 · 행 없는 사진·영상 파일 | 새로 늘어남 |

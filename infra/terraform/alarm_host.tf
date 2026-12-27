@@ -7,6 +7,7 @@
 #   4-1) binlog 반출            ShadowFit/BinlogShipped 가 30분째 없음 (shadowfit-binlog-ship.service 의 ExecStartPost)
 #   4-2) DB 밖 파일 반출        ShadowFit/FilesBackupSucceeded 가 30분째 없음 (shadowfit-files-backup.service 의 ExecStartPost)
 #   4-3) 덤프 복원 확인         ShadowFit/RestoreVerifiedAgeDays 가 8 이상 (verify-latest-dump.sh, 매주)
+#   4-4) OS 보안 업데이트       ShadowFit/OsPatchedAgeDays 가 15 이상 (infra/host/patch/os-patch.sh, 매주)
 #
 # 왜 밖에서 보나: 호스트 안의 타이머는 호스트가 죽으면 같이 죽는다. 그 경우 «데이터 없음» 알람이 늦게(15~20분)
 # 울릴 뿐이고, 인증서 만료·보안 그룹·Caddy 설정처럼 «서버는 멀쩡한데 밖에서 안 닿는» 장애는 아예 못 본다.
@@ -240,6 +241,24 @@ resource "aws_cloudwatch_metric_alarm" "restore_verify_stale" {
   ok_actions          = [aws_sns_topic.alerts.arn]
 }
 
+# ── 4-4) OS 보안 업데이트(매주) ──────────────────────────────────────────────────
+# 15일 = 두 번 연달아 놓침. 한 번은 저장소가 잠깐 안 되거나 배포와 겹쳐서도 놓친다. (Claude 선택, 사용자 미확정)
+# 서버를 2주 넘게 꺼 뒀다 켜도 운다 — 그동안 패치를 못 받은 것이 맞다.
+resource "aws_cloudwatch_metric_alarm" "os_patch_stale" {
+  alarm_name          = "${var.name}-os-patch-stale"
+  alarm_description   = "서버가 15일째 OS 보안 업데이트를 끝내지 못했다. 확인: journalctl -u shadowfit-os-patch · 다시(재부팅될 수 있다, API 약 1분 중단): systemctl start shadowfit-os-patch.service"
+  namespace           = "ShadowFit"
+  metric_name         = "OsPatchedAgeDays"
+  statistic           = "Maximum"
+  period              = 3600
+  evaluation_periods  = 1
+  threshold           = 15
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "missing"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn]
+}
+
 # ── 5) CPU 크레딧(버스터블 t 계열만) ─────────────────────────────────────────────
 # 2026-12-17 운영을 t3.medium(unlimited)으로 내렸다. 기본 허용치(vCPU 당 20%)를 넘는 만큼 크레딧을 «빌려» 쓰고,
 # 쉬는 동안 갚지 못하면 돈을 더 낸다. standard 모드였다면 크레딧이 바닥나 세션 10개에서 p95 0.7초까지 느려졌다
@@ -300,6 +319,10 @@ locals {
       metric      = "ContainerRestarts"
       description = "컨테이너가 저절로 다시 떴다(restart: unless-stopped). 확인: journalctl -u shadowfit-host-metric 에 어느 컨테이너인지, docker inspect <이름> --format '{{.State.OOMKilled}} {{.State.ExitCode}}', docker logs --since 15m <이름>"
     }
+    ai-worker = {
+      metric      = "AiWorkerRestarts"
+      description = "AI 워커 하나가 죽어 그 워커만 다시 떴다. 그 워커에 붙어 있던 운동 세션이 잠시 끊겼다. 확인: docker logs --since 15m shadowfit-ai 에서 «종료 status=» 줄과 그 앞의 오류"
+    }
     oom = {
       metric      = "OomKills"
       description = "커널이 메모리 부족으로 프로세스를 죽였다. 확인: journalctl -k | grep -i 'out of memory' (어느 컨테이너·프로세스인지), docker stats --no-stream. 반복되면 한도(variables.tf backend_mem_mib·ai_worker_count·concurrent_sessions)나 인스턴스 크기를 본다"
@@ -339,6 +362,53 @@ resource "aws_cloudwatch_metric_alarm" "cpu_high" {
   period              = 300
   evaluation_periods  = 3
   threshold           = 90
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn]
+}
+
+# ── 8) MySQL 안의 상태 (2026-12-27) ─────────────────────────────────────────────
+# 지표는 publish-host-metrics.sh 가 5분마다 올린다. MySQL 이 꺼지면 지표가 끊기지만 그것은 api-down 이 맡는다.
+# 기준값은 2026-12-27 사용자 확정. 운영에서 잰 값은 아니다:
+#   600초  B3 실험의 제안값. 10분 열어 두면 종료 알림 조회 p95 가 12 → 21ms, 60분이면 53ms 였다. 순간값이라 실제로는 10~15분에 운다.
+#   50%    151개 중 76개. 앱은 풀 15개, 배포 때 겹쳐도 30개라 넘을 일이 없다 — 넘으면 누군가 밖에서 접속을 쌓는 것이다. 100% 면 새 접속이 거절된다.
+#   0번    50초를 기다리다 실패한 것이라 한 번이라도 봐야 한다.
+# 교착(DbDeadlocks)은 앱이 다시 시도하는 것까지 세므로 알람 없이 대시보드에만 둔다.
+locals {
+  db_alarms = {
+    long-transaction = {
+      metric    = "DbOldestTrxSeconds"
+      statistic = "Maximum"
+      threshold = 599
+      text      = "MySQL 에 10분 넘게 열려 있는 트랜잭션이 있다. 두면 종료 알림 조회가 계속 느려지고, 행을 잠갔다면 다른 요청이 막힌다. 접속 번호: journalctl -u shadowfit-host-metric --since -15min | grep '오래 열린'"
+    }
+    connections-high = {
+      metric    = "DbConnectionsPercent"
+      statistic = "Maximum"
+      threshold = 49
+      text      = "MySQL 접속이 한도의 절반을 넘었다(앱은 많아야 30개를 쓴다). 100% 면 새 접속이 거절된다. 누가 쌓고 있는지 접속 목록을 본다"
+    }
+    lock-timeout = {
+      metric    = "DbLockTimeouts"
+      statistic = "Sum"
+      threshold = 0
+      text      = "행 잠금을 50초 기다리다 실패한 쿼리가 있다(ERROR 1205). 무언가가 행을 오래 잡고 있다. 확인: docker logs --since 15m shadowfit-backend | grep -i 'lock wait timeout'"
+    }
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "db" {
+  for_each = local.db_alarms
+
+  alarm_name          = "${var.name}-db-${each.key}"
+  alarm_description   = each.value.text
+  namespace           = "ShadowFit"
+  metric_name         = each.value.metric
+  statistic           = each.value.statistic
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = each.value.threshold
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "notBreaching"
   alarm_actions       = [aws_sns_topic.alerts.arn]

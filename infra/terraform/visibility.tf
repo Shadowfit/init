@@ -103,10 +103,20 @@ locals {
   dashboard_widgets = [
     { title = "CPU (%)", metrics = [["AWS/EC2", "CPUUtilization", "InstanceId", aws_instance.app.id]], stat = "Average" },
     { title = "디스크 사용률 (%)", metrics = [for m in values(local.disk_mounts) : ["ShadowFit", "DiskUsedPercent", "MountPath", m]], stat = "Maximum" },
-    { title = "컨테이너 재시작 · OOM", metrics = [["ShadowFit", "ContainerRestarts"], ["ShadowFit", "OomKills"]], stat = "Sum" },
+    { title = "컨테이너 재시작 · OOM", metrics = [["ShadowFit", "ContainerRestarts"], ["ShadowFit", "OomKills"], ["ShadowFit", "AiWorkerRestarts"]], stat = "Sum" },
     { title = "ERROR 로그", metrics = [["ShadowFit", "LogErrors"]], stat = "Sum" },
     { title = "outbox 실패 · 데이터 규칙 위반", metrics = [["ShadowFit", "OutboxFailed"], ["ShadowFit", "DataRuleViolations"]], stat = "Maximum" },
     { title = "느린 쿼리", metrics = [["ShadowFit", "SlowQueries"]], stat = "Sum" },
+    { title = "MySQL 가장 오래된 트랜잭션 (초)", metrics = [["ShadowFit", "DbOldestTrxSeconds"]], stat = "Maximum" },
+    { title = "MySQL 접속 (한도의 %)", metrics = [["ShadowFit", "DbConnectionsPercent"]], stat = "Maximum" },
+    { title = "MySQL 잠금 실패 · 교착", metrics = [["ShadowFit", "DbLockTimeouts"], ["ShadowFit", "DbDeadlocks"]], stat = "Sum" },
+    { title = "AI 활성 세션 · DB 커넥션 대기", metrics = [["ShadowFit", "AiActiveSessions"], ["ShadowFit", "DbPoolWaiting"]], stat = "Maximum" },
+    { title = "비동기 작업 넘침", metrics = [["ShadowFit", "AsyncOverflow"]], stat = "Sum" },
+    { title = "캐시 적중률 (%)", stat = "Sum", metrics = [
+      [{ expression = "100 * h / (h + m)", label = "적중률", id = "e" }],
+      ["ShadowFit", "CacheHits", { id = "h", visible = false }], ["ShadowFit", "CacheMisses", { id = "m", visible = false }],
+    ] },
+    { title = "주간 리포트: LLM · 정해진 문구", metrics = [["ShadowFit", "WeeklyReportLlm"], ["ShadowFit", "WeeklyReportFallback"]], stat = "Sum" },
     { title = "백업 · binlog 반출 성공", metrics = [["ShadowFit", "BackupSucceeded"], ["ShadowFit", "BinlogShipped"]], stat = "Sum" },
     { title = "알람 전달 Lambda 오류", metrics = [["AWS/Lambda", "Errors", "FunctionName", aws_lambda_function.alert_forwarder.function_name]], stat = "Sum" },
   ]

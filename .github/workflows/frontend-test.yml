@@ -71,10 +71,11 @@ jobs:
             frontend/package-lock.json
             tools/api-types/package-lock.json
 
-      # 앱·관리자 웹의 REST 타입(api.gen.ts)이 api/openapi.json 에서 다시 만든 것과 같은지.
-      # api/openapi.json 자체가 코드와 같은지는 백엔드 시험 OpenApiContractTest 가 본다.
+      # 앱·관리자 웹의 API 타입(api.gen.ts·ai.gen.ts)이 api/ 의 스펙에서 다시 만든 것과 같은지.
+      # 스펙이 코드와 같은지는 서버 쪽 시험이 본다 — openapi.json 은 백엔드 OpenApiContractTest,
+      # ai-openapi.json 은 AI 서버 tests/test_openapi_contract.py.
       # 생성기는 TS 5 가 필요해 앱(TS 7)과 따로 둔다 — tools/api-types/package.json.
-      - name: API 타입 확인 (api/openapi.json → api.gen.ts)
+      - name: API 타입 확인 (api/*.json → *.gen.ts)
         working-directory: tools/api-types
         run: |
           npm ci
