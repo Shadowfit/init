@@ -1,11 +1,17 @@
 [Unit]
 Description=ShadowFit MySQL logical backup
+# 다시 하기는 6시간에 5번까지. 다 쓰면 손으로도 안 돈다 → systemctl reset-failed 를 먼저. 60초·5번·6시간은 Claude 선택(사용자 미확정).
+StartLimitIntervalSec=6h
+StartLimitBurst=5
 # 앱 스택이 떠 있을 때만 의미가 있다. 컨테이너가 없으면 스크립트가 스스로 실패한다.
 After=docker.service
 Requires=docker.service
 
 [Service]
 Type=oneshot
+# 서버가 꺼져 시각을 놓치면(Persistent=true) 부팅하자마자 MySQL 보다 먼저 돌아 실패하고 다음 일정까지 안 돌았다(2026-12-27 재부팅 실험, 이슈 1224).
+Restart=on-failure
+RestartSec=60
 # BACKUP_S3_URI·BACKUP_DIR 등은 host.env 에 있다 (infra/terraform/user_data.sh.tftpl)
 EnvironmentFile=/opt/shadowfit/host.env
 ExecStart=/opt/shadowfit/backup/mysql-backup.sh
@@ -14,3 +20,29 @@ ExecStart=/opt/shadowfit/backup/mysql-backup.sh
 # 알람은 실패가 아니라 «성공이 26시간째 없음» 에 건다(infra/terraform/alarm_host.tf). 그래야 스크립트가 아예 안 돈 날
 # (타이머가 꺼졌거나 호스트가 죽었거나)도 잡힌다. ${AWS_REGION} 은 위 EnvironmentFile 에서 systemd 가 채운다.
 ExecStartPost=/usr/bin/aws cloudwatch put-metric-data --region ${AWS_REGION} --namespace ShadowFit --metric-name BackupSucceeded --value 1 --unit Count
+
+# ── 격리 (docs/19-deployment.md §6.3) — 모든 shadowfit-*.service 가 같은 블록을 갖는다. scripts/ci/check_host_units.py 가 본다.
+# 공통 파일(drop-in)로 빼지 않은 이유: 옛 번들을 배포하면 유닛만 옛것이 되고 공통 파일은 남아, 쓸 폴더를 못 열고 백업이 멈춘다.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=tmpfs
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+UMask=0077
+CapabilityBoundingSet=
+# 덤프를 두는 곳
+ReadWritePaths=/var/backups/shadowfit

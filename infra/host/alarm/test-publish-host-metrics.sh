@@ -11,7 +11,9 @@
 # 6. 디스크 지표는 그대로 올린다.
 # 7. 느린 쿼리: 처음은 0(기준), 4 → 9 면 5, MySQL 재시작으로 9 → 2 면 2, 못 읽으면 그 지표만 빠진다.
 # 8. 덤프 복원 확인: 기록이 없으면 지표가 빠지고, 있으면 지난 날수(내림)를 올린다.
+# 8-1. OS 보안 업데이트도 같은 방식이다.
 # 9. 메모리: MemAvailable(MemFree 가 아니라)·쓴 스왑을 MiB 로. 스왑이 없으면 0, 못 읽거나 항목이 빠지면 0 이 아니라 지표가 빠진다.
+# 11. MySQL 내부: 가장 오래된 트랜잭션(없으면 0)·접속 비율·잠금 실패와 교착의 증가분. 끝까지 못 읽으면 0 이 아니라 지표가 빠진다.
 # 10. 전송이 실패하면 기준을 옮기지 않아 다음 실행이 그 사건을 다시 센다.
 set -euo pipefail
 
@@ -28,7 +30,8 @@ cat > "$WORK/bin/docker" <<'EOF'
 case "$1" in
   ps) awk '{print $1}' "$FAKE_DIR/containers" ;;
   inspect) cat "$FAKE_DIR/containers" ;;
-  exec) [ -f "$FAKE_DIR/slow" ] && printf 'Slow_queries\t%s\n' "$(cat "$FAKE_DIR/slow")" ;;
+  exec) case "$*" in *Slow_queries*) ;; *) cat > /dev/null; cat "$FAKE_DIR/db" 2>/dev/null; exit ;; esac
+        [ -f "$FAKE_DIR/slow" ] && printf 'Slow_queries\t%s\n' "$(cat "$FAKE_DIR/slow")" ;;
 esac
 EOF
 cat > "$WORK/bin/journalctl" <<'EOF'
@@ -125,6 +128,10 @@ echo "8. 덤프 복원 확인 시각"
 echo 4000 > "$WORK/state/restore-verified.at"
 run $((4000 + 8 * 86400 - 1)); expect RestoreVerifiedAgeDays 7 "8일 되기 1초 전은 7"
 run $((4000 + 8 * 86400));     expect RestoreVerifiedAgeDays 8 "8일이면 8"
+[ -z "$(metric OsPatchedAgeDays)" ] && ok "OS 패치 기록이 없으면 지표만 빠진다" || bad "OS 패치 기록이 없는데 올렸다"
+echo 4000 > "$WORK/state/os-patched.at"
+run $((4000 + 15 * 86400 - 1)); expect OsPatchedAgeDays 14 "15일 되기 1초 전은 14"
+run $((4000 + 15 * 86400));     expect OsPatchedAgeDays 15 "15일이면 15"
 
 echo "9. 메모리"
 [ -z "$(metric MemAvailableMiB)" ] && [ -z "$(metric SwapUsedMiB)" ] && ok "못 읽으면 메모리 지표만 빠진다" || bad "meminfo 가 없는데 올렸다"
@@ -153,6 +160,21 @@ expect ContainerRestarts 2 "재시작 2번이 살아남는다"
 expect SlowQueries 4 "느린 쿼리 4건이 살아남는다"
 run 801800
 expect ContainerRestarts 0 "두 번 세지는 않는다"
+
+echo "11. MySQL 내부 상태"
+[ -z "$(metric DbOldestTrxSeconds)" ] && [ -z "$(metric DbConnectionsPercent)" ] && ok "못 읽으면 DB 지표만 빠진다" || bad "못 읽었는데 올렸다"
+printf 'conn\t18\t151\nlock_deadlocks\t3\nlock_timeouts\t7\nend\n' > "$WORK/db"; run 802100
+expect DbOldestTrxSeconds 0 "열린 트랜잭션이 없으면 0"
+expect DbConnectionsPercent 11 "18 / 151"
+expect DbLockTimeouts 0 "처음은 기준만"
+printf 'conn\t18\t151\nlock_deadlocks\t5\nlock_timeouts\t8\ntrx\t754\t42\tshadowfit\tSleep\nend\n' > "$WORK/db"; run 802400
+expect DbOldestTrxSeconds 754 "가장 오래된 트랜잭션"
+grep -q "접속 42 사용자 shadowfit 상태 Sleep" "$WORK/err" && ok "끊을 접속 번호를 남긴다" || bad "접속 번호가 로그에 없다: $(cat "$WORK/err")"
+expect DbLockTimeouts 1 "늘어난 만큼"
+expect DbDeadlocks 2 "늘어난 만큼"
+printf 'conn\t18\t151\nlock_deadlocks\t5\n' > "$WORK/db"; run 802700
+[ -z "$(metric DbOldestTrxSeconds)" ] && ok "중간에 끊긴 결과를 «트랜잭션 없음» 으로 읽지 않는다" || bad "중간에 끊겼는데 올렸다"
+expect DiskUsedPercent 17 "다른 지표는 올린다"
 
 echo
 echo "통과 $pass, 실패 $fail"

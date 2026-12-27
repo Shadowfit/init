@@ -36,7 +36,7 @@ jobs:
     timeout-minutes: 10
     if: vars.AWS_DEPLOY_ROLE_ARN != ''
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: 경고를 읽어 글을 만든다
         id: report
@@ -67,7 +67,7 @@ jobs:
 
       - name: AWS 자격 (OIDC)
         if: ${{ !cancelled() && (steps.report.outputs.send == 'true' || steps.report.outcome == 'failure') }}
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}

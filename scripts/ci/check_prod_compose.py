@@ -86,7 +86,8 @@ ALLOWED_CAPS = {
 WRITABLE_ROOTFS = {"mysql"}
 
 # 서비스가 붙는 네트워크. 외부 요청을 받는 쪽(edge·ai-nginx·admin-web)이 internal-db 에 붙으면 나눈 의미가 없다(docs/19-deployment.md §6.2).
-_BACKEND_NETWORKS = {"front", "internal-ai", "internal-db"}
+# aws-api 는 백엔드만 — 붙은 컨테이너는 호스트의 AWS 역할로 운영 비밀값을 읽을 수 있다(infra/host/firewall/imds-guard.sh).
+_BACKEND_NETWORKS = {"front", "internal-ai", "internal-db", "aws-api"}
 ALLOWED_NETWORKS = {
     "edge": {"front"},
     "admin-web": {"front"},
@@ -96,6 +97,7 @@ ALLOWED_NETWORKS = {
     "shadowfit-backend-surge": _BACKEND_NETWORKS,
     "mysql": {"internal-db"},
 }
+HEAP_DUMP_CLEANUP = "infra/host/tmpfiles/shadowfit-heapdump.conf"
 INTERNAL_NETWORKS = {"internal-ai", "internal-db"}
 
 failures = []
@@ -303,6 +305,7 @@ def main():
         check_hardening(full, empty_env)
         check_networks(full, empty_env)
         check_db_accounts(full, empty_env)
+        check_heap_dump(cfg)
         check_pinned_images()
         check_mysql_version_matches()
     finally:
@@ -322,6 +325,27 @@ def check_db_accounts(full, empty_env):
         got = json.loads(out)["services"][svc].get("environment") or {}
         wrong = [k for k, v in want.items() if got.get(k) != v]
         fail(f"{svc}: 잘못 이어진 값 {wrong}") if wrong else ok(svc)
+
+
+def check_heap_dump(cfg):
+    """15. 힙 덤프가 볼륨에 남고, 호스트의 삭제 규칙이 그 볼륨을 가리킨다. 어긋나면 회원 정보가 든 파일이 조용히 계속 남는다."""
+    print("\n15. 힙 덤프는 볼륨에 남고 삭제 규칙이 있다")
+    backend = cfg["services"]["shadowfit-backend"]
+    found = re.search(r"-XX:HeapDumpPath=(\S+)", (backend.get("environment") or {}).get("JAVA_OPTS") or "")
+    if not found:
+        fail("JAVA_OPTS 에 -XX:HeapDumpPath 가 없다 — 메모리가 모자라 죽었을 때 원인을 볼 파일이 남지 않는다")
+        return
+    folder = os.path.dirname(found.group(1))
+    volume = next((v.get("source") for v in backend.get("volumes") or [] if v.get("target") == folder and v.get("type") == "volume"), None)
+    if not volume:
+        fail(f"{folder} 가 이름 있는 볼륨이 아니다 — 덤프가 컨테이너와 함께 사라지거나 써지지 않는다")
+        return
+    with open(HEAP_DUMP_CLEANUP, encoding="utf-8") as f:
+        rules = [line for line in f if line.startswith("e ")]
+    if any(f"_{volume}/_data" in line for line in rules):
+        ok(f"{folder} = 볼륨 {volume}, 삭제 규칙 있음")
+    else:
+        fail(f"{HEAP_DUMP_CLEANUP} 에 볼륨 {volume} 의 규칙이 없다 — 회원 정보가 든 덤프가 지워지지 않는다")
 
 
 def cap_names(values):
@@ -383,7 +407,7 @@ def check_networks(full, empty_env):
             ok(f"{name} 는 바깥으로 못 나간다")
         else:
             fail(f"{name} 에 internal: true 가 없다 — AI·MySQL 이 인터넷으로 나갈 수 있다")
-    # 여벌은 세 네트워크 모두에서 본체와 같은 이름으로 불려야 한다. 하나라도 빠지면 교체 중 그쪽 연결이 끊긴다.
+    # 여벌은 모든 네트워크에서 본체와 같은 이름으로 불려야 한다. 하나라도 빠지면 교체 중 그쪽 연결이 끊긴다.
     surge = (cfg["services"].get("shadowfit-backend-surge") or {}).get("networks") or {}
     missing = [n for n in sorted(_BACKEND_NETWORKS) if "shadowfit-backend" not in ((surge.get(n) or {}).get("aliases") or [])]
     if missing:

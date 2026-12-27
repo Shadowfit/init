@@ -110,8 +110,8 @@ resource "aws_s3_bucket_lifecycle_configuration" "backup" {
 }
 
 # 데이터 볼륨은 인스턴스와 분리한다. 인스턴스를 교체·삭제해도 MySQL 데이터는 남는다.
-# ⚠️ `terraform destroy`(전체)는 이 볼륨도 지운다. 계산 자원만 내리려면
-#    infra/README.md 의 "비용 줄이기" 절차(-target)를 쓴다.
+# `terraform destroy`(전체)는 아래 prevent_destroy 때문에 오류로 끝난다. 계산 자원만 내리려면
+# infra/README.md 의 "비용 줄이기" 절차(-target)를 쓴다.
 resource "aws_ebs_volume" "data" {
   availability_zone = var.availability_zone
   size              = var.data_volume_gb
@@ -124,6 +124,9 @@ resource "aws_ebs_volume" "data" {
   tags = { Name = "${var.name}-data" }
 
   lifecycle {
+    # 지우거나 새로 만드는(가용 영역 변경 등) 계획을 오류로 막는다. AWS 콘솔·CLI 로 직접 지우는 것과
+    # 이 resource 블록을 통째로 빼는 것은 못 막는다. 일부러 지우는 법: infra/README.md «비용 줄이기».
+    prevent_destroy = true
     # 만든 뒤 변수를 비우거나 바꿔도 운영 데이터 볼륨을 새로 만들지 않는다(snapshot_id 변경은 교체를 부른다).
     ignore_changes = [snapshot_id]
   }

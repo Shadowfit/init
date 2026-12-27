@@ -20,6 +20,7 @@ on:
     paths:
       - 'ai-server/**'
       - 'proto/**'
+      - 'api/ai-openapi.json'   # 앱이 부르는 AI API 계약 — tests/test_openapi_contract.py
       - '.github/workflows/ai-server-test.yml'
       # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
       - '.github/scripts/test_count_guard.py'
@@ -29,6 +30,7 @@ on:
     paths:
       - 'ai-server/**'
       - 'proto/**'
+      - 'api/ai-openapi.json'   # 앱이 부르는 AI API 계약 — tests/test_openapi_contract.py
       - '.github/workflows/ai-server-test.yml'
       # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
       - '.github/scripts/test_count_guard.py'

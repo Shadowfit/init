@@ -11,3 +11,30 @@ EnvironmentFile=/opt/shadowfit/host.env
 ExecStart=/opt/shadowfit/db/ship-binlogs.sh
 # 끝까지 성공했을 때만 «성공 1» — 알람은 «성공이 30분째 없음» 에 건다(infra/terraform/alarm_host.tf binlog_ship_missing).
 ExecStartPost=/usr/bin/aws cloudwatch put-metric-data --region ${AWS_REGION} --namespace ShadowFit --metric-name BinlogShipped --value 1 --unit Count
+
+# ── 격리 (docs/19-deployment.md §6.3) — 모든 shadowfit-*.service 가 같은 블록을 갖는다. scripts/ci/check_host_units.py 가 본다.
+# 공통 파일(drop-in)로 빼지 않은 이유: 옛 번들을 배포하면 유닛만 옛것이 되고 공통 파일은 남아, 쓸 폴더를 못 열고 백업이 멈춘다.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=tmpfs
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+UMask=0077
+# binlog 는 MySQL(999) 소유다 — 읽기만 한다
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH
+StateDirectory=shadowfit
+StateDirectoryMode=0700

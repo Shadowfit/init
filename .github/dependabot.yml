@@ -9,6 +9,8 @@ version: 2
 #    안 왔고, 발견 경로가 「사람이 push 하다 원격 메시지를 우연히 봄」이었다.
 
 updates:
+  # cooldown: 새 버전이 나온 지 7일이 지나야 PR 을 연다. 작은 업데이트는 사람 없이 병합되므로(dependabot-auto-merge.yml) 악성·불량 릴리스가
+  # 걸러질 시간을 둔다. 보안 업데이트에는 적용되지 않는다. ⚠️ Claude 선택(사용자 미확정, 2026-12-27): 7일.
   # ══════════════════════════════════════════════════════════════════════════
   # backend (Spring)
   # ══════════════════════════════════════════════════════════════════════════
@@ -16,6 +18,8 @@ updates:
     directory: "/backend"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     groups:
       backend-dependencies:
         patterns:
@@ -38,6 +42,8 @@ updates:
     directory: "/ai-server"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     groups:
       ai-server-dependencies:
         patterns:
@@ -165,6 +171,8 @@ updates:
     directory: "/frontend"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     groups:
       frontend-dependencies:
         patterns:
@@ -286,6 +294,8 @@ updates:
     directory: "/admin-web"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     groups:
       # 🔴 vite 와 @vitejs/* 는 메이저까지 한 PR 로 받는다(2026-12-11). 플러그인 메이저가 vite 메이저를 요구해서, 따로 오면
       #    둘 다 `npm ci` 가 ERESOLVE 로 죽는다(#1004 plugin-react 6 ↔ vite 6, #1056 vite 8 ↔ plugin-react 4).

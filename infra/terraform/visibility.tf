@@ -107,6 +107,9 @@ locals {
     { title = "ERROR 로그", metrics = [["ShadowFit", "LogErrors"]], stat = "Sum" },
     { title = "outbox 실패 · 데이터 규칙 위반", metrics = [["ShadowFit", "OutboxFailed"], ["ShadowFit", "DataRuleViolations"]], stat = "Maximum" },
     { title = "느린 쿼리", metrics = [["ShadowFit", "SlowQueries"]], stat = "Sum" },
+    { title = "MySQL 가장 오래된 트랜잭션 (초)", metrics = [["ShadowFit", "DbOldestTrxSeconds"]], stat = "Maximum" },
+    { title = "MySQL 접속 (한도의 %)", metrics = [["ShadowFit", "DbConnectionsPercent"]], stat = "Maximum" },
+    { title = "MySQL 잠금 실패 · 교착", metrics = [["ShadowFit", "DbLockTimeouts"], ["ShadowFit", "DbDeadlocks"]], stat = "Sum" },
     { title = "백업 · binlog 반출 성공", metrics = [["ShadowFit", "BackupSucceeded"], ["ShadowFit", "BinlogShipped"]], stat = "Sum" },
     { title = "알람 전달 Lambda 오류", metrics = [["AWS/Lambda", "Errors", "FunctionName", aws_lambda_function.alert_forwarder.function_name]], stat = "Sum" },
   ]

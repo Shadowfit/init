@@ -170,6 +170,7 @@
 - [ai-frame-path-backpressure.md](./ai-frame-path-backpressure.md) — 프레임 경로 백프레셔 설계: 재시도·순서 보장·유실 감지가 없는 문제를 어떻게 할까 (확정 — 사진 경로는 그대로 두기로 했고 이후 제거, 좌표 경로는 다시 보내기)
 - [ai-glue-code-orjson.md](./ai-glue-code-orjson.md) — 글루 코드 경량화: orjson으로 바꾸면 프로세스 1개의 처리량이 오르나 (반증 — 효과는 확인했지만 2026-12-24에 보안 경고로 제거)
 - [ai-reference-extraction-process.md](./ai-reference-extraction-process.md) — 기준 영상 추출을 실시간 워커에서 떼어 내기 (구현함, 배포 전)
+- [ai-result-spool.md](./ai-result-spool.md) — AI 서버가 재시작해도 운동 결과를 잃지 않기: 파일 보관 (구현함, 배포 전 — 2026-12-27)
 - [ai-worker-routing-load-imbalance.md](./ai-worker-routing-load-imbalance.md) — AI 워커 라우팅 부하 불균형: 그룹이 동시에 운동하면 실제로 문제가 되는가 (보류 — 분석만, 함께 시작하는 UX를 만들 때 다시 검토)
 - [architecture-improvement-candidates.md](./architecture-improvement-candidates.md) — 아키텍처·설계 개선 후보: 서버 한 대 구조와 코드 설계에서 무엇을 언제 바꿀지 (보류 — 항목별 결정, 일부 구현. RDS는 쓰지 않기로 확정)
 - [complete-callback-late-retry.md](./complete-callback-late-retry.md) — CompleteAnalysis 콜백 유실 — «느린 재시도» (#799), 회차 좌표의 늦은 재시도 (확정 — 구현됨)

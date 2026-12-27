@@ -5,7 +5,7 @@
 > - **리포트 생성**: §2-2-1에는 `reports`에 쓰는 코드가 없다고 적혀 있지만, 지금은 세션 완료 때 리포트를 저장합니다(`SessionCompletionTx`). LLM 문장은 Gemini로 붙였습니다([`report-generation-llm.md`](./report-generation-llm.md)). §3의 2번(BE-03)도 지난 내용입니다.
 > - **운동별 임계값**: §2-2-3에는 AI 서버가 이 값을 쓰지 않는다고 적혀 있지만, 지금은 gRPC 요청에 실린 값을 AI 서버가 씁니다.
 > - **커넥션 풀**: 본문의 10이 아니라 15입니다(`application.yml`).
-> - **JVM 옵션**: 운영은 `docker-compose.prod.yml`에서 `-XX:MaxRAMPercentage=75.0`을 넣습니다. §2-8이 추천한 컨테이너 메모리 설정입니다.
+> - **JVM 옵션**: 운영은 `docker-compose.prod.yml`에서 `-XX:MaxRAMPercentage=50.0 -XX:+UseSerialGC`를 넣습니다. 근거는 [책 후보 문서 3-1](../tasks/45-book-candidates-2026-12-26.md)에 있습니다.
 > - **k6**: §2-6에서는 쓰지 않기로 했지만, 이후 HTTP 부하 측정에 씁니다(`loadtest/k6/`).
 > - **DB 쓰기 후보(§2-9)**: 2번은 전제가 바뀌었습니다. `pose_data`의 FK를 없애서 INSERT 전 세션 조회가 정합성을 지키는 유일한 확인입니다. 3번의 READ COMMITTED는 `pose_data` 배치 저장에 적용했습니다.
 

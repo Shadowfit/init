@@ -2,7 +2,7 @@
 
 > **2026-12-25 기준**: 작성한 뒤 항목 대부분을 만들었습니다. 만든 항목에는 설명 아래에 날짜와 «적용»·«구현» 기록이 있습니다. 기록이 없는 항목 중 1-8(컨테이너 재시작·OOM 감지)과 1-11의 메모리 지표도 `infra/host/alarm/publish-host-metrics.sh`에 들어 있습니다. 다만 1-8에서 제안한 AI 워커 재기동은 세지 않습니다. OOM이 아닌 이유로 워커 하나만 죽으면 `entrypoint.sh`가 컨테이너를 그대로 둔 채 다시 띄우므로 재시작 수와 OOM 수에 나타나지 않습니다. 표의 «지금» 칸은 2026-12-09의 상태입니다.
 >
-> 저장소에서 찾지 못한 항목: 1-1 OS 보안 패치, 1-3 PR에서 plan·머지 뒤 apply, 3-6 취약점 검사로 배포 막기, 5-2 앱 빌드·배포 자동화, 6-3 시나리오 자동 시험, 6-12 주간 응답 시간 검사, §7 LLM 활용. 나머지 항목은 하나씩 대조하지 않았습니다. §5-7에서 없다고 한 신고 검수 화면은 지금 있습니다(`admin-web/src/pages/Reports.tsx`).
+> 저장소에서 찾지 못한 항목: 1-3 PR에서 plan·머지 뒤 apply, 3-6 취약점 검사로 배포 막기, 5-2 앱 빌드·배포 자동화, 6-3 시나리오 자동 시험, 6-12 주간 응답 시간 검사, §7 LLM 활용. 나머지 항목은 하나씩 대조하지 않았습니다. §5-7에서 없다고 한 신고 검수 화면은 지금 있습니다(`admin-web/src/pages/Reports.tsx`).
 
 작성일: 2026-12-09
 상태: 🟡 **후보와 추천 순서를 정리했습니다. 항목별 채택은 사용자가 확인한 뒤 정합니다.** 단, §2-1(운영에서 피드 사진이 재배포 때 사라짐)은 후보가 아니라 바로 고칠 결함입니다.
@@ -75,6 +75,8 @@
 >
 > **1-2 — 2026-12-24 코드만(apply 전).** `storage.tf`의 DLM 정책이 데이터 볼륨을 매일 03:40 KST(시작은 한 시간 안)에 뜨고 최근 7개를 남깁니다. 30시간 동안 성공이 없으면 알립니다(`snapshot-missing`). 새 피드 사진은 S3 버킷에 있어 여기 안 담깁니다. 되살리는 순서는 [`../21-backup-and-restore.md`](../21-backup-and-restore.md) «디스크 스냅숏으로 복구» — 훈련은 안 해 봤습니다.
 
+> **1-1 — 2026-12-27 구현(운영 배포·apply 전).** SSM Patch Manager 대신 호스트의 주간 타이머입니다(`infra/host/patch/os-patch.sh`, 일 05:30 KST). 다른 정기 작업과 같은 방식이라 배포 잠금을 함께 쓸 수 있고, 백업·스냅숏·복원 확인이 끝난 뒤에 돕니다. 보안 업데이트만 받고, 바뀐 패키지가 있으면 재부팅합니다. 15일 동안 성공이 없으면 알립니다(`os-patch-stale`). 운동 중인 사용자가 있는지는 보지 않습니다. 요일·시각·보안 업데이트만·15일은 Claude 선택입니다(사용자 미확정).
+>
 > **이미지 취약점 — 2026-12-23 적용.** CD의 Trivy는 새로 올릴 때만 돌아서, `image-scan-weekly.yml`이 올라가 있는 세 이미지를 매주 다시 검사하고 CRITICAL이 있으면 이슈로 남깁니다.
 >
 > **1-15 — 2026-12-23 적용.** `rollback-compat.yml`: 새 마이그레이션이 든 PR에서 main의 코드·시험은 그대로 두고 마이그레이션 폴더만 PR 것으로 바꿔 실 MySQL 시험(`MySqlContainerSupport` 상속 18개 클래스)을 돌립니다. 열을 지우거나 이름을 바꾸면 Hibernate `validate`에서 걸립니다. 일부러 하는 것이면 마이그레이션에 `-- rollback-check: ok <이유>`.
@@ -142,6 +144,8 @@ Dependabot 설정(`.github/dependabot.yml`, 7개 생태계)은 꼼꼼한데 **�
 
 > **1-25 — 2026-12-24 구현(병합 뒤 첫 실행 전).** `security-alerts.yml`이 매일 09:10 KST에 새로 생긴 치명·높음을, 월요일에는 열린 경고 전체 요약을 Discord로 보냅니다(배포 알림과 같은 경로라 운영 서버가 꺼져 있어도 갑니다). 저장소가 공개라 **이슈·실행 요약·로그에는 목록을 남기지 않고 개수만 찍습니다.** 안 쓰는 기능의 경고를 이유를 적고 닫는 것은 사람이 합니다.
 
+> **1-26 — 2026-12-27 구현(토큰 등록 전).** `dependabot-auto-merge.yml`이 Gradle·pip·npm의 patch·minor PR에 자동 병합을 켭니다. merge-gate와 머지 큐는 그대로 거칩니다. 메이저와 Docker·compose·Terraform·GitHub Actions는 사람이 봅니다. 새 버전은 나온 지 7일이 지나야 PR이 열립니다(`cooldown`, 보안 업데이트 제외). 머지 큐에는 `GITHUB_TOKEN`으로 넣을 수 없어 **사람이 Dependabot 시크릿 `DEPENDABOT_MERGE_TOKEN`을 등록해야** 동작합니다. 자동 배포가 켜져 있으면 병합이 곧 배포입니다. 큰 버전 PR의 라벨과 안내 댓글은 만들지 않았습니다. 대상과 7일은 Claude 선택입니다(사용자 미확정).
+>
 > **1-27 — 2026-12-11 적용.** `ai-server/requirements.in`(사람이 고치는 원본, 기존 내용 그대로) → `requirements.txt`(pip-compile 7.7.0, **정확한 버전 + sha256 해시**, 59개). 테스트용도 `requirements-dev.in` → `.txt`(운영 고정본을 `-c` 제약으로). 푸는 곳은 `ai-server/scripts/lock_requirements.sh` — 운영 이미지와 같은 `python:3.12-slim`(linux/amd64) 컨테이너 안입니다(Windows에서 풀면 `uvloop` 같은 리눅스 전용 의존성이 빠집니다). Dockerfile·CI는 `--require-hashes`로 설치합니다. `ai-server-test.yml`에 «잠금 파일이 .in과 맞는가» 단계 — `--upgrade` 없이 다시 풀어 diff가 있으면 실패(.in만 고치고 안 푼 PR을 잡는다, 로컬에서 .in을 바꾸면 diff가 생기는 것 확인). Dependabot `pip`는 pip-compile 머리말을 알아보고 .in 범위 안에서 .txt를 다시 풉니다. 확인: 같은 컨테이너에서 해시 강제 설치 후 pytest 450 통과·1 건너뜀. 처음 고정한 버전은 «오늘 새로 빌드하면 들어갈 버전»입니다(예: grpcio 1.86.0) — mediapipe 0.10.21·numpy 1.26.4·protobuf 4.25.9 묶음은 그대로.
 
 ## 2. Spring
@@ -265,6 +269,8 @@ Redis는 미뤘습니다(ADR-0008). 캐시는 Caffeine 3개(`exercises`·`exerci
 
 이미지 취약점 검사는 지금 **결과만 남기고 배포를 막지 않습니다**(`cd-ai-server.yml`, `--exit-code 0`). 워크플로 주석도 «분류가 끝나면 1로 바꾼다»고 적습니다. 무시 목록(`.trivyignore`)의 항목마다 근거와 재검토 날짜를 달고, 날짜가 지나면 CI가 다시 알리게 하면 막는 검사로 바꿔도 운영 부담이 작습니다. backend·admin-web 이미지도 같은 방식입니다.
 
+> **2026-12-27 구현(5-7-5와 함께).** 세 CD의 검사를 `.github/scripts/image_scan.py` 하나로 합쳤습니다. 고친 판이 있는 CRITICAL이 나오면 CD가 실패해 배포로 이어지지 않고 Discord로 알립니다. HIGH는 요약에만 남기고, PR에서는 경고만 합니다. 바꾸기 전 main의 세 이미지는 CRITICAL 0건이었습니다(2026-12-26). 예외는 `.trivyignore.yaml`에 이유와 기한(최대 90일)을 적어야 하고, 기한이 지나면 다시 막습니다. Trivy 자체가 못 돌면 경고만 하고 배포합니다. 기준 세 가지는 Claude 선택입니다(사용자 미확정).
+
 ### 3-7. 🔶 정적 검사
 
 개발 의존성이 pytest 하나뿐입니다(`requirements-dev.txt`). 린트(ruff)·타입 검사(mypy)가 없습니다. 비동기 코드(gRPC·콜백 풀)가 많아서 `await` 빠뜨림, 안 쓰는 import, 잘못된 타입 같은 것을 ruff만 넣어도 꽤 잡습니다. 처음에는 경고만 내고 기존 위반을 정리한 뒤 실패로 올립니다.
@@ -359,6 +365,8 @@ CI(`frontend-test.yml`)는 타입 검사(`tsc --noEmit`), 노드 테스트 15개
 ### 5-1. 🟢 REST API 타입을 백엔드에서 생성합니다
 
 > **2026-12-09 시작.** 기준 파일 `api/openapi.json`(§2-8)을 백엔드 시험 `OpenApiContractTest`가 지키고, `tools/api-types`(openapi-typescript, 앱이 TS 7이라 따로 둠)가 `frontend/types/api.gen.ts`·`admin-web/src/api.gen.ts`를 만들며 프론트 CI가 어긋남을 막습니다. 손으로 쓴 타입은 **`frontend/types/auth.ts`만** 생성 타입으로 옮겼습니다. 옮기면서 백엔드 `UserRole`의 `TRAINER`가 앱 타입에 빠져 있던 것을 찾았습니다. **같은 날 나머지도 옮겼습니다.** 앱 `types/` 10개와 `admin-web/src/types.ts`의 서버 계약 타입이 모두 생성 타입 별칭입니다(손으로 남은 것은 ai-server 계약 `pose.ts`, 피드 JSON 문자열 안쪽, 화면 상태뿐). 그러려고 백엔드 스펙을 사실에 맞췄습니다: 응답 전용 스키마는 모든 속성 필수(Jackson이 null도 키를 쓴다, `SwaggerConfig`), null이 올 수 있는 필드는 `@Schema(nullable = true)`, 문자열 등급·사유는 `allowableValues`. 옮기며 **앱 활동 화면의 «오늘» 강조가 한 번도 켜지지 않던 결함**(서버는 `today`, 앱은 `isToday`를 읽음)을 찾아 고쳤습니다. §2-9 깨지는 변경 경고도 같은 날 붙였습니다.
+
+> **2026-12-27: AI 서버 계약 `pose.ts`도 옮겼습니다.** 앱이 부르는 `/pose/frames`만 뽑은 `api/ai-openapi.json`을 AI 서버 시험 `tests/test_openapi_contract.py`가 지키고, 같은 `tools/api-types`가 `frontend/types/ai.gen.ts`를 만듭니다. AI 모델과 앱 타입이 어긋나면 AI 서버나 프론트 CI가 실패합니다. 미인정 사유(`reason`)는 서버에서 문자열이라 값의 종류까지는 막지 못합니다. 옛 앱을 깨뜨리는 변경을 알리는 oasdiff 검사(§2-9)는 아직 백엔드 스펙만 봅니다.
 
 gRPC 계약은 `proto/` 한 벌에서 생성하고, CI가 재생성 뒤 `git diff --exit-code`로 어긋남을 막습니다(#726). 그런데 REST는 **`frontend/types/*.ts`를 손으로 씁니다.** 백엔드 DTO의 필드 이름·타입이 바뀌어도 프론트 타입 검사는 통과하고, 실행할 때 화면이 깨집니다. springdoc은 이미 백엔드 의존성에 있습니다(`build.gradle`, 운영에서는 UI·문서 경로가 꺼져 있음). CI에서 테스트 프로파일로 `openapi.json`을 뽑고 TS 타입을 생성한 뒤 `git diff --exit-code`로 검사합니다. proto와 같은 방식입니다. 처음에는 손으로 쓴 타입과 생성된 타입을 비교해서 **지금 이미 어긋난 곳**부터 찾습니다.
 

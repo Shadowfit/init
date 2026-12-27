@@ -129,7 +129,8 @@ fi
 REFERENCE_VIDEO_HOST_DIR="$(sed -n 's/^REFERENCE_VIDEO_HOST_DIR=//p' "$ENV_FILE" | tail -1)"
 for d in "$FEED_PHOTO_HOST_DIR" "$REFERENCE_VIDEO_HOST_DIR"; do
   [ -n "$d" ] || continue
-  mkdir -p "$d" && chown -R 10001:10001 "$d"
+  # 750 — 파일 백업 작업이 root 가 아니라 이 그룹으로 읽는다(shadowfit-files-backup.service).
+  mkdir -p "$d" && chown -R 10001:10001 "$d" && chmod 0750 "$d"
 done
 
 GHCR_USER="$(echo "$PARAMS" | jq -r '.[] | select(.[0]|endswith("/GHCR_USER")) | .[1]')"
@@ -340,8 +341,12 @@ else
 fi
 
 # ── DB 밖 파일 반출(5분)·덤프 복원 확인(매주) 타이머 — docs/21 ─────────────────────────────
+# 이 작업만 root 가 아닌 계정으로 돌아, 스크립트 폴더를 열어 둔다(위 umask 077 때문에 700 으로 생긴다). 비밀값은 없는 폴더다.
+# 그룹 10001 도 만들어 둔다 — systemd 는 호스트에 없는 그룹 번호를 거절한다(216/GROUP, 2026-12-26 시험에서 드러남).
 install_files_backup() {
-  mkdir -p "$ROOT/backup" /var/lib/shadowfit \
+  mkdir -p "$ROOT/backup" \
+    && chmod 0755 "$ROOT/backup" \
+    && { getent group 10001 >/dev/null || groupadd --gid 10001 shadowfit-app; } \
     && install -m 0755 "$REL/scripts/backup/files-backup.sh" "$ROOT/backup/files-backup.sh" \
     && install -m 0644 "$REL/infra/host/systemd/shadowfit-files-backup.service" /etc/systemd/system/ \
     && install -m 0644 "$REL/infra/host/systemd/shadowfit-files-backup.timer"   /etc/systemd/system/ \
@@ -369,6 +374,23 @@ else
   log "⚠️ 덤프 복원 확인 타이머 설치 실패 — 덤프가 되살려지는지 아무도 확인하지 않는다"
 fi
 
+# ── OS 보안 업데이트(매주, 바뀐 것이 있으면 재부팅) — infra/host/patch/os-patch.sh ─────────────
+install_os_patch() {
+  mkdir -p "$ROOT/patch" /var/lib/shadowfit \
+    && install -m 0755 "$REL/infra/host/patch/os-patch.sh" "$ROOT/patch/os-patch.sh" \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-os-patch.service" /etc/systemd/system/ \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-os-patch.timer"   /etc/systemd/system/ \
+    && systemctl daemon-reload \
+    && systemctl enable --now shadowfit-os-patch.timer || return 1
+  # 복원 확인과 같은 이유로 «설치한 때» 부터 센다. 그때 패치가 됐다는 뜻은 아니다.
+  [ -f /var/lib/shadowfit/os-patched.at ] || date +%s > /var/lib/shadowfit/os-patched.at
+}
+if install_os_patch; then
+  log "OS 보안 업데이트 타이머 설치 완료: $(systemctl list-timers shadowfit-os-patch.timer --no-legend | head -1)"
+else
+  log "⚠️ OS 보안 업데이트 타이머 설치 실패 — 서버가 보안 패치를 받지 않는다"
+fi
+
 # ── outbox FAILED 지표 발행 타이머 설치 (알람은 infra/terraform/alarm.tf) ─────────
 # 백업과 같은 방침: 멱등, 실패해도 배포를 막지 않되 크게 알린다.
 install_outbox_metric() {
@@ -390,6 +412,12 @@ if install_outbox_metric; then
   log "호스트 지표(디스크·재시작·OOM) 타이머 설치 완료: $(systemctl list-timers shadowfit-host-metric.timer --no-legend | head -1)"
 else
   log "⚠️ 지표 타이머 설치 실패 — 앱 배포는 계속하지만 outbox·디스크 알람이 «데이터 없음» 으로 울릴 것이다"
+fi
+
+# ── 힙 덤프 지우기 — OS 가 하루 한 번 도는 정리 작업에 규칙만 더한다. 실패해도 배포를 막지 않되 크게 알린다 ──
+if [ -f "$REL/infra/host/tmpfiles/shadowfit-heapdump.conf" ]; then
+  install -m 0644 "$REL/infra/host/tmpfiles/shadowfit-heapdump.conf" /etc/tmpfiles.d/ \
+    || log "⚠️ 힙 덤프 정리 규칙 설치 실패 — 덤프가 생기면 직접 지워야 한다(회원 정보가 들어 있을 수 있다)"
 fi
 
 # ── 파기 기록 내보내기 타이머 (docs/decisions/erasure-survives-restore.md) ────────────────
@@ -522,6 +550,35 @@ else
     fi
   fi
   exit 1
+fi
+
+# ── 컨테이너의 EC2 메타데이터 접근 막기 (infra/host/firewall/imds-guard.sh) ─────────────────
+# 교체가 끝난 뒤에 건다 — aws-api 네트워크에 아직 안 붙은 옛 백엔드가 떠 있을 때 걸면 그동안 피드 사진이 끊긴다.
+# Claude 선택(사용자 미확정): 확인에 실패해도 배포를 되돌리지 않고 크게 알린다. 이미지 롤백으로는 못 고친다.
+install_imds_guard() {
+  mkdir -p "$ROOT/firewall" \
+    && install -m 0755 "$REL/infra/host/firewall/imds-guard.sh" "$ROOT/firewall/imds-guard.sh" \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-imds-guard.service" /etc/systemd/system/ \
+    && systemctl daemon-reload \
+    && systemctl enable shadowfit-imds-guard.service \
+    && systemctl restart shadowfit-imds-guard.service \
+    && "$ROOT/firewall/imds-guard.sh" status >/dev/null
+}
+if install_imds_guard; then
+  # 규칙이 있는지가 아니라 실제로 닿는지를 본다. 토큰 없는 요청이라 자격 증명은 오가지 않는다.
+  # 막혔는지는 edge 에서 본다 — AI·MySQL 은 바깥 길이 아예 없는 네트워크라 규칙이 없어도 못 닿는다.
+  # IMDSv2 는 401 을 주고 그때 wget 은 실패 코드로 끝난다 — 종료 코드가 아니라 응답이 왔는지를 본다.
+  backend_imds="$(docker exec shadowfit-backend wget -S -T 3 -t 1 -O /dev/null http://169.254.169.254/ 2>&1 || true)"
+  edge_imds="$(docker exec shadowfit-edge wget -T 3 -O /dev/null http://169.254.169.254/ 2>&1 || true)"
+  if [[ "$edge_imds" == *HTTP/* ]]; then
+    log "⚠️ 메타데이터 차단이 듣지 않는다 — 앞단(edge) 컨테이너가 호스트의 AWS 역할을 쓸 수 있다"
+  elif [[ "$backend_imds" != *HTTP/* ]]; then
+    log "⚠️ 백엔드까지 메타데이터가 막혔다 — 피드 사진(S3)이 안 된다. 임시로 풀기: $ROOT/firewall/imds-guard.sh remove"
+  else
+    log "메타데이터 차단 확인: 백엔드만 닿는다"
+  fi
+else
+  log "⚠️ 메타데이터 차단 설치 실패 — 모든 컨테이너가 호스트의 AWS 역할을 쓸 수 있다"
 fi
 
 # ── 공개 앞단(edge) 확인 ───────────────────────────────────────────────────

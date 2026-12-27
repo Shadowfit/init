@@ -35,6 +35,7 @@ df -h / /mnt/shadowfit
 3. `shadowfit-mysql`이 꺼져 있으면 `mountpoint /mnt/shadowfit`으로 데이터 디스크가 붙었는지 봅니다. 붙지 않았으면 MySQL은 일부러 시작하지 않습니다. 빈 DB로 뜨는 것을 막기 위해서입니다.
    - AWS 콘솔에서 데이터 볼륨이 서버에 연결됐는지 확인하고 `sudo mount -a`를 실행합니다.
    - `ls /mnt/shadowfit/mysql`에 파일이 보이면 `docker start shadowfit-mysql`을 실행합니다. 디스크를 붙여도 MySQL이 저절로 켜지지는 않습니다.
+   - 이어서 `docker restart shadowfit-edge`를 실행합니다. 디스크 없이 뜬 앞단은 루트 디스크에 새로 만든 빈 인증서 폴더를 계속 씁니다. [재부팅 실험](../loadtest/results/ops-lab-e6-reboot-2026-12-27/README.md)에서 확인했습니다.
    - **`/mnt/shadowfit/mysql` 폴더를 직접 만들지 않습니다.** 만들면 MySQL이 빈 DB로 뜹니다.
 4. 모두 정상이면 `docker logs --tail 100 shadowfit-edge`에서 인증서 오류를 찾고, 보안 그룹의 443 포트를 확인합니다.
 
@@ -73,6 +74,7 @@ OS가 멈춘 것으로 보여 서버가 자동으로 재부팅됐습니다.
 1. `journalctl -u shadowfit-host-metric --since '30 min ago'`에서 어느 컨테이너인지 찾습니다.
 2. `docker inspect <이름> --format '{{.State.OOMKilled}} {{.State.ExitCode}}'`로 끝난 이유를 봅니다.
 3. `docker logs --since 30m <이름>`에서 다시 뜨기 직전의 로그를 봅니다.
+4. 백엔드의 `ExitCode`가 3이고 로그에 `OutOfMemoryError`가 있으면 JVM의 힙이 모자란 것입니다. 서버는 덤프를 남기고 스스로 다시 뜹니다. 아래 «백엔드 안을 들여다보기»의 순서로 봅니다.
 
 ### container-oom
 
@@ -81,6 +83,35 @@ OS가 멈춘 것으로 보여 서버가 자동으로 재부팅됐습니다.
 1. `journalctl -k | grep -i 'out of memory'`에서 무엇이 죽었는지 봅니다.
 2. `docker stats --no-stream`과 `free -m`으로 지금 여유를 봅니다.
 3. 반복되면 `infra/terraform/variables.tf`의 메모리 한도, AI 워커 수, 인스턴스 크기를 다시 정합니다.
+
+### 백엔드 안을 들여다보기
+
+운영 이미지에는 `jcmd`, `jmap`이 없습니다. 아래 방법은 서버를 멈추지 않습니다.
+
+**응답이 멈췄을 때**: 스레드가 무엇을 기다리는지 로그에 찍습니다. 10초 간격으로 세 번 찍어 같은 곳에 머무는 스레드를 찾습니다.
+
+```bash
+docker exec shadowfit-backend sh -c 'kill -3 1'
+docker logs --since 1m shadowfit-backend
+```
+
+`docker kill --signal=QUIT`는 쓰지 않습니다. 스레드는 찍히지만 Docker가 사람이 멈춘 컨테이너로 여겨, 다음에 서버가 죽어도 다시 띄우지 않습니다.
+
+**메모리가 계속 늘 때**: 옆에 JDK 컨테이너를 잠깐 띄워 클래스별 개수를 봅니다. 회원 정보는 나오지 않습니다. 세는 동안 전체 GC가 한 번 일어나 응답이 잠깐 멈춥니다. 시간을 두고 두 번 떠서 늘어난 클래스를 찾습니다.
+
+```bash
+docker run --rm --pid=container:shadowfit-backend --user 10001:10001 --cap-drop ALL --network none \
+  eclipse-temurin:21-jdk jcmd 1 GC.class_histogram | head -40
+```
+
+**힙이 모자라 다시 떴을 때**: 덤프가 `backend_dump` 볼륨에 있습니다.
+
+```bash
+ls -la /var/lib/docker/volumes/*_backend_dump/_data
+```
+
+- 덤프에는 회원 정보와 비밀값이 들어 있을 수 있습니다. 메신저, 이슈, 백업 버킷에 올리지 않습니다. 서버 밖으로 꺼내 분석하는 방법은 아직 정하지 않았습니다.
+- 처음 것 하나만 남습니다. 다 봤으면 바로 지웁니다. 지워야 다음 덤프가 남습니다. 두면 7일 뒤 지워집니다.
 
 ## 오류와 느려짐
 
@@ -132,6 +163,60 @@ CPU가 오래 높습니다. 앱이 느려질 수 있습니다.
 
 CPU 추가 요금이 붙었습니다. 일시적이면 그냥 둡니다. 계속되면 `c7i.large`로 바꾸는 편이 쌀 수 있습니다([측정 결과](../loadtest/results/pose-frames-capacity-burstable-2026-12-17/)).
 
+## DB 안의 문제
+
+먼저 MySQL에 접속합니다.
+
+```bash
+docker exec -it shadowfit-mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot'
+```
+
+### db-long-transaction
+
+트랜잭션 하나가 10분 넘게 열려 있습니다. 사용자 요청은 아직 멀쩡할 수 있지만, 오래 둘수록 종료 알림 조회가 느려집니다. 행을 잠근 채라면 다른 요청이 막힙니다([실험](../loadtest/results/ops-lab-b3-long-trx-2026-12-25/README.md)).
+
+1. 가장 오래된 것부터 봅니다. `trx_rows_locked`가 0보다 크면 다른 요청을 막고 있을 수 있습니다.
+
+   ```sql
+   SELECT t.trx_started, t.trx_mysql_thread_id AS id, p.USER, p.HOST, p.COMMAND, p.TIME, t.trx_rows_locked, t.trx_rows_modified
+     FROM information_schema.INNODB_TRX t
+     LEFT JOIN performance_schema.processlist p ON p.ID = t.trx_mysql_thread_id
+    ORDER BY t.trx_started;
+   ```
+
+2. 백업(`mysqldump`)이나 직접 실행한 큰 작업이면 끝나기를 기다립니다.
+3. `COMMAND`가 `Sleep`이고 아무도 쓰지 않는 접속이면 `KILL <id>;`로 끊습니다. **저장하지 않은 변경은 취소됩니다.** `trx_rows_modified`가 크면 되돌리는 데도 시간이 걸립니다.
+4. `USER`가 앱 계정이면 백엔드가 트랜잭션을 닫지 못한 것입니다. 끊기 전에 `docker logs --since 30m shadowfit-backend`를 저장해 둡니다.
+
+`id`가 0이면 `KILL`로 끊을 수 없습니다. 접속 없이 남은 트랜잭션이므로 `XA RECOVER;`를 확인합니다.
+
+### db-connections-high
+
+접속이 한도의 절반을 넘었습니다. 백엔드는 15개, 배포로 두 대가 겹쳐도 30개까지만 씁니다. 다른 곳에서 접속을 쌓고 있을 가능성이 큽니다.
+
+1. 누가 쓰는지 봅니다.
+
+   ```sql
+   SELECT USER, SUBSTRING_INDEX(HOST, ':', 1) AS host, COMMAND, COUNT(*) FROM performance_schema.processlist GROUP BY 1, 2, 3 ORDER BY 4 DESC;
+   ```
+
+2. `docker ps`에서 `shadowfit-backend-surge`가 배포 뒤에도 남아 있는지 봅니다.
+3. 풀 크기(`application.yml`의 `maximum-pool-size`)를 최근에 바꿨는지 봅니다. 일부러 늘렸다면 알람 기준도 함께 고칩니다.
+
+### db-lock-timeout
+
+쿼리가 행 잠금을 50초 기다리다 실패했습니다. 그 요청은 오류가 났거나 다시 시도됐습니다.
+
+1. `docker logs --since 15m shadowfit-backend | grep -i 'lock wait timeout'`에서 어떤 요청인지 봅니다.
+2. 아직 막혀 있으면 누가 막고 있는지 봅니다.
+
+   ```sql
+   SELECT waiting_pid, blocking_pid, locked_table, wait_age FROM sys.innodb_lock_waits;
+   ```
+
+3. `blocking_pid`가 오래된 트랜잭션이면 [db-long-transaction](#db-long-transaction)의 순서를 따릅니다.
+4. 이미 풀렸고 다시 오지 않으면 로그만 남겨 둡니다. 같은 요청에서 되풀이되면 그 기능이 행을 잠그는 순서와 시간을 봅니다.
+
 ## 디스크
 
 ### disk-root
@@ -162,7 +247,7 @@ MySQL과 업로드 파일이 있는 디스크가 85%를 넘었습니다. 꽉 차
 26시간 동안 MySQL 백업이 성공하지 않았습니다.
 
 1. `journalctl -u shadowfit-backup -n 50`에서 실패한 이유를 봅니다.
-2. 고친 뒤 `sudo systemctl start shadowfit-backup.service`로 지금 백업합니다.
+2. 고친 뒤 `sudo systemctl start shadowfit-backup.service`로 지금 백업합니다. 실패하면 60초 간격으로 스스로 다시 하지만 6시간에 5번까지입니다. 명령이 바로 실패하고 `journalctl`에 `Start request repeated too quickly`가 보이면 `sudo systemctl reset-failed shadowfit-backup.service`를 먼저 실행합니다.
 3. S3에 오늘 날짜의 덤프가 있는지 봅니다.
 
 ### binlog-ship-missing
@@ -188,6 +273,14 @@ MySQL과 업로드 파일이 있는 디스크가 85%를 넘었습니다. 꽉 차
 1. `journalctl -u shadowfit-restore-verify -n 50`을 봅니다.
 2. `sudo systemctl start shadowfit-restore-verify.service`로 다시 확인합니다.
 3. 또 실패하면 새로 백업하고 그 파일로 확인합니다.
+
+### os-patch-stale
+
+15일 동안 서버의 OS 보안 업데이트가 끝나지 않았습니다. 서비스는 정상입니다. 서버를 2주 넘게 꺼 뒀다 켜도 울립니다.
+
+1. `journalctl -u shadowfit-os-patch -n 50`에서 실패한 이유를 봅니다. `배포가 끝나지 않아`가 있으면 배포와 겹친 것입니다.
+2. 사용자가 적은 시간에 `sudo systemctl start shadowfit-os-patch.service`로 다시 합니다. **바뀐 것이 있으면 서버가 재부팅되고 API가 1분쯤 끊깁니다.**
+3. 재부팅한 뒤 `docker ps`로 컨테이너가 모두 떴는지 봅니다.
 
 ## 데이터
 

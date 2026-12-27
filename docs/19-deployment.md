@@ -34,6 +34,7 @@
 | `CORS_ALLOWED_ORIGINS` | 관리자 웹 주소 | `*`는 사용할 수 없음 |
 | `SITE_DOMAIN` | 공개 도메인 | 도메인이 없으면 `sslip.io` 주소 사용 |
 | `AI_MEM_LIMIT` · `BACKEND_MEM_LIMIT` · `BACKEND_CPU_LIMIT` | 컨테이너가 쓸 수 있는 자원 | 값이 없으면 시작하지 않음 |
+| `AI_SPOOL_DIR` | AI 서버가 못 보낸 운동 결과를 남기는 폴더 | 넣지 않으면 기본 폴더 사용. 빈 값이면 보관하지 않음 |
 
 메모리 한도를 반드시 넣게 한 이유는 한 서버에서 여러 컨테이너를 함께 실행하기 때문입니다. 한도가 없으면 AI 서버의 메모리가 늘었을 때 운영체제가 AI 서버 대신 MySQL을 종료할 수 있습니다.
 
@@ -141,6 +142,8 @@ curl -s -o /dev/null -w '%{http_code}\n' https://ai.<도메인>/health
 
 ### 4.1 코드
 
+이미지에 고칠 수 있는 CRITICAL 취약점이 있으면 이미지 워크플로가 실패하고 배포하지 않습니다. 고친 버전으로 올리거나, 해당 없는 것이면 `.trivyignore.yaml`에 이유와 기한을 적어 병합합니다. 급하면 위처럼 이미지 태그를 넣어 직접 배포할 수 있습니다.
+
 배포 후 확인에 실패하면 이전 이미지로 자동 복구합니다. 없는 이미지로 배포해 본 훈련에서는 복구까지 약 51초가 걸렸습니다.
 
 직접 되돌리려면 `Run workflow`에 이전 이미지 태그를 입력합니다.
@@ -195,6 +198,9 @@ curl -s -o /dev/null -w '%{http_code}\n' https://ai.<도메인>/health
 - [x] PR마다 토큰 노출과 보안 취약점 검사
 - [x] 컨테이너의 리눅스 권한을 모두 빼고 꼭 필요한 것만 허용(§6.1)
 - [x] 외부 요청을 받는 컨테이너와 DB의 네트워크를 분리(§6.2)
+- [x] 서버의 AWS 권한은 백엔드 컨테이너만 사용(§6.2)
+- [x] 서버의 정기 작업마다 쓸 수 있는 폴더와 권한을 제한(§6.3)
+- [x] 매주 일요일 05:30에 OS 보안 업데이트를 받고, 바뀐 것이 있으면 재부팅(`infra/host/patch/os-patch.sh`, 배포해야 적용)
 
 ### 남은 것
 
@@ -218,23 +224,53 @@ MySQL은 시작 스크립트만 이 권한을 쓰고, `mysqld`는 권한 없이 
 
 읽기 전용 컨테이너의 `/tmp` 같은 임시 폴더는 메모리에 있으므로 컨테이너의 메모리 상한에 포함됩니다. 백엔드의 `/tmp`에는 `exec`가 필요합니다. gRPC가 네이티브 라이브러리를 여기에 풀어 불러오기 때문입니다. `exec`가 없어도 서버는 정상으로 뜨고 INFO 로그만 남아, 헬스 체크로는 알 수 없습니다.
 
+AI 서버는 못 보낸 운동 결과를 `ai_spool` 볼륨에 씁니다. 루트 디스크에 있어 컨테이너를 다시 만들어도 남고, 데이터 디스크의 매일 스냅숏에는 들어가지 않습니다([AI 결과 파일 보관](decisions/ai-result-spool.md)).
+
+백엔드는 힙이 모자라면 `backend_dump` 볼륨에 덤프를 남기고 끝난 뒤 다시 뜹니다. 덤프도 같은 이유로 루트 디스크에 두고 7일 뒤 지웁니다. 보는 방법은 [알람 대응 문서](alarm-runbook.md#백엔드-안을-들여다보기)에 있습니다.
+
 새 컨테이너에 이 설정을 빠뜨리거나 권한을 더하면 `scripts/ci/check_prod_compose.py`가 PR을 막습니다. 매일 도는 전체 스택 시험도 운영과 같은 권한과 네트워크로 실행합니다.
 
 ### 6.2 컨테이너 네트워크
 
-운영 컨테이너를 세 네트워크로 나눕니다. 외부 요청을 받는 Caddy가 뚫려도 DB에 바로 접속하지 못하게 하기 위해서입니다.
+운영 컨테이너를 네 네트워크로 나눕니다. 외부 요청을 받는 Caddy가 뚫려도 DB에 바로 접속하지 못하게 하기 위해서입니다.
 
 | 네트워크 | 붙는 컨테이너 | 인터넷으로 나가기 |
 |---|---|---|
 | `front` | edge(Caddy), admin-web, ai-nginx, backend | 가능 (인증서 발급, 푸시 알림, 메일, S3) |
 | `internal-ai` | ai-nginx, backend, ai-server | 불가 |
 | `internal-db` | backend, mysql | 불가 |
+| `aws-api` | backend | 가능. 서버의 AWS 권한을 쓸 수 있는 유일한 길 |
 
 DB에 닿는 것은 백엔드뿐입니다. AI 서버와 MySQL은 인터넷으로 나가지 못하므로, 뚫리더라도 데이터를 밖으로 직접 보낼 수 없습니다.
 
+서버의 방화벽은 `aws-api`에서 나온 요청만 EC2 메타데이터로 보냅니다. 그래서 `front`에 있는 컨테이너가 뚫려도 서버의 AWS 권한을 빌리지 못합니다. 이유와 방법은 [공격 지점 점검 §8-7](./decisions/attack-surface-review-2026-12-09.md)에 있습니다. `aws-api`가 없는 옛 버전으로 되돌리면 백엔드도 막혀 피드 사진이 열리지 않으므로, 그때는 `imds-guard.sh remove`를 실행합니다.
+
 남은 한계가 있습니다. 같은 네트워크 안에서는 포트를 가리지 않습니다. `front`에 있는 컨테이너는 백엔드의 관리 포트(9090)와 gRPC 포트(6565)에도 닿습니다. 백엔드가 뚫리면 DB에도 닿습니다.
 
-어떤 컨테이너가 어디에 붙을 수 있는지는 `scripts/ci/check_prod_compose.py`의 `ALLOWED_NETWORKS`에 적혀 있고, 다르면 PR이 막힙니다.
+어떤 컨테이너가 어디에 붙을 수 있는지는 `scripts/ci/check_prod_compose.py`의 `ALLOWED_NETWORKS`에 적혀 있고, 다르면 PR이 막힙니다. `infra/host/firewall/test-container-network.sh`는 모든 컨테이너 조합을 실제로 두드려 봅니다.
+
+### 6.3 정기 작업의 권한
+
+백업, 지표, 보고 같은 서버의 정기 작업(systemd)은 예전에 모두 제한 없는 root로 돌았습니다. 스크립트 하나가 잘못되면 서버 어디든 지우거나 바꿀 수 있었습니다. 이제 작업마다 서버 전체를 읽기 전용으로 보고, 아래에 적은 곳에만 씁니다. 이 설정은 `os-patch`를 뺀 모든 유닛에 들어갑니다. `os-patch`는 시스템 폴더를 바꾸는 것이 일이라 격리할 수 없습니다.
+
+| 작업 | 실행 계정 | 쓸 수 있는 곳 | 남긴 리눅스 권한 |
+|---|---|---|---|
+| `files-backup` (사진·영상 전송) | 실행할 때만 있는 임시 계정 | 자기 상태 폴더 | 없음 |
+| `backup` (DB 덤프) | root | `/var/backups/shadowfit` | 없음 |
+| `binlog-ship` | root | `/var/lib/shadowfit` | 남의 파일 읽기(binlog가 MySQL 소유) |
+| `slowlog-rotate` | root | `/mnt/shadowfit/mysql` | 남의 파일 쓰기(slow.log가 MySQL 소유) |
+| `imds-guard` (방화벽) | root | 없음 | 네트워크 설정 |
+| `os-patch` (OS 보안 업데이트) | root | 서버 전체(격리하지 않음) | 전부 |
+| 나머지 6개 | root | `/var/lib/shadowfit` | 없음 |
+
+**root로 남긴 이유.** `files-backup`을 뺀 작업은 `docker` 명령을 씁니다(`imds-guard`는 방화벽 때문에 root가 필요합니다). `docker.sock`을 쓸 수 있으면 컨테이너를 띄워 서버 전체를 바꿀 수 있으므로, 일반 계정으로 돌려도 막는 것이 없습니다. 그래서 이 제한은 **스크립트 실수와 오작동의 피해를 줄이는 것**이지, 작업이 해킹됐을 때를 막아 주지는 못합니다. 모든 작업은 서버의 AWS 권한도 그대로 씁니다.
+
+**조심할 것**
+
+- 새 작업에 이 설정을 빠뜨리면 `scripts/ci/check_host_units.py`가 PR을 막습니다.
+- 스크립트가 새 폴더에 쓰게 되면 유닛의 `ReadWritePaths`도 함께 고칩니다. 빠뜨리면 작업이 실패합니다.
+- `infra/host/systemd/test-units.sh`는 Amazon Linux 2023의 systemd에서 모든 작업을 실제로 한 번씩 돌립니다. AWS는 가짜 서버를 씁니다.
+- 이 구성을 처음 배포하면 `files-backup`의 상태 폴더가 바뀌어, 사진과 영상을 S3로 한 번 모두 다시 보냅니다.
 
 ### 6.3 DB 계정
 
