@@ -42,7 +42,59 @@
 
 ### 2.2 비밀번호와 토큰 교체
 
-교체 주기는 아직 정하지 않았습니다. 유출이 의심되면 SSM 값을 바꾸고 다시 배포합니다. `JWT_SECRET`을 바꾸면 모든 사용자가 다시 로그인해야 합니다.
+교체 주기는 아직 정하지 않았습니다. 유출이 의심되면 SSM 값을 바꾸고 다시 배포합니다.
+
+`JWT_SECRET`은 상황에 따라 바꾸는 방법이 다릅니다.
+
+| 상황 | 방법 | 로그인 |
+|---|---|---|
+| 키가 유출됨 | `JWT_SECRET`만 새 값으로 바꾸고 배포. `JWT_SECONDARY_SECRET`이 있으면 삭제 | 모두 다시 로그인 |
+| 정기 교체 | 아래 두 단계 | 유지 |
+
+유출된 키는 보조 키로 두면 안 됩니다. 그 키로 만든 가짜 토큰도 함께 통과합니다.
+
+#### 로그인을 유지하면서 `JWT_SECRET` 바꾸기
+
+백엔드는 `JWT_SECRET`으로 토큰을 만들고, `JWT_SECONDARY_SECRET`으로 만든 토큰도 `JWT_SECONDARY_SECRET_UNTIL`까지 받습니다. 배포 중에는 옛 설정과 새 설정의 서버가 잠깐 함께 떠 있습니다. 그래서 새 키를 받을 수 있게 먼저 배포하고, 그다음에 새 키로 서명합니다. 피드 사진 주소의 서명도 같은 키를 쓰므로 함께 바뀝니다.
+
+이 기능이 들어간 백엔드가 이미 배포돼 있어야 합니다. 아래 명령은 AWS CloudShell에서 실행합니다. 키 값은 화면에 나오지 않습니다. 창을 새로 열었다면 첫 묶음부터 다시 실행합니다.
+
+```bash
+P=/shadowfit/prod
+put() { aws ssm put-parameter --overwrite --type SecureString --name "$P/$1" --value "$2" >/dev/null; }
+get() { aws ssm get-parameter --with-decryption --name "$P/$1" --query Parameter.Value --output text; }
+```
+
+1. 새 키를 보조 키로 넣고 배포합니다. 서명은 아직 옛 키로 합니다.
+
+   ```bash
+   put JWT_SECONDARY_SECRET_UNTIL "$(date -u -d '+8 days' +%Y-%m-%dT%H:%M:%SZ)"
+   put JWT_SECONDARY_SECRET "$(openssl rand -base64 48)"
+   ```
+
+2. 1단계 배포가 끝난 것을 확인한 뒤 두 키를 맞바꾸고 다시 배포합니다. 끝 시각도 이때부터 8일로 다시 잡습니다. refresh 토큰의 수명이 7일이어서 하루를 더했습니다. `JWT_REFRESH_EXPIRATION_TIME`을 늘렸다면 그보다 길게 잡습니다.
+
+   ```bash
+   OLD="$(get JWT_SECRET)"; NEW="$(get JWT_SECONDARY_SECRET)"
+   if [ -n "$OLD" ] && [ -n "$NEW" ] && [ "$OLD" != "$NEW" ]; then
+     put JWT_SECONDARY_SECRET_UNTIL "$(date -u -d '+8 days' +%Y-%m-%dT%H:%M:%SZ)"
+     put JWT_SECONDARY_SECRET "$OLD"
+     put JWT_SECRET "$NEW"
+   fi
+   unset OLD NEW
+   ```
+
+   세 값을 모두 바꾸기 전에는 배포하지 않습니다. 이 묶음은 한 번만 실행합니다. 두 번 실행하면 키가 원래대로 돌아갑니다.
+
+3. 끝 시각이 지나면 백엔드가 옛 키를 스스로 거절합니다. 그 뒤에 두 값을 지웁니다. 다음 배포에서 설정이 정리됩니다.
+
+   ```bash
+   aws ssm delete-parameters --names "$P/JWT_SECONDARY_SECRET" "$P/JWT_SECONDARY_SECRET_UNTIL"
+   ```
+
+보조 키를 넣고 끝 시각을 빠뜨리거나 형식이 틀리면 백엔드가 시작되지 않습니다. 시작 로그의 `JWT 보조 키를 … 까지 함께 받는다`에서 끝 시각을 확인할 수 있습니다.
+
+이 절차는 테스트로만 확인했습니다. 운영 서버에서 실제로 해 본 적은 없습니다.
 
 ### 2.3 DB 스키마 변경 — Flyway 가 맡는다
 
