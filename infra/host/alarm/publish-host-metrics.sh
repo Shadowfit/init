@@ -7,6 +7,8 @@
 #     /mnt/shadowfit   데이터 볼륨 — MySQL 데이터·인증서·기준 영상
 #   ContainerRestarts  지난 실행 이후 컨테이너가 다시 뜬 횟수(restart: unless-stopped 가 살린 것). 2026-12-17 추가.
 #   OomKills           지난 실행 이후 커널이 메모리 부족으로 죽인 프로세스 수. 2026-12-17 추가.
+#   AiWorkerRestarts   지난 실행 이후 AI 워커 하나가 죽어 entrypoint.sh 가 그 워커만 다시 띄운 횟수. 2026-12-27 추가.
+#                      컨테이너는 그대로라 ContainerRestarts 에 안 잡히고, 메모리 때문이 아니면 OomKills 에도 안 잡힌다.
 #   MemAvailableMiB    스왑 없이 새로 쓸 수 있는 메모리(/proc/meminfo MemAvailable — free 와 달리 회수 가능한 캐시를 포함).
 #   SwapUsedMiB        쓰고 있는 스왑. 스왑이 없는 호스트는 0. 둘 다 2026-12-24 추가, 알람은 없다 — OomKills 는 죽은 뒤에야
 #                      오르므로 그 전의 추세를 보려는 것이고, 기준값은 운영에서 평소 값을 본 뒤 정한다.
@@ -131,6 +133,20 @@ if [[ -f "$oom_state" ]]; then
 else
   data+=("MetricName=OomKills,Value=0,Unit=Count")
   summary+=("oom=0(기준)")
+fi
+# ── AI 워커 재기동 (2026-12-27) ────────────────────────────────────────────────
+# entrypoint.sh 가 워커를 다시 띄울 때마다 한 줄씩 남긴다. 창(지난 실행 시각부터)은 OOM 과 같이 쓴다.
+# 문구를 바꾸면 여기서 못 센다 — test-publish-host-metrics.sh 가 두 파일을 대조한다.
+WORKER_LINE="이 워커만 다시 띄운다"
+if [[ ! -f "$oom_state" ]]; then
+  data+=("MetricName=AiWorkerRestarts,Value=0,Unit=Count")
+elif ai_log="$(docker logs --since "$since" --until "$NOW" "${AI_CONTAINER:-shadowfit-ai}" 2>&1)"; then
+  workers="$(grep -cF "$WORKER_LINE" <<< "$ai_log" || true)"
+  data+=("MetricName=AiWorkerRestarts,Value=$workers,Unit=Count")
+  summary+=("ai-workers=$workers")
+  [[ "$workers" -gt 0 ]] && log "AI 워커: $(grep -F "$WORKER_LINE" <<< "$ai_log" | tail -3 | tr '\n' ' ')" >&2
+else
+  log "AI 컨테이너의 로그를 읽지 못했다 — 워커 재기동 지표를 건너뛴다" >&2
 fi
 keep "$oom_state" "$NOW"
 

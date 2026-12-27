@@ -9,6 +9,7 @@
 # 3. 지표 줄이 없으면 지표를 올리지 않고 실패한다.
 # 4. 데이터 규칙 게이지(§4-8)는 규칙별 줄을 더해 DataRuleViolations 로 올리고, 없으면 그 지표만 건너뛴다.
 # 7. 가장 느린 주소: 처음은 기준만, 5번 미만·실시간 연결·파일 올리기는 뺀다. 8. AI 서킷만 센다.
+# 9. 여유: 커넥션 대기, 큐 넘침·캐시·주간 리포트의 증가분(카운터가 나중에 생겨도 첫 사건을 센다), AI 활성 세션.
 # 5. 관리자 할 일 게이지: 수준값과 증가분. 6. 요청·5xx 카운터: 처음은 0(기준), 그 뒤 증가분, 재기동으로 줄면 지금 값.
 set -euo pipefail
 
@@ -21,6 +22,7 @@ mkdir -p "$WORK/bin"
 # 가짜 docker: $WORK/value 의 값으로 지표 줄을 만들고, 뒤에 약 200KB 의 다른 지표를 붙인다.
 cat > "$WORK/bin/docker" <<'EOF'
 #!/usr/bin/env bash
+case "$*" in *shadowfit-ai*) cat "$FAKE_DIR/ai" 2>/dev/null; exit ;; esac
 v="$(cat "$FAKE_DIR/value")"
 [ "$v" != "none" ] && echo "shadowfit_outbox_failed{application=\"shadowfit\"} ${v}.0"
 [ -f "$FAKE_DIR/rules" ] && cat "$FAKE_DIR/rules"
@@ -139,6 +141,23 @@ breaker() { local s; for s in closed disabled forced_open half_open metrics_only
 want CircuitOpen 0 "푸시 서킷은 세지 않는다"
 { breaker aiServer-0 open; breaker aiServer-1 half_open; } > "$WORK/rules"; run; want CircuitOpen 2 "열림 + 시험 중"
 rm -f "$WORK/rules"
+
+echo "9. 여유"
+rm -f "$WORK"/app-*.last; run
+want DbPoolWaiting "" "게이지 없음 → 건너뜀"; want AsyncOverflow 0 "카운터가 아직 없으면 0"; want AiActiveSessions "" "AI 를 못 읽으면 건너뜀"
+want OutboxFailed 0 "AI 를 못 읽어도 나머지는 올린다"
+printf '%s\n' 'hikaricp_connections_pending{application="shadowfit",pool="HikariPool-1"} 4.0' \
+  'shadowfit_async_caller_runs_total{application="shadowfit",name="applicationTaskExecutor"} 2.0' \
+  'cache_gets_total{application="shadowfit",cache="exercises",result="hit"} 90.0' 'cache_gets_total{application="shadowfit",cache="feedbackTemplates",result="hit"} 5.0' \
+  'cache_gets_total{application="shadowfit",cache="exercises",result="miss"} 7.0' \
+  'shadowfit_report_weekly_llm_call_total{application="shadowfit",outcome="ok"} 3.0' 'shadowfit_report_weekly_llm_call_total{application="shadowfit",outcome="rejected"} 8.0' \
+  'shadowfit_report_weekly_fallback_total{application="shadowfit",reason="no-record"} 40.0' 'shadowfit_report_weekly_fallback_total{application="shadowfit",reason="rejected"} 1.0' \
+  'shadowfit_report_weekly_fallback_total{application="shadowfit",reason="number"} 1.0' > "$WORK/rules"
+echo 6 > "$WORK/ai"; run
+want DbPoolWaiting 4 "기다리는 요청"; want AsyncOverflow 2 "처음 일어난 것도 센다"; want CacheHits 95 "캐시를 모두 더한다"; want CacheMisses 7 "실패"
+want WeeklyReportLlm 3 "성공한 것만"; want WeeklyReportFallback 2 "기록이 없던 주는 뺀다"; want AiActiveSessions 6 "AI 세션"
+run; want CacheHits 0 "그대로면 0"; want DbPoolWaiting 4 "순간값은 그대로 올린다"
+rm -f "$WORK/rules" "$WORK/ai"
 
 echo
 if [ "$fail" -eq 0 ]; then echo "통과 ($pass)"; else echo "실패 $fail 건"; exit 1; fi

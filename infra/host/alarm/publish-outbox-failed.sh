@@ -23,6 +23,13 @@
 #                  어느 주소인지는 이 스크립트의 로그에 남는다. 실시간 연결과 파일 올리기는 오래 걸리는 것이 정상이라 뺀다.
 #   CircuitOpen    열렸거나 시험 중(half_open)인 AI 서킷 수. 10초 만에 half_open 으로 넘어가므로 open 만 세면 놓친다.
 #
+# 여유가 줄고 있는지 (2026-12-27, §1-9·§2-3). ⚠️ Claude 선택(사용자 미확정): 알람은 없다 — 평소 값을 본 적이 없어 대시보드에만 둔다:
+#   DbPoolWaiting   DB 커넥션을 기다리는 요청 수. 1분에 한 번 찍는 순간값이라 그 사이의 짧은 대기는 안 보인다.
+#   AsyncOverflow   @Async 큐가 차서 요청 스레드가 직접 일한 횟수(증가분) — AsyncConfig
+#   CacheHits·CacheMisses                     캐시 적중·실패(증가분). 비율은 대시보드가 계산한다
+#   WeeklyReportLlm·WeeklyReportFallback      주간 리포트를 LLM 이 쓴 수와 정해진 문구로 대신한 수(증가분). 기록이 없던 주는 뺀다
+#   AiActiveSessions  AI 워커들이 들고 있는 운동 세션 수의 합. 워커 하나라도 못 읽으면 적게 보이지 않게 올리지 않는다.
+#
 # 관리 포트(9090)는 호스트로 매핑하지 않으므로 컨테이너 안에서 읽는다(docker-compose.prod.yml).
 # 못 읽으면 지표를 올리지 않고 실패로 끝낸다 — «0 으로 보고»하면 백엔드가 죽어도 평온해 보인다.
 # 지표가 안 올라오는 상태는 CloudWatch 의 «데이터 없음» 알람(infra/terraform/alarm.tf)이 잡는다.
@@ -149,6 +156,33 @@ circuits="$(sum_of resilience4j_circuitbreaker_state 'name="aiServer[^"]*".*stat
 if [[ -n "$circuits" ]]; then
   extra+=("MetricName=CircuitOpen,Value=$circuits,Unit=Count")
   summary+=" CircuitOpen=$circuits"
+fi
+
+# ── 여유 (2026-12-27) ─────────────────────────────────────────────────────────
+waiting="$(sum_of hikaricp_connections_pending)"
+if [[ -n "$waiting" ]]; then
+  extra+=("MetricName=DbPoolWaiting,Value=$waiting,Unit=Count"); summary+=" DbPoolWaiting=$waiting"
+fi
+# 카운터는 한 번 일어나야 생기는 것이 있다. 없으면 0 으로 두어야 첫 사건을 센다.
+later() { local v; v="$(sum_of "$2" "${3:-}")"; counter "$1" "${v:-0}"; }
+later AsyncOverflow shadowfit_async_caller_runs_total
+later CacheHits cache_gets_total 'result="hit"'
+later CacheMisses cache_gets_total 'result="miss"'
+later WeeklyReportLlm shadowfit_report_weekly_llm_call_total 'outcome="ok"'
+later WeeklyReportFallback shadowfit_report_weekly_fallback_total 'reason="([^n]|n[^o]|no[^-])'   # no-record 만 뺀다
+
+# AI 는 워커마다 포트가 달라(entrypoint.sh) 컨테이너 안에서 전부 읽어 더한다. 실패해도 백엔드 지표는 올린다.
+sessions="$(timeout 20 docker exec "${AI_CONTAINER:-shadowfit-ai}" python -c '
+import os, re, urllib.request
+total = 0
+for i in range(int(os.environ.get("AI_WORKER_COUNT") or 3)):
+    text = urllib.request.urlopen("http://localhost:%d/metrics" % (8000 + i), timeout=3).read().decode()
+    total += float(re.search(r"^shadowfit_ai_active_sessions (\S+)", text, re.M).group(1))
+print(int(total))' 2>/dev/null || true)"
+if [[ "$sessions" =~ ^[0-9]+$ ]]; then
+  extra+=("MetricName=AiActiveSessions,Value=$sessions,Unit=Count"); summary+=" AiActiveSessions=$sessions"
+else
+  log "AI 워커의 지표를 읽지 못했다 — AiActiveSessions 는 건너뛴다" >&2
 fi
 
 region_args=()

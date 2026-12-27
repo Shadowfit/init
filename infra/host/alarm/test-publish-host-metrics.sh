@@ -14,6 +14,7 @@
 # 8-1. OS 보안 업데이트도 같은 방식이다.
 # 9. 메모리: MemAvailable(MemFree 가 아니라)·쓴 스왑을 MiB 로. 스왑이 없으면 0, 못 읽거나 항목이 빠지면 0 이 아니라 지표가 빠진다.
 # 11. MySQL 내부: 가장 오래된 트랜잭션(없으면 0)·접속 비율·잠금 실패와 교착의 증가분. 끝까지 못 읽으면 0 이 아니라 지표가 빠진다.
+# 12. AI 워커 재기동: 처음은 0, 그 뒤 entrypoint.sh 의 재기동 줄 수. 로그를 못 읽으면 지표가 빠진다.
 # 10. 전송이 실패하면 기준을 옮기지 않아 다음 실행이 그 사건을 다시 센다.
 set -euo pipefail
 
@@ -30,6 +31,7 @@ cat > "$WORK/bin/docker" <<'EOF'
 case "$1" in
   ps) awk '{print $1}' "$FAKE_DIR/containers" ;;
   inspect) cat "$FAKE_DIR/containers" ;;
+  logs) [ -f "$FAKE_DIR/ai_log" ] || exit 1; echo "$*" > "$FAKE_DIR/logs_args"; cat "$FAKE_DIR/ai_log" >&2 ;;
   exec) case "$*" in *Slow_queries*) ;; *) cat > /dev/null; cat "$FAKE_DIR/db" 2>/dev/null; exit ;; esac
         [ -f "$FAKE_DIR/slow" ] && printf 'Slow_queries\t%s\n' "$(cat "$FAKE_DIR/slow")" ;;
 esac
@@ -75,6 +77,8 @@ expect ContainerRestarts 0 "예전 재시작은 세지 않는다"
 expect OomKills 0 "예전 OOM 은 세지 않는다"
 expect DiskUsedPercent 17 "디스크 지표"
 
+expect AiWorkerRestarts 0 "처음은 기준만"
+
 echo "2. 같은 컨테이너가 2 → 5"
 printf 'aaa 5 /shadowfit-backend\nbbb 0 /shadowfit-ai\n' > "$WORK/containers"
 : > "$WORK/kernel"
@@ -82,6 +86,19 @@ run 1300
 expect ContainerRestarts 3 "증가분만"
 grep -q "shadowfit-backend+3" "$WORK/err" && ok "어느 컨테이너인지 남긴다" || bad "컨테이너 이름이 로그에 없다: $(cat "$WORK/err")"
 expect OomKills 0 "커널 기록 없음"
+
+[ -z "$(metric AiWorkerRestarts)" ] && ok "로그를 못 읽으면 워커 지표만 빠진다" || bad "로그가 없는데 워커 재기동을 올렸다"
+
+echo "12. AI 워커 재기동"
+grep -qF "이 워커만 다시 띄운다" "$HERE/../../../ai-server/entrypoint.sh" && ok "entrypoint.sh 의 문구와 같다" || bad "entrypoint.sh 의 문구가 바뀌었다 — WORKER_LINE 도 고칠 것"
+printf '%s\n' '[entrypoint] 워커 1 (pid=9) 종료 status=137 — 이 워커만 다시 띄운다 (60초 안 1/5번째). 다른 워커의 세션은 그대로다' \
+  '[entrypoint] 워커 1 기동 pid=12 http=8001 grpc=8586' \
+  '[entrypoint] 워커 2 (pid=10) 종료 status=1 — 이 워커만 다시 띄운다 (60초 안 1/5번째). 다른 워커의 세션은 그대로다' > "$WORK/ai_log"
+run 1450
+expect AiWorkerRestarts 2 "다시 띄운 줄만 센다"
+grep -q -- "--since 1300 --until 1450" "$WORK/logs_args" && ok "지난 실행 뒤만 본다" || bad "창이 다르다: $(cat "$WORK/logs_args")"
+: > "$WORK/ai_log"; run 1500
+expect AiWorkerRestarts 0 "새 줄이 없으면 0"
 
 echo "3. 배포로 새 ID(0) + 처음 보는 ID 가 이미 1"
 printf 'ccc 0 /shadowfit-backend\nddd 1 /shadowfit-ai\n' > "$WORK/containers"

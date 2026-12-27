@@ -10,6 +10,8 @@
 > 2026-08-08 에 인프라를 3대 띄우고도 «다음에 띄울 때 돌릴 것» 이라 적어둔 쿼리를 안 돌리고 삭제한 적이 있다 —
 > 목록이 문서 여기저기 흩어져 있었기 때문이다. 그 목록과 **삭제 전 체크리스트**가 그 파일에 있다.
 
+> 재고 나면 `python loadtest/results_meta.py write loadtest/results/<폴더>`로 어느 커밋에서 쟀는지 남긴다. 없으면 PR 에서 경고가 뜬다.
+
 > 핵심: 시스템 병목은 AI 추론(MediaPipe)이라 **MediaPipe 를 빼고** 본인 소유 경로(Spring+MySQL)만
 > `SavePoseDataBatch` gRPC 로 격리 측정한다. (strategy §3.2·§5)
 
