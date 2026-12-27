@@ -96,7 +96,17 @@ docker logs --since 1m shadowfit-backend
 
 `docker kill --signal=QUIT`는 쓰지 않습니다. 스레드는 찍히지만 Docker가 사람이 멈춘 컨테이너로 여겨, 다음에 서버가 죽어도 다시 띄우지 않습니다.
 
-스레드 대부분이 `HikariPool.getConnection`에서 기다리면 DB 커넥션이 바닥난 것입니다. 이때 많이 보이는 `CustomUserDetailsService`는 피해를 보는 쪽입니다. **기다리지 않는 스레드** 중 우리 서비스 코드에 있는 것을 찾습니다. 그런 스레드가 없으면 빌린 커넥션을 닫지 않은 것이므로, 오래 쉬는 연결의 마지막 쿼리를 봅니다.
+스레드 대부분이 `HikariPool.getConnection`에서 기다리면 DB 커넥션이 바닥난 것입니다.
+
+먼저 누수 경고를 봅니다. 운영에서는 커넥션을 60초 넘게 쥔 코드의 위치가 로그에 남습니다. 아래 명령은 경고 시각과 빌려 간 코드의 자리를 한 줄씩 보여 줍니다.
+
+```bash
+docker logs --since 1h shadowfit-backend 2>&1 | awk '/leak detection triggered|reported leaked/ {
+  at = match($0, /at com\.shadowfit[^\\]*/) ? substr($0, RSTART, RLENGTH) : "(돌려줌, 또는 우리 코드가 아님)"
+  print substr($0, 16, 19), at }' | tail -20
+```
+
+나중에 돌려주면 로그에 `Previously reported leaked connection`이 남습니다. 그때는 새는 것이 아니라 오래 걸린 작업입니다. 경고가 없으면 스레드로 찾습니다. 많이 보이는 `CustomUserDetailsService`는 피해를 보는 쪽입니다. **기다리지 않는 스레드** 중 우리 서비스 코드에 있는 것을 찾습니다. 그런 스레드가 없으면 빌린 커넥션을 닫지 않은 것이므로, 오래 쉬는 연결의 마지막 쿼리를 봅니다.
 
 ```bash
 docker exec shadowfit-mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "
