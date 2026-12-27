@@ -133,6 +133,60 @@ CPU가 오래 높습니다. 앱이 느려질 수 있습니다.
 
 CPU 추가 요금이 붙었습니다. 일시적이면 그냥 둡니다. 계속되면 `c7i.large`로 바꾸는 편이 쌀 수 있습니다([측정 결과](../loadtest/results/pose-frames-capacity-burstable-2026-12-17/)).
 
+## DB 안의 문제
+
+먼저 MySQL에 접속합니다.
+
+```bash
+docker exec -it shadowfit-mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot'
+```
+
+### db-long-transaction
+
+트랜잭션 하나가 10분 넘게 열려 있습니다. 사용자 요청은 아직 멀쩡할 수 있지만, 오래 둘수록 종료 알림 조회가 느려집니다. 행을 잠근 채라면 다른 요청이 막힙니다([실험](../loadtest/results/ops-lab-b3-long-trx-2026-12-25/README.md)).
+
+1. 가장 오래된 것부터 봅니다. `trx_rows_locked`가 0보다 크면 다른 요청을 막고 있을 수 있습니다.
+
+   ```sql
+   SELECT t.trx_started, t.trx_mysql_thread_id AS id, p.USER, p.HOST, p.COMMAND, p.TIME, t.trx_rows_locked, t.trx_rows_modified
+     FROM information_schema.INNODB_TRX t
+     LEFT JOIN performance_schema.processlist p ON p.ID = t.trx_mysql_thread_id
+    ORDER BY t.trx_started;
+   ```
+
+2. 백업(`mysqldump`)이나 직접 실행한 큰 작업이면 끝나기를 기다립니다.
+3. `COMMAND`가 `Sleep`이고 아무도 쓰지 않는 접속이면 `KILL <id>;`로 끊습니다. **저장하지 않은 변경은 취소됩니다.** `trx_rows_modified`가 크면 되돌리는 데도 시간이 걸립니다.
+4. `USER`가 앱 계정이면 백엔드가 트랜잭션을 닫지 못한 것입니다. 끊기 전에 `docker logs --since 30m shadowfit-backend`를 저장해 둡니다.
+
+`id`가 0이면 `KILL`로 끊을 수 없습니다. 접속 없이 남은 트랜잭션이므로 `XA RECOVER;`를 확인합니다.
+
+### db-connections-high
+
+접속이 한도의 절반을 넘었습니다. 백엔드는 15개, 배포로 두 대가 겹쳐도 30개까지만 씁니다. 다른 곳에서 접속을 쌓고 있을 가능성이 큽니다.
+
+1. 누가 쓰는지 봅니다.
+
+   ```sql
+   SELECT USER, SUBSTRING_INDEX(HOST, ':', 1) AS host, COMMAND, COUNT(*) FROM performance_schema.processlist GROUP BY 1, 2, 3 ORDER BY 4 DESC;
+   ```
+
+2. `docker ps`에서 `shadowfit-backend-surge`가 배포 뒤에도 남아 있는지 봅니다.
+3. 풀 크기(`application.yml`의 `maximum-pool-size`)를 최근에 바꿨는지 봅니다. 일부러 늘렸다면 알람 기준도 함께 고칩니다.
+
+### db-lock-timeout
+
+쿼리가 행 잠금을 50초 기다리다 실패했습니다. 그 요청은 오류가 났거나 다시 시도됐습니다.
+
+1. `docker logs --since 15m shadowfit-backend | grep -i 'lock wait timeout'`에서 어떤 요청인지 봅니다.
+2. 아직 막혀 있으면 누가 막고 있는지 봅니다.
+
+   ```sql
+   SELECT waiting_pid, blocking_pid, locked_table, wait_age FROM sys.innodb_lock_waits;
+   ```
+
+3. `blocking_pid`가 오래된 트랜잭션이면 [db-long-transaction](#db-long-transaction)의 순서를 따릅니다.
+4. 이미 풀렸고 다시 오지 않으면 로그만 남겨 둡니다. 같은 요청에서 되풀이되면 그 기능이 행을 잠그는 순서와 시간을 봅니다.
+
 ## 디스크
 
 ### disk-root

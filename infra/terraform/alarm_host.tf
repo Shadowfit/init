@@ -344,3 +344,50 @@ resource "aws_cloudwatch_metric_alarm" "cpu_high" {
   alarm_actions       = [aws_sns_topic.alerts.arn]
   ok_actions          = [aws_sns_topic.alerts.arn]
 }
+
+# ── 8) MySQL 안의 상태 (2026-12-27) ─────────────────────────────────────────────
+# 지표는 publish-host-metrics.sh 가 5분마다 올린다. MySQL 이 꺼지면 지표가 끊기지만 그것은 api-down 이 맡는다.
+# 기준값은 2026-12-27 사용자 확정. 운영에서 잰 값은 아니다:
+#   600초  B3 실험의 제안값. 10분 열어 두면 종료 알림 조회 p95 가 12 → 21ms, 60분이면 53ms 였다. 순간값이라 실제로는 10~15분에 운다.
+#   50%    151개 중 76개. 앱은 풀 15개, 배포 때 겹쳐도 30개라 넘을 일이 없다 — 넘으면 누군가 밖에서 접속을 쌓는 것이다. 100% 면 새 접속이 거절된다.
+#   0번    50초를 기다리다 실패한 것이라 한 번이라도 봐야 한다.
+# 교착(DbDeadlocks)은 앱이 다시 시도하는 것까지 세므로 알람 없이 대시보드에만 둔다.
+locals {
+  db_alarms = {
+    long-transaction = {
+      metric    = "DbOldestTrxSeconds"
+      statistic = "Maximum"
+      threshold = 599
+      text      = "MySQL 에 10분 넘게 열려 있는 트랜잭션이 있다. 두면 종료 알림 조회가 계속 느려지고, 행을 잠갔다면 다른 요청이 막힌다. 접속 번호: journalctl -u shadowfit-host-metric --since -15min | grep '오래 열린'"
+    }
+    connections-high = {
+      metric    = "DbConnectionsPercent"
+      statistic = "Maximum"
+      threshold = 49
+      text      = "MySQL 접속이 한도의 절반을 넘었다(앱은 많아야 30개를 쓴다). 100% 면 새 접속이 거절된다. 누가 쌓고 있는지 접속 목록을 본다"
+    }
+    lock-timeout = {
+      metric    = "DbLockTimeouts"
+      statistic = "Sum"
+      threshold = 0
+      text      = "행 잠금을 50초 기다리다 실패한 쿼리가 있다(ERROR 1205). 무언가가 행을 오래 잡고 있다. 확인: docker logs --since 15m shadowfit-backend | grep -i 'lock wait timeout'"
+    }
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "db" {
+  for_each = local.db_alarms
+
+  alarm_name          = "${var.name}-db-${each.key}"
+  alarm_description   = each.value.text
+  namespace           = "ShadowFit"
+  metric_name         = each.value.metric
+  statistic           = each.value.statistic
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = each.value.threshold
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn]
+}
