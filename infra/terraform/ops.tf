@@ -123,3 +123,23 @@ resource "aws_cloudwatch_log_group" "containers" {
   # 보관 기간은 장애 조사 창(2주)으로 잡은 임의값. 오래 둘 근거가 생기면 늘린다.
   retention_in_days = 14
 }
+
+# 로그에 이메일이나 JWT 가 찍혀도 콘솔·조회에서 가려 보인다(자동화 후보 §1-21). 찍지 않는 것이 먼저이고 — CI 의 log_pii_check.py —
+# 이것은 시험이 지나가지 않은 경로를 위한 두 번째 장치다. 찾은 곳을 따로 모으지는 않는다(FindingsDestination 비움).
+# 로그를 훑는 양만큼 요금이 붙는다.
+locals {
+  log_mask = ["arn:aws:dataprotection::aws:data-identifier/EmailAddress", "ShadowfitJwt"]
+}
+
+resource "aws_cloudwatch_log_data_protection_policy" "containers" {
+  log_group_name = aws_cloudwatch_log_group.containers.name
+  policy_document = jsonencode({
+    Name          = "${var.name}-mask"
+    Version       = "2021-06-01"
+    Configuration = { CustomDataIdentifier = [{ Name = "ShadowfitJwt", Regex = "eyJ[A-Za-z0-9_-]{8,}[.][A-Za-z0-9_-]{8,}[.][A-Za-z0-9_-]+" }] }
+    Statement = [ # 둘의 DataIdentifier 는 같아야 한다
+      { Sid = "audit", DataIdentifier = local.log_mask, Operation = { Audit = { FindingsDestination = {} } } },
+      { Sid = "mask", DataIdentifier = local.log_mask, Operation = { Deidentify = { MaskConfig = {} } } },
+    ]
+  })
+}

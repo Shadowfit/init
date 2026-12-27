@@ -5,6 +5,7 @@
 #   1. 사용 흐름: 가입 → 세션 → 실촬영 좌표 → 반복 판정 → 리포트 → 탈퇴 (infra/host/smoke/smoke_user_flow.py)
 #   2. AI 워커 하나를 SIGKILL → 컨테이너는 그대로(RestartCount 불변) 그 워커만 되살아난다 (entrypoint.sh, D5)
 #   3. 한 출발지(공인 주소)에서 몰아치면 429, 사설 주소는 면제 (nginx-ai/default.conf)
+#      실제 앞단(Caddy)을 거쳐도 같은지는 edge_limit_check.sh 가 본다
 #   4. 1 을 다시 — 죽였다 살린 뒤에도 운동을 할 수 있다
 #
 # 환경: SPRING_URL·AI_URL, compose 는 COMPOSE_FILE·COMPOSE_PROJECT_NAME 을 그대로 따른다.
@@ -86,6 +87,9 @@ read -r pass limited < <(burst 203.0.113.10)
 if [ "$pass" -ge 40 ] && [ "$limited" -gt 0 ]; then ok "공인 주소 300번 — 통과 $pass, 429 $limited"; else bad "요청 제한 — 통과 $pass, 429 $limited"; fi
 read -r pass limited < <(burst 10.0.0.9)
 if [ "$pass" = 300 ]; then ok "사설 주소는 면제"; else bad "사설 주소가 막혔다 — 통과 $pass, 429 $limited"; fi
+
+if bash .github/scripts/edge_limit_check.sh "$(docker compose ps -q ai-nginx)" "$(docker inspect -f '{{.Image}}' "$(docker compose ps -q shadowfit-ai)")"; then
+  ok "앞단을 거쳐도 요청 제한이 걸린다"; else bad "앞단을 거치면 요청 제한이 다르게 동작한다"; fi
 
 flow "워커를 죽였다 살린 뒤"
 exit $FAIL

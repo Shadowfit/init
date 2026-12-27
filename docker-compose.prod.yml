@@ -75,7 +75,7 @@ services:
     # **기동을 거부한다**(그런데 데이터 사전 업그레이드는 이미 끝난 뒤라 8.0 으로도 못 돌아간다) — 그래서 그 플래그를 뺐다.
     # 문자셋은 JDBC URL 의 characterEncoding=UTF-8 과 my.cnf(client 기본값·init-connect)가 맞춘다.
     # 업그레이드는 되돌릴 수 없다: 올리기 전 백업 필수(docs/decisions/mysql-8.4-upgrade.md).
-    image: mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+    image: mysql:8.4.13@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea
     container_name: shadowfit-mysql
     logging: *cloudwatch
     <<: *hardening
