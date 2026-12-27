@@ -148,7 +148,7 @@ MD5처럼 ±450 안팎의 차이가 나는 것이 **정상**이고, CRC32처럼 
 |---|---|:--:|---|
 | [`PasswordEncoderConfig.java:10`](../../backend/src/main/java/com/shadowfit/global/security/config/PasswordEncoderConfig.java) | **BCrypt** (Spring Security 기본 strength 10) | ④ | ✅ 적합 |
 | [`CorrelationIds.java:56`](../../backend/src/main/java/com/shadowfit/global/observability/CorrelationIds.java) | `UUID.randomUUID()` 앞 12자 | — | ✅ 해시가 아니라 난수. 추적용 식별자에 적합합니다 |
-| [`OutboxPublisher.java:77`](../../backend/src/main/java/com/shadowfit/service/exercise/OutboxPublisher.java) | `UUID.randomUUID()` 앞 8자 | — | ✅ 같음 (publisher 식별) |
+| [`OutboxPublisher.java:77`](../../backend/src/main/java/com/shadowfit/service/dispatch/OutboxPublisher.java) | `UUID.randomUUID()` 앞 8자 | — | ✅ 같음 (publisher 식별) |
 | [`measure_admin_filter_explain.sh:134`](../../loadtest/measure_admin_filter_explain.sh) | **MD5** → `% 4` | ② (③의 함수 사용) | ✅ 공격자가 없는 용도. §4에서 확인함 |
 
 **그 외에는 해시를 쓰지 않습니다.** JWT 서명은 라이브러리에서 처리하므로 넣지 않았습니다.
