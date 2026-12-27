@@ -269,6 +269,8 @@ Redis는 미뤘습니다(ADR-0008). 캐시는 Caffeine 3개(`exercises`·`exerci
 
 이미지 취약점 검사는 지금 **결과만 남기고 배포를 막지 않습니다**(`cd-ai-server.yml`, `--exit-code 0`). 워크플로 주석도 «분류가 끝나면 1로 바꾼다»고 적습니다. 무시 목록(`.trivyignore`)의 항목마다 근거와 재검토 날짜를 달고, 날짜가 지나면 CI가 다시 알리게 하면 막는 검사로 바꿔도 운영 부담이 작습니다. backend·admin-web 이미지도 같은 방식입니다.
 
+> **2026-12-27 구현(5-7-5와 함께).** 세 CD의 검사를 `.github/scripts/image_scan.py` 하나로 합쳤습니다. 고친 판이 있는 CRITICAL이 나오면 CD가 실패해 배포로 이어지지 않고 Discord로 알립니다. HIGH는 요약에만 남기고, PR에서는 경고만 합니다. 바꾸기 전 main의 세 이미지는 CRITICAL 0건이었습니다(2026-12-26). 예외는 `.trivyignore.yaml`에 이유와 기한(최대 90일)을 적어야 하고, 기한이 지나면 다시 막습니다. Trivy 자체가 못 돌면 경고만 하고 배포합니다. 기준 세 가지는 Claude 선택입니다(사용자 미확정).
+
 ### 3-7. 🔶 정적 검사
 
 개발 의존성이 pytest 하나뿐입니다(`requirements-dev.txt`). 린트(ruff)·타입 검사(mypy)가 없습니다. 비동기 코드(gRPC·콜백 풀)가 많아서 `await` 빠뜨림, 안 쓰는 import, 잘못된 타입 같은 것을 ruff만 넣어도 꽤 잡습니다. 처음에는 경고만 내고 기존 위반을 정리한 뒤 실패로 올립니다.
