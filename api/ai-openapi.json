@@ -1,0 +1,521 @@
+{
+  "components": {
+    "schemas": {
+      "DeviceFrame": {
+        "description": "폰이 찍은 프레임 하나. `lm` 이 None 이면 사람을 못 찾은 프레임이다 — 빼지 말고 보낸다(진행 중 시도 무효화).",
+        "properties": {
+          "lm": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxItems": 4,
+                  "minItems": 4,
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array"
+                },
+                "maxItems": 33,
+                "minItems": 33,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "33 × [x, y, z, visibility]. 카메라 원본 기준·위가 위인 이미지 좌표(전면 카메라 좌우 반전은 앱이 풀어서 보낸다)",
+            "title": "Lm"
+          },
+          "t_ms": {
+            "description": "촬영 시각(앱 단조 시계, ms). 기준점은 아무거나 — 서버가 세션 첫 프레임을 0 으로 옮긴다",
+            "minimum": 0.0,
+            "title": "T Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "t_ms"
+        ],
+        "title": "DeviceFrame",
+        "type": "object"
+      },
+      "FrameEvent": {
+        "description": "묶음 안에서 일어난 일 — **일어난 순서대로** 싣는다. 앱은 차례로 재생한다(소리·음성·진동).",
+        "properties": {
+          "feedback_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "TRUNK_FOLD",
+                  "BACK_BENT",
+                  "HEEL_LIFT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback Type"
+          },
+          "go_deeper": {
+            "default": false,
+            "title": "Go Deeper",
+            "type": "boolean"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "rep_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rep Count"
+          },
+          "sync_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sync Rate"
+          },
+          "t_ms": {
+            "title": "T Ms",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "REP_COMPLETED",
+              "REJECTED",
+              "COACHING"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "t_ms",
+          "type"
+        ],
+        "title": "FrameEvent",
+        "type": "object"
+      },
+      "FrameSkip": {
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/PoseSkipReason"
+          },
+          "t_ms": {
+            "title": "T Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "t_ms",
+          "reason"
+        ],
+        "title": "FrameSkip",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "LungeProgress": {
+        "properties": {
+          "guidance": {
+            "title": "Guidance",
+            "type": "string"
+          },
+          "lead_leg": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Leg"
+          },
+          "left_reps": {
+            "default": 0,
+            "title": "Left Reps",
+            "type": "integer"
+          },
+          "phase": {
+            "enum": [
+              "calibrating",
+              "ready",
+              "descending",
+              "returning"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "right_reps": {
+            "default": 0,
+            "title": "Right Reps",
+            "type": "integer"
+          },
+          "score_available": {
+            "default": false,
+            "title": "Score Available",
+            "type": "boolean"
+          },
+          "unassigned_reps": {
+            "default": 0,
+            "title": "Unassigned Reps",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "phase",
+          "guidance"
+        ],
+        "title": "LungeProgress",
+        "type": "object"
+      },
+      "PoseFramesRequest": {
+        "properties": {
+          "frames": {
+            "items": {
+              "$ref": "#/components/schemas/DeviceFrame"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Frames",
+            "type": "array"
+          },
+          "image_aspect_ratio": {
+            "description": "좌표를 정규화한 프레임의 너비/높이(회전 반영 후)",
+            "exclusiveMaximum": 5.0,
+            "exclusiveMinimum": 0.2,
+            "title": "Image Aspect Ratio",
+            "type": "number"
+          },
+          "pose_model": {
+            "enum": [
+              "blazepose_lite",
+              "blazepose_full",
+              "blazepose_heavy"
+            ],
+            "title": "Pose Model",
+            "type": "string"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "integer"
+          },
+          "session_nonce": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Nonce"
+          },
+          "source": {
+            "const": "device",
+            "default": "device",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "pose_model",
+          "image_aspect_ratio",
+          "frames"
+        ],
+        "title": "PoseFramesRequest",
+        "type": "object"
+      },
+      "PoseFramesResponse": {
+        "description": "묶음 응답. 끝의 rep_count·squat·lunge 는 묶음 마지막 프레임 직후 상태(화면 표시용).\n\n세션 문제(SESSION_NOT_FOUND·UNSUPPORTED_EXERCISE)면 success=False 로 묶음 전체를 거절한다 — 모양은 `/pose` 의\n«세션 없음» 과 같다(#187·#605 열거 방지). landmarks·angles 는 돌려주지 않는다 — 폰이 이미 가졌다.",
+        "properties": {
+          "accepted": {
+            "default": 0,
+            "title": "Accepted",
+            "type": "integer"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/FrameEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "lunge": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LungeProgress"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "rejected_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejected Count"
+          },
+          "rep_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rep Count"
+          },
+          "skip_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PoseSkipReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/FrameSkip"
+            },
+            "title": "Skipped",
+            "type": "array"
+          },
+          "squat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SquatProgress"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          },
+          "sync_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sync Rate"
+          }
+        },
+        "title": "PoseFramesResponse",
+        "type": "object"
+      },
+      "PoseSkipReason": {
+        "description": "프레임이 **판정에 못 들어간** 사유 (이슈 #267).\n\n`message` 는 사람이 읽는 자리다. 프로그램이 보는 축이 따로 없으면 계약을 아는 쪽만\n안전하다 — 실제로 #196 통주행과 `e1_walkthrough.py` 가 각각 한 번씩 걸렸다.\n\n⚠️ **두 부류가 섞여 있다.** 아래 주석의 «정상/비정상» 구분이 이 enum 의 존재 이유다 —\n`RATE_LIMITED` 는 서버가 의도적으로 자른 것이라 세션이 건강해도 나오고, 나머지는\n무언가 잘못됐다는 신호다. 이걸 `success` 한 축으로만 보면 둘을 못 가른다.",
+        "enum": [
+          "RATE_LIMITED",
+          "NO_POSE",
+          "LOW_VISIBILITY",
+          "TARGET_CHANGED",
+          "OUT_OF_ORDER",
+          "TOO_DENSE",
+          "ASPECT_CHANGED",
+          "NO_LEASE",
+          "SESSION_NOT_FOUND",
+          "UNSUPPORTED_EXERCISE"
+        ],
+        "title": "PoseSkipReason",
+        "type": "string"
+      },
+      "SquatProgress": {
+        "description": "스쿼트 카운터의 현재 단계 — 앱이 «지금 뭘 해야 하는지»를 화면에 보여주려고 싣는다.\n\nstage 는 SquatCounter.stage 그대로다: waiting_for_standing(똑바로 선 자세를 아직 못 봄) →\nready(준비 완료, 스쿼트를 시작해도 됨) → descending → bottom. guidance 는 서버가 단계에\n맞춰 만든 안내 문장이다(2026-10-06).",
+        "properties": {
+          "guidance": {
+            "title": "Guidance",
+            "type": "string"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage",
+          "guidance"
+        ],
+        "title": "SquatProgress",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "ShadowFit AI — 앱이 부르는 API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/pose/frames": {
+      "post": {
+        "description": "좌표 묶음 → 판정. `def` 인 이유는 `/pose` 와 같다 — Spring 콜백 gRPC 가 동기 블로킹이라 threadpool 에서 돈다.",
+        "operationId": "detect_pose_frames_api_v1_pose_frames_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PoseFramesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoseFramesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Detect Pose Frames",
+        "tags": [
+          "포즈 감지"
+        ]
+      }
+    }
+  }
+}

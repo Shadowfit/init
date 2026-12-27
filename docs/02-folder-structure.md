@@ -11,7 +11,7 @@
 | `ai-server/` | FastAPI 자세 분석 서버 |
 | `admin-web/` | 관리자 웹(React · Vite) |
 | `proto/` | 백엔드와 AI 서버가 함께 쓰는 gRPC 명세. 원본은 `exercise.proto` 하나 |
-| `api/` | REST API 명세 `openapi.json`. 앱과 관리자 웹의 타입을 만드는 데 사용 |
+| `api/` | REST API 명세. 백엔드는 `openapi.json`, 앱이 부르는 AI 서버 API는 `ai-openapi.json`. 앱과 관리자 웹의 타입을 만드는 데 사용 |
 | `mysql/` | MySQL 설정과 개발용 데이터. 스키마는 백엔드의 Flyway가 관리 |
 | `nginx-ai/` | 세션별로 AI 워커를 나누는 nginx 설정 |
 | `infra/` | Terraform, 배포 스크립트, 알람, Kubernetes 실습 |

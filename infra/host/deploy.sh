@@ -300,6 +300,12 @@ replace_all() {
   return $rc
 }
 
+# ── 스냅숏에서 만든 디스크면 옛 서버 번호 치우기 ───────────────────────────────
+# MySQL 을 켜기 전이어야 한다. 실패하면 멈춘다 — 그대로 켜면 S3 의 옛 binlog 를 덮어쓴다. 옛 번들에는 스크립트가 없다.
+if [ -f "$REL/infra/host/db/fresh-server-id.sh" ]; then
+  bash "$REL/infra/host/db/fresh-server-id.sh"
+fi
+
 # ── 복구 전용: MySQL 만 ─────────────────────────────────────────────────────
 if [ -n "$MYSQL_ONLY" ]; then
   # 다른 서비스는 안 띄우지만 compose 가 override 의 image 를 해석하므로 태그 자리를 채운다.
@@ -368,6 +374,23 @@ else
   log "⚠️ 덤프 복원 확인 타이머 설치 실패 — 덤프가 되살려지는지 아무도 확인하지 않는다"
 fi
 
+# ── OS 보안 업데이트(매주, 바뀐 것이 있으면 재부팅) — infra/host/patch/os-patch.sh ─────────────
+install_os_patch() {
+  mkdir -p "$ROOT/patch" /var/lib/shadowfit \
+    && install -m 0755 "$REL/infra/host/patch/os-patch.sh" "$ROOT/patch/os-patch.sh" \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-os-patch.service" /etc/systemd/system/ \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-os-patch.timer"   /etc/systemd/system/ \
+    && systemctl daemon-reload \
+    && systemctl enable --now shadowfit-os-patch.timer || return 1
+  # 복원 확인과 같은 이유로 «설치한 때» 부터 센다. 그때 패치가 됐다는 뜻은 아니다.
+  [ -f /var/lib/shadowfit/os-patched.at ] || date +%s > /var/lib/shadowfit/os-patched.at
+}
+if install_os_patch; then
+  log "OS 보안 업데이트 타이머 설치 완료: $(systemctl list-timers shadowfit-os-patch.timer --no-legend | head -1)"
+else
+  log "⚠️ OS 보안 업데이트 타이머 설치 실패 — 서버가 보안 패치를 받지 않는다"
+fi
+
 # ── outbox FAILED 지표 발행 타이머 설치 (알람은 infra/terraform/alarm.tf) ─────────
 # 백업과 같은 방침: 멱등, 실패해도 배포를 막지 않되 크게 알린다.
 install_outbox_metric() {
@@ -389,6 +412,12 @@ if install_outbox_metric; then
   log "호스트 지표(디스크·재시작·OOM) 타이머 설치 완료: $(systemctl list-timers shadowfit-host-metric.timer --no-legend | head -1)"
 else
   log "⚠️ 지표 타이머 설치 실패 — 앱 배포는 계속하지만 outbox·디스크 알람이 «데이터 없음» 으로 울릴 것이다"
+fi
+
+# ── 힙 덤프 지우기 — OS 가 하루 한 번 도는 정리 작업에 규칙만 더한다. 실패해도 배포를 막지 않되 크게 알린다 ──
+if [ -f "$REL/infra/host/tmpfiles/shadowfit-heapdump.conf" ]; then
+  install -m 0644 "$REL/infra/host/tmpfiles/shadowfit-heapdump.conf" /etc/tmpfiles.d/ \
+    || log "⚠️ 힙 덤프 정리 규칙 설치 실패 — 덤프가 생기면 직접 지워야 한다(회원 정보가 들어 있을 수 있다)"
 fi
 
 # ── 파기 기록 내보내기 타이머 (docs/decisions/erasure-survives-restore.md) ────────────────
