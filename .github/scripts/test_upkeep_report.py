@@ -5,8 +5,29 @@ from datetime import date
 from pathlib import Path
 
 import upkeep_report as ur
+import external_links_check as links
 
 TODAY = date(2026, 12, 23)
+
+
+class ExternalLinks(unittest.TestCase):
+    def test_only_sure_ones(self):
+        answers = {"https://a.dev/ok": ["ok"], "https://a.dev/gone": ["gone:404", "gone:404"], "https://a.dev/blip": ["gone:404", "ok"],
+                   "https://a.dev/slow": ["unsure"]}
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "docs").mkdir()
+            Path(d, "docs", "a.md").write_text(
+                "\n".join(f"[x]({u}#절)" for u in answers) + "\n[x](http://localhost:8080/a) [x](https://api.1-2-3-4.sslip.io/) `[x](https://a.dev/code)`\n",
+                encoding="utf-8")
+            asked = {u: list(v) for u, v in answers.items()}
+            gone, unsure, total = links.check(Path(d), ask=lambda u: asked[u].pop(0), sleep=lambda _: None)
+        self.assertEqual(gone, [("https://a.dev/gone", "404", ["docs/a.md:2"])])
+        self.assertEqual((unsure, total), (1, 4))
+
+    def test_render(self):
+        text = ur.render([], [], [], [("docs/a.md", "m-2026-01-01", date(2026, 1, 1))], [("https://a.dev/x", "404", ["docs/a.md:2"])])
+        self.assertIn("| 2026-01-01 | m-2026-01-01 | 1 |", text)
+        self.assertIn("| https://a.dev/x | 404 | `docs/a.md:2` |", text)
 
 
 class Eol(unittest.TestCase):

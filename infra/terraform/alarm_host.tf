@@ -319,6 +319,10 @@ locals {
       metric      = "ContainerRestarts"
       description = "컨테이너가 저절로 다시 떴다(restart: unless-stopped). 확인: journalctl -u shadowfit-host-metric 에 어느 컨테이너인지, docker inspect <이름> --format '{{.State.OOMKilled}} {{.State.ExitCode}}', docker logs --since 15m <이름>"
     }
+    ai-worker = {
+      metric      = "AiWorkerRestarts"
+      description = "AI 워커 하나가 죽어 그 워커만 다시 떴다. 그 워커에 붙어 있던 운동 세션이 잠시 끊겼다. 확인: docker logs --since 15m shadowfit-ai 에서 «종료 status=» 줄과 그 앞의 오류"
+    }
     oom = {
       metric      = "OomKills"
       description = "커널이 메모리 부족으로 프로세스를 죽였다. 확인: journalctl -k | grep -i 'out of memory' (어느 컨테이너·프로세스인지), docker stats --no-stream. 반복되면 한도(variables.tf backend_mem_mib·ai_worker_count·concurrent_sessions)나 인스턴스 크기를 본다"

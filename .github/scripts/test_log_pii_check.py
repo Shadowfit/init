@@ -14,6 +14,11 @@ class LogPii(unittest.TestCase):
         self.assertNotIn("admin@", hits[0][1])
         self.assertNotIn("eyJ", hits[1][1])
 
+    def test_nonce(self):
+        hits = c.find("sessionNonce=3f2a9c1e-77aa-4b1c\nnonce: 'abcdef123456789'\nnonce=None\nnonce=mismatched\nnonce 불일치 sessionId=123456789012")
+        self.assertEqual([k for k, _ in hits], ["nonce", "nonce"])
+        self.assertNotIn("3f2a9c1e", hits[0][1])
+
     def test_scan_reads_system_out(self):
         with tempfile.TemporaryDirectory() as d:
             Path(d, "TEST-a.B.xml").write_text(

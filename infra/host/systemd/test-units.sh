@@ -87,6 +87,8 @@ docker run -d --name shadowfit-mysql -e MYSQL_ROOT_PASSWORD=test -e MYSQL_DATABA
   -v $REL/mysql/my.cnf:/etc/mysql/conf.d/charset.cnf:ro "$MYSQL_IMAGE" --innodb-buffer-pool-size=64M --performance-schema=ON >/dev/null || exit 1
 printf 'shadowfit_outbox_failed 0.0\nshadowfit_data_rule_violations 0.0\nhttp_server_requests_seconds_count{status="200"} 5\n' > /srv/metrics; chmod 644 /srv/metrics
 docker run -d --name shadowfit-backend -v /srv/metrics:/srv/actuator/prometheus:ro "$CADDY_IMAGE" caddy file-server --root /srv --listen :9090 >/dev/null || exit 1
+# AI 자리 — host-metric 이 이 컨테이너의 로그에서 워커 재기동을 센다
+docker run -d --name shadowfit-ai "$CADDY_IMAGE" sleep infinity >/dev/null || exit 1
 # 로그의 문구가 아니라 실제 접속으로 본다. 초기화용 임시 서버는 TCP 를 안 여니 TCP 가 되면 진짜 서버이고, 작업들은 소켓으로 붙으니 소켓도 본다.
 sql() { docker exec -i -e MYSQL_PWD=test shadowfit-mysql mysql "$@" -uroot -N shadowfit; }
 up="" tcp=""
@@ -141,7 +143,9 @@ check "두 번째에는 같은 파일을 다시 안 보낸다(상태가 남는�
 run restore-verify    ''
 check "복원 확인 시각이 남는다" "$(grep -cE '^[0-9]+$' /var/lib/shadowfit/restore-verified.at)" 1
 run host-metric       'DiskUsedPercent'
+docker exec shadowfit-ai sh -c 'echo "워커 1 종료 — 이 워커만 다시 띄운다" > /proc/1/fd/1'; sleep 2   # 지표는 초 단위로 끊어 읽는다
 run host-metric       'SlowQueries'
+check "AI 워커 재기동을 센다" "$(journalctl -u shadowfit-host-metric.service -o cat --no-pager | grep -cE ' ai-workers=1( |$)')" 1
 check "지표를 건너뛴 것이 없다" "$(journalctl -u shadowfit-host-metric.service -o cat --no-pager | grep -c 건너뛴다)" 0
 check "OOM 지표(커널 기록 읽기)" "$(journalctl -u shadowfit-host-metric.service -o cat --no-pager | grep -cE ' oom=0( |$)' | awk '{print ($1 > 0)}')" 1
 run outbox-metric     'OutboxFailed'
