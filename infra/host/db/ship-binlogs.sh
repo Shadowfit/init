@@ -28,6 +28,11 @@ die() { log "실패: $*" >&2; exit 1; }
 [ -f "$DIR/binlog.index" ] || die "$DIR/binlog.index 가 없다 — binlog 가 꺼져 있거나 데이터 디렉터리가 다르다"
 uuid="$(sed -n 's/^server-uuid=//p' "$DIR/auto.cnf" 2>/dev/null | tr -d '[:space:]')"
 [[ "$uuid" =~ ^[0-9a-f-]{36}$ ]] || die "$DIR/auto.cnf 에서 server-uuid 를 읽지 못했다"
+# 스냅숏에서 만든 디스크는 옛 서버와 uuid 가 같아, 그대로 올리면 S3 의 더 최신 binlog 를 덮어쓴다. 번호는 fresh-server-id.sh 가 적는다.
+disk="${DISK_ID-$(lsblk -ndo SERIAL "$(findmnt -no SOURCE --target "$DIR" 2>/dev/null)" 2>/dev/null | tr -d '[:space:]' || true)}"
+known="$(cat "$STATE_DIR/data-disk.id" 2>/dev/null || true)"
+[ -z "$disk" ] || [ -z "$known" ] || [ "$disk" = "$known" ] \
+  || die "디스크가 바뀌었다($known → $disk) — 옛 binlog 를 덮어쓰지 않게 멈춘다. docker stop $CONTAINER 뒤 다시 배포한다(docs/21 «디스크 스냅숏으로 복구»)"
 dest="${S3_URI%/}/binlog/$uuid"
 mkdir -p "$STATE_DIR"
 uploaded="$STATE_DIR/binlog-ship.uploaded"   # 줄마다 «파일이름 크기»

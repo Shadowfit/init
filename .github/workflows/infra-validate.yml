@@ -126,6 +126,9 @@ jobs:
       # MySQL 느린 쿼리 기록 회전(하루 1번, 3일 보관) — 임시 폴더와 가짜 docker 로 돈다.
       - name: 느린 쿼리 기록 회전
         run: bash infra/host/db/test-rotate-slowlog.sh
+      # 스냅숏으로 되살린 디스크가 S3 의 옛 binlog 를 덮어쓰지 않는지 — 임시 폴더와 가짜 docker 로 돈다.
+      - name: 스냅숏 복구 때 서버 번호 바꾸기
+        run: bash infra/host/db/test-fresh-server-id.sh
       # 매주 OS 보안 업데이트 — 가짜 dnf 로 재부팅·실패·배포와 겹침을 본다.
       - name: OS 보안 업데이트
         run: bash infra/host/patch/test-os-patch.sh

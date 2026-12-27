@@ -97,9 +97,46 @@ if MYSQL_CONTAINER="$C" bash "$HERE/mysql-restore.sh" "$DUMP" --into r1 --binlog
 else bad "복구 실패: $(tail -3 "$WORK/r1.out")"; fi
 [ "$(q -e "SELECT GROUP_CONCAT(id) FROM shadowfit.t")" = "99" ] && ok "원본 DB 는 그대로(다른 DB 로 재생)" || bad "원본 DB 가 바뀌었다"
 
+echo "4-1. 위치 지정 복구 (--until-pos)"
+# docs/21 «실수로 데이터를 지웠을 때» 의 명령과 같다: 표를 지운 이벤트가 든 트랜잭션의 시작 위치.
+find_delete() { # <binlog 파일> <db.표>
+  q -e "SHOW BINLOG EVENTS IN '$1'" | awk -F'\t' -v t="($2)" '
+    $3 ~ /[Gg]tid/ { start = $2 }
+    $3 == "Table_map" && index($6, t) { hit = 1 }
+    $3 == "Delete_rows" && hit { print $1 ":" start; exit }
+    $3 == "Xid" { hit = 0 }'
+}
+P=""; for f in $(ls "$WORK/dl" | sort); do P="$(find_delete "$f" shadowfit.t)"; [ -z "$P" ] || break; done
+[ -n "$P" ] && ok "지운 트랜잭션의 위치를 찾는다($P)" || bad "DELETE 위치를 찾지 못했다"
+if MYSQL_CONTAINER="$C" bash "$HERE/mysql-restore.sh" "$DUMP" --into p1 --binlogs "$WORK/dl" --until-pos "$P" > "$WORK/p1.out" 2>&1; then
+  got="$(q -e "SELECT GROUP_CONCAT(id ORDER BY id) FROM p1.t")"
+  [ "$got" = "1,2,3,4,5" ] && ok "삭제 바로 앞까지(1~5)" || bad "p1.t = $got"
+else bad "복구 실패: $(tail -3 "$WORK/p1.out")"; fi
+refuse() { # <설명> <기대 문구> <인자...>
+  local what="$1" want="$2"; shift 2
+  if MYSQL_CONTAINER="$C" bash "$HERE/mysql-restore.sh" "$DUMP" --into p2 "$@" > "$WORK/p2.out" 2>&1; then bad "$what: 받아들였다"
+  elif grep -q -- "$want" "$WORK/p2.out"; then ok "$what → 거절"
+  else bad "$what: 다른 이유로 실패 $(tail -2 "$WORK/p2.out")"; fi
+}
+refuse "형식이 틀린 위치" "형식" --binlogs "$WORK/dl" --until-pos 123
+refuse "받아 두지 않은 파일" "범위" --binlogs "$WORK/dl" --until-pos binlog.999999:200
+refuse "덤프보다 앞선 위치" "덤프 시점" --binlogs "$WORK/dl" --until-pos "$(gzip -dc "$DUMP" | sed -n -E "s/^-- CHANGE .*_LOG_FILE='([^']+)'.*/\1/p"):4"
+refuse "파일보다 큰 위치" "크기" --binlogs "$WORK/dl" --until-pos "${P%%:*}:999999999"
+refuse "시각과 위치를 함께" "하나만" --binlogs "$WORK/dl" --until "$T" --until-pos "$P"
+
 echo "5. 끝까지 재생 (--until 없음)"
 MYSQL_CONTAINER="$C" bash "$HERE/mysql-restore.sh" "$DUMP" --into r2 --binlogs "$WORK/dl" > "$WORK/r2.out" 2>&1 || bad "복구 실패: $(tail -3 "$WORK/r2.out")"
 [ "$(q -e "SELECT GROUP_CONCAT(id) FROM r2.t")" = "99" ] && ok "마지막 반출까지(99)" || bad "r2.t = $(q -e "SELECT GROUP_CONCAT(id) FROM r2.t")"
+
+echo "5-1. 서버의 max_allowed_packet 보다 큰 삭제를 재생"
+q -e "SET GLOBAL max_allowed_packet = 1048576"   # 1MB 로 줄여, 2MB 삭제로 운영의 64MB 초과를 흉내 낸다
+q shadowfit -e "CREATE TABLE big (id INT PRIMARY KEY, a LONGTEXT); INSERT INTO big VALUES (1,REPEAT('a',400000)),(2,REPEAT('a',400000)),(3,REPEAT('a',400000)),(4,REPEAT('a',400000)),(5,REPEAT('a',400000)); DELETE FROM big"
+ship || bad "반출 실패: $(cat "$WORK/ship.out")"
+mkdir -p "$WORK/dl2"; cp "$WORK/s3/bk/mysql/binlog/$uuid"/* "$WORK/dl2/"
+if MYSQL_CONTAINER="$C" bash "$HERE/mysql-restore.sh" "$DUMP" --into r6 --binlogs "$WORK/dl2" > "$WORK/r6.out" 2>&1; then
+  [ "$(q -e "SELECT COUNT(*) FROM r6.big")" = "0" ] && ok "큰 삭제도 재생한다" || bad "r6.big 에 행이 남았다"
+else bad "복구 실패: $(tail -3 "$WORK/r6.out")"; fi
+[ "$(q -e "SELECT @@GLOBAL.max_allowed_packet")" = "1048576" ] && ok "올렸던 서버 한도를 되돌린다" || bad "max_allowed_packet 이 그대로 올라가 있다"
 
 echo "6. 실패해야 하는 경우"
 start="$(sed -n -E "s/^-- CHANGE (MASTER|REPLICATION SOURCE) TO (MASTER|SOURCE)_LOG_FILE='([^']+)'.*/\3/p" "$WORK/dump.sql")"
