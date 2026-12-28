@@ -90,7 +90,7 @@ it('리포트의 섹션을 모두 그린다', async () => {
   expect(screen.getByText(/가장 낮았던 2회차\(63%\)/)).toBeTruthy();
   expect(screen.getByText(/회색 ✕ = 미인정 시도/)).toBeTruthy();
   await waitFor(() => expect(screen.getByText(/자세 교정 알림 · 총 3회/)).toBeTruthy());
-  expect(screen.getByText('Worst 구간')).toBeTruthy();
+  expect(screen.getByText('가장 낮았던 구간')).toBeTruthy();
   expect(screen.getByText('무릎이 안쪽으로 모였어요')).toBeTruthy();
   expect(screen.getByText('무릎 정렬에 주의하세요')).toBeTruthy();
   expect(screen.getByText('이 운동 기록 삭제')).toBeTruthy();

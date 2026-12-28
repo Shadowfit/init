@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { LogBox } from 'react-native';
 import 'react-native-reanimated';
+import '@/constants/calendarLocale';
 import { COLORS } from '@/constants/Colors';
 import { decideAuthRoute } from '@/utils/authGuard';
 import { useAuthStore } from '@/stores/authStore';
