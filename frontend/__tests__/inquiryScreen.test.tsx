@@ -1,6 +1,6 @@
 /** 1:1 문의(문서 42) — 보내기, 실패하면 쓴 내용 유지, 답변 보기와 읽음 처리, 불러오기 실패. */
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 const mockList = jest.fn();
 const mockCreate = jest.fn();
@@ -17,6 +17,9 @@ jest.mock('@/services/inquiryService', () => ({
 }));
 
 import InquiryScreen from '@/app/inquiry';
+import { queryClient } from '@/lib/queryClient';
+
+afterEach(async () => { await cleanup(); queryClient.clear(); });
 
 const inquiry = (over: object) => ({
   id: 1, category: 'BUG', content: '횟수가 안 세져요', createdAt: '2026-12-24T09:00:00', answer: null, answeredAt: null, unread: false, ...over,
@@ -79,4 +82,21 @@ it('불러오지 못하면 «문의가 없다» 로 보이지 않고 다시 시�
   await waitFor(() => expect(screen.getByText('문의 내역을 불러오지 못했어요.')).toBeTruthy());
   await fireEvent.press(screen.getByText('다시 시도'));
   await waitFor(() => expect(screen.getByText('횟수가 안 세져요')).toBeTruthy());
+});
+
+it('다시 들어오면 지난 목록을 먼저 보여 주고 새로 받는다. 읽음은 새로 받은 답변에만 보낸다', async () => {
+  mockList.mockResolvedValueOnce({ data: [inquiry({ answer: '첫 답', answeredAt: '2026-12-24T10:00:00', unread: true })] });
+  await render(<InquiryScreen />);
+  await waitFor(() => expect(screen.getByText('첫 답')).toBeTruthy());
+  expect(mockRead).toHaveBeenCalledTimes(1);
+  await cleanup();
+
+  let arrive: (v: unknown) => void = () => {};
+  mockList.mockReturnValueOnce(new Promise((r) => { arrive = r; }));
+  await render(<InquiryScreen />);
+  expect(screen.getByText('첫 답')).toBeTruthy();
+  expect(mockList).toHaveBeenCalledTimes(2);
+  await act(async () => arrive({ data: [inquiry({ answer: '고친 답', answeredAt: '2026-12-24T10:00:00' })] }));
+  await waitFor(() => expect(screen.getByText('고친 답')).toBeTruthy());
+  expect(mockRead).toHaveBeenCalledTimes(1);
 });

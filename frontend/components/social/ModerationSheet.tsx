@@ -13,6 +13,7 @@ import {
 import { Ban, ChevronRight, Crown, ShieldAlert, X } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import Button from '@/components/ui/Button';
+import { queryClient, queryKeys } from '@/lib/queryClient';
 import { moderationService } from '@/services/moderationService';
 import { errorText } from '@/components/group/screen/groupText';
 import type { ReportReason, ReportTargetType } from '@/types/moderation';
@@ -112,15 +113,20 @@ export default function ModerationSheet({
       () => { onReported(target); setStep('reported'); },
     );
   };
+  // 차단하면 그 사람의 알림도 안 보여야 한다 — 캐시에 남은 목록이 잠깐이라도 뜨지 않게 지운다.
+  const forgetBlockCaches = () => {
+    queryClient.removeQueries({ queryKey: queryKeys.blocked });
+    queryClient.removeQueries({ queryKey: queryKeys.notifications });
+  };
   const submitBlock = () => void run(
     () => moderationService.block(target.memberId),
     '차단하지 못했어요. 잠시 후 다시 시도해주세요.',
-    () => { onBlocked(target); setStep('blocked'); },
+    () => { forgetBlockCaches(); onBlocked(target); setStep('blocked'); },
   );
   const submitUnblock = () => void run(
     () => moderationService.unblock(target.memberId),
     '차단을 풀지 못했어요. 잠시 후 다시 시도해주세요.',
-    () => { onUnblocked(target); onClose(); },
+    () => { forgetBlockCaches(); onUnblocked(target); onClose(); },
   );
 
   const submitTransfer = () => {

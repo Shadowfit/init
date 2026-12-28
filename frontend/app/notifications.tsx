@@ -1,17 +1,27 @@
 import { devWarn } from '@/utils/devLog';
 import { useCallback, useState } from 'react';
+import { useInfiniteQuery, type InfiniteData } from '@tanstack/react-query';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { ChevronLeft, BellRing, Heart } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
+import { queryClient, queryKeys } from '@/lib/queryClient';
 import { notificationService } from '@/services/notificationService';
 import LoadError from '@/components/ui/LoadError';
 import { useReloadOnReconnect } from '@/utils/network';
-import type { Notification } from '@/types/social';
+import type { Notification, PageResponse } from '@/types/social';
 import CommunityRoute from '@/components/ui/CommunityRoute';
 
 const PAGE_SIZE = 20;
+type Pages = InfiniteData<PageResponse<Notification>, number>;
+
+// 새로 받을 때는 첫 페이지만 — 그대로 두면 useInfiniteQuery 가 내려 본 페이지를 전부 다시 받는다.
+function refreshFirstPage() {
+  queryClient.setQueryData<Pages>(queryKeys.notifications, (prev) =>
+    prev && prev.pages.length > 1 ? { pages: prev.pages.slice(0, 1), pageParams: prev.pageParams.slice(0, 1) } : prev);
+  return queryClient.refetchQueries({ queryKey: queryKeys.notifications, exact: true }, { cancelRefetch: false });
+}
 
 // "2026-09-17T08:05:00" → "9.17 08:05" (오늘이면 "08:05")
 function formatTime(iso: string): string {
@@ -45,55 +55,56 @@ export default function NotificationsScreenRoute() {
 
 function NotificationsScreen() {
   const router = useRouter();
-  const [items, setItems] = useState<Notification[]>([]);
-  const [page, setPage] = useState(0);
-  const [hasMore, setHasMore] = useState(true);
-  const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const { data, hasNextPage, isFetching, isFetchingNextPage, isFetchNextPageError, isError, fetchNextPage } = useInfiniteQuery({
+    queryKey: queryKeys.notifications,
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
+      try {
+        return (await notificationService.list(pageParam, PAGE_SIZE)).data;
+      } catch (e: any) {
+        devWarn('[notifications] status=', e?.response?.status, 'data=', JSON.stringify(e?.response?.data));
+        throw e;
+      }
+    },
+    getNextPageParam: (last, _pages, page) => (page + 1 < last.totalPages ? page + 1 : undefined),
+    // 캐시가 있으면 먼저 보여 주고, 새로 받기는 아래 포커스에서 첫 페이지만 한다.
+    refetchOnMount: false,
+    refetchOnReconnect: false,
+    refetchOnWindowFocus: false,
+    networkMode: 'always',
+  }, queryClient);
+  const items = data?.pages.flatMap((p) => p.content) ?? [];
   // 실패를 «알림 없음» 과 구분한다 — 안 그러면 네트워크가 끊긴 사용자가 «아직 받은 알림이 없어요» 를 본다.
-  const [loadError, setLoadError] = useState(false);
+  const loadError = isError && !isFetching;
 
-  const load = useCallback(async (nextPage: number, replace: boolean) => {
-    if (loading) return;
-    setLoading(true);
-    setLoadError(false);
-    try {
-      const res = await notificationService.list(nextPage, PAGE_SIZE);
-      const { content, totalPages } = res.data;
-      setItems((prev) => (replace ? content : [...prev, ...content]));
-      setPage(nextPage);
-      setHasMore(nextPage + 1 < totalPages);
-    } catch (e: any) {
-      devWarn('[notifications] status=', e?.response?.status, 'data=', JSON.stringify(e?.response?.data));
-      setLoadError(true);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [loading]);
-
-  // 첫 페이지가 비어 있으면 처음부터, 이미 보이는 게 있으면 못 가져온 다음 페이지부터 다시.
+  // 다음 페이지를 못 가져왔으면 그 페이지부터, 아니면 처음부터 다시.
   const retry = useCallback(() => {
-    if (items.length === 0) load(0, true);
-    else load(page + 1, false);
-  }, [items.length, page, load]);
+    if (isFetchNextPageError) void fetchNextPage();
+    else void refreshFirstPage();
+  }, [isFetchNextPageError, fetchNextPage]);
   useReloadOnReconnect(loadError, retry);
 
-  useFocusEffect(
-    useCallback(() => {
-      load(0, true);
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []),
-  );
+  useFocusEffect(useCallback(() => { void refreshFirstPage(); }, []));
 
-  // 읽음은 낙관적으로 — 실패해도 다음 조회에서 서버 값으로 돌아온다
+  // 읽음은 낙관적으로 — 실패하면 되돌린다. 누른 표시를 목록과 따로 두어, 누르기 전에 떠난 조회가 늦게 와도 안 풀린다.
+  const [pressed, setPressed] = useState<ReadonlySet<number>>(new Set());
+  const isRead = (n: Notification) => n.read || pressed.has(n.id);
   const handlePress = async (n: Notification) => {
-    if (n.read) return;
-    setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
+    if (isRead(n)) return;
+    setPressed((prev) => new Set(prev).add(n.id));
     try {
       await notificationService.markRead(n.id);
+      queryClient.setQueryData<Pages>(queryKeys.notifications, (prev) => prev && {
+        ...prev,
+        pages: prev.pages.map((p) => ({ ...p, content: p.content.map((x) => (x.id === n.id ? { ...x, read: true } : x)) })),
+      });
     } catch {
-      setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: false } : x)));
+      setPressed((prev) => {
+        const next = new Set(prev);
+        next.delete(n.id);
+        return next;
+      });
     }
   };
 
@@ -114,15 +125,15 @@ function NotificationsScreen() {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            onRefresh={() => { setRefreshing(true); load(0, true); }}
+            onRefresh={() => { setRefreshing(true); void refreshFirstPage().finally(() => setRefreshing(false)); }}
             tintColor={COLORS.primary}
           />
         }
         onEndReachedThreshold={0.4}
         // 실패한 뒤에는 자동으로 다음 페이지를 또 부르지 않는다 — 끊긴 채로 스크롤 끝에 닿을 때마다 요청이 쏟아진다.
-        onEndReached={() => { if (hasMore && !loading && !loadError) load(page + 1, false); }}
+        onEndReached={() => { if (hasNextPage && !isFetching && !loadError) void fetchNextPage(); }}
         ListEmptyComponent={
-          loading ? (
+          isFetching ? (
             <ActivityIndicator color={COLORS.primary} style={{ marginTop: SPACING.xxxl }} />
           ) : loadError ? (
             <LoadError message="알림을 불러오지 못했어요. 네트워크를 확인해주세요." onRetry={retry} />
@@ -134,7 +145,7 @@ function NotificationsScreen() {
           )
         }
         ListFooterComponent={
-          loading && items.length > 0 ? (
+          isFetchingNextPage ? (
             <ActivityIndicator color={COLORS.primary} style={{ marginVertical: SPACING.lg }} />
           ) : loadError && items.length > 0 ? (
             <LoadError message="알림을 더 불러오지 못했어요." onRetry={retry} />
@@ -145,7 +156,7 @@ function NotificationsScreen() {
           return (
             <TouchableOpacity
               accessibilityRole="button"
-              style={[styles.card, !n.read && styles.cardUnread]}
+              style={[styles.card, !isRead(n) && styles.cardUnread]}
               onPress={() => handlePress(n)}
               activeOpacity={0.8}
             >
@@ -166,7 +177,7 @@ function NotificationsScreen() {
                 </View>
                 <Text style={[styles.message, isCheer && styles.messageCheer]}>{bodyText(n)}</Text>
               </View>
-              {!n.read && <View style={styles.dot} accessibilityLabel="읽지 않음" />}
+              {!isRead(n) && <View style={styles.dot} accessibilityLabel="읽지 않음" />}
             </TouchableOpacity>
           );
         }}

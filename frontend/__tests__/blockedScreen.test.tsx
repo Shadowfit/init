@@ -1,6 +1,6 @@
 /** 차단한 사용자 목록 (문서 40 §5) — 목록·해제·실패·빈 상태, 커뮤니티를 끈 빌드에서는 열리지 않음. */
 import React from 'react';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react-native';
+import { cleanup, render, screen, waitFor, fireEvent } from '@testing-library/react-native';
 
 const mockList = jest.fn();
 const mockUnblock = jest.fn();
@@ -25,11 +25,14 @@ jest.mock('@/services/moderationService', () => ({
 }));
 
 import BlockedScreen from '@/app/blocked';
+import { queryClient, queryKeys } from '@/lib/queryClient';
 
 const ROWS = [
   { memberId: 2, username: '두리', profileImageUrl: null, blockedAt: '2026-12-24T09:00:00' },
   { memberId: 3, username: '세찬', profileImageUrl: null, blockedAt: '2026-12-20T09:00:00' },
 ];
+
+afterEach(async () => { await cleanup(); queryClient.clear(); });
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -72,4 +75,19 @@ it('커뮤니티를 끈 빌드에서는 홈으로 돌려보내고 조회도 하�
   await render(<BlockedScreen />);
   expect(screen.getByText('이동:/(tabs)')).toBeTruthy();
   expect(mockList).not.toHaveBeenCalled();
+});
+
+it('다시 들어오면 캐시를 보여 주고, 푼 사람은 다시 나타나지 않는다', async () => {
+  queryClient.setQueryData(queryKeys.notifications, { pages: [], pageParams: [] });
+  await render(<BlockedScreen />);
+  await waitFor(() => expect(screen.getByText('두리')).toBeTruthy());
+  await fireEvent.press(screen.getByLabelText('두리님 차단 해제'));
+  await waitFor(() => expect(screen.queryByText('두리')).toBeNull());
+  expect(queryClient.getQueryData(queryKeys.notifications)).toBeUndefined();
+  await cleanup();
+
+  await render(<BlockedScreen />);
+  expect(screen.getByText('세찬')).toBeTruthy();
+  expect(screen.queryByText('두리')).toBeNull();
+  expect(mockList).toHaveBeenCalledTimes(1);
 });

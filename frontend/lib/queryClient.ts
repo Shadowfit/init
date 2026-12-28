@@ -30,7 +30,7 @@ export const queryClient = new QueryClient({
 export const STALE = {
   /** 과거 월 캘린더·지난 날짜 기록 — 한번 생기면 사실상 안 바뀐다(자정을 넘겨 도착하는 리포트 정도). */
   immutable: 30 * 60 * 1000,
-  /** 프로필·TTS 설정 — 이 앱 안에서 고칠 때만 바뀐다(고치는 곳에서 무효화한다). */
+  /** 프로필·TTS 설정·차단 목록 — 이 앱 안에서 고칠 때만 바뀐다(고치는 곳에서 무효화한다). */
   profile: 5 * 60 * 1000,
   /** 모임 상세 — 다른 멤버가 들어오고 나가면 바뀐다. 짧게. */
   group: 60 * 1000,
@@ -53,6 +53,12 @@ export const queryKeys = {
   /** 온보딩 전체 무효화용 접두 */
   onboardingAll: ['member', 'onboarding'] as const,
   notices: ['notices'] as const,
+  /** 내 알림함(페이지 목록). 차단·해제하면 보이는 알림이 달라지므로 그때 지운다 */
+  notifications: ['notifications'] as const,
+  /** 내가 차단한 사용자 */
+  blocked: ['blocked'] as const,
+  /** 내 문의와 답변 */
+  inquiries: ['inquiries'] as const,
   /** 운동 약속(최근 7일 목표) */
   goals: ['goals'] as const,
   nextSession: ['recommendation', 'next-session'] as const,
