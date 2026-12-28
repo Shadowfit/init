@@ -1,0 +1,27 @@
+name: Check actions are pinned
+
+# 외부 액션을 태그로 부르는 줄이 새로 들어오면 PR 에서 막는다(#1390). 규칙은 .github/scripts/action_pin_check.py 에 있다.
+on:
+  workflow_dispatch:   # 머지 큐에서 머지 관문이 부른다(.github/scripts/merge_gate.py «머지 큐»)
+  pull_request:
+    paths:
+      - '.github/**'
+  push:
+    branches: [main]
+    paths:
+      - '.github/**'
+
+permissions:
+  contents: read
+
+jobs:
+  pins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: 검사 도구 시험
+        run: python3 .github/scripts/test_action_pin_check.py
+
+      - name: 고정하지 않은 액션 찾기
+        run: python3 .github/scripts/action_pin_check.py
