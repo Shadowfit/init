@@ -3,6 +3,7 @@ import { api } from '../api';
 import { dt } from '../format';
 import type { Inquiry, Page } from '../types';
 import { Badge, ErrorBox, Modal, PageHead, Pager, Spinner, useLoad, useToast } from '../ui';
+import { errorMessage } from '../errors';
 
 /** 1:1 문의 — 문서 42. 오래 기다린 것부터 보고 답한다. 답은 회원의 앱에 «답변 도착» 으로 보인다(메일·푸시는 가지 않는다). */
 
@@ -88,8 +89,8 @@ function AnswerModal({ inquiry, onClose, onDone }: { inquiry: Inquiry; onClose: 
     try {
       await api(`/admin/inquiries/${inquiry.id}/answer`, { method: 'PUT', body: { answer: answer.trim() } });
       onDone();
-    } catch (e: any) {
-      toast(e.message, true); // 쓴 답은 창에 그대로 둔다
+    } catch (e) {
+      toast(errorMessage(e), true); // 쓴 답은 창에 그대로 둔다
       setBusy(false);
     }
   }

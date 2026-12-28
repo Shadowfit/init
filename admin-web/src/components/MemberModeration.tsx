@@ -3,6 +3,7 @@ import { api } from '../api';
 import { dt } from '../format';
 import type { ModerationAction, Page, ReportTarget, SuspendPeriod } from '../types';
 import { Badge, ErrorBox, Modal, Spinner, useLoad, useToast } from '../ui';
+import { errorMessage } from '../errors';
 
 /** 신고 검수·회원 상세가 같이 쓰는 조치 화면 — 정지·해제 확인창과 조치 기록 표(문서 40 R4). */
 
@@ -30,8 +31,8 @@ export function SuspendModal({ member, kind, onClose, onDone }: {
       toast(suspend ? `${member.username}님을 정지했어요.` : `${member.username}님의 정지를 풀었어요.`);
       onDone();
       onClose();
-    } catch (e: any) {
-      toast(e.message, true);
+    } catch (e) {
+      toast(errorMessage(e), true);
       setBusy(false);
     }
   }
