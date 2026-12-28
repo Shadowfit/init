@@ -16,6 +16,7 @@ on:
     paths:
       - 'backend/**'
       - 'proto/**'
+      - 'samples/pose-json/**'   # 관절 좌표 JSON 표본을 시험이 읽는다(#1445)
       - 'api/**'
       - 'build.gradle'
       - 'settings.gradle'
@@ -32,6 +33,7 @@ on:
     paths:
       - 'backend/**'
       - 'proto/**'
+      - 'samples/pose-json/**'   # 관절 좌표 JSON 표본을 시험이 읽는다(#1445)
       - 'api/**'
       - 'build.gradle'
       - 'settings.gradle'
