@@ -1,3 +1,4 @@
+import type { Href } from 'expo-router';
 /**
  * 루트 가드의 판정 — 지금 상태에서 어디로 보내야 하는지(보낼 필요 없으면 null). app/_layout.tsx 가 부른다.
  *
@@ -19,7 +20,7 @@ export type AuthRouteInput = {
   requireLogin: boolean;
 };
 
-export function decideAuthRoute(i: AuthRouteInput): string | null {
+export function decideAuthRoute(i: AuthRouteInput): Href | null {
   if (i.isLoading) return null;
 
   const inAuth = i.firstSegment === '(auth)';

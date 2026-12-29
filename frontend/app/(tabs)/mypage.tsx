@@ -40,6 +40,7 @@ import { noticeService } from '@/services/noticeService';
 import { hasNewNotice } from '@/lib/noticeSeen';
 import { openLegalDocument } from '@/utils/legalLinks';
 import { showHealthNotice } from '@/lib/healthNotice';
+import { errorShape } from '@/utils/apiError';
 
 // 백엔드 WorkoutLevel: STARTER < BEGINNER < INTERMEDIATE < ADVANCED < EXPERT
 const LEVEL_MAP: Record<string, { label: string; desc: string }> = {
@@ -126,7 +127,8 @@ export default function MyPageScreen() {
       const res = await preferenceService.updateTts({ ttsEnabled: next });
       setTts(res.data);
       if (user?.email) queryClient.setQueryData(queryKeys.tts(user.email), res.data);
-    } catch (e: any) {
+    } catch (caught) {
+      const e = errorShape(caught);
       setTts(prev);
       Alert.alert('소리 안내 설정 실패', e?.response?.data?.message ?? '잠시 후 다시 시도해주세요');
     }
@@ -141,7 +143,8 @@ export default function MyPageScreen() {
       const res = await preferenceService.updateTts({ ttsSpeed: rounded });
       setTts(res.data);
       if (user?.email) queryClient.setQueryData(queryKeys.tts(user.email), res.data);
-    } catch (e: any) {
+    } catch (caught) {
+      const e = errorShape(caught);
       setTts(prev);
       Alert.alert('음성 속도 변경 실패', e?.response?.data?.message ?? '잠시 후 다시 시도해주세요');
     }
@@ -178,7 +181,8 @@ export default function MyPageScreen() {
             try {
               await deleteAccount();
               router.replace('/(auth)/login');
-            } catch (e: any) {
+            } catch (caught) {
+              const e = errorShape(caught);
               // 서버 메시지가 그대로 사용자 문구다 — 운동 중이면 «운동을 마친 뒤», 그룹장이면 «양도한 뒤» 안내가 온다.
               Alert.alert(
                 '탈퇴할 수 없어요',
@@ -226,7 +230,7 @@ export default function MyPageScreen() {
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel="내 정보 수정"
-            onPress={() => router.push('/(onboarding)?edit=1' as any)}
+            onPress={() => router.push('/(onboarding)?edit=1')}
             style={styles.editBtnRow}
           >
             <Pencil size={12} color={COLORS.primary} strokeWidth={2} />
@@ -314,11 +318,11 @@ export default function MyPageScreen() {
           <View />
         </View>
         {([
-          { Icon: Megaphone, label: '공지사항', badge: newNotice ? '새 공지' : undefined, onPress: () => router.push('/notices' as any) },
-          { Icon: Mail, label: '문의하기', badge: unreadAnswers > 0 ? '답변 도착' : undefined, onPress: () => router.push('/inquiry' as any) },
+          { Icon: Megaphone, label: '공지사항', badge: newNotice ? '새 공지' : undefined, onPress: () => router.push('/notices') },
+          { Icon: Mail, label: '문의하기', badge: unreadAnswers > 0 ? '답변 도착' : undefined, onPress: () => router.push('/inquiry') },
           { Icon: ShieldAlert, label: '건강 관련 안내', onPress: showHealthNotice },
           // 차단은 커뮤니티 안에서만 생긴다 — 커뮤니티를 끈 빌드에는 보이지 않는다.
-          ...(COMMUNITY_ENABLED ? [{ Icon: Ban, label: '차단한 사용자', onPress: () => router.push('/blocked' as any) }] : []),
+          ...(COMMUNITY_ENABLED ? [{ Icon: Ban, label: '차단한 사용자', onPress: () => router.push('/blocked') }] : []),
           { Icon: FileText, label: '이용약관', onPress: () => { void openLegalDocument('terms'); } },
           { Icon: FileText, label: '개인정보 처리방침', onPress: () => { void openLegalDocument('privacy'); } },
         ] as { Icon: LucideIcon; label: string; badge?: string; onPress: () => void }[]).map(({ Icon, label, badge, onPress }) => (

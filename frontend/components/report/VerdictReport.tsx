@@ -10,6 +10,7 @@ import { queryClient, queryKeys } from '@/lib/queryClient';
 import { useFocusQuery } from '@/lib/useFocusQuery';
 import { reportService } from '@/services/reportService';
 import { isCounted, type RepSyncRate, type VerdictReason, type VerdictReport as Sent } from '@/types/report';
+import { errorShape } from '@/utils/apiError';
 
 // 서버 enum(VerdictReason) 이름이 그대로 저장된다. 항목과 문구는 Claude 선택(사용자 미확정).
 // 세지 않은 시도에는 «세지 않았다» 하나만 고를 수 있다 — 서버도 같은 규칙으로 거절한다(VR003).
@@ -83,7 +84,8 @@ function Sheet({ sessionId, reps, sent, onClose }: {
         ...old.filter((s) => s.counted !== data.counted || s.repNo !== data.repNo), data,
       ]);
       setDone(true);
-    } catch (e: any) {
+    } catch (caught) {
+      const e = errorShape(caught);
       setError(errorText(e, '보내지 못했어요. 잠시 후 다시 시도해주세요.'));
     } finally {
       setBusy(false);

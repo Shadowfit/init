@@ -11,6 +11,7 @@ import { consentService } from '@/services/consentService';
 import { openLegalDocument } from '@/utils/legalLinks';
 import { useAuthStore } from '@/stores/authStore';
 import type { ConsentStatus, ConsentType } from '@/types/consent';
+import { errorShape } from '@/utils/apiError';
 
 // 재동의 화면에서 다루는 문서 — 가입 필수 둘뿐이다. 건강정보 동의는 온보딩의 키·몸무게 단계에서 따로 받는다.
 const DOCS: Partial<Record<ConsentType, { label: string; doc: 'terms' | 'privacy' }>> = {
@@ -58,7 +59,8 @@ export default function ConsentScreen() {
       await refreshConsentStatus();
       // 가드는 로그인 화면에서만 메인으로 보낸다 — 여기서는 직접 이동한다. 온보딩이 안 끝났다면 가드가 이어서 온보딩으로 보낸다.
       router.replace('/(tabs)');
-    } catch (e: any) {
+    } catch (caught) {
+      const e = errorShape(caught);
       devWarn('[consent] 동의 기록 실패', e?.response?.status);
       Alert.alert(
         '동의를 저장하지 못했어요',

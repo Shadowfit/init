@@ -2,10 +2,11 @@ import { useFocusQuery } from '@/lib/useFocusQuery';
 import { queryKeys } from '@/lib/queryClient';
 import { exercisesService } from '@/services/exercisesService';
 import { reportService } from '@/services/reportService';
+import { errorShape } from '@/utils/apiError';
 
 const RETRY_DELAY_MS = 1500;
 const MAX_ATTEMPTS = 12; // ≈ 18초
-const isNotReady = (e: any) => e?.response?.status === 404;
+const isNotReady = (e: unknown) => errorShape(e).response?.status === 404;
 
 /**
  * 리포트와 자세 교정 집계를 불러온다. 리포트가 아직 만들어지는 중(404)이면 잠시 간격을 두고 다시 묻고,

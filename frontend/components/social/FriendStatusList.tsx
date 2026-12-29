@@ -5,17 +5,19 @@ import { Flame } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import { friendService } from '@/services/friendService';
 import type { MemberAttendanceStatus } from '@/types/social';
+import { errorShape } from '@/utils/apiError';
 
 // 백엔드 ErrorResponseDto 는 {status, code, message, timestamp} — code 는 2026-09-23 에 추가됐다.
 // 여기 분기는 아직 HTTP status 로만 하고, 문장은 서버 message(이미 한국어)를 그대로 쓴다.
-function errorMessage(e: any, fallback: string): string {
+function errorMessage(caught: unknown, fallback: string): string {
+  const e = errorShape(caught);
   const status = e?.response?.status;
   if (status === 409) return `${e?.response?.data?.message ?? '오늘은 이미 보냈어요.'} 내일 다시 보낼 수 있어요.`;
   if (status === 403) return '같은 모임의 멤버에게만 보낼 수 있어요.';
   return e?.response?.data?.message ?? fallback;
 }
 
-const isConflict = (e: any) => e?.response?.status === 409;
+const isConflict = (e: unknown) => errorShape(e).response?.status === 409;
 
 // «3일째 운동 완료 ✅» «8일째 운동 중 🔥» «최근 운동 기록이 없어요..» — 레퍼런스 문구 그대로
 export function statusLabel(s: MemberAttendanceStatus): { text: string; tone: 'done' | 'active' | 'idle' } {
@@ -67,7 +69,8 @@ export default function FriendStatusList({ statuses, emptyText = '아직 모임 
       await friendService.nudge(target.memberId);
       setNudged((prev) => new Set(prev).add(target.memberId));
       Alert.alert('재촉 완료', `${target.username}님에게 재촉을 보냈어요 🔥`);
-    } catch (e: any) {
+    } catch (caught) {
+      const e = errorShape(caught);
       if (isConflict(e)) setNudged((prev) => new Set(prev).add(target.memberId));
       Alert.alert('재촉 실패', errorMessage(e, '재촉을 보내지 못했어요. 잠시 후 다시 시도해주세요.'));
     }

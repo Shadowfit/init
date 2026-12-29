@@ -19,6 +19,7 @@ import Button from '@/components/ui/Button';
 import { Alert } from '@/utils/alert';
 import { groupService } from '@/services/groupService';
 import type { Group } from '@/types/social';
+import { errorShape } from '@/utils/apiError';
 
 const CAPTION_MAX = 200;
 
@@ -38,7 +39,7 @@ async function appendPhoto(form: FormData, photo: Photo) {
     const blob = await (await fetch(photo.uri)).blob();
     form.append('photo', blob, photo.fileName);
   } else {
-    form.append('photo', { uri: photo.uri, name: photo.fileName, type: photo.mimeType } as any);
+    form.append('photo', { uri: photo.uri, name: photo.fileName, type: photo.mimeType } as unknown as Blob);
   }
 }
 
@@ -116,7 +117,8 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
         if (photo) await appendPhoto(form, photo);
         await groupService.shareSession(groupId, form);
         ok.push(groupId);
-      } catch (e: any) {
+      } catch (caught) {
+        const e = errorShape(caught);
         const name = groups.find((g) => g.id === groupId)?.name ?? '모임';
         if (e?.response?.status === 409) ok.push(groupId); // 이미 올라가 있음 — 결과적으로 공유된 상태
         else failed.push(`${name}: ${e?.response?.data?.message ?? '네트워크 오류'}`);

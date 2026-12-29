@@ -81,7 +81,7 @@ function RootLayoutNav() {
     // 쓰지 않는 권한을 묻는 건 심사 거절 사유이기도 하다. 운동 알림 같은 다른 푸시가 생기면 이 조건을 다시 본다.
     if (!readyForApp || !COMMUNITY_ENABLED) return;
     void registerPushToken();
-    return listenNotificationTaps(() => router.push('/notifications' as any));
+    return listenNotificationTaps(() => router.push('/notifications'));
   }, [readyForApp, router]);
 
   useEffect(() => {
@@ -90,7 +90,7 @@ function RootLayoutNav() {
       isLoading, isAuthenticated, consentMissing, onboardingCompleted,
       firstSegment: segments[0], onboardingEdit, requireLogin: !__DEV__ || IS_E2E,
     });
-    if (target) router.replace(target as any);
+    if (target) router.replace(target);
   }, [isAuthenticated, isLoading, onboardingCompleted, consentMissing, segments, onboardingEdit]);
 
   return (

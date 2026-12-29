@@ -12,6 +12,7 @@ import LoadError from '@/components/ui/LoadError';
 import { useReloadOnReconnect } from '@/utils/network';
 import type { Notification, PageResponse } from '@/types/social';
 import CommunityRoute from '@/components/ui/CommunityRoute';
+import { errorShape } from '@/utils/apiError';
 
 const PAGE_SIZE = 20;
 type Pages = InfiniteData<PageResponse<Notification>, number>;
@@ -62,9 +63,10 @@ function NotificationsScreen() {
     queryFn: async ({ pageParam }) => {
       try {
         return (await notificationService.list(pageParam, PAGE_SIZE)).data;
-      } catch (e: any) {
+      } catch (caught) {
+        const e = errorShape(caught);
         devWarn('[notifications] status=', e?.response?.status, 'data=', JSON.stringify(e?.response?.data));
-        throw e;
+        throw caught;
       }
     },
     getNextPageParam: (last, _pages, page) => (page + 1 < last.totalPages ? page + 1 : undefined),

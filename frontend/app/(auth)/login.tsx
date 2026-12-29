@@ -36,8 +36,10 @@ import {
   Megaphone,
   type LucideIcon,
 } from '@/components/ui/icons';
+import { errorShape } from '@/utils/apiError';
+import type { Href } from 'expo-router';
 
-const DEV_ROUTES: { label: string; Icon: LucideIcon; path: string }[] = [
+const DEV_ROUTES: { label: string; Icon: LucideIcon; path: Href }[] = [
   { label: '홈', Icon: Home, path: '/(tabs)' },
   { label: '활동', Icon: BarChart3, path: '/(tabs)/activity' },
   { label: '운동', Icon: Film, path: '/(tabs)/exercise' },
@@ -90,9 +92,9 @@ export default function LoginScreen() {
                 {DEV_ROUTES.map(({ label, Icon, path }) => (
                   <TouchableOpacity
                     accessibilityRole="button"
-                    key={path}
+                    key={label}
                     style={styles.devBtn}
-                    onPress={() => router.push(path as any)}
+                    onPress={() => router.push(path)}
                     activeOpacity={0.7}
                   >
                     <Icon size={18} color={COLORS.textSecondary} strokeWidth={2} />
@@ -131,7 +133,8 @@ function LoginForm() {
     setLoading(true);
     try {
       await login({ email: email.trim(), password });
-    } catch (e: any) {
+    } catch (caught) {
+      const e = errorShape(caught);
       const msg = e.response?.data?.message || '로그인에 실패했습니다';
       Alert.alert(suspendedMessage(e) ? '이용이 정지된 계정이에요' : '로그인 실패', msg);
     } finally {
@@ -249,11 +252,13 @@ function SignupForm() {
           { type: 'PRIVACY', version: CONSENT_VERSION.PRIVACY },
         ],
       });
-    } catch (e: any) {
+    } catch (caught) {
+      const e = errorShape(caught);
       devError('[signup] status=', e.response?.status, 'data=', e.response?.data);
       // 금칙어(M001)는 아이디 칸 아래에 보여 준다 — 팝업보다 어느 칸을 고칠지 바로 보인다(문서 40 R5).
       if (e.response?.data?.code === 'M001') {
-        setErrors((prev) => ({ ...prev, username: e.response.data.message }));
+        const { message } = e.response.data;
+        setErrors((prev) => ({ ...prev, username: message }));
         return;
       }
       const msg =

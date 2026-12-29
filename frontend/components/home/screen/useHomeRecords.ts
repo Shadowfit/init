@@ -1,3 +1,4 @@
+import type { CalendarProps } from 'react-native-calendars';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { devError, devWarn } from '@/utils/devLog';
@@ -10,8 +11,8 @@ import { syncColor } from '@/constants/sync';
 import type { CalendarMainResponse, CalendarDay, DailyActivityResponse } from '@/types/report';
 
 // 백엔드 records 를 react-native-calendars 의 markedDates 형식으로 변환
-export function buildMarkedDates(records: CalendarDay[]): Record<string, any> {
-  const marked: Record<string, any> = {};
+export function buildMarkedDates(records: CalendarDay[]): NonNullable<CalendarProps['markedDates']> {
+  const marked: NonNullable<CalendarProps['markedDates']> = {};
   for (const r of records) {
     if (!r.hasRecord) continue;
     // 정석(≥ 80) 라임 / 교정 필요(≥ 60) 주황 / 위험 빨강 — 기록만 있고 점수가 없는 날은 라임

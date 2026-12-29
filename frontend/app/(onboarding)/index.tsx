@@ -37,6 +37,7 @@ import type {
 import { memberService } from '@/services/memberService';
 import { queryClient, queryKeys } from '@/lib/queryClient';
 import { useAuthStore } from '@/stores/authStore';
+import { errorShape } from '@/utils/apiError';
 
 const TOTAL_STEPS = 4; // 레벨·키·몸무게·페르소나 (기준 영상 선택은 #802 로 없어졌다)
 
@@ -134,7 +135,8 @@ export default function OnboardingScreen() {
       queryClient.invalidateQueries({ queryKey: queryKeys.onboardingAll });
       markOnboardingCompleted(); // 가드가 (onboarding) 으로 다시 안 빠지게
       router.replace('/(tabs)');
-    } catch (e: any) {
+    } catch (caught) {
+      const e = errorShape(caught);
       devError('[onboarding patch] status=', e.response?.status, 'data=', e.response?.data);
       const msg = e.response?.data?.message || '온보딩 저장에 실패했습니다';
       Alert.alert(`온보딩 실패 (${e.response?.status ?? 'no-response'})`, msg);

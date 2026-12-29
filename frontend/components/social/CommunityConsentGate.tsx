@@ -11,6 +11,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { Alert } from '@/utils/alert';
 import { devWarn } from '@/utils/devLog';
 import { openLegalDocument } from '@/utils/legalLinks';
+import { errorShape } from '@/utils/apiError';
 
 // Claude 선택(사용자 미확정) — 문구. 문서 40 R6 의 «무관용·24시간 내 검토» 와 이미 있는 기능(신고·차단·정지)만 적었다.
 // «24시간» 은 운영자가 지켜야 하는 약속이라 약관 문구와 함께 법률 검토 때 확정한다(docs/legal/terms-of-service.md 제6조).
@@ -65,7 +66,8 @@ function CommunityConsent({ onAgreed }: { onAgreed: () => Promise<void> }) {
       const { data } = await consentService.getStatus();
       await consentService.record([{ type: 'COMMUNITY', version: data.current.COMMUNITY }]);
       await onAgreed();
-    } catch (e: any) {
+    } catch (caught) {
+      const e = errorShape(caught);
       devWarn('[consent] 커뮤니티 동의 기록 실패', e?.response?.status);
       Alert.alert('동의를 저장하지 못했어요', e?.response?.data?.message ?? '잠시 후 다시 시도해주세요');
     } finally {
