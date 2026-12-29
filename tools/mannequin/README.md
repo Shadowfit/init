@@ -1,6 +1,6 @@
 # 3D 시범 인체 모델 다시 만들기
 
-`frontend/components/exercise/mannequin/bodyModel.ts`(GLB base64)와 `gltfLoader.ts`는 이 폴더의 스크립트로 만든 자동 생성 파일입니다.
+`frontend/components/exercise/mannequin/body.glb`와 `gltfLoader.ts`는 이 폴더의 스크립트로 만든 자동 생성 파일입니다.
 
 ## 필요한 것
 - Python 3.13 + `pip install bpy==5.2.2` (Blender를 파이썬 모듈로 실행)
@@ -15,7 +15,7 @@ python bake_masks.py        # 근육 부위 마스크 8개를 정점 속성 _MAS
 node optimize_glb.mjs body.glb body.q.glb   # 안 쓰는 색 속성 제거 + 양자화 (1.46MB → 0.60MB)
 node bundle_gltfloader.mjs  # GLTFLoader 를 전역 THREE 용 IIFE 로 묶기 → gltfloader.min.js
 ```
-그다음 `body.q.glb`를 base64로 `bodyModel.ts`에, `gltfloader.min.js`를 JSON 문자열로 `gltfLoader.ts`에 넣습니다 (파일 머리 주석 형식 그대로).
+그다음 `body.q.glb`를 `body.glb`로 복사하고, `gltfloader.min.js`를 JSON 문자열로 `gltfLoader.ts`에 넣습니다 (파일 머리 주석 형식 그대로).
 
 ## 마스크 순서
 - `_MASKA` = (대퇴사두근, 대둔근, 햄스트링, 내전근)

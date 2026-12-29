@@ -17,3 +17,7 @@ scripts/backup/*.sh text eol=lf
 # 인프라 파일은 리눅스 호스트·CI 에서 쓰인다 — deploy.sh·systemd 유닛·user_data 가 CRLF 로 풀리면
 # 셰뱅과 유닛 파싱이 깨진다. Terraform 도 LF 로 통일한다.
 infra/** text eol=lf
+
+# 3D 시범 자료 — 받은 그대로 둔다(줄바꿈을 바꾸지 않는다)
+frontend/components/exercise/mannequin/*.glb binary
+frontend/components/exercise/mannequin/three.min.txt -text -diff
