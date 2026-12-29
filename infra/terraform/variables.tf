@@ -30,18 +30,33 @@ variable "root_volume_gb" {
   description = "루트 볼륨(OS·Docker 이미지) 크기"
   type        = number
   default     = 30
+
+  validation {
+    condition     = var.root_volume_gb >= 1
+    error_message = "root_volume_gb 는 1 이상이어야 한다."
+  }
 }
 
 variable "data_volume_gb" {
   description = "MySQL 데이터·기준 영상용 별도 EBS 크기. 합성 1억 행을 올릴 용도가 아니라 서비스 운영 규모 기준이다"
   type        = number
   default     = 50
+
+  validation {
+    condition     = var.data_volume_gb >= 1
+    error_message = "data_volume_gb 는 1 이상이어야 한다."
+  }
 }
 
 variable "allowed_cidrs" {
   description = "80·443(Caddy 앞단)에 접근을 허용할 CIDR. SSH 는 열지 않는다(SSM 사용)"
   type        = list(string)
   default     = ["0.0.0.0/0"]
+
+  validation {
+    condition     = alltrue([for c in var.allowed_cidrs : can(cidrnetmask(c))])
+    error_message = "allowed_cidrs 는 IPv4 CIDR 이어야 한다 (예: 203.0.113.0/24)."
+  }
 }
 
 variable "github_repository" {
@@ -70,6 +85,11 @@ variable "concurrent_sessions" {
   EOT
   type        = number
   default     = 6
+
+  validation {
+    condition     = var.concurrent_sessions >= 1
+    error_message = "concurrent_sessions 는 1 이상이어야 한다."
+  }
 }
 
 variable "ai_worker_count" {
@@ -80,6 +100,11 @@ variable "ai_worker_count" {
   EOT
   type        = number
   default     = 3
+
+  validation {
+    condition     = var.ai_worker_count >= 1
+    error_message = "ai_worker_count 는 1 이상이어야 한다."
+  }
 }
 
 variable "backend_mem_mib" {
@@ -98,6 +123,11 @@ variable "backup_retention_days" {
   description = "S3 에 보관할 덤프 일수. 요구 사항에서 유도한 값이 아니라 임의의 시작값이다"
   type        = number
   default     = 30
+
+  validation {
+    condition     = var.backup_retention_days >= 1 && var.backup_retention_days <= 30
+    error_message = "backup_retention_days 는 1~30 이어야 한다 — 이전 판 7일을 더해 계정 삭제 안내문의 37일 안이어야 한다."
+  }
 }
 
 variable "name" {

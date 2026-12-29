@@ -95,6 +95,13 @@ jobs:
       - name: validate
         run: terraform validate
 
+      # 깨지면 크게 잘못되는 규칙 (#1518). 가짜 공급자로 plan 만 하므로 AWS 자격이 필요 없다.
+      - name: 규칙 시험 (terraform test)
+        run: terraform test
+
+      - name: 규칙 시험 (.tf 파일 검사)
+        run: python test_rules.py -v
+
   # 알림 경로의 파이썬 — 알람 전달 Lambda(SNS → Discord), 배포 결과 글(§1-13), Terraform 어긋남 글. AWS 없이 돈다.
   # 이 둘은 원래 CI 에서 안 돌았다(Lambda 시험은 손으로만).
   alert-scripts:
