@@ -199,6 +199,16 @@ async function endSuspendedSession(message: string): Promise<void> {
   Alert.alert('이용이 정지된 계정이에요', message);
 }
 
+// 서버 결함(5xx)이면 안내 문구 뒤에 문의 번호를 붙인다 (#1506). 번호는 백엔드가 모든 응답에 싣는 X-Request-Id 이고 로그의 cid 다.
+// 화면들이 서버의 message 를 그대로 보여 주므로 여기 한 곳에서 한다. 4xx 는 사용자가 고칠 수 있는 것이라 붙이지 않고,
+// 서버에 닿지 못한 오류는 번호가 없어 화면의 «네트워크» 문구가 그대로 나간다.
+function attachRequestNumber(error: any): void {
+  const response = error?.response;
+  const id = response?.headers?.['x-request-id'];
+  if (!id || response.status < 500 || typeof response.data?.message !== 'string') return;
+  response.data = { ...response.data, message: `${response.data.message}\n문의 번호: ${id}` };
+}
+
 // 응답 인터셉터: 401 이면 **먼저 재발급을 시도**하고, 그래도 안 되면 강제 로그아웃 (이슈 #135).
 //
 // 예전에는 401 을 받으면 곧바로 forceLogout 이었다. 그래서 서버에 재발급이 생겨도 효과가 0
@@ -209,6 +219,7 @@ async function endSuspendedSession(message: string): Promise<void> {
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
+    attachRequestNumber(error);
     const status = error.response?.status;
     const config = error.config;
     const hadAuthHeader = !!config?.headers?.Authorization;
