@@ -24,6 +24,7 @@ on:
       - 'frontend/**'
       - 'admin-web/src/api.gen.ts'
       - 'api/**'
+      - 'samples/pose-json/**'   # 관절 좌표 JSON 표본을 시험이 읽는다(#1445)
       - 'tools/api-types/**'
       - '.github/workflows/frontend-test.yml'
       # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
@@ -37,6 +38,7 @@ on:
       - 'frontend/**'
       - 'admin-web/src/api.gen.ts'
       - 'api/**'
+      - 'samples/pose-json/**'   # 관절 좌표 JSON 표본을 시험이 읽는다(#1445)
       - 'tools/api-types/**'
       - '.github/workflows/frontend-test.yml'
       # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
