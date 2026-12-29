@@ -135,3 +135,13 @@ it('목표를 고르면 저장하고 진행 상황을 보인다', async () => {
   expect(mockCreateGoal).toHaveBeenCalledWith(3);
   expect(screen.getByText('목표 변경')).toBeTruthy();
 });
+
+it('통계를 받기 전에는 0일·0% 가 아니라 - 를 보인다', async () => {
+  const { reportService } = require('@/services/reportService');
+  reportService.getCalendar.mockReturnValueOnce(new Promise(() => {}));
+  await render(<HomeScreen />);
+
+  expect(screen.getAllByText('-')).toHaveLength(3);
+  expect(screen.queryByText('0일')).toBeNull();
+  expect(screen.queryByText('0%')).toBeNull();
+});
