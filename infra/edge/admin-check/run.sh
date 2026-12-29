@@ -43,4 +43,7 @@ ADMIN_ALLOWED_IPS="198.51.100.7/32 203.0.113.10/32"; up
 check <<EOF
 허용 목록 안은 통과|$W/api/admin/members|path=/admin/members
 EOF
+
+# 막아 둔 주소 목록(infra/edge/blocked-paths.txt) 가운데 앞단이 막는 것 (#1403)
+docker compose -p $P exec -T exposure python3 /repo/scripts/ci/check_exposure.py --domain check.internal --edge-only || FAIL=1
 exit $FAIL

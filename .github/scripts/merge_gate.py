@@ -57,6 +57,7 @@ QUEUE_WORKFLOWS = [
     "backend-test.yml",
     "backup-scripts-test.yml",
     "docs-check.yml",
+    "exposure-check.yml",
     "frontend-test.yml",
     "host-firewall-test.yml",
     "host-units-test.yml",

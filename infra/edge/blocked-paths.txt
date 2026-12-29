@@ -1,0 +1,23 @@
+# 밖에서 막혀 있어야 하는 주소 (#1403). scripts/ci/check_exposure.py 가 읽는다.
+#
+#   확인하는 곳 | 주소 앞부분 | 경로 | 기대 상태 코드
+#
+# edge   = 앞단(infra/edge/Caddyfile)이 막는다. PR 검사(가짜 뒷단)와 매주 운영 확인 둘 다 본다.
+# server = 뒷단 설정이 막는다. 가짜 뒷단으로는 알 수 없어 매주 운영 확인만 본다.
+# 주소 앞부분: api · ai · root(도메인 자체).
+edge|api|/admin|404
+edge|api|/admin/members|404
+edge|api|/%61dmin/members|404
+edge|api|//admin/members|404
+edge|api|/admin;x=1/members|404
+edge|ai|/metrics|404
+edge|root|/api/admin/members|404
+edge|root|/api/member/login|404
+server|api|/actuator|401,403,404
+server|api|/actuator/health|401,403,404
+server|api|/actuator/prometheus|401,403,404
+server|api|/swagger-ui.html|401,403,404
+server|api|/swagger-ui/index.html|401,403,404
+server|api|/v3/api-docs|401,403,404
+server|ai|/docs|404
+server|ai|/openapi.json|404

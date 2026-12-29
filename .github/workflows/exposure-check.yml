@@ -1,0 +1,64 @@
+name: 막아 둔 주소 확인
+
+# 내부용 주소·API 문서·관리자 경로가 설정 변경으로 다시 열리는 것을 잡는다 (#1403, attack-surface-review-2026-12-09 §8-5).
+#
+# PR: 운영 Caddyfile 에 가짜 뒷단을 붙여 앞단 규칙을 본다(infra/edge/admin-check). 뒷단 설정이 막는 주소는 여기서 모른다.
+# 매주: 운영 주소를 밖에서 본다. user-flow-probe 와 같은 변수(DEPLOY_ENABLED·SITE_DOMAIN)가 있을 때만 돈다.
+#       서버에 닿지 않으면 이슈를 만들지도 닫지도 않는다. 요청 제한 시험은 넣지 않는다.
+# 목록: infra/edge/blocked-paths.txt
+
+on:
+  workflow_dispatch:   # 머지 큐에서 머지 관문이 부른다(.github/scripts/merge_gate.py «머지 큐»)
+  pull_request:
+    paths:
+      - 'infra/edge/**'
+      - 'admin-web/Caddyfile'
+      - 'scripts/ci/check_exposure.py'
+      - '.github/workflows/exposure-check.yml'
+  schedule:
+    - cron: '27 0 * * 1'   # 월요일 09:27 KST. Claude 선택(사용자 미확정): 시각
+
+concurrency:
+  group: exposure-check-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  edge:
+    name: 앞단 규칙
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sh infra/edge/admin-check/run.sh
+
+  production:
+    name: 운영 주소
+    if: github.event_name == 'schedule' && vars.DEPLOY_ENABLED == 'true' && vars.SITE_DOMAIN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: 밖에서 확인하고 다르면 이슈로 남긴다
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DOMAIN: ${{ vars.SITE_DOMAIN }}
+          TITLE: 운영에서 막아 둔 주소 확인이 실패했다
+        run: |
+          code=0
+          python3 scripts/ci/check_exposure.py --domain "$DOMAIN" > result.txt || code=$?
+          cat result.txt
+          case "$code" in
+            0) bash .github/scripts/upsert_issue.sh --close "$TITLE" ;;
+            3) echo "::warning::서버에 닿지 않아 확인하지 못했다" ;;
+            *) # 저장소가 공개라 열린 주소를 이슈에 적지 않는다. 실행 기록에서 본다.
+               echo "확인이 실패했다: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > body.md
+               bash .github/scripts/upsert_issue.sh "$TITLE" body.md
+               exit 1 ;;
+          esac

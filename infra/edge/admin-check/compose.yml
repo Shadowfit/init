@@ -22,7 +22,17 @@ services:
     volumes: ["${EDGE_CADDYFILE:-../Caddyfile}:/etc/caddy/Caddyfile:ro"]
     networks:
       back: {}
-      front: { ipv4_address: 203.0.113.2, aliases: [api.check.internal, admin.check.internal] }
+      front: { ipv4_address: 203.0.113.2, aliases: [api.check.internal, admin.check.internal, ai.check.internal, check.internal] }
+  ai-nginx:                # AI 앞단 자리의 가짜. 무엇이든 200 이라, 앞단이 안 막으면 검사가 잡는다
+    <<: *caddy
+    volumes: ["./ai.Caddyfile:/etc/caddy/Caddyfile:ro"]
+    networks: [back]
+  exposure:                # 막아 둔 주소 확인(scripts/ci/check_exposure.py)
+    image: python:3.13-alpine
+    entrypoint: ["sleep", "600"]
+    volumes: ["../../..:/repo:ro"]
+    networks:                # 고정 IP — 안 주면 edge·client 의 주소를 먼저 가져간다
+      front: { ipv4_address: 203.0.113.20 }
   client:
     <<: *caddy
     entrypoint: ["sleep", "600"]
