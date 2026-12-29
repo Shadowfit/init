@@ -1,0 +1,12 @@
+frames=15 bytes={'grpc': 58414, 'rest_str': 65983, 'rest_obj': 61003}
+  grpc      send_cpu median=0.322 [0.315, 0.405]  send_wall median=0.468 [0.447, 0.611]  encode_cpu median=0.214 [0.210, 0.217]
+  rest_str  send_cpu median=0.627 [0.621, 0.644]  send_wall median=0.753 [0.729, 0.793]  encode_cpu median=0.239 [0.235, 0.241]
+  rest_obj  send_cpu median=0.532 [0.526, 0.543]  send_wall median=0.636 [0.614, 0.666]  encode_cpu median=0.168 [0.167, 0.169]
+frames=37 bytes={'grpc': 144202, 'rest_str': 162833, 'rest_obj': 150549}
+  grpc      send_cpu median=0.796 [0.782, 0.815]  send_wall median=1.210 [1.192, 1.258]  encode_cpu median=0.541 [0.536, 0.544]
+  rest_str  send_cpu median=1.095 [1.084, 1.100]  send_wall median=1.384 [1.372, 1.395]  encode_cpu median=0.590 [0.587, 0.593]
+  rest_obj  send_cpu median=0.892 [0.878, 0.908]  send_wall median=1.166 [1.144, 1.196]  encode_cpu median=0.415 [0.412, 0.416]
+frames=90 bytes={'grpc': 350867, 'rest_str': 396161, 'rest_obj': 366281}
+  grpc      send_cpu median=1.705 [1.691, 1.716]  send_wall median=2.400 [2.385, 2.418]  encode_cpu median=1.385 [1.378, 1.400]
+  rest_str  send_cpu median=2.077 [2.069, 2.094]  send_wall median=2.416 [2.406, 2.435]  encode_cpu median=1.491 [1.483, 1.496]
+  rest_obj  send_cpu median=1.606 [1.597, 1.621]  send_wall median=1.932 [1.918, 1.951]  encode_cpu median=1.046 [1.039, 1.049]

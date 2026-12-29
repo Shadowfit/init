@@ -22,6 +22,7 @@
 | [0012](./0012-liveness-based-session-timeout.md) | 마지막 활동 시각으로 세션 타임아웃 판정 |
 | [0013](./0013-rep-resolution-worst-section.md) | 가장 낮은 점수를 회차 단위로 계산 |
 | [0014](./0014-detect-pose-on-device-keep-analysis-on-server.md) | 관절은 휴대폰에서 찾고 판정은 서버에서 처리 |
+| [0015](./0015-replace-grpc-with-restclient.md) | Spring↔AI 통신을 gRPC에서 RestClient + nginx 라우팅으로 전환(구현 전) |
 
 ## `decisions/`와 다른 점
 
