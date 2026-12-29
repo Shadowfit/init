@@ -103,6 +103,11 @@ def problems(schema, desc):
             out.append(f"테이블 {t}: description 이 비었다")
         if d.get("group") not in desc["groups"]:
             out.append(f"테이블 {t}: group 이 groups 목록에 없다")
+        if d.get("grade") not in desc["grades"]:
+            out.append(f"테이블 {t}: grade 가 grades 목록에 없다")
+        for key in ("owner", "keep", "erase"):
+            if not d.get(key, "").strip():
+                out.append(f"테이블 {t}: {key} 가 비었다")
         columns = {c["column"] for c in info["columns"]}
         for c in info["columns"]:
             if not d.get("columns", {}).get(c["column"], "").strip():
@@ -154,6 +159,13 @@ def render(schema, latest, desc):
             if c not in fk_columns:
                 out.append(f"    {target.partition('.')[0]} ||..o{{ {t} : \"{c}\"")
     out.append("```")
+
+    out += ["", "## 등급과 보존", "",
+            "등급의 뜻과 DB 밖의 복사본은 [데이터 분류](27-data-classification.md)에 있습니다.", "",
+            "| 테이블 | 등급 | 책임지는 기능 | 보존 기간과 이유 | 지우는 작업 |", "|---|---|---|---|---|"]
+    for t in sorted(schema):
+        d = tables[t]
+        out.append(f"| `{t}` | {cell(d['grade'])} | {cell(d['owner'])} | {cell(d['keep'])} | {cell(d['erase'])} |")
 
     for group in desc["groups"]:
         out += ["", f"## {group}"]

@@ -15,9 +15,10 @@ def schema():
 
 
 def desc():
-    return {"groups": ["g"], "tables": {
-        "a": {"group": "g", "description": "A", "columns": {"id": "키"}},
-        "b": {"group": "g", "description": "B", "columns": {"id": "키", "a_id": "A"}, "links": {"a_id": "a.id"}}}}
+    meta = {"group": "g", "grade": "내부", "owner": "o", "keep": "k", "erase": "e"}
+    return {"groups": ["g"], "grades": ["내부"], "tables": {
+        "a": {**meta, "description": "A", "columns": {"id": "키"}},
+        "b": {**meta, "description": "B", "columns": {"id": "키", "a_id": "A"}, "links": {"a_id": "a.id"}}}}
 
 
 class ProblemsTest(unittest.TestCase):
@@ -41,6 +42,12 @@ class ProblemsTest(unittest.TestCase):
         found = dd.problems(s, desc())
         self.assertIn("컬럼 a.id: 설명은 있는데 컬럼이 없다", found)
         self.assertIn("테이블 b: 설명은 있는데 테이블이 없다", found)
+
+    def test_table_without_retention(self):
+        d = desc()
+        del d["tables"]["a"]["keep"]
+        d["tables"]["a"]["grade"] = "?"
+        self.assertEqual(["테이블 a: grade 가 grades 목록에 없다", "테이블 a: keep 가 비었다"], dd.problems(schema(), d))
 
     def test_broken_link(self):
         d = desc()
