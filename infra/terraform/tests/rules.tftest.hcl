@@ -122,6 +122,14 @@ run "rules" {
     ]) && length(aws_s3_bucket_lifecycle_configuration.backup.rule) > 0
     error_message = "[규칙 6] 백업 사본이 37일 넘게 남거나 지우는 규칙이 꺼져 있다."
   }
+  # 만료 규칙이 덤프가 실제로 쌓이는 곳(user_data.sh.tftpl 의 mysql/)을 가리키는지
+  assert {
+    condition = anytrue([
+      for r in aws_s3_bucket_lifecycle_configuration.backup.rule :
+      r.status == "Enabled" && try(r.filter[0].prefix == "mysql/", false)
+    ])
+    error_message = "[규칙 6] mysql/ 아래 백업을 지우는 규칙이 없다."
+  }
   assert {
     condition     = aws_s3_bucket_versioning.backup.versioning_configuration[0].status == "Enabled"
     error_message = "[규칙 6] 백업 버킷의 버전 관리가 꺼져 있다."
@@ -146,7 +154,7 @@ run "rules" {
   assert {
     condition = alltrue([
       for s in data.aws_iam_policy_document.host.statement :
-      join(",", sort(s.actions)) == "s3:PutObject"
+      join(",", sort(s.actions)) == "s3:PutObject" && s.effect != "Deny"
       if anytrue([for r in s.resources : startswith(r, "arn:aws:s3:::mock-backup")])
     ])
     error_message = "[규칙 8] 서버가 백업 버킷에 쓰기 말고 다른 것을 할 수 있다."
@@ -165,6 +173,18 @@ run "rules" {
       ] if contains(s.resources, "*")
     ]))
     error_message = "[규칙 8] 서버에 «모든 자원» 대상의 S3 권한이 있다."
+  }
+  # arn:aws:s3:::*/* 같은 와일드카드로 백업에 닿지 못하게, S3 권한의 대상은 우리 버킷 셋뿐이다.
+  assert {
+    condition = alltrue(flatten([
+      for s in data.aws_iam_policy_document.host.statement : [
+        for r in s.resources : anytrue([
+          for b in ["mock-backup", "mock-deploy", "mock-feed-photos"] :
+          r == "arn:aws:s3:::${b}" || startswith(r, "arn:aws:s3:::${b}/")
+        ])
+      ] if anytrue([for a in s.actions : startswith(a, "s3") || a == "*"])
+    ]))
+    error_message = "[규칙 8] 서버의 S3 권한 대상이 우리 버킷 밖으로 넓다."
   }
 
   # 9. 배포 권한은 main 브랜치만
@@ -199,6 +219,17 @@ run "ai_memory_formula" {
     condition     = local.ai_mem_mib == 4113
     error_message = "[규칙 10] AI 메모리 한도 식이 바뀌었다."
   }
+}
+
+# 0 은 «1 이상» 에 걸리므로 소수는 따로 본다.
+run "reject_fractional_workers" {
+  command = plan
+
+  variables {
+    ai_worker_count = 1.5
+  }
+
+  expect_failures = [var.ai_worker_count]
 }
 
 # 변수에 잘못된 값이 들어오면 멈춘다.

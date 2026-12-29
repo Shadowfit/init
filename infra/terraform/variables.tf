@@ -102,8 +102,8 @@ variable "ai_worker_count" {
   default     = 3
 
   validation {
-    condition     = var.ai_worker_count >= 1
-    error_message = "ai_worker_count 는 1 이상이어야 한다."
+    condition     = var.ai_worker_count >= 1 && var.ai_worker_count == floor(var.ai_worker_count)
+    error_message = "ai_worker_count 는 1 이상의 정수여야 한다."
   }
 }
 
