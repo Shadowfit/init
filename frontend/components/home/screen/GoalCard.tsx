@@ -88,7 +88,7 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
   return (
     <View style={styles.goalCard}>
       <View style={styles.goalHeading}>
-        <Target size={20} color={COLORS.primary} strokeWidth={2} />
+        <Target size={20} color={COLORS.decor} strokeWidth={2} />
         <Text style={styles.goalEyebrow}>나의 운동 약속</Text>
       </View>
       {goalLoading ? (

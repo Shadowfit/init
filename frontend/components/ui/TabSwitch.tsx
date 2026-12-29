@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.sm,
   },
   activeTab: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.selected,
   },
   tabText: {
     fontSize: FONT_SIZE.md,
@@ -53,6 +53,6 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
   },
   activeTabText: {
-    color: COLORS.black,
+    color: COLORS.onSelected,
   },
 });

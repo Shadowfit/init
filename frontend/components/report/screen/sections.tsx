@@ -24,7 +24,7 @@ export function SummaryCard({ Icon, value, label, highlight }: {
     <View style={[styles.summaryCard, highlight && styles.summaryCardPrimary]}>
       <Icon
         size={20}
-        color={highlight ? COLORS.primary : COLORS.textSecondary}
+        color={highlight ? COLORS.emphasis : COLORS.textSecondary}
         strokeWidth={2}
       />
       <Text style={styles.summaryValue}>{value}</Text>
@@ -47,7 +47,7 @@ export function Delta({ label, value, unit, redBelow }: { label: string; value: 
     );
   }
   const bigDrop = redBelow != null && value < redBelow;
-  const color = value > 0 ? COLORS.primary : bigDrop ? COLORS.error : COLORS.textSecondary;
+  const color = value > 0 ? COLORS.good : bigDrop ? COLORS.error : COLORS.textSecondary;
   const shown = Number.isInteger(value) ? value : Math.round(value * 10) / 10;
   return (
     <View style={styles.delta}>
@@ -60,7 +60,7 @@ export function Delta({ label, value, unit, redBelow }: { label: string; value: 
 // 축 점수 색 — 백엔드 gradeOf 컷오프와 맞춘다: 75 이상(좋아요·매우 정확) 라임 · 60~74(양호) 주황 · 60 미만 빨강.
 // 예전엔 점수와 상관없이 라임이라 64점 «양호해요» 도 만점처럼 보였다.
 function axisColor(score: number): string {
-  if (score >= 75) return COLORS.primary;
+  if (score >= 75) return COLORS.good;
   if (score >= 60) return COLORS.warning;
   return COLORS.error;
 }
@@ -280,7 +280,7 @@ export function AiSafetySection({ text }: { text: string }) {
   return (
     <View style={styles.section}>
       <View style={styles.sectionTitleRow}>
-        <Sparkles size={18} color={COLORS.primary} strokeWidth={2} />
+        <Sparkles size={18} color={COLORS.decor} strokeWidth={2} />
         <Text style={styles.sectionTitle}>AI 안전 리포트</Text>
       </View>
       <View style={styles.aiCard}>

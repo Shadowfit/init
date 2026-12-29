@@ -168,7 +168,7 @@ export function buildCoaching(report: SessionReportResponse): Coaching | null {
 export default function CoachingSummary({ report }: { report: SessionReportResponse }) {
   const coaching = buildCoaching(report);
   if (!coaching) return null;
-  const accent = coaching.tone === 'good' ? COLORS.success : COLORS.primary;
+  const accent = coaching.tone === 'good' ? COLORS.success : COLORS.highlight;
 
   return (
     <View style={[styles.card, { borderColor: accent }]}>

@@ -42,7 +42,7 @@ export default function Checkbox({
         testID={testID}
       >
         <View style={[styles.box, checked && styles.boxChecked, error && !checked && styles.boxError]}>
-          {checked && <Check size={14} color={COLORS.primaryText} strokeWidth={3} />}
+          {checked && <Check size={14} color={COLORS.onSelected} strokeWidth={3} />}
         </View>
         <Text style={styles.label}>
           {tag ? <Text style={tag === '필수' ? styles.tagRequired : styles.tagOptional}>[{tag}] </Text> : null}
@@ -87,8 +87,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
   },
   boxChecked: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
+    backgroundColor: COLORS.selected,
+    borderColor: COLORS.selected,
   },
   boxError: {
     borderColor: COLORS.error,
@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZE.sm,
     color: COLORS.text,
   },
-  tagRequired: { color: COLORS.primary },
+  tagRequired: { color: COLORS.emphasis },
   tagOptional: { color: COLORS.textMuted },
   view: {
     fontSize: FONT_SIZE.sm,

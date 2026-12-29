@@ -76,7 +76,7 @@ function BlockedScreen() {
       {failed && !items ? (
         <LoadError message="차단한 사용자를 불러오지 못했어요." onRetry={reload} />
       ) : !items ? (
-        <ActivityIndicator color={COLORS.primary} style={{ marginTop: SPACING.xxxl }} />
+        <ActivityIndicator color={COLORS.progress} style={{ marginTop: SPACING.xxxl }} />
       ) : items.length === 0 ? (
         <Text style={styles.empty}>차단한 사용자가 없어요.</Text>
       ) : (

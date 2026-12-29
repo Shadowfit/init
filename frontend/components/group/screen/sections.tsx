@@ -22,7 +22,7 @@ export function GroupInfoCard({ detail, memberCount, isOwner, onShare, onRegener
         <View style={styles.badge}><Text style={styles.badgeText}>멤버 {memberCount}명</Text></View>
         {isOwner && (
           <View style={[styles.badge, styles.badgeOwner]}>
-            <Crown size={12} color={COLORS.black} strokeWidth={2.5} />
+            <Crown size={12} color={COLORS.onHighlight} strokeWidth={2.5} />
             <Text style={[styles.badgeText, styles.badgeOwnerText]}>그룹장</Text>
           </View>
         )}
@@ -33,7 +33,7 @@ export function GroupInfoCard({ detail, memberCount, isOwner, onShare, onRegener
           <Text style={styles.code}>{detail.inviteCode}</Text>
         </View>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="초대 코드 공유" style={styles.codeBtn} onPress={onShare}>
-          <Share2 size={16} color={COLORS.primary} strokeWidth={2} />
+          <Share2 size={16} color={COLORS.action} strokeWidth={2} />
           <Text style={styles.codeBtnText}>공유</Text>
         </TouchableOpacity>
         {isOwner && (
@@ -73,7 +73,7 @@ export function MemberRow({ members, meId, blockedIds, onPressMember, onInvite }
             <View style={styles.memberAvatar}>
               <Text style={styles.memberAvatarText}>{m.username.slice(0, 1)}</Text>
               {m.role === 'OWNER' && (
-                <View style={styles.crown}><Crown size={10} color={COLORS.black} strokeWidth={2.5} /></View>
+                <View style={styles.crown}><Crown size={10} color={COLORS.onHighlight} strokeWidth={2.5} /></View>
               )}
             </View>
             <Text style={styles.memberName} numberOfLines={1}>
@@ -85,9 +85,9 @@ export function MemberRow({ members, meId, blockedIds, onPressMember, onInvite }
       })}
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="친구 초대" style={styles.memberChip} onPress={onInvite} activeOpacity={0.8}>
         <View style={[styles.memberAvatar, styles.memberAvatarAdd]}>
-          <UserPlus size={18} color={COLORS.primary} strokeWidth={2} />
+          <UserPlus size={18} color={COLORS.action} strokeWidth={2} />
         </View>
-        <Text style={[styles.memberName, { color: COLORS.primary }]}>초대</Text>
+        <Text style={[styles.memberName, { color: COLORS.action }]}>초대</Text>
       </TouchableOpacity>
     </ScrollView>
   );
@@ -118,10 +118,10 @@ export function AttendanceCalendar({ attendance, viewYear, viewMonth, fallbackMe
           calendarBackground: COLORS.card,
           textSectionTitleColor: COLORS.textSecondary,
           dayTextColor: COLORS.text,
-          todayTextColor: COLORS.primary,
+          todayTextColor: COLORS.emphasis,
           monthTextColor: COLORS.text,
           textDisabledColor: COLORS.textMuted,
-          arrowColor: COLORS.primary,
+          arrowColor: COLORS.action,
           textMonthFontWeight: '700',
           textDayFontSize: 14,
           textMonthFontSize: 16,

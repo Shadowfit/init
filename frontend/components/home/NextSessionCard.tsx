@@ -74,7 +74,7 @@ export default function NextSessionCard({ enabled }: Props) {
 function Heading() {
   return (
     <View style={styles.heading}>
-      <Sparkles size={20} color={COLORS.primary} strokeWidth={2} />
+      <Sparkles size={20} color={COLORS.decor} strokeWidth={2} />
       <Text style={styles.eyebrow}>다음 스쿼트 추천</Text>
     </View>
   );
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
   },
   heading: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
-  eyebrow: { color: COLORS.primary, fontSize: FONT_SIZE.sm, fontWeight: '700' },
+  eyebrow: { color: COLORS.emphasis, fontSize: FONT_SIZE.sm, fontWeight: '700' },
   statsRow: { flexDirection: 'row', gap: SPACING.sm },
   stat: {
     flex: 1,

@@ -76,7 +76,7 @@ export default function HomeScreen() {
           [selectedDate]: {
             ...baseMarked[selectedDate],
             selected: true,
-            selectedColor: COLORS.primary,
+            selectedColor: COLORS.selected,
           },
         }
       : {}),
@@ -144,11 +144,11 @@ export default function HomeScreen() {
               calendarBackground: COLORS.card,
               textSectionTitleColor: COLORS.textSecondary,
               dayTextColor: COLORS.text,
-              todayTextColor: COLORS.primary,
-              selectedDayTextColor: COLORS.black,
+              todayTextColor: COLORS.emphasis,
+              selectedDayTextColor: COLORS.onSelected,
               monthTextColor: COLORS.text,
               textDisabledColor: COLORS.textMuted,
-              arrowColor: COLORS.primary,
+              arrowColor: COLORS.action,
               textMonthFontWeight: '700',
               textDayFontSize: 14,
               textMonthFontSize: 16,

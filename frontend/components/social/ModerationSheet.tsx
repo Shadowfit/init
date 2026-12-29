@@ -196,7 +196,7 @@ export default function ModerationSheet({
                 style={styles.input}
                 placeholder="자세한 내용(선택)"
                 placeholderTextColor={COLORS.textPlaceholder}
-                selectionColor={COLORS.primary}
+                selectionColor={COLORS.action}
                 value={detail}
                 onChangeText={setDetail}
                 maxLength={DETAIL_MAX}
@@ -277,7 +277,7 @@ function MenuRow({ Icon, label, disabled, onPress }: {
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
     >
-      <Icon size={18} color={COLORS.primary} strokeWidth={2} />
+      <Icon size={18} color={COLORS.decor} strokeWidth={2} />
       <Text style={styles.rowText}>{label}</Text>
       <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
     </TouchableOpacity>
@@ -306,9 +306,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md, marginBottom: SPACING.xs,
     borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder, backgroundColor: COLORS.card,
   },
-  reasonOn: { borderColor: COLORS.primary },
+  reasonOn: { borderColor: COLORS.selected },
   radio: { width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, borderColor: COLORS.textMuted },
-  radioOn: { borderWidth: 5, borderColor: COLORS.primary },
+  radioOn: { borderWidth: 5, borderColor: COLORS.selected },
   reasonText: { flex: 1, fontSize: FONT_SIZE.sm, color: COLORS.text },
   input: {
     minHeight: 72, marginTop: SPACING.sm, padding: SPACING.md,

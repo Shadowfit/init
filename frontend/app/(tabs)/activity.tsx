@@ -78,7 +78,7 @@ export default function ActivityScreen() {
           <PastWeekReport key={weekStart} weekStart={weekStart} />
         ) : loading && !data ? (
           <View style={styles.loadingBox}>
-            <ActivityIndicator color={COLORS.primary} />
+            <ActivityIndicator color={COLORS.progress} />
           </View>
         ) : loadError && !data ? (
           <LoadError message="이번 주 운동 기록을 불러오지 못했어요. 네트워크를 확인해주세요." onRetry={load} />
@@ -117,7 +117,7 @@ export default function ActivityScreen() {
                               height: d.workoutMinutes > 0
                                 ? Math.max((d.workoutMinutes / maxMin) * 80, 8)
                                 : 0,
-                              backgroundColor: d.today ? COLORS.warning : COLORS.primary,
+                              backgroundColor: d.today ? COLORS.warning : COLORS.progress,
                             },
                           ]}
                         />
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
   barWrapper: { height: 80, justifyContent: 'flex-end' },
   bar: {
     width: 20,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.progress,
     borderRadius: 4,
   },
   chartLabel: { fontSize: 11, color: COLORS.textMuted, marginTop: 4 },

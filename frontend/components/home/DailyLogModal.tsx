@@ -146,10 +146,10 @@ const styles = StyleSheet.create({
     borderColor: COLORS.cardBorder,
     backgroundColor: COLORS.card,
   },
-  moodBtnSelected: { borderColor: COLORS.primary, backgroundColor: COLORS.surfaceLight },
+  moodBtnSelected: { borderColor: COLORS.selected, backgroundColor: COLORS.surfaceLight },
   moodEmoji: { fontSize: 22 },
   moodLabel: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted, marginTop: 2 },
-  moodLabelSelected: { color: COLORS.primary, fontWeight: '700' },
+  moodLabelSelected: { color: COLORS.selected, fontWeight: '700' },
   input: {
     minHeight: 96,
     maxHeight: 180,

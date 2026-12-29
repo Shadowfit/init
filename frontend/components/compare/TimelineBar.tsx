@@ -53,5 +53,5 @@ export default function TimelineBar({ value, segments, onSeekStart, onSeek }: Pr
 const styles = StyleSheet.create({
   hit: { height: 36, justifyContent: 'center' },
   track: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: COLORS.surfaceLight },
-  thumb: { position: 'absolute', top: 10, width: 16, height: 16, borderRadius: 8, backgroundColor: COLORS.primary, borderWidth: 2, borderColor: COLORS.background },
+  thumb: { position: 'absolute', top: 10, width: 16, height: 16, borderRadius: 8, backgroundColor: COLORS.action, borderWidth: 2, borderColor: COLORS.background },
 });

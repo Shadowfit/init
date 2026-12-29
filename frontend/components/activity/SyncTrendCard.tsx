@@ -42,7 +42,7 @@ export default function SyncTrendCard() {
         {!data ? (
           isError
             ? <LoadError message="싱크로율 추세를 불러오지 못했어요." onRetry={reload} />
-            : <ActivityIndicator color={COLORS.primary} style={styles.loading} />
+            : <ActivityIndicator color={COLORS.progress} style={styles.loading} />
         ) : !hasScore ? (
           <Text style={styles.empty}>최근 4주 동안 점수가 측정된 운동이 없어요</Text>
         ) : (
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
-  bar: { width: 24, backgroundColor: COLORS.primary, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
+  bar: { width: 24, backgroundColor: COLORS.progress, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   value: { fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.text, marginBottom: 4 },
   none: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginBottom: 4 },
   label: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginTop: 6 },

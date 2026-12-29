@@ -51,7 +51,7 @@ export default function Input({
           accessibilityLabel={label ?? props.placeholder}
           style={styles.input}
           placeholderTextColor={COLORS.textPlaceholder}
-          selectionColor={COLORS.primary}
+          selectionColor={COLORS.action}
           secureTextEntry={isPassword && !showPassword}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
     height: 52,
   },
   inputFocused: {
-    borderColor: COLORS.primary,
+    borderColor: COLORS.selected,
   },
   inputError: {
     borderColor: COLORS.error,
