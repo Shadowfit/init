@@ -6,6 +6,8 @@ Discord 알람의 «대응:» 링크가 이 문서의 해당 절을 엽니다. �
 
 > 2026-12-24에 코드와 기존 문서를 읽고 썼습니다. 실제 장애에 써 본 절차는 아직 아닙니다. 써 보고 다른 점이 있으면 고칩니다.
 
+사고가 끝나면 [회고 양식](./postmortem/template.md)으로 적습니다. 예: [배포마다 MySQL이 다시 만들어진 일](./postmortem/2026-12-17-mysql-recreated-every-deploy.md).
+
 ## 먼저 볼 것
 
 1. **여러 개가 함께 왔는지 봅니다.** `instance-status-check`나 `api-down`이 있으면 그것부터 봅니다. 나머지는 따라온 것일 수 있습니다.
