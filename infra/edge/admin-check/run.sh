@@ -5,7 +5,16 @@ cd "$(dirname "$0")" || exit 1
 P=admin-check
 FAIL=0
 trap 'docker compose -p $P down -v >/dev/null 2>&1' EXIT
-up() { docker compose -p $P up -d --force-recreate >/dev/null 2>&1 || exit 1; sleep 3; }
+up() {
+  docker compose -p $P up -d --force-recreate >/dev/null 2>&1 || { echo "FAIL 검사 컨테이너를 띄우지 못했다"; exit 1; }
+  # 앞단과 관리자 웹이 응답할 때까지(최대 30번). 고정 3초로는 바쁜 러너에서 뜨기 전에 확인해 헛실패했다.
+  docker compose -p $P exec -T client sh -c '
+    for i in $(seq 30); do
+      wget -q -O /dev/null --no-check-certificate https://api.check.internal/member/login 2>/dev/null &&
+      wget -q -O /dev/null --no-check-certificate https://admin.check.internal/api/member/login 2>/dev/null && exit 0
+      sleep 1
+    done; exit 0' </dev/null
+}
 # stdin: «이름|URL|응답에 있어야 할 글자» 줄들. 요청은 컨테이너 안에서 한꺼번에 보낸다(exec 를 줄마다 하면 느리다).
 check() {
   docker compose -p $P exec -T client sh -c '
