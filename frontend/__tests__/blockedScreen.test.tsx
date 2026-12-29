@@ -57,7 +57,7 @@ it('해제에 실패하면 목록에 남기고 알린다', async () => {
   await render(<BlockedScreen />);
   await waitFor(() => expect(screen.getByText('두리')).toBeTruthy());
   await fireEvent.press(screen.getByLabelText('두리님 차단 해제'));
-  await waitFor(() => expect(mockAlert).toHaveBeenCalledWith('차단 해제 실패', expect.any(String)));
+  await waitFor(() => expect(mockAlert).toHaveBeenCalledWith('차단을 풀지 못했어요', expect.any(String)));
   expect(screen.getByText('두리')).toBeTruthy();
 });
 

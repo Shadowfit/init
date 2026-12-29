@@ -11,7 +11,7 @@ export function unmeasuredMessage(status: string | null | undefined): string {
     case 'NOT_FULLY_VISIBLE':
       return '몸 일부가 화면 밖에 있었어요. 머리부터 발목까지 전신이 화면에 들어오게 서서 다시 시도해보세요.';
     case 'NO_REP':
-      return '사람은 보였지만 인정된 반복이 없었어요. 충분히 내려갔다 올라오는 동작을 끝까지 해보세요.';
+      return '사람은 보였지만 횟수로 센 동작이 없었어요. 충분히 내려갔다 올라오는 동작을 끝까지 해보세요.';
     default:
       return '이번 운동에서는 측정된 반복이 없어요. 전신이 화면에 들어오게 서서 다시 시도해보세요.';
   }

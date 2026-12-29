@@ -91,7 +91,7 @@ function GroupsScreen() {
       router.push(`/group/${res.data.id}`);
     } catch (caught) {
       const e = errorShape(caught);
-      Alert.alert('생성 실패', errorText(e, '모임을 만들지 못했어요. 잠시 후 다시 시도해주세요.'));
+      Alert.alert('모임을 만들지 못했어요', errorText(e, '모임을 만들지 못했어요. 잠시 후 다시 시도해주세요.'));
     } finally {
       setSubmitting(false);
     }
@@ -111,7 +111,7 @@ function GroupsScreen() {
       router.push(`/group/${res.data.id}`);
     } catch (caught) {
       const e = errorShape(caught);
-      Alert.alert('참여 실패', errorText(e, '모임에 참여하지 못했어요. 잠시 후 다시 시도해주세요.'));
+      Alert.alert('모임에 참여하지 못했어요', errorText(e, '모임에 참여하지 못했어요. 잠시 후 다시 시도해주세요.'));
     } finally {
       setSubmitting(false);
     }
@@ -128,7 +128,7 @@ function GroupsScreen() {
       load();
     } catch (caught) {
       const e = errorShape(caught);
-      Alert.alert('처리 실패', errorText(e, '초대를 처리하지 못했어요.'));
+      Alert.alert('요청을 처리하지 못했어요', errorText(e, '초대를 처리하지 못했어요.'));
       load();
     }
   };

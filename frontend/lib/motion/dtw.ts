@@ -38,7 +38,7 @@ export function localDistance(a: number[], b: number[], weights: number[]): numb
 
 export function dtw(a: number[][], b: number[][], opts: DtwOptions): DtwResult {
   const n = a.length, m = b.length;
-  if (!n || !m) throw new Error('DTW 입력이 비어 있습니다');
+  if (!n || !m) throw new Error('DTW 입력이 비어 있어요');
   const band = Math.max(opts.window ?? Math.ceil(Math.max(n, m) / 2), Math.abs(n - m), 1);
   const INF = Number.POSITIVE_INFINITY;
   const D: Float64Array[] = Array.from({ length: n }, () => new Float64Array(m).fill(INF));
@@ -59,7 +59,7 @@ export function dtw(a: number[][], b: number[][], opts: DtwOptions): DtwResult {
       if (best < INF) { D[i][j] = c + best; from[i][j] = dir; }
     }
   }
-  if (!Number.isFinite(D[n - 1][m - 1])) throw new Error('DTW 경로를 찾지 못했습니다(밴드가 너무 좁음)');
+  if (!Number.isFinite(D[n - 1][m - 1])) throw new Error('DTW 경로를 찾지 못했어요(밴드가 너무 좁음)');
 
   const path: Array<[number, number]> = [];
   let i = n - 1, j = m - 1;
@@ -95,7 +95,7 @@ export interface AsymmetricDtwOptions {
  */
 export function dtwAsymmetric(a: number[][], b: number[][], opts: AsymmetricDtwOptions): DtwResult {
   const n = a.length, m = b.length;
-  if (!n || !m) throw new Error('DTW 입력이 비어 있습니다');
+  if (!n || !m) throw new Error('DTW 입력이 비어 있어요');
   const maxSkip = opts.maxSkip ?? 12;
   const jBegin = Math.floor((opts.openBegin ?? 0.25) * (m - 1));
   const jEndMin = Math.ceil((1 - (opts.openEnd ?? 0.25)) * (m - 1));
@@ -115,7 +115,7 @@ export function dtwAsymmetric(a: number[][], b: number[][], opts: AsymmetricDtwO
   }
   let jEnd = -1, bestEnd = INF;
   for (let j = Math.max(0, jEndMin); j < m; j++) if (D[n - 1][j] < bestEnd) { bestEnd = D[n - 1][j]; jEnd = j; }
-  if (jEnd < 0) throw new Error('DTW 경로를 찾지 못했습니다');
+  if (jEnd < 0) throw new Error('DTW 경로를 찾지 못했어요');
   const path: Array<[number, number]> = new Array(n);
   let j = jEnd;
   for (let i = n - 1; i >= 0; i--) { path[i] = [i, j]; if (i > 0) j = from[i][j]; }

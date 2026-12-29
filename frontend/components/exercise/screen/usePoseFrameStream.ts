@@ -84,7 +84,7 @@ export function usePoseFrameStream({
       if (verdict === 'stop') {
         ctx.current.running = false;
         setIsRecording(false);
-        Alert.alert('운동 세션 연결 끊김', r.message ?? '세션이 종료됐거나 서버가 재시작됐습니다. 다시 시작해주세요.');
+        Alert.alert('운동 세션 연결 끊김', r.message ?? '운동이 끝났거나 서버가 다시 시작됐어요. 다시 시작해주세요.');
       }
       return;
     }

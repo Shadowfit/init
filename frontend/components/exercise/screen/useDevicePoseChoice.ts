@@ -95,7 +95,7 @@ export function useDevicePoseChoice({ requested, forced, sessionActive }: Args) 
       .catch((e: Error) => {
         if (cancelled) return;
         devWarn('[device pose] 모델 준비 실패:', e.message);
-        setModelError(e.message || '모델을 받지 못했습니다');
+        setModelError(e.message || '모델을 받지 못했어요');
       });
     return () => { cancelled = true; };
   }, [variant, retryKey]);

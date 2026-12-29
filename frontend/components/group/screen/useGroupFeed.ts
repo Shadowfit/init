@@ -58,7 +58,7 @@ export function useGroupFeed(groupId: number) {
       setCheerTarget(null);
     } catch (caught) {
       const e = errorShape(caught);
-      Alert.alert('응원 실패', errorText(e, '응원을 보내지 못했어요.'));
+      Alert.alert('응원을 보내지 못했어요', errorText(e, '응원을 보내지 못했어요.'));
     } finally {
       setCheerSending(false);
     }
@@ -86,7 +86,7 @@ export function useGroupFeed(groupId: number) {
     } catch (caught) {
       const e = errorShape(caught);
       patch((s) => withToggled(s, kind));
-      Alert.alert('리액션 실패', errorText(e, '리액션을 남기지 못했어요. 잠시 후 다시 시도해주세요.'));
+      Alert.alert('리액션을 남기지 못했어요', errorText(e, '리액션을 남기지 못했어요. 잠시 후 다시 시도해주세요.'));
     } finally {
       setReactionBusy((prev) => {
         const next = new Set(prev);
@@ -108,7 +108,7 @@ export function useGroupFeed(groupId: number) {
             setFeed((prev) => prev.map((f) => (f.seq === item.seq ? { ...f, cheers: res.data } : f)));
           } catch (caught) {
             const e = errorShape(caught);
-            Alert.alert('지우기 실패', errorText(e, '응원을 지우지 못했어요.'));
+            Alert.alert('지우지 못했어요', errorText(e, '응원을 지우지 못했어요.'));
           }
         },
       },

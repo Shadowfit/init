@@ -206,7 +206,7 @@ export function RepTrendSection({ report, rejected, thresholds, getSyncColor }: 
         </Text>
       )}
       {rejected > 0 && (
-        <Text style={styles.trendNote}>회색 ✕ = 미인정 시도 — 횟수엔 안 들어가고 점수엔 들어가요</Text>
+        <Text style={styles.trendNote}>회색 ✕ = 횟수 제외 — 횟수엔 안 들어가고 점수엔 들어가요</Text>
       )}
       <VerdictReport sessionId={report.sessionId} reps={report.repTrend} />
     </View>

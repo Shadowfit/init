@@ -46,7 +46,7 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
       setGoalEditing(false);
     } catch (caught) {
       const error = errorShape(caught);
-      Alert.alert('목표를 저장하지 못했습니다', error?.response?.data?.message ?? '연결을 확인하고 다시 시도해주세요.');
+      Alert.alert('목표를 저장하지 못했어요', error?.response?.data?.message ?? '연결을 확인하고 다시 시도해주세요.');
     } finally {
       setGoalSaving(false);
     }
@@ -75,7 +75,7 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
               await setGoal(null);
               setGoalEditing(false);
             } else {
-              Alert.alert('목표를 삭제하지 못했습니다', error?.response?.data?.message ?? '연결을 확인하고 다시 시도해주세요.');
+              Alert.alert('목표를 삭제하지 못했어요', error?.response?.data?.message ?? '연결을 확인하고 다시 시도해주세요.');
             }
           } finally {
             setGoalDeleting(false);
@@ -106,7 +106,7 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
       ) : (
         <>
           <Text style={styles.goalTitle}>{isAuthenticated ? '최근 7일 목표를 정해볼까요?' : '운동 약속을 만들어보세요'}</Text>
-          <Text style={styles.goalDescription}>{goalError ? '목표를 불러오지 못했습니다. 연결을 확인해주세요.' : '매일 운동할 필요는 없어요. 내 일정에 맞춰 시작하세요.'}</Text>
+          <Text style={styles.goalDescription}>{goalError ? '목표를 불러오지 못했어요. 연결을 확인해주세요.' : '매일 운동할 필요는 없어요. 내 일정에 맞춰 시작하세요.'}</Text>
         </>
       )}
       {goalError ? (
@@ -149,7 +149,7 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
           <Text style={styles.goalEditText}>로그인하고 시작하기</Text>
         </TouchableOpacity>
       )}
-      <Text style={styles.goalFootnote}>완료한 운동 세션만 셉니다. 쉬는 날에도 목표 설정은 유지돼요.</Text>
+      <Text style={styles.goalFootnote}>완료한 운동 운동만 세요. 쉬는 날에도 목표 설정은 유지돼요.</Text>
     </View>
   );
 }

@@ -4,5 +4,5 @@
  */
 export function suspendedMessage(error: unknown): string | null {
   const data = (error as { response?: { data?: { code?: string; message?: string } } } | null)?.response?.data;
-  return data?.code === 'A009' ? data.message ?? '이용이 정지된 계정입니다.' : null;
+  return data?.code === 'A009' ? data.message ?? '이용이 정지된 계정이에요.' : null;
 }

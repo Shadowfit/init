@@ -71,7 +71,7 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
         const open = g.data.filter((x) => !done.has(x.id));
         if (open.length === 1) setSelected(new Set([open[0].id]));
       })
-      .catch((e) => Alert.alert('불러오기 실패', e?.response?.data?.message ?? '모임 목록을 불러오지 못했어요.'))
+      .catch((e) => Alert.alert('불러오지 못했어요', e?.response?.data?.message ?? '모임 목록을 불러오지 못했어요.'))
       .finally(() => setLoading(false));
   }, [visible, sessionId, defaultCaption]);
 
@@ -128,7 +128,7 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
     setShared((prev) => new Set([...prev, ...ok]));
     setSelected(new Set());
     if (failed.length) {
-      Alert.alert('일부 공유 실패', failed.join('\n'));
+      Alert.alert('일부를 공유하지 못했어요', failed.join('\n'));
     } else {
       Alert.alert('공유 완료', '모임 피드에 운동 기록을 올렸어요 💪');
       onShared?.(ok);

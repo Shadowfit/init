@@ -50,14 +50,14 @@ it('회차와 이유를 골라 보내면 그 회차에 «알림» 이 붙는다'
   await waitFor(() => expect(screen.getByText('알려 주셔서 고마워요')).toBeTruthy());
   expect(mockSend).toHaveBeenCalledWith(7, { counted: true, repNo: 1, reason: 'NOT_A_REP' });
 
-  await fireEvent.press(screen.getByText('확인'));
+  await fireEvent.press(screen.getByText('닫기'));
   await fireEvent.press(await screen.findByText('이 판정이 틀렸어요 · 1개 알림'));
   expect(screen.getByLabelText('1회차, 80%, 이미 알림')).toBeTruthy();
 });
 
 it('세지 않은 시도에는 «세지 않았어요» 만 나오고 바로 보낼 수 있다', async () => {
   await openSheet();
-  await fireEvent.press(screen.getByLabelText('미인정 1, 40%'));
+  await fireEvent.press(screen.getByLabelText('횟수 제외 1, 40%'));
   expect(screen.queryByText('자세가 괜찮았는데 점수가 낮아요')).toBeNull();
   await fireEvent.press(screen.getByText('보내기'));
   await waitFor(() => expect(mockSend).toHaveBeenCalledWith(7, { counted: false, repNo: 1, reason: 'SHOULD_COUNT' }));

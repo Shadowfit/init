@@ -35,6 +35,7 @@ import { cameraCheckPassSpeech, type CameraCheckStatus } from '@/utils/cameraChe
 import { useKeepScreenOn } from '@/components/exercise/screen/useKeepScreenOn';
 import { PoseCameraView, isPoseCameraAvailable, type PoseErrorEvent, type PoseFrameEvent } from '@/modules/pose-camera';
 import type { PoseModelVariant } from '@/lib/devicePose/model';
+import { SYNC_RATE_HELP } from '@/constants/terms';
 
 // 좌표 입력(ADR-0014) — 폰(웹은 브라우저)이 관절을 찾아 좌표만 보낸다. 유일한 입력 방식이다: 서버가 사진에서 관절을 찾던
 // 사진 경로는 2026-12-20 걷어냈다. 네이티브 모듈이 없는 빌드(Expo Go)나 카메라·WebAssembly 가 없는 브라우저는 «미지원» 안내다.
@@ -196,7 +197,7 @@ export default function ExerciseScreen() {
     return (
       <View style={styles.center} testID="exercise-permission">
         <CameraIcon size={48} color={COLORS.textMuted} strokeWidth={1.75} />
-        <Text style={styles.permTitle}>카메라 권한이 필요합니다</Text>
+        <Text style={styles.permTitle}>카메라 권한이 필요해요</Text>
         <Text style={styles.permDesc}>
           {permission.canAskAgain
             ? '실시간 자세 분석을 위해 카메라 접근을 허용해주세요.\n\n'
@@ -372,12 +373,13 @@ export default function ExerciseScreen() {
             </TouchableOpacity>
             {guideOpen && (
               <View style={styles.guidePanel}>
-                <Text style={styles.guideRow}>{isLunge ? '📐  완전한 측면(옆)에 카메라 고정 · 양쪽 무릎과 발끝이 보여야 합니다' : '📐  정면 기준 45° 위치에 카메라 고정'}</Text>
+                <Text style={styles.guideRow}>{isLunge ? '📐  완전한 측면(옆)에 카메라 고정 · 양쪽 무릎과 발끝이 보여야 해요' : '📐  정면 기준 45° 위치에 카메라 고정'}</Text>
                 {isLunge && <Text style={styles.guideRow}>🦵  다리를 앞뒤로 벌린 자세에서 무릎을 굽혔다 펴주세요</Text>}
                 <Text style={styles.guideRow}>🧍  머리부터 발목까지 여백을 두고 촬영</Text>
                 <Text style={styles.guideRow}>⏱️  시작과 종료 때 똑바로 선 자세를 2초 유지</Text>
                 <Text style={styles.guideRow}>💡  밝은 조명, 단색 배경 권장</Text>
                 <Text style={styles.guideRow}>🚫  무릎을 가리는 랙·기구와 여러 사람 환경은 피해주세요</Text>
+                {!isLunge && <Text style={styles.guideRow}>📊  {SYNC_RATE_HELP}</Text>}
               </View>
             )}
 

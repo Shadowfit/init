@@ -251,12 +251,12 @@ export default function ModerationSheet({
               {!isBlocked && (
                 <Button title="차단도 하기" variant="ghost" size="md" onPress={() => go('block')} style={styles.sub} />
               )}
-              <Button title="확인" size="md" onPress={onClose} style={styles.main} />
+              <Button title="닫기" size="md" onPress={onClose} style={styles.main} />
             </View>
           )}
           {step === 'blocked' && (
             <View style={styles.actions}>
-              <Button title="확인" size="md" onPress={onClose} style={styles.main} />
+              <Button title="닫기" size="md" onPress={onClose} style={styles.main} />
             </View>
           )}
         </View>
