@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dotText: { color: 'rgba(255,255,255,0.5)', fontSize: 12, fontWeight: '700' },
-  dotTextDone: { color: COLORS.onAction },
+  dotTextDone: { color: COLORS.onProgress },
   stepLabel: { color: 'rgba(255,255,255,0.5)', fontSize: FONT_SIZE.xs, fontWeight: '600' },
   title: { fontSize: FONT_SIZE.lg, fontWeight: '800' },
   detail: { color: COLORS.text, fontSize: FONT_SIZE.sm, lineHeight: 20 },

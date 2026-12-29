@@ -504,7 +504,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING.md,
   },
-  menuBadge: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.emphasis },
+  menuBadge: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.highlight },
   menuText: {
     fontSize: FONT_SIZE.md,
     fontWeight: '600',

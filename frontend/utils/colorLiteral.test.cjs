@@ -2,6 +2,7 @@
  * 색은 constants/Colors.ts 의 COLORS 를 쓴다. 지금 남은 곳은 아래 목록에 파일별 개수로 둔다. 줄이면 숫자도 낮춘다. */
 const fs = require('fs');
 const path = require('path');
+const parser = require('@babel/parser');
 
 const ROOT = path.join(__dirname, '..');
 const DIRS = ['app', 'components', 'lib', 'utils', 'services', 'stores', 'constants'];
@@ -16,15 +17,28 @@ const REMAINING = {
   'components/group/screen/groupText.ts': 1,
   'components/social/ShareSessionSheet.tsx': 1,
 };
-const COLOR = /(['"`])(#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\1|rgba?\([^'"`]*\1)/g;
+const COLOR = /^(#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$|rgba?\()/;
 
 const walk = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }) : []).flatMap((e) => {
   if (e.isDirectory()) return e.name === '__tests__' ? [] : walk(path.join(dir, e.name));
   return /\.tsx?$/.test(e.name) && !/\.test\./.test(e.name) ? [path.join(dir, e.name)] : [];
 });
-const count = (source) => source.split('\n')
-  .filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
-  .reduce((n, l) => n + (l.match(COLOR)?.length ?? 0), 0);
+// 줄이 아니라 구문으로 본다 — 보간식 안의 따옴표(`rgba(0,0,0,${on ? '1' : '0'})`)에 속지 않게. 주석은 안 본다
+function count(source) {
+  let n = 0;
+  const visit = (node) => {
+    if (!node || typeof node.type !== 'string') return;
+    if (node.type === 'StringLiteral' && COLOR.test(node.value)) n++;
+    if (node.type === 'TemplateLiteral' && COLOR.test(node.quasis.map((q) => q.value.cooked).join('0'))) n++;
+    for (const [key, value] of Object.entries(node)) {
+      if (key.endsWith('Comments')) continue;
+      if (Array.isArray(value)) value.forEach(visit);
+      else if (value && typeof value === 'object') visit(value);
+    }
+  };
+  visit(parser.parse(source, { sourceType: 'module', plugins: ['typescript', 'jsx'] }).program);
+  return n;
+}
 
 const actual = {};
 let files = 0;
@@ -43,7 +57,8 @@ if (process.argv.includes('--list')) {
 
 let failed = 0;
 const check = (ok, message) => { if (!ok) { failed++; console.log(`  ✗ ${message}`); } };
-check(count("a: '#fff', b: 'rgba(0, 0, 0, 0.5)', c: `#CAFF00`") === 3, '검사가 색 값을 못 잡는다');
+check(count("const a = ['#fff', 'rgba(0, 0, 0, 0.5)', `#CAFF00`]") === 3, '검사가 색 값을 못 잡는다');
+check(count('const c = `rgba(202, 255, 0, ${on ? "0.15" : "0"})`') === 1, '보간식에 따옴표가 있는 색을 놓친다');
 check(count("// '#fff'\nconst id = '#12'; const s = '#section'") === 0, '검사가 색이 아닌 것을 잡는다');
 check(files > 60, `파일을 ${files}개만 읽었다`);
 for (const rel of new Set([...Object.keys(actual), ...Object.keys(REMAINING)])) {

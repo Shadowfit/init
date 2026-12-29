@@ -156,7 +156,7 @@ export default function InquiryScreen() {
               <View key={i.id} style={styles.card}>
                 <View style={styles.cardHead}>
                   <Text style={styles.meta}>{LABEL[i.category] ?? '기타'} · {formatFeedTime(i.createdAt)}</Text>
-                  <Text style={[styles.state, i.answer && styles.stateOn]}>
+                  <Text style={[styles.state, i.answer && (i.unread ? styles.stateNew : styles.stateOn)]}>
                     {i.unread ? '새 답변' : i.answer ? '답변 완료' : '답변 대기'}
                   </Text>
                 </View>
@@ -212,7 +212,8 @@ const styles = StyleSheet.create({
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: SPACING.sm, marginBottom: SPACING.sm },
   meta: { flexShrink: 1, fontSize: FONT_SIZE.xs, color: COLORS.textSecondary },
   state: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.textSecondary },
-  stateOn: { color: COLORS.emphasis },
+  stateOn: { color: COLORS.good },
+  stateNew: { color: COLORS.highlight },
   body: { fontSize: FONT_SIZE.sm, lineHeight: 21, color: COLORS.text },
   answer: { marginTop: SPACING.md, paddingTop: SPACING.md, borderTopWidth: 1, borderTopColor: COLORS.cardBorder, gap: SPACING.xs },
 });

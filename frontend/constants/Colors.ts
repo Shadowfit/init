@@ -16,6 +16,8 @@ export const COLORS = {
   emphasis: PALETTE.lime,             // 강조하는 숫자·짧은 제목
   good: PALETTE.lime,                 // 좋은 결과: 점수·오름·완료
   progress: PALETTE.lime,             // 진행·기다림: 막대·슬라이더·도는 표시
+  onProgress: PALETTE.ink,            // progress 로 채운 것 위의 글자
+  record: PALETTE.lime,               // 기록이 있다는 표시(점수가 없는 날의 달력 점)
   highlight: PALETTE.lime,            // 눈에 띄어야 하는 카드 테두리·새 알림·배지
   onHighlight: PALETTE.ink,           // highlight 위의 글자·아이콘
   decor: PALETTE.lime,                // 꾸밈 아이콘 — 줄일 후보

@@ -15,7 +15,8 @@
 | `selected` / `onSelected` / `selectedSurface` | 고른 것(선택지·탭·체크·칩) |
 | `emphasis` | 강조하는 숫자와 짧은 제목 |
 | `good` | 좋은 결과(점수·오름·완료) |
-| `progress` | 진행·기다림(막대·슬라이더·도는 표시) |
+| `progress` / `onProgress` | 진행·기다림(막대·슬라이더·도는 표시) / 그 위의 글자 |
+| `record` | 기록이 있다는 표시(점수가 없는 날의 달력 점) |
 | `highlight` / `onHighlight` | 눈에 띄어야 하는 카드 테두리·새 알림·배지 |
 | `decor` / `decorSurface` | 꾸밈 아이콘·바탕 |
 | `brand` | 앱 이름·로고 |
