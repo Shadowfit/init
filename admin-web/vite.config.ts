@@ -7,6 +7,8 @@ const target = process.env.ADMIN_API_TARGET ?? 'http://localhost:8080';
 
 export default defineConfig({
   plugins: [react()],
+  // 3D 시범 모델(.glb)은 Vite 가 모르는 확장자라 파일 자산이라고 알려 준다
+  assetsInclude: ['**/*.glb'],
   server: {
     port: 5173,
     // 3D 시범 장면(frontend/components/exercise/mannequin)을 앱과 같은 파일로 쓴다 — 저장소 루트까지 서빙 허용

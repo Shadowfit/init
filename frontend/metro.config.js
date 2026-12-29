@@ -15,6 +15,9 @@ const http = require('http');
 
 const config = getDefaultConfig(__dirname);
 
+// 3D 시범 자료(components/exercise/mannequin 의 body.glb·three.min.txt)를 JS 가 아니라 파일로 싣는다(#1569).
+config.resolver.assetExts.push('glb', 'txt');
+
 // 웹 관절 찾기(@mediapipe/tasks-vision, 2026-12-17)는 CommonJS 판으로 묶는다. ESM 판(vision_bundle.mjs)은 WASM 로더를
 // `import(t.toString())` 로 부르는데 Metro 가 이 동적 import 를 «Invalid call» 로 거절해 웹 번들링이 멈춘다. CJS 판에는
 // 그 구문이 없다(로더를 importScripts·script 태그로 부른다). 패키지 exports 가 "import" 를 먼저 적어 두어 조건 이름으로는

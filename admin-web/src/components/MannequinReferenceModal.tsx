@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildMannequinHtml } from '../../../frontend/components/exercise/mannequin/buildMannequinHtml';
+import threeSource from '../../../frontend/components/exercise/mannequin/three.min.txt?raw';
+import bodyDataUrl from '../../../frontend/components/exercise/mannequin/body.glb?inline';
 import { api } from '../api';
 import { Modal, Spinner } from '../ui';
 import { cycleToFrames, summarizeCycle, type ReferenceCycle } from '../mannequinReference';
 import type { ReferenceSummary } from '../types';
 import { errorMessage } from '../errors';
+
+const SOURCES = { three: threeSource, bodyBase64: bodyDataUrl.split(',')[1] };
 
 /**
  * «3D 시범을 기준으로 등록» — 앱과 같은 마네킹 장면을 iframe 으로 띄워 기준 동작 관절(ReferenceCycle)을 받고,
@@ -17,7 +21,7 @@ export default function MannequinReferenceModal({ exerciseId, exerciseName, exer
   onClose: () => void;
   onSaved: (summary: ReferenceSummary) => void;
 }) {
-  const html = useMemo(() => buildMannequinHtml(exercise, { compare: true }), [exercise]);
+  const html = useMemo(() => buildMannequinHtml(exercise, SOURCES, { compare: true }), [exercise]);
   const frame = useRef<HTMLIFrameElement>(null);
   const [cycles, setCycles] = useState<ReferenceCycle[] | null>(null);
   const [busy, setBusy] = useState(false);

@@ -1,7 +1,8 @@
-import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { forwardRef, useCallback, useImperativeHandle, useRef } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { COLORS } from '@/constants/Colors';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
-import { buildMannequinHtml } from '@/components/exercise/mannequin/buildMannequinHtml';
+import { useMannequinHtml } from '@/components/exercise/useMannequinHtml';
 import { parseSceneMessage, type CompareViewHandle, type CompareViewProps } from './types';
 
 /**
@@ -11,7 +12,7 @@ import { parseSceneMessage, type CompareViewHandle, type CompareViewProps } from
 const MotionCompareView = forwardRef<CompareViewHandle, CompareViewProps>(function MotionCompareView(
   { exercise, onReference, onPosition }, ref,
 ) {
-  const html = useMemo(() => buildMannequinHtml(exercise, { compare: true }), [exercise]);
+  const { html, failed } = useMannequinHtml(exercise, true);
   // react-native-webview 13.16.2 의 타입은 WebView<P = undefined> 라 제네릭을 빼면 props 가 never 가 된다.
   const web = useRef<WebView<object>>(null);
   const run = useCallback((js: string) => web.current?.injectJavaScript(`try{${js}}catch(e){} true;`), []);
@@ -33,18 +34,21 @@ const MotionCompareView = forwardRef<CompareViewHandle, CompareViewProps>(functi
 
   return (
     <View style={styles.box}>
-      <WebView<object>
-        key={exercise}
-        ref={web}
-        originWhitelist={['*']}
-        source={{ html }}
-        style={styles.web}
-        onMessage={onMessage}
-        scrollEnabled={false}
-        bounces={false}
-        overScrollMode="never"
-        setSupportMultipleWindows={false}
-      />
+      {failed && <Text style={styles.failed}>3D 시범을 불러오지 못했어요. 화면을 다시 열어 주세요.</Text>}
+      {html !== null && (
+        <WebView<object>
+          key={exercise}
+          ref={web}
+          originWhitelist={['*']}
+          source={{ html }}
+          style={styles.web}
+          onMessage={onMessage}
+          scrollEnabled={false}
+          bounces={false}
+          overScrollMode="never"
+          setSupportMultipleWindows={false}
+        />
+      )}
     </View>
   );
 });
@@ -54,4 +58,5 @@ export default MotionCompareView;
 const styles = StyleSheet.create({
   box: { flex: 1, overflow: 'hidden', borderRadius: 12 },
   web: { flex: 1, backgroundColor: 'transparent' },
+  failed: { padding: 16, textAlign: 'center', color: COLORS.textSecondary },
 });
