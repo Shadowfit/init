@@ -13,7 +13,8 @@ export const styles = StyleSheet.create({
   trendCol: { flex: 1, alignItems: 'center', height: '100%', maxWidth: 28 },
   trendTrack: { flex: 1, width: '100%', justifyContent: 'flex-end' },
   trendBar: { width: '100%', borderRadius: 3 },
-  trendLabel: { fontSize: 10, color: COLORS.textMuted, marginTop: 4 },
+  // 칸보다 넓게 잡아야 좁은 막대에서 번호가 두 줄로 꺾이지 않는다
+  trendLabel: { fontSize: 10, color: COLORS.textMuted, marginTop: 4, width: 16, textAlign: 'center' },
   trendBarWorst: { borderWidth: 2, borderColor: COLORS.text },
   trendLabelWorst: { color: COLORS.text, fontWeight: '800' },
   trendLabelRejected: { color: COLORS.warning, fontWeight: '800' },

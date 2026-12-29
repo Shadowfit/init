@@ -94,22 +94,22 @@ export default function HomeScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <HomeHeader />
 
-        {/* 상단 통계 카드 - 백엔드 CalendarMainResponse 의 monthly* 사용 */}
+        {/* 상단 통계 카드 - 백엔드 CalendarMainResponse 의 monthly* 사용. 받기 전(또는 못 받았을 때)은 0 이 아니라 '-' */}
         <View style={styles.statsRow}>
           <StatCard
             Icon={Flame}
-            value={`${data?.monthlyExerciseDays ?? 0}일`}
+            value={data ? `${data.monthlyExerciseDays ?? 0}일` : '-'}
             label="이번 달"
           />
           <StatCard
             Icon={Target}
-            value={`${data?.totalAvgSyncRate ?? 0}%`}
+            value={data ? `${data.totalAvgSyncRate ?? 0}%` : '-'}
             label="평균 싱크로율"
             highlight
           />
           <StatCard
             Icon={Trophy}
-            value={`${data?.consecutiveDays ?? 0}일`}
+            value={data ? `${data.consecutiveDays ?? 0}일` : '-'}
             label="연속 기록"
           />
         </View>

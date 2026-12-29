@@ -1,5 +1,6 @@
 // 리포트 상세 화면(app/report/[id].tsx)의 섹션들 — 요약 카드, 지난번 대비, 자세 채점 축, 종목별 싱크로율,
 // 회차별 추이, 자세 교정 집계, Worst 구간, AI 안전 리포트. 화면 파일이 800줄을 넘어 나눴다(2026-12-09).
+import { useState } from 'react';
 import { View, Text } from 'react-native';
 import { AlertTriangle, Sparkles, type LucideIcon } from '@/components/ui/icons';
 import { COLORS, SPACING } from '@/constants/Colors';
@@ -145,6 +146,17 @@ export function SyncRateSection({ report, hasScore, getSyncColor }: {
   );
 }
 
+// 회차 번호 두 자리(글자 10)가 옆과 안 붙는 너비
+const TREND_LABEL_WIDTH = 14;
+
+/** 번호를 적을 막대인지 고른다. 칸이 좁으면 몇 칸씩 건너뛰되 가장 낮은 회차는 늘 적는다. width 0 = 아직 못 쟀다. */
+export function trendLabelShown(count: number, worstIndex: number, width: number): boolean[] {
+  const step = width > 0 ? Math.max(1, Math.ceil((TREND_LABEL_WIDTH * count) / width)) : 1;
+  return Array.from({ length: count }, (_, i) =>
+    i === worstIndex || (i % step === 0 && (worstIndex < 0 || Math.abs(i - worstIndex) >= step)),
+  );
+}
+
 /** 회차별 싱크로율 막대 — 부르는 쪽이 hasScore && repTrend 가 있을 때만 그린다 */
 export function RepTrendSection({ report, rejected, thresholds, getSyncColor }: {
   report: SessionReportResponse; rejected: number; thresholds: SyncThresholds; getSyncColor: (rate: number) => string;
@@ -152,11 +164,19 @@ export function RepTrendSection({ report, rejected, thresholds, getSyncColor }: 
   const worstRep = report.worstSection
     ? report.repTrend.find((r) => r.repNumber === report.worstSection?.repNumber)
     : undefined;
+  const [width, setWidth] = useState(0);
+  const worstIndex = worstRep ? report.repTrend.indexOf(worstRep) : -1;
+  const labelShown = trendLabelShown(report.repTrend.length, worstIndex, width);
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>회차별 싱크로율</Text>
-      <View style={styles.trend}>
-        {report.repTrend.map((p) => {
+      <View
+        testID="rep-trend"
+        style={styles.trend}
+        // 안쪽 너비 = 전체 - 좌우 여백 - 테두리(styles.trend)
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width - SPACING.md * 2 - 2)}
+      >
+        {report.repTrend.map((p, i) => {
           const counted = isCounted(p);
           const worst = counted && p.repNumber === worstRep?.repNumber;
           return (
@@ -174,7 +194,7 @@ export function RepTrendSection({ report, rejected, thresholds, getSyncColor }: 
                 />
               </View>
               <Text style={[styles.trendLabel, worst && styles.trendLabelWorst, !counted && styles.trendLabelRejected]}>
-                {counted ? p.repNumber : '✕'}
+                {labelShown[i] ? (counted ? p.repNumber : '✕') : ''}
               </Text>
             </View>
           );
