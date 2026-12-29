@@ -39,6 +39,17 @@ mock_provider "aws" {
   }
 }
 
+# 별칭 공급자도 따로 가짜로 둔다. 빠지면 AWS 자격 증명이 없는 CI 에서만 실패한다.
+mock_provider "aws" {
+  alias = "us_east_1"
+
+  mock_resource "aws_sns_topic" {
+    defaults = {
+      arn = "arn:aws:sns:us-east-1:123456789012:mock"
+    }
+  }
+}
+
 mock_provider "archive" {}
 
 # 정책 문서가 버킷을 가리키는지 비교하려면 ARN 이 plan 때 정해져 있어야 한다.
