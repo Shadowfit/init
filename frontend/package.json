@@ -41,7 +41,7 @@
     "expo-splash-screen": "~57.0.12",
     "expo-system-ui": "~57.0.4",
     "expo-updates": "~57.0.29",
-    "lucide-react-native": "^1.94.0",
+    "lucide-react-native": "^1.95.0",
     "react": "19.2.9",
     "react-dom": "19.2.9",
     "react-native": "0.86.3",
@@ -54,7 +54,7 @@
     "react-native-web": "~0.21.4",
     "react-native-webview": "13.16.2",
     "react-native-worklets": "0.10.5",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@babel/core": "7.29.21",
