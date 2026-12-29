@@ -11,7 +11,7 @@
 | 큰 표의 타입 변경·파티션 재구성 | **배포 밖에서** pt-osc |
 | 큰 표의 `UPDATE`·`DELETE` | **배포 밖에서** PK 범위로 나눠 |
 
-큰 표는 `migration_risk_check.py` 의 `BIG_TABLES` 입니다. 행을 지우거나 열을 없애는 변경은 «코드에서 먼저 빼고 다음 배포에서 지우는» 두 번에 나눕니다([예](tasks/54-unused-schema-2026-12-30.md)).
+큰 표는 `migration_risk_check.py` 의 `BIG_TABLES` 입니다. 행을 지우거나 열을 없애는 변경은 «코드에서 먼저 빼고 다음 배포에서 지우는» 두 번에 나눕니다(예: #1446).
 
 ## 1. 변경 요청 (PR 본문에 붙여 쓴다)
 
@@ -81,7 +81,7 @@ ALTER TABLE pose_data ADD INDEX ix_x (rep_number), ALGORITHM=INPLACE, LOCK=NONE;
 MySQL 의 DDL 은 트랜잭션으로 되돌아가지 않아 앞 문장은 남습니다.
 
 1. `SELECT version, success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 5;` 로 실패 기록을 봅니다. 기록이 없어도 DDL 이 아직 돌 수 있으니 `SHOW PROCESSLIST` 를 먼저 봅니다.
-2. 실제 스키마를 저장해 둔 것과 [데이터 사전](data-dictionary.md)에 대조합니다.
+2. 실제 스키마를 저장해 둔 것과 데이터 사전(`docs/data-dictionary.md`, #1444)에 대조합니다.
 3. 남은 것을 손으로 정리한 뒤 `flyway repair` 를 하거나, 백업을 복원합니다. 어느 쪽이 나은지는 #1219 의 결과로 채웁니다.
 
 ## 5. 실행 후 확인
