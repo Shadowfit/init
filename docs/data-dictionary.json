@@ -30,7 +30,11 @@
         "updated_at": "마지막으로 고친 시각",
         "suspended_until": "정지가 풀리는 시각. NULL = 정지된 적 없음, 과거 = 만료, 아주 먼 미래 = 영구 정지",
         "credentials_changed_at": "비밀번호를 마지막으로 바꾼 시각. 이보다 먼저 발급한 토큰은 거절. NULL = 바꾼 적 없음"
-      }
+      },
+      "grade": "민감",
+      "owner": "member",
+      "keep": "탈퇴까지(처리방침 3절)",
+      "erase": "MemberService.deleteAccount"
     },
     "refresh_token": {
       "group": "회원",
@@ -40,7 +44,11 @@
         "token": "토큰의 SHA-256 해시(원문 아님)",
         "token_version": "회전 세대 번호. 직전 세대인지 가리는 데만 쓴다",
         "rotated_at": "마지막 회전 시각. NULL = 회전한 적 없음(유예 없음)"
-      }
+      },
+      "grade": "개인",
+      "owner": "member",
+      "keep": "토큰 만료 7일. 행은 다음 로그인·탈퇴까지 남음(해시)",
+      "erase": "로그아웃·탈퇴"
     },
     "password_reset_codes": {
       "group": "회원",
@@ -50,7 +58,11 @@
         "code_hash": "6자리 코드의 BCrypt 해시",
         "expires_at": "이 시각이 지나면 못 쓴다",
         "attempts": "확인을 시도한 횟수"
-      }
+      },
+      "grade": "개인",
+      "owner": "member",
+      "keep": "코드는 10분 뒤 못 씀. 만료된 행을 지우는 작업은 없음",
+      "erase": "다음 요청이 덮어씀·탈퇴"
     },
     "member_consents": {
       "group": "회원",
@@ -61,7 +73,11 @@
         "consent_type": "동의 종류: TERMS, PRIVACY, HEALTH_INFO, COMMUNITY",
         "version": "동의한 문서 버전",
         "agreed_at": "동의한 시각"
-      }
+      },
+      "grade": "개인",
+      "owner": "member",
+      "keep": "탈퇴까지(처리방침 3절). 동의를 증명하려고 고치지 않음. 법정 보관 의무는 [법률 확인]",
+      "erase": "탈퇴 때 users 삭제에 따라 삭제(FK CASCADE)"
     },
     "member_blocks": {
       "group": "회원",
@@ -71,7 +87,11 @@
         "blocker_id": "차단한 회원. 해제는 이 사람만",
         "blocked_id": "차단당한 회원",
         "created_at": "만든 시각"
-      }
+      },
+      "grade": "개인",
+      "owner": "moderation",
+      "keep": "탈퇴까지(처리방침 3절)",
+      "erase": "탈퇴 때 users 삭제에 따라 삭제(FK CASCADE)"
     },
     "member_erasures": {
       "group": "회원",
@@ -80,7 +100,11 @@
         "member_id": "지운 회원의 id. users 행이 없으므로 외래 키가 없다",
         "member_created_at": "그 회원의 가입 시각. 복원 뒤 같은 id 를 받은 다른 사람을 지우지 않으려고 본다",
         "erased_at": "지운 시각"
-      }
+      },
+      "grade": "개인",
+      "owner": "member",
+      "keep": "기한 없음. 백업 복원 뒤 다시 지우려고 남김. 기간은 [법률 확인]",
+      "erase": "지우는 작업 없음"
     },
     "inquiries": {
       "group": "회원",
@@ -95,7 +119,11 @@
         "answered_at": "답한 시각",
         "answered_by": "답한 관리자 이메일. 회원에게 보내지 않는다",
         "answer_read_at": "회원이 답변을 읽은 시각. NULL = 안 읽음"
-      }
+      },
+      "grade": "개인",
+      "owner": "inquiry",
+      "keep": "탈퇴까지(처리방침 3절). 기간은 [법률 확인]",
+      "erase": "탈퇴 때 users 삭제에 따라 삭제(FK CASCADE)"
     },
     "notices": {
       "group": "회원",
@@ -109,7 +137,11 @@
         "created_at": "만든 시각",
         "updated_at": "마지막으로 고친 시각",
         "updated_by": "마지막으로 고친 관리자 이메일. 회원에게 보내지 않는다"
-      }
+      },
+      "grade": "공개",
+      "owner": "notice",
+      "keep": "기한 없음 — 서비스 설정 값",
+      "erase": "관리자가 지울 때"
     },
     "trainer_assignments": {
       "group": "회원",
@@ -119,7 +151,11 @@
         "trainer_id": "트레이너 회원",
         "user_id": "담당받는 회원. 중복 불가",
         "created_at": "만든 시각"
-      }
+      },
+      "grade": "개인",
+      "owner": "coaching",
+      "keep": "배정 해제·탈퇴까지",
+      "erase": "탈퇴 때 users 삭제에 따라 삭제(FK CASCADE)"
     },
     "categories": {
       "group": "운동",
@@ -129,7 +165,11 @@
         "name": "분류 이름. 중복 불가",
         "created_at": "만든 시각",
         "updated_at": "마지막으로 고친 시각"
-      }
+      },
+      "grade": "공개",
+      "owner": "exercise",
+      "keep": "기한 없음 — 서비스 설정 값",
+      "erase": "관리자가 지울 때"
     },
     "exercises": {
       "group": "운동",
@@ -152,7 +192,11 @@
         "reference_extraction_status": "기준 좌표 등록의 최근 상태: EXTRACTING, READY, FAILED. NULL = 등록 시도 없음",
         "reference_extraction_error": "FAILED 사유. 다른 상태에서는 NULL",
         "reference_extraction_at": "위 상태가 바뀐 시각"
-      }
+      },
+      "grade": "공개",
+      "owner": "exercise",
+      "keep": "기한 없음 — 서비스 설정 값",
+      "erase": "관리자가 지울 때"
     },
     "exercise_references": {
       "group": "운동",
@@ -163,7 +207,11 @@
         "timestamp_sec": "시범 영상 안의 시각(초)",
         "joint_coordinates": "그 시각의 관절 좌표(JSON)",
         "created_at": "만든 시각"
-      }
+      },
+      "grade": "공개",
+      "owner": "exercise",
+      "keep": "기한 없음 — 서비스 설정 값. 시범자의 좌표이며 회원 정보가 아님",
+      "erase": "시범 교체·종목 삭제"
     },
     "exercise_sessions": {
       "group": "운동",
@@ -195,7 +243,11 @@
         "analysis_source": "프레임 입력 방식: SERVER(사진), DEVICE(좌표). NULL = 모름",
         "pose_model": "DEVICE 일 때 앱이 알린 관절 모델. 그 밖은 NULL",
         "judgement_rule": "횟수·자세를 판정한 규칙. NULL = 모름"
-      }
+      },
+      "grade": "민감",
+      "owner": "exercise",
+      "keep": "세션 삭제·탈퇴까지",
+      "erase": "세션 삭제·탈퇴"
     },
     "exercise_session_sets": {
       "group": "운동",
@@ -207,7 +259,11 @@
         "avg_sync_rate": "rep 가중 평균. NULL = 채점된 rep 없음(횟수만 세는 종목)",
         "started_sec": "세트 첫 프레임의 timestamp_sec(초)",
         "ended_sec": "세트 마지막 프레임의 timestamp_sec(초)"
-      }
+      },
+      "grade": "민감",
+      "owner": "exercise",
+      "keep": "세션 삭제·탈퇴까지",
+      "erase": "세션 삭제·탈퇴 때 FK CASCADE"
     },
     "pose_data": {
       "group": "운동",
@@ -228,7 +284,11 @@
       },
       "links": {
         "session_id": "exercise_sessions.id"
-      }
+      },
+      "grade": "민감",
+      "owner": "exercise",
+      "keep": "이번 달과 지난달(파티션). 원본 좌표는 오래 두지 않음",
+      "erase": "매일 04:00 파티션 DROP, 탈퇴 때 비동기 삭제"
     },
     "exercise_rejected_attempts": {
       "group": "운동",
@@ -244,7 +304,11 @@
         "timestamp_sec": "세션 안 경과 시간(초). pose_data 와 같은 원점",
         "joint_coordinates": "그 순간의 관절 좌표(JSON)",
         "created_at": "만든 시각"
-      }
+      },
+      "grade": "민감",
+      "owner": "exercise",
+      "keep": "세션 삭제·탈퇴까지. pose_data 와 달리 월 만료가 없음",
+      "erase": "세션 삭제·탈퇴 때 FK CASCADE"
     },
     "exercise_feedback_templates": {
       "group": "운동",
@@ -258,7 +322,11 @@
         "message": "안내 문구",
         "priority": "여러 결함이 겹칠 때의 순서(작을수록 먼저)",
         "created_at": "만든 시각"
-      }
+      },
+      "grade": "공개",
+      "owner": "exercise",
+      "keep": "기한 없음 — 서비스 설정 값",
+      "erase": "관리자가 지울 때"
     },
     "session_feedback_logs": {
       "group": "운동",
@@ -271,7 +339,11 @@
         "sync_rate_at_trigger": "판정 순간의 싱크로율",
         "occurred_at": "판정 시각. 표시·정렬용",
         "created_at": "만든 시각"
-      }
+      },
+      "grade": "민감",
+      "owner": "exercise",
+      "keep": "세션 삭제·탈퇴까지",
+      "erase": "세션 삭제·탈퇴 때 FK CASCADE"
     },
     "verdict_reports": {
       "group": "운동",
@@ -291,7 +363,11 @@
         "truth": "관리자가 확인한 정답: GOOD, BAD, NOT_A_REP, UNKNOWN. NULL = 확인 전",
         "reviewed_at": "확인한 시각",
         "reviewed_by": "확인한 관리자 이메일. 회원·라벨 파일에 내보내지 않는다"
-      }
+      },
+      "grade": "민감",
+      "owner": "report",
+      "keep": "세션 삭제·탈퇴까지",
+      "erase": "세션 삭제·탈퇴 때 FK CASCADE"
     },
     "daily_logs": {
       "group": "기록과 리포트",
@@ -306,7 +382,11 @@
         "mood": "기분: GREAT, GOOD, NORMAL, BAD, TERRIBLE. NULL = 선택 안 함",
         "created_at": "만든 시각",
         "updated_at": "마지막으로 고친 시각"
-      }
+      },
+      "grade": "민감",
+      "owner": "report",
+      "keep": "탈퇴까지(처리방침 3절)",
+      "erase": "탈퇴 때 users 삭제에 따라 삭제(FK CASCADE)"
     },
     "session_reports": {
       "group": "기록과 리포트",
@@ -321,7 +401,11 @@
         "comparison_with_previous": "앱이 쓰지 않는다. 늘 NULL 이고 다음 배포에서 지운다(#1446). 응답의 비교 값은 조회할 때 계산한다",
         "created_at": "만든 시각",
         "updated_at": "마지막으로 고친 시각"
-      }
+      },
+      "grade": "민감",
+      "owner": "report",
+      "keep": "세션 삭제·탈퇴까지",
+      "erase": "세션 삭제·탈퇴 때 FK CASCADE"
     },
     "session_report_poses": {
       "group": "기록과 리포트",
@@ -329,7 +413,11 @@
       "columns": {
         "report_id": "리포트. 기본 키",
         "joint_coordinates": "가장 나빴던 회차의 대표 프레임 좌표(JSON)"
-      }
+      },
+      "grade": "민감",
+      "owner": "report",
+      "keep": "세션 삭제·탈퇴까지. pose_data 만료 뒤에도 그림을 보여주려고 둠",
+      "erase": "세션 삭제·탈퇴 때 FK CASCADE"
     },
     "weekly_reports": {
       "group": "기록과 리포트",
@@ -347,7 +435,11 @@
         "fallback_reason": "템플릿으로 대체한 이유",
         "generated_at": "PENDING 을 벗어난 시각",
         "created_at": "만든 시각"
-      }
+      },
+      "grade": "민감",
+      "owner": "report",
+      "keep": "탈퇴까지(처리방침 3절)",
+      "erase": "탈퇴 때 users 삭제에 따라 삭제(FK CASCADE)"
     },
     "goals": {
       "group": "기록과 리포트",
@@ -359,7 +451,11 @@
         "target_value": "목표값(횟수 또는 분)",
         "created_at": "만든 시각",
         "updated_at": "마지막으로 고친 시각"
-      }
+      },
+      "grade": "개인",
+      "owner": "goal",
+      "keep": "탈퇴까지(처리방침 3절)",
+      "erase": "탈퇴 때 users 삭제에 따라 삭제(FK CASCADE)"
     },
     "workout_groups": {
       "group": "모임과 알림",
@@ -372,7 +468,11 @@
         "created_at": "만든 시각",
         "description": "한 줄 소개. NULL 가능",
         "invite_code": "참여 코드 8자리. 모임당 하나, 그룹장이 새로 만들 수 있다"
-      }
+      },
+      "grade": "개인",
+      "owner": "group",
+      "keep": "모임이 해산될 때까지",
+      "erase": "모임 해산"
     },
     "group_members": {
       "group": "모임과 알림",
@@ -384,7 +484,11 @@
         "role": "OWNER, MEMBER",
         "status": "ACTIVE, LEFT",
         "joined_at": "가입 시각"
-      }
+      },
+      "grade": "개인",
+      "owner": "group",
+      "keep": "탈퇴까지(처리방침 3절). 나간 뒤에도 LEFT 행이 남음",
+      "erase": "탈퇴 때 users 삭제에 따라 삭제(FK CASCADE)"
     },
     "group_invitations": {
       "group": "모임과 알림",
@@ -397,7 +501,11 @@
         "status": "PENDING, ACCEPTED, DECLINED",
         "created_at": "만든 시각",
         "responded_at": "응답한 시각. NULL = 응답 전"
-      }
+      },
+      "grade": "개인",
+      "owner": "group",
+      "keep": "탈퇴까지(처리방침 3절)",
+      "erase": "탈퇴 때 users 삭제에 따라 삭제(FK CASCADE)"
     },
     "group_events": {
       "group": "모임과 알림",
@@ -412,7 +520,11 @@
         "source_id": "자동 글의 원천 id(SESSION_COMPLETED 면 세션 id). 중복 발행 방지용, 외래 키 없음",
         "created_at": "만든 시각",
         "moderation_status": "NULL = 정상, HIDDEN = 신고 누적 숨김, REMOVED = 관리자 삭제"
-      }
+      },
+      "grade": "개인",
+      "owner": "group",
+      "keep": "모임이 있는 동안. 탈퇴한 회원의 글은 지움",
+      "erase": "탈퇴(GroupDetachment)·모임 해산"
     },
     "event_reactions": {
       "group": "모임과 알림",
@@ -423,7 +535,11 @@
         "member_id": "누른 회원",
         "kind": "HEART, FIRE",
         "created_at": "만든 시각"
-      }
+      },
+      "grade": "개인",
+      "owner": "group",
+      "keep": "탈퇴까지(처리방침 3절)",
+      "erase": "탈퇴 때 users 삭제에 따라 삭제(FK CASCADE)"
     },
     "event_cheers": {
       "group": "모임과 알림",
@@ -437,7 +553,11 @@
         "updated_at": "마지막으로 고친 시각",
         "moderation_status": "NULL = 정상, HIDDEN = 신고 누적 숨김, REMOVED = 관리자 삭제",
         "withdrawn": "1 = 신고가 걸린 응원을 작성자가 지움(행은 남기고 안 보임). 다시 쓰면 풀린다"
-      }
+      },
+      "grade": "개인",
+      "owner": "group",
+      "keep": "탈퇴까지(처리방침 3절)",
+      "erase": "탈퇴 때 users 삭제에 따라 삭제(FK CASCADE), 작성자 삭제"
     },
     "notifications": {
       "group": "모임과 알림",
@@ -451,7 +571,11 @@
         "message": "응원 본문. NUDGE 는 NULL",
         "read_at": "읽은 시각. NULL = 안 읽음",
         "created_at": "만든 시각"
-      }
+      },
+      "grade": "개인",
+      "owner": "notification",
+      "keep": "받는 회원이 탈퇴할 때까지. 보낸 회원이 탈퇴해도 문구는 남음",
+      "erase": "받는 회원 탈퇴"
     },
     "push_tokens": {
       "group": "모임과 알림",
@@ -463,7 +587,11 @@
         "platform": "IOS, ANDROID. 진단용",
         "created_at": "만든 시각",
         "updated_at": "마지막으로 등록한 시각. 만료 판정에 쓰지 않는다"
-      }
+      },
+      "grade": "개인",
+      "owner": "notification",
+      "keep": "로그아웃·탈퇴까지",
+      "erase": "로그아웃·탈퇴"
     },
     "content_reports": {
       "group": "모임과 알림",
@@ -481,7 +609,11 @@
         "resolved_at": "처리 시각. NULL = 처리 전",
         "resolved_by": "처리한 관리자",
         "reported_text": "신고 당시 응원 문구. 응원이 아니면 NULL"
-      }
+      },
+      "grade": "개인",
+      "owner": "moderation",
+      "keep": "탈퇴까지(처리방침 3절). 기간은 [법률 확인]",
+      "erase": "신고자나 피신고자 탈퇴"
     },
     "moderation_actions": {
       "group": "모임과 알림",
@@ -494,7 +626,11 @@
         "target_id": "대상 id. 종류에 따라 다른 표, 외래 키 없음",
         "reason": "조치 사유",
         "created_at": "조치 시각"
-      }
+      },
+      "grade": "개인",
+      "owner": "moderation",
+      "keep": "기한 없음. 관리자 조치 감사 기록",
+      "erase": "지우는 작업 없음"
     },
     "outbox_events": {
       "group": "서버 운영",
@@ -517,7 +653,11 @@
         "requeue_count": "관리자가 FAILED 를 다시 보낸 횟수",
         "last_requeued_at": "마지막으로 다시 보낸 시각",
         "last_requeued_by": "다시 보낸 관리자"
-      }
+      },
+      "grade": "개인",
+      "owner": "outbox",
+      "keep": "보낸 것 7일, 실패 90일",
+      "erase": "OutboxRetentionCleaner(1시간마다)"
     },
     "shedlock": {
       "group": "서버 운영",
@@ -527,7 +667,17 @@
         "lock_until": "이 시각까지 잠금(DB 시계)",
         "locked_at": "잡은 시각",
         "locked_by": "잡은 서버"
-      }
+      },
+      "grade": "내부",
+      "owner": "config",
+      "keep": "작업마다 한 줄, 덮어씀",
+      "erase": "지우는 작업 없음"
     }
-  }
+  },
+  "grades": [
+    "공개",
+    "내부",
+    "개인",
+    "민감"
+  ]
 }

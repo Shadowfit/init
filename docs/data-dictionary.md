@@ -53,6 +53,49 @@ erDiagram
     users ||--o{ workout_groups : "created_by"
 ```
 
+## 등급과 보존
+
+등급의 뜻과 DB 밖의 복사본은 [데이터 분류](27-data-classification.md)에 있습니다.
+
+| 테이블 | 등급 | 책임지는 기능 | 보존 기간과 이유 | 지우는 작업 |
+|---|---|---|---|---|
+| `categories` | 공개 | exercise | 기한 없음 — 서비스 설정 값 | 관리자가 지울 때 |
+| `content_reports` | 개인 | moderation | 탈퇴까지(처리방침 3절). 기간은 [법률 확인] | 신고자나 피신고자 탈퇴 |
+| `daily_logs` | 민감 | report | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
+| `event_cheers` | 개인 | group | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE), 작성자 삭제 |
+| `event_reactions` | 개인 | group | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
+| `exercise_feedback_templates` | 공개 | exercise | 기한 없음 — 서비스 설정 값 | 관리자가 지울 때 |
+| `exercise_references` | 공개 | exercise | 기한 없음 — 서비스 설정 값. 시범자의 좌표이며 회원 정보가 아님 | 시범 교체·종목 삭제 |
+| `exercise_rejected_attempts` | 민감 | exercise | 세션 삭제·탈퇴까지. pose_data 와 달리 월 만료가 없음 | 세션 삭제·탈퇴 때 FK CASCADE |
+| `exercise_session_sets` | 민감 | exercise | 세션 삭제·탈퇴까지 | 세션 삭제·탈퇴 때 FK CASCADE |
+| `exercise_sessions` | 민감 | exercise | 세션 삭제·탈퇴까지 | 세션 삭제·탈퇴 |
+| `exercises` | 공개 | exercise | 기한 없음 — 서비스 설정 값 | 관리자가 지울 때 |
+| `goals` | 개인 | goal | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
+| `group_events` | 개인 | group | 모임이 있는 동안. 탈퇴한 회원의 글은 지움 | 탈퇴(GroupDetachment)·모임 해산 |
+| `group_invitations` | 개인 | group | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
+| `group_members` | 개인 | group | 탈퇴까지(처리방침 3절). 나간 뒤에도 LEFT 행이 남음 | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
+| `inquiries` | 개인 | inquiry | 탈퇴까지(처리방침 3절). 기간은 [법률 확인] | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
+| `member_blocks` | 개인 | moderation | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
+| `member_consents` | 개인 | member | 탈퇴까지(처리방침 3절). 동의를 증명하려고 고치지 않음. 법정 보관 의무는 [법률 확인] | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
+| `member_erasures` | 개인 | member | 기한 없음. 백업 복원 뒤 다시 지우려고 남김. 기간은 [법률 확인] | 지우는 작업 없음 |
+| `moderation_actions` | 개인 | moderation | 기한 없음. 관리자 조치 감사 기록 | 지우는 작업 없음 |
+| `notices` | 공개 | notice | 기한 없음 — 서비스 설정 값 | 관리자가 지울 때 |
+| `notifications` | 개인 | notification | 받는 회원이 탈퇴할 때까지. 보낸 회원이 탈퇴해도 문구는 남음 | 받는 회원 탈퇴 |
+| `outbox_events` | 개인 | outbox | 보낸 것 7일, 실패 90일 | OutboxRetentionCleaner(1시간마다) |
+| `password_reset_codes` | 개인 | member | 코드는 10분 뒤 못 씀. 만료된 행을 지우는 작업은 없음 | 다음 요청이 덮어씀·탈퇴 |
+| `pose_data` | 민감 | exercise | 이번 달과 지난달(파티션). 원본 좌표는 오래 두지 않음 | 매일 04:00 파티션 DROP, 탈퇴 때 비동기 삭제 |
+| `push_tokens` | 개인 | notification | 로그아웃·탈퇴까지 | 로그아웃·탈퇴 |
+| `refresh_token` | 개인 | member | 토큰 만료 7일. 행은 다음 로그인·탈퇴까지 남음(해시) | 로그아웃·탈퇴 |
+| `session_feedback_logs` | 민감 | exercise | 세션 삭제·탈퇴까지 | 세션 삭제·탈퇴 때 FK CASCADE |
+| `session_report_poses` | 민감 | report | 세션 삭제·탈퇴까지. pose_data 만료 뒤에도 그림을 보여주려고 둠 | 세션 삭제·탈퇴 때 FK CASCADE |
+| `session_reports` | 민감 | report | 세션 삭제·탈퇴까지 | 세션 삭제·탈퇴 때 FK CASCADE |
+| `shedlock` | 내부 | config | 작업마다 한 줄, 덮어씀 | 지우는 작업 없음 |
+| `trainer_assignments` | 개인 | coaching | 배정 해제·탈퇴까지 | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
+| `users` | 민감 | member | 탈퇴까지(처리방침 3절) | MemberService.deleteAccount |
+| `verdict_reports` | 민감 | report | 세션 삭제·탈퇴까지 | 세션 삭제·탈퇴 때 FK CASCADE |
+| `weekly_reports` | 민감 | report | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
+| `workout_groups` | 개인 | group | 모임이 해산될 때까지 | 모임 해산 |
+
 ## 회원
 
 ### inquiries
