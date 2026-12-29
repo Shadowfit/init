@@ -51,7 +51,7 @@ resource "aws_security_group" "app" {
 
 # 공개 문은 edge(Caddy) 하나다 — 80·443 만 연다(infra/edge/Caddyfile).
 # 8080(REST)·8000(AI)은 compose 가 127.0.0.1 에만 게시하고, 여기서도 열지 않는다. 예전에는 둘을 평문으로 열었다(문서 38 C2).
-# 3306(MySQL)·6565/8585(gRPC)·9090(actuator)는 처음부터 열지 않는다.
+# 3306(MySQL)·9090(actuator)는 처음부터 열지 않는다.
 # 컨테이너끼리는 compose 네트워크 안에서 서비스 이름으로 붙는다.
 #
 # 80 을 닫으면 안 된다: Let's Encrypt HTTP-01 검증과 http→https 리다이렉트가 80 으로 들어온다.

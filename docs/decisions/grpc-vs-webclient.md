@@ -1,7 +1,7 @@
 # gRPC vs WebClient: Spring↔AI-server 통신 방식
 
 작성일: 2026-08-26
-상태: ✅ **결정 (2026-12-30, 사용자): RestClient + nginx `X-AI-Worker` 라우팅으로 전환.** 구현 전. §2~§7 은 결정 전 분석이다(§8, [ADR-0015](../adr/0015-replace-grpc-with-restclient.md))
+상태: ✅ **결정 (2026-12-30, 사용자): HTTP + `ai-nginx` `X-AI-Worker` 라우팅으로 전환(양방향, 본문은 protobuf 유지).** §2~§7 은 결정 전 분석이다(§8, [ADR-0015](../adr/0015-replace-grpc-with-restclient.md))
 관련 문서: [`./ai-sticky-routing.md`](./ai-sticky-routing.md)(별도 주제. AI를 여러 서버로 늘릴지, 아직 미결정) ·
 [`./ai-sticky-routing-probe.md`](./ai-sticky-routing-probe.md)(이 문서에서 인용하는 2026-08-26 측정) ·
 `project_keep_server_ai_architecture.md`(memory) · `feedback_decision_doc.md`(memory)
@@ -161,3 +161,10 @@ Spring 이 JSON 을 읽는 비용은 재지 않았다.
 - 디스크에 남긴 미전송 결과(`app/grpc/result_spool.py`)는 protobuf 형식이다. 전환 때 비우거나 옛 형식을 읽어야 한다.
 - 다시 만들어야 하는 것: 데드라인, 재시도 가능 오류 분류, 상관 ID, 진행 중 호출 계측, 서킷브레이커 연결.
 - 규모(2026-12-30, 파일 안 문자열 검색으로 센 값이라 실제 수정 파일 수와 다를 수 있다): 백엔드 main 22 · test 60, AI `app` 23 · `tests` 49 파일이 gRPC·protobuf 를 언급한다.
+
+### 구현하며 정한 것 (2026-12-30, 사용자)
+
+- AI → Spring 콜백도 바꾼다.
+- 본문은 protobuf 메시지를 그대로 쓴다. 그래서 JSON 의 CPU 비용과 디스크에 남긴 결과의 형식 문제는 생기지 않는다.
+- 두 방식을 함께 받는 전환 기간 없이 한 번에 바꾼다. 위의 «배포 순서» 는 «백엔드와 AI 를 같은 커밋 태그로 함께 올린다» 로 대신한다.
+- 구현한 모양은 [백엔드·AI 연동](../architecture/ai-backend-integration.md) §3 에 있다.
