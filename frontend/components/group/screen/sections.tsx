@@ -109,6 +109,7 @@ export function AttendanceCalendar({ attendance, viewYear, viewMonth, fallbackMe
   return (
     <View style={styles.calendarContainer}>
       <Calendar
+        monthFormat="yyyy년 M월"
         markingType="custom"
         markedDates={markedDates}
         current={`${viewYear}-${String(viewMonth).padStart(2, '0')}-01`}
