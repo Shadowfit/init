@@ -210,7 +210,7 @@ export default function MyPageScreen() {
         {/* 프로필 카드 */}
         <View style={styles.profileCard}>
           <View style={styles.avatar}>
-            <Dumbbell size={26} color={COLORS.primary} strokeWidth={2} />
+            <Dumbbell size={26} color={COLORS.decor} strokeWidth={2} />
           </View>
           <View>
             <Text style={styles.email}>{profile?.username || user?.email || ''}</Text>
@@ -233,7 +233,7 @@ export default function MyPageScreen() {
             onPress={() => router.push('/(onboarding)?edit=1')}
             style={styles.editBtnRow}
           >
-            <Pencil size={12} color={COLORS.primary} strokeWidth={2} />
+            <Pencil size={12} color={COLORS.action} strokeWidth={2} />
             <Text style={styles.editBtn}>수정</Text>
           </TouchableOpacity>
         </View>
@@ -271,7 +271,7 @@ export default function MyPageScreen() {
         <View style={styles.ttsCard}>
           <View style={styles.ttsRow}>
             <View style={styles.ttsLabelRow}>
-              <Volume2 size={18} color={COLORS.primary} strokeWidth={2} />
+              <Volume2 size={18} color={COLORS.decor} strokeWidth={2} />
               <View>
                 <Text style={styles.ttsTitle}>음성 · 효과음 안내</Text>
                 <Text style={styles.ttsDesc}>운동 중 횟수와 자세 교정을 소리와 음성으로 알려요</Text>
@@ -281,7 +281,7 @@ export default function MyPageScreen() {
               accessibilityLabel="음성 · 효과음 안내"
               value={tts?.ttsEnabled ?? true}
               onValueChange={handleTtsToggle}
-              trackColor={{ false: COLORS.surfaceLight, true: COLORS.primary }}
+              trackColor={{ false: COLORS.surfaceLight, true: COLORS.selected }}
               thumbColor={COLORS.text}
             />
           </View>
@@ -300,9 +300,9 @@ export default function MyPageScreen() {
                 step={0.1}
                 value={tts?.ttsSpeed ?? 1.0}
                 onSlidingComplete={handleTtsSpeedCommit}
-                minimumTrackTintColor={COLORS.primary}
+                minimumTrackTintColor={COLORS.progress}
                 maximumTrackTintColor={COLORS.surfaceLight}
-                thumbTintColor={COLORS.primary}
+                thumbTintColor={COLORS.action}
               />
               <View style={styles.ttsSpeedScale}>
                 <Text style={styles.ttsSpeedScaleText}>0.5x</Text>
@@ -335,7 +335,7 @@ export default function MyPageScreen() {
             accessibilityLabel={badge ? `${label}, ${badge}` : label}
           >
             <View style={styles.menuLeft}>
-              <Icon size={18} color={COLORS.primary} strokeWidth={2} />
+              <Icon size={18} color={COLORS.decor} strokeWidth={2} />
               <Text style={styles.menuText}>{label}</Text>
               {badge && <Text style={styles.menuBadge}>{badge}</Text>}
             </View>
@@ -370,7 +370,7 @@ function InfoCard({ Icon, emoji, label, title, desc }: {
   return (
     <View style={styles.infoCard}>
       {Icon ? (
-        <Icon size={18} color={COLORS.primary} strokeWidth={2} />
+        <Icon size={18} color={COLORS.decor} strokeWidth={2} />
       ) : emoji ? (
         <Text style={styles.infoEmoji}>{emoji}</Text>
       ) : null}
@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: COLORS.primaryDim,
+    backgroundColor: COLORS.decorSurface,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -455,7 +455,7 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   ttsSpeedLabel: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, fontWeight: '600' },
-  ttsSpeedValue: { fontSize: FONT_SIZE.sm, color: COLORS.primary, fontWeight: '800' },
+  ttsSpeedValue: { fontSize: FONT_SIZE.sm, color: COLORS.emphasis, fontWeight: '800' },
   ttsSlider: { width: '100%', height: 32 },
   ttsSpeedScale: { flexDirection: 'row', justifyContent: 'space-between' },
   ttsSpeedScaleText: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted },
@@ -471,7 +471,7 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.md,
   },
   sectionTitle: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.textSecondary },
-  editBtn: { fontSize: FONT_SIZE.sm, color: COLORS.primary },
+  editBtn: { fontSize: FONT_SIZE.sm, color: COLORS.action },
 
   infoCard: {
     backgroundColor: COLORS.card,
@@ -504,7 +504,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING.md,
   },
-  menuBadge: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.primary },
+  menuBadge: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.highlight },
   menuText: {
     fontSize: FONT_SIZE.md,
     fontWeight: '600',

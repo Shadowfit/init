@@ -151,7 +151,7 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
             <View style={{ gap: SPACING.sm }}>
               <Text style={styles.label}>공유할 모임</Text>
               {loading ? (
-                <ActivityIndicator color={COLORS.primary} />
+                <ActivityIndicator color={COLORS.progress} />
               ) : groups.length === 0 ? (
                 <Text style={styles.empty}>아직 참여한 모임이 없어요. 모임 탭에서 만들거나 참여해보세요.</Text>
               ) : (
@@ -168,13 +168,13 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
                       disabled={isShared}
                       activeOpacity={0.8}
                     >
-                      <Users size={18} color={isShared ? COLORS.textMuted : COLORS.primary} strokeWidth={2} />
+                      <Users size={18} color={isShared ? COLORS.textMuted : COLORS.decor} strokeWidth={2} />
                       <Text style={[styles.groupName, isShared && styles.muted]} numberOfLines={1}>{g.name}</Text>
                       {isShared ? (
                         <Text style={styles.doneTag}>공유됨</Text>
                       ) : (
                         <View style={[styles.check, isOn && styles.checkOn]}>
-                          {isOn && <Check size={14} color={COLORS.black} strokeWidth={3} />}
+                          {isOn && <Check size={14} color={COLORS.onSelected} strokeWidth={3} />}
                         </View>
                       )}
                     </TouchableOpacity>
@@ -194,7 +194,7 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
                 </View>
               ) : (
                 <TouchableOpacity accessibilityRole="button" style={styles.photoBtn} onPress={pickPhoto} activeOpacity={0.8}>
-                  <ImagePlus size={22} color={COLORS.primary} strokeWidth={2} />
+                  <ImagePlus size={22} color={COLORS.decor} strokeWidth={2} />
                   <Text style={styles.photoText}>사진 추가</Text>
                 </TouchableOpacity>
               )}
@@ -209,7 +209,7 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
                 onChangeText={(t) => setCaption(t.slice(0, CAPTION_MAX))}
                 placeholder="오늘 운동 어땠나요?"
                 placeholderTextColor={COLORS.textPlaceholder}
-                selectionColor={COLORS.primary}
+                selectionColor={COLORS.action}
                 multiline
                 maxLength={CAPTION_MAX}
               />
@@ -242,18 +242,18 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder,
     paddingHorizontal: SPACING.lg, paddingVertical: SPACING.md,
   },
-  groupRowOn: { borderColor: COLORS.primary },
+  groupRowOn: { borderColor: COLORS.selected },
   groupRowDone: { opacity: 0.6 },
   groupName: { flex: 1, fontSize: FONT_SIZE.md, fontWeight: '600', color: COLORS.text },
   muted: { color: COLORS.textMuted },
   doneTag: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.textMuted },
   check: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: COLORS.textMuted, alignItems: 'center', justifyContent: 'center' },
-  checkOn: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  checkOn: { backgroundColor: COLORS.selected, borderColor: COLORS.selected },
   photoBtn: {
-    height: 96, borderRadius: RADIUS.md, borderWidth: 1, borderStyle: 'dashed', borderColor: COLORS.primary,
-    backgroundColor: COLORS.primaryDim, alignItems: 'center', justifyContent: 'center', gap: 6,
+    height: 96, borderRadius: RADIUS.md, borderWidth: 1, borderStyle: 'dashed', borderColor: COLORS.action,
+    backgroundColor: COLORS.decorSurface, alignItems: 'center', justifyContent: 'center', gap: 6,
   },
-  photoText: { fontSize: FONT_SIZE.sm, fontWeight: '600', color: COLORS.primary },
+  photoText: { fontSize: FONT_SIZE.sm, fontWeight: '600', color: COLORS.action },
   preview: { width: '100%', aspectRatio: 4 / 3, borderRadius: RADIUS.md, backgroundColor: COLORS.card },
   removePhoto: {
     position: 'absolute', top: SPACING.sm, right: SPACING.sm, width: 30, height: 30, borderRadius: 15,

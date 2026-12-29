@@ -150,7 +150,7 @@ export default function ReportScreen() {
         </View>
         {loading ? (
           <View style={{ alignItems: 'center', marginTop: SPACING.xxxl, gap: SPACING.md }}>
-            <ActivityIndicator color={COLORS.primary} />
+            <ActivityIndicator color={COLORS.progress} />
             {pending && <Text style={styles.zeroNote}>AI 가 방금 운동을 정리하고 있어요…</Text>}
           </View>
         ) : error && errorRetryable ? (
@@ -183,7 +183,7 @@ export default function ReportScreen() {
           </View>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={downloading ? '보고서 내려받는 중' : '보고서 내려받기'} accessibilityState={{ busy: downloading, disabled: downloading }} onPress={handleDownload} disabled={downloading} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
             {downloading ? (
-              <ActivityIndicator size="small" color={COLORS.primary} />
+              <ActivityIndicator size="small" color={COLORS.progress} />
             ) : (
               <Download size={18} color={COLORS.textSecondary} strokeWidth={2} />
             )}
@@ -227,7 +227,7 @@ export default function ReportScreen() {
           {canCompare && (
             <Button
               title="내 동작 3D 비교"
-              icon={<Box size={18} color={COLORS.primaryText} strokeWidth={2.25} />}
+              icon={<Box size={18} color={COLORS.onAction} strokeWidth={2.25} />}
               onPress={() => router.push(`/compare/${report.sessionId}`)}
             />
           )}
@@ -236,7 +236,7 @@ export default function ReportScreen() {
             <Button
               title="모임 피드에 공유하기"
               variant="outline"
-              icon={<Share2 size={18} color={COLORS.primary} strokeWidth={2.25} />}
+              icon={<Share2 size={18} color={COLORS.action} strokeWidth={2.25} />}
               onPress={() => setShareOpen(true)}
             />
           )}

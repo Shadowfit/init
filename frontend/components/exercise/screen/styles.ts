@@ -8,10 +8,10 @@ export const styles = StyleSheet.create({
   setPicker: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginTop: 8 },
   setPickerLabel: { color: COLORS.text, fontWeight: '700', marginRight: 2 },
   setChoice: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: 1, borderColor: 'transparent' },
-  exerciseSelected: { borderColor: COLORS.primary },
+  exerciseSelected: { borderColor: COLORS.selected },
   exerciseChoiceText: { color: COLORS.text, fontWeight: '700' },
   lungePanel: { margin: 20, padding: 16, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.75)', gap: 8 },
-  lungeTitle: { color: COLORS.primary, fontSize: 17, fontWeight: '700' },
+  lungeTitle: { color: COLORS.emphasis, fontSize: 17, fontWeight: '700' },
   container: { flex: 1, backgroundColor: COLORS.black },
   center: {
     flex: 1,

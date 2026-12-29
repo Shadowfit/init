@@ -89,7 +89,7 @@ export default function ConsentScreen() {
         </Text>
 
         {!status && !loadFailed ? (
-          <ActivityIndicator color={COLORS.primary} style={styles.loading} />
+          <ActivityIndicator color={COLORS.progress} style={styles.loading} />
         ) : null}
 
         {loadFailed ? (

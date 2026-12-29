@@ -49,7 +49,7 @@ export default function CommunityConsentGate({ children }: { children: ReactNode
     <SafeAreaView style={styles.container}>
       {failed
         ? <LoadError message="동의 정보를 불러오지 못했어요." onRetry={() => { setFailed(false); load(); }} />
-        : <ActivityIndicator color={COLORS.primary} style={styles.loading} accessibilityLabel="불러오는 중" />}
+        : <ActivityIndicator color={COLORS.progress} style={styles.loading} accessibilityLabel="불러오는 중" />}
     </SafeAreaView>
   );
 }
@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: COLORS.cardBorder, backgroundColor: COLORS.surface,
   },
   rule: { flexDirection: 'row', gap: SPACING.sm },
-  dot: { width: 5, height: 5, borderRadius: 3, marginTop: 9, backgroundColor: COLORS.primary },
+  dot: { width: 5, height: 5, borderRadius: 3, marginTop: 9, backgroundColor: COLORS.decor },
   ruleText: { flex: 1, fontSize: FONT_SIZE.md, lineHeight: 22, color: COLORS.text },
   footer: { padding: SPACING.xxl, gap: SPACING.md },
   decline: {

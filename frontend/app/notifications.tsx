@@ -128,7 +128,7 @@ function NotificationsScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => { setRefreshing(true); void refreshFirstPage().finally(() => setRefreshing(false)); }}
-            tintColor={COLORS.primary}
+            tintColor={COLORS.progress}
           />
         }
         onEndReachedThreshold={0.4}
@@ -136,7 +136,7 @@ function NotificationsScreen() {
         onEndReached={() => { if (hasNextPage && !isFetching && !loadError) void fetchNextPage(); }}
         ListEmptyComponent={
           isFetching ? (
-            <ActivityIndicator color={COLORS.primary} style={{ marginTop: SPACING.xxxl }} />
+            <ActivityIndicator color={COLORS.progress} style={{ marginTop: SPACING.xxxl }} />
           ) : loadError ? (
             <LoadError message="알림을 불러오지 못했어요. 네트워크를 확인해주세요." onRetry={retry} />
           ) : (
@@ -148,7 +148,7 @@ function NotificationsScreen() {
         }
         ListFooterComponent={
           isFetchingNextPage ? (
-            <ActivityIndicator color={COLORS.primary} style={{ marginVertical: SPACING.lg }} />
+            <ActivityIndicator color={COLORS.progress} style={{ marginVertical: SPACING.lg }} />
           ) : loadError && items.length > 0 ? (
             <LoadError message="알림을 더 불러오지 못했어요." onRetry={retry} />
           ) : null
@@ -164,9 +164,9 @@ function NotificationsScreen() {
             >
               <View style={[styles.icon, isCheer ? styles.iconCheer : styles.iconNudge]}>
                 {isCheer ? (
-                  <Heart size={18} color={COLORS.primary} strokeWidth={2.25} />
+                  <Heart size={18} color={COLORS.decor} strokeWidth={2.25} />
                 ) : (
-                  <BellRing size={18} color={COLORS.black} strokeWidth={2.25} />
+                  <BellRing size={18} color={COLORS.onHighlight} strokeWidth={2.25} />
                 )}
               </View>
               <View style={styles.body}>
@@ -212,10 +212,10 @@ const styles = StyleSheet.create({
     borderColor: COLORS.cardBorder,
     padding: SPACING.lg,
   },
-  cardUnread: { borderColor: COLORS.primary },
+  cardUnread: { borderColor: COLORS.highlight },
   icon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  iconNudge: { backgroundColor: COLORS.primary },
-  iconCheer: { backgroundColor: COLORS.primaryDim },
+  iconNudge: { backgroundColor: COLORS.highlight },
+  iconCheer: { backgroundColor: COLORS.decorSurface },
   body: { flex: 1 },
   bodyTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: SPACING.sm },
   sender: { flex: 1, fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.text },
@@ -223,5 +223,5 @@ const styles = StyleSheet.create({
   time: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted },
   message: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, marginTop: 4 },
   messageCheer: { color: COLORS.text, fontSize: FONT_SIZE.md },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.primary },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.highlight },
 });

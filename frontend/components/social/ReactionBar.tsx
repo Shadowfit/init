@@ -51,8 +51,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.sm,
     paddingVertical: 4,
   },
-  chipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  chipActive: { backgroundColor: COLORS.selected, borderColor: COLORS.selected },
   emoji: { fontSize: FONT_SIZE.sm },
   count: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, fontWeight: '600' },
-  countActive: { color: COLORS.black },
+  countActive: { color: COLORS.onSelected },
 });

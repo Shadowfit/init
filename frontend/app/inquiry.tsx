@@ -102,7 +102,7 @@ export default function InquiryScreen() {
         {failed && !items ? (
           <LoadError message="문의 내역을 불러오지 못했어요." onRetry={reload} />
         ) : !items ? (
-          <ActivityIndicator color={COLORS.primary} style={{ marginTop: SPACING.xxxl }} />
+          <ActivityIndicator color={COLORS.progress} style={{ marginTop: SPACING.xxxl }} />
         ) : (
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             {showForm ? (
@@ -156,7 +156,7 @@ export default function InquiryScreen() {
               <View key={i.id} style={styles.card}>
                 <View style={styles.cardHead}>
                   <Text style={styles.meta}>{LABEL[i.category] ?? '기타'} · {formatFeedTime(i.createdAt)}</Text>
-                  <Text style={[styles.state, i.answer && styles.stateOn]}>
+                  <Text style={[styles.state, i.answer && (i.unread ? styles.stateNew : styles.stateOn)]}>
                     {i.unread ? '새 답변' : i.answer ? '답변 완료' : '답변 대기'}
                   </Text>
                 </View>
@@ -195,9 +195,9 @@ const styles = StyleSheet.create({
     minHeight: 44, justifyContent: 'center', paddingHorizontal: SPACING.lg, borderRadius: RADIUS.full,
     borderWidth: 1, borderColor: COLORS.cardBorder, backgroundColor: COLORS.card,
   },
-  chipOn: { borderColor: COLORS.primary, backgroundColor: COLORS.primaryDim },
+  chipOn: { borderColor: COLORS.selected, backgroundColor: COLORS.selectedSurface },
   chipText: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, fontWeight: '600' },
-  chipTextOn: { color: COLORS.primary },
+  chipTextOn: { color: COLORS.selected },
   input: {
     minHeight: 160, padding: SPACING.lg, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder,
     backgroundColor: COLORS.card, color: COLORS.text, fontSize: FONT_SIZE.md, lineHeight: 22,
@@ -212,7 +212,8 @@ const styles = StyleSheet.create({
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: SPACING.sm, marginBottom: SPACING.sm },
   meta: { flexShrink: 1, fontSize: FONT_SIZE.xs, color: COLORS.textSecondary },
   state: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.textSecondary },
-  stateOn: { color: COLORS.primary },
+  stateOn: { color: COLORS.good },
+  stateNew: { color: COLORS.highlight },
   body: { fontSize: FONT_SIZE.sm, lineHeight: 21, color: COLORS.text },
   answer: { marginTop: SPACING.md, paddingTop: SPACING.md, borderTopWidth: 1, borderTopColor: COLORS.cardBorder, gap: SPACING.xs },
 });

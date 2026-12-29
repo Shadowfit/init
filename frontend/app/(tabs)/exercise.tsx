@@ -399,7 +399,7 @@ export default function ExerciseScreen() {
             {/* 하단: 위치 확인 + 운동 시작 버튼 + 3D 시범 */}
             <View style={styles.bottomOverlay}>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="카메라 위치 확인하고 시작" accessibilityState={{ disabled: busy }} disabled={busy} style={styles.checkBtn} activeOpacity={0.7} onPress={() => { void handleStart(true); }}>
-                <CameraIcon size={18} color={COLORS.primary} strokeWidth={2} />
+                <CameraIcon size={18} color={COLORS.action} strokeWidth={2} />
                 <Text style={styles.refVideoText}>위치 확인</Text>
               </TouchableOpacity>
               <View style={styles.bottomCenter}>
@@ -420,7 +420,7 @@ export default function ExerciseScreen() {
 
               {/* 3D 시범 열기 */}
               <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: demoOpen }} style={styles.refVideoBtn} activeOpacity={0.7} onPress={() => setDemoOpen((open) => !open)}>
-                <Box size={18} color={COLORS.primary} strokeWidth={2} />
+                <Box size={18} color={COLORS.action} strokeWidth={2} />
                 <Text style={styles.refVideoText}>3D 시범</Text>
               </TouchableOpacity>
             </View>

@@ -67,7 +67,7 @@ export default function LoginScreen() {
           {/* 로고 */}
           <View style={styles.logoArea}>
             <View style={styles.logoIconWrap}>
-              <Dumbbell size={42} color={COLORS.primary} strokeWidth={2.2} />
+              <Dumbbell size={42} color={COLORS.brand} strokeWidth={2.2} />
             </View>
             <Text style={styles.logoTitle}>ShadowFit</Text>
             <Text style={styles.logoSubtitle}>AI 자세 교정 트레이너</Text>
@@ -499,8 +499,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   sexChipActive: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.primaryDim ?? COLORS.surface,
+    borderColor: COLORS.selected,
+    backgroundColor: COLORS.selectedSurface ?? COLORS.surface,
   },
   sexChipLabel: {
     fontSize: FONT_SIZE.sm,
@@ -508,7 +508,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   sexChipLabelActive: {
-    color: COLORS.primary,
+    color: COLORS.selected,
     fontWeight: '700',
   },
 

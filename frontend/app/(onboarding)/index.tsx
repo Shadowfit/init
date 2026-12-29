@@ -222,7 +222,7 @@ function StepLevel({
   return (
     <View>
       <View style={styles.stepIconWrap}>
-        <Dumbbell size={28} color={COLORS.primary} strokeWidth={2} />
+        <Dumbbell size={28} color={COLORS.decor} strokeWidth={2} />
       </View>
       <Text style={styles.stepTitle}>운동 수준이 어떻게 되시나요?</Text>
       <Text style={styles.stepDesc}>적절한 운동 추천에 필요해요! 외부에 공개되지 않아요.</Text>
@@ -266,7 +266,7 @@ function StepHeight({
   return (
     <View>
       <View style={styles.stepIconWrap}>
-        <Ruler size={28} color={COLORS.primary} strokeWidth={2} />
+        <Ruler size={28} color={COLORS.decor} strokeWidth={2} />
       </View>
       <Text style={styles.stepTitle}>키가 어떻게 되시나요?</Text>
       <Text style={styles.stepDesc}>
@@ -285,9 +285,9 @@ function StepHeight({
         step={1}
         value={data.height}
         onValueChange={(v) => setData({ ...data, height: v })}
-        minimumTrackTintColor={COLORS.primary}
+        minimumTrackTintColor={COLORS.progress}
         maximumTrackTintColor={COLORS.surfaceLight}
-        thumbTintColor={COLORS.primary}
+        thumbTintColor={COLORS.action}
       />
       <View style={styles.sliderLabels}>
         <Text style={styles.sliderLabel}>100cm</Text>
@@ -324,7 +324,7 @@ function StepWeight({
   return (
     <View>
       <View style={styles.stepIconWrap}>
-        <Weight size={28} color={COLORS.primary} strokeWidth={2} />
+        <Weight size={28} color={COLORS.decor} strokeWidth={2} />
       </View>
       <Text style={styles.stepTitle}>현재 몸무게가 어떻게 되시나요?</Text>
 
@@ -342,9 +342,9 @@ function StepWeight({
         step={1}
         value={data.weight}
         onValueChange={(v) => setData({ ...data, weight: v })}
-        minimumTrackTintColor={COLORS.primary}
+        minimumTrackTintColor={COLORS.progress}
         maximumTrackTintColor={COLORS.surfaceLight}
-        thumbTintColor={COLORS.primary}
+        thumbTintColor={COLORS.action}
       />
       <View style={styles.sliderLabels}>
         <Text style={styles.sliderLabel}>30kg</Text>
@@ -373,7 +373,7 @@ function StepPersona({
   return (
     <View>
       <View style={styles.stepIconWrap}>
-        <UserCog size={28} color={COLORS.primary} strokeWidth={2} />
+        <UserCog size={28} color={COLORS.decor} strokeWidth={2} />
       </View>
       <Text style={styles.stepTitle}>어떤 트레이너 스타일을 원하시나요?</Text>
       <Text style={styles.stepDesc}>페르소나에 따라 피드백 방식이 달라져요.</Text>
@@ -394,7 +394,7 @@ function StepPersona({
               <View style={styles.personaIconWrap}>
                 <p.Icon
                   size={28}
-                  color={isActive ? COLORS.primary : COLORS.textSecondary}
+                  color={isActive ? COLORS.selected : COLORS.textSecondary}
                   strokeWidth={2}
                 />
               </View>
@@ -431,7 +431,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surfaceLight,
     borderRadius: 2,
   },
-  progressDotActive: { backgroundColor: COLORS.primary },
+  progressDotActive: { backgroundColor: COLORS.progress },
   stepText: { color: COLORS.textSecondary, fontSize: FONT_SIZE.sm, width: 32, textAlign: 'right' },
 
   // Step common
@@ -459,8 +459,8 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.md,
   },
   optionCardActive: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.primaryDim,
+    borderColor: COLORS.selected,
+    backgroundColor: COLORS.selectedSurface,
   },
   optionLabel: {
     fontSize: FONT_SIZE.md,
@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     marginBottom: 2,
   },
-  optionLabelActive: { color: COLORS.primary },
+  optionLabelActive: { color: COLORS.selected },
   optionDesc: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary },
 
   // Persona

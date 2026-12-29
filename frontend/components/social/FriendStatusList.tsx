@@ -112,7 +112,7 @@ export default function FriendStatusList({ statuses, emptyText = '아직 모임 
                 <Text style={[styles.nudgeText, alreadyNudged && styles.nudgeTextDone]}>
                   {alreadyNudged ? '재촉함' : '재촉하기'}
                 </Text>
-                {!alreadyNudged && <Flame size={14} color={COLORS.black} strokeWidth={2.25} fill={COLORS.black} />}
+                {!alreadyNudged && <Flame size={14} color={COLORS.onAction} strokeWidth={2.25} fill={COLORS.onAction} />}
               </TouchableOpacity>
             )}
           </View>
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   info: { flex: 1 },
   name: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   status: { fontSize: FONT_SIZE.xs, marginTop: 2 },
-  status_done: { color: COLORS.primary },
+  status_done: { color: COLORS.good },
   status_active: { color: COLORS.warning },
   status_idle: { color: COLORS.textMuted },
   nudgeBtn: {
@@ -163,9 +163,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     paddingVertical: 7,
     borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.action,
   },
   nudgeBtnDone: { backgroundColor: COLORS.surfaceLight },
-  nudgeText: { fontSize: FONT_SIZE.xs, fontWeight: '800', color: COLORS.black },
+  nudgeText: { fontSize: FONT_SIZE.xs, fontWeight: '800', color: COLORS.onAction },
   nudgeTextDone: { color: COLORS.textMuted },
 });

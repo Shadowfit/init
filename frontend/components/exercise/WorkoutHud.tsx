@@ -60,8 +60,8 @@ interface RestCardProps {
 /** 세트 사이 휴식 — 남은 시간과 다음 세트. 멀리서 보므로 숫자를 크게 둔다. */
 export function RestCard({ left, next, notice, onExtend, onSkip }: RestCardProps) {
   return (
-    <View style={[styles.message, { borderColor: COLORS.primary }]} testID="workout-rest">
-      <Text style={[styles.restTime, { color: COLORS.primary }]} maxFontSizeMultiplier={1}>휴식 {left}초</Text>
+    <View style={[styles.message, { borderColor: COLORS.highlight }]} testID="workout-rest">
+      <Text style={[styles.restTime, { color: COLORS.emphasis }]} maxFontSizeMultiplier={1}>휴식 {left}초</Text>
       <Text style={styles.messageDetail} lineBreakStrategyIOS="hangul-word" maxFontSizeMultiplier={1.2}>{notice?.message ?? `다음은 ${next}예요`}</Text>
       <View style={styles.restButtons}>
         <TouchableOpacity style={styles.restButton} onPress={onExtend} accessibilityRole="button" accessibilityLabel="휴식 30초 늘리기">
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
   onCounted: { color: COLORS.white },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
   count: { flex: 1 },
-  countValue: { lineHeight: 116, fontWeight: '900', color: COLORS.primary },
+  countValue: { lineHeight: 116, fontWeight: '900', color: COLORS.emphasis },
   side: { alignItems: 'center', gap: 2 },
   sideLabel: { fontSize: FONT_SIZE.md, fontWeight: '600', color: COLORS.white },
   sideText: { fontSize: FONT_SIZE.xl, fontWeight: '700', color: COLORS.white },

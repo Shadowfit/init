@@ -6,7 +6,7 @@ import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 export default function WeeklyStat({ Icon, value, label }: { Icon: LucideIcon; value: string; label: string }) {
   return (
     <View style={styles.statCard} accessible accessibilityLabel={`${label} ${value}`}>
-      <Icon size={18} color={COLORS.primary} strokeWidth={2} />
+      <Icon size={18} color={COLORS.decor} strokeWidth={2} />
       <Text style={styles.statValue}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
     </View>

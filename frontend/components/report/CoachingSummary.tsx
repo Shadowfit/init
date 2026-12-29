@@ -168,7 +168,8 @@ export function buildCoaching(report: SessionReportResponse): Coaching | null {
 export default function CoachingSummary({ report }: { report: SessionReportResponse }) {
   const coaching = buildCoaching(report);
   if (!coaching) return null;
-  const accent = coaching.tone === 'good' ? COLORS.success : COLORS.primary;
+  const accent = coaching.tone === 'good' ? COLORS.success : COLORS.highlight;
+  const accentText = coaching.tone === 'good' ? COLORS.success : COLORS.emphasis;
 
   return (
     <View style={[styles.card, { borderColor: accent }]}>
@@ -177,7 +178,7 @@ export default function CoachingSummary({ report }: { report: SessionReportRespo
 
       {coaching.focus && (
         <View style={styles.focusBox}>
-          <Text style={[styles.focusLabel, { color: accent }]}>
+          <Text style={[styles.focusLabel, { color: accentText }]}>
             고칠 점 · {coaching.focus.label} {coaching.focus.score}{coaching.focus.unit}
           </Text>
           <Text style={styles.body}>{coaching.focus.cue}</Text>

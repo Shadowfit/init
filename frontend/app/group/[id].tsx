@@ -241,7 +241,7 @@ function GroupDetailScreen() {
         {detailError && !detail && !loading ? (
           <LoadError message="모임을 불러오지 못했어요. 네트워크를 확인해주세요." onRetry={loadAll} />
         ) : (
-          <ActivityIndicator color={COLORS.primary} style={{ marginTop: SPACING.xxxl }} />
+          <ActivityIndicator color={COLORS.progress} style={{ marginTop: SPACING.xxxl }} />
         )}
       </SafeAreaView>
     );
