@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { errorMessage } from './errors';
 import { syncColor } from './format';
 
 /* ───────── 아이콘 (lucide 모양을 손으로 옮김 — 의존성 없이) ───────── */
@@ -219,7 +220,7 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
     setError(null);
     fn()
       .then((d) => alive && setData(d))
-      .catch((e) => alive && setError(e?.message ?? '불러오지 못했어요.'))
+      .catch((e) => alive && setError(errorMessage(e, '불러오지 못했어요.')))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;

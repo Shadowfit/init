@@ -4,6 +4,7 @@ import { api } from '../api';
 import { ago, day, dt } from '../format';
 import type { GroupDetail, GroupListItem, Page } from '../types';
 import { Badge, Confirm, Drawer, ErrorBox, PageHead, Pager, RowButton, Spinner, useLoad, useToast } from '../ui';
+import { errorMessage } from '../errors';
 
 export default function Groups() {
   const [keyword, setKeyword] = useState('');
@@ -102,7 +103,7 @@ function GroupDrawer({ id, onClose, onDeleted }: { id: number; onClose: () => vo
         onClose={() => setDeleting(false)}
         onConfirm={async () => {
           try { await api(`/admin/groups/${id}`, { method: 'DELETE' }); toast('모임을 삭제했어요.'); onDeleted(); }
-          catch (e: any) { toast(e.message, true); }
+          catch (e) { toast(errorMessage(e), true); }
         }} />}
     </Drawer>
   );

@@ -5,6 +5,8 @@
   "plugins": ["react", "typescript", "jsx-a11y", "import", "unicorn", "oxc"],
   "categories": { "correctness": "error" },
   "rules": {
+    // 오류는 unknown 으로 받고 src/errors.ts 의 errorMessage 로 문장을 꺼낸다(#1418).
+    "typescript/no-explicit-any": "error",
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "warn",
     "no-unused-vars": ["error", { "ignoreRestSiblings": true, "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
@@ -19,5 +21,7 @@
     "react/set-state-in-effect": "warn",
     "react/purity": "warn"
   },
+  // 시험의 가짜 서버는 요청 본문을 느슨하게 받는다.
+  "overrides": [{ "files": ["test/**"], "rules": { "typescript/no-explicit-any": "off" } }],
   "ignorePatterns": ["node_modules/**", "dist/**"]
 }

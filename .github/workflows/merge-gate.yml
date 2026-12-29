@@ -31,7 +31,7 @@ jobs:
     # Claude 선택(사용자 미확정): 60분 — 이보다 오래 걸리는 검사는 지금 없다.
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: |
             .github/scripts

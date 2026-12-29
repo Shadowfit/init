@@ -20,6 +20,7 @@ on:
     paths:
       - 'ai-server/**'
       - 'proto/**'
+      - 'samples/pose-json/**'   # 관절 좌표 JSON 표본을 시험이 읽는다(#1445)
       - 'api/ai-openapi.json'   # 앱이 부르는 AI API 계약 — tests/test_openapi_contract.py
       - '.github/workflows/ai-server-test.yml'
       # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
@@ -30,6 +31,7 @@ on:
     paths:
       - 'ai-server/**'
       - 'proto/**'
+      - 'samples/pose-json/**'   # 관절 좌표 JSON 표본을 시험이 읽는다(#1445)
       - 'api/ai-openapi.json'   # 앱이 부르는 AI API 계약 — tests/test_openapi_contract.py
       - '.github/workflows/ai-server-test.yml'
       # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
@@ -54,12 +56,12 @@ jobs:
     timeout-minutes: 20
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Dockerfile 의 베이스(python:3.12-slim)와 같은 마이너 버전으로 맞춘다 — 운영과 다른
       # 버전에서만 통과하는 테스트를 만들지 않기 위함.
       - name: Set up Python 3.12
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
           cache: pip

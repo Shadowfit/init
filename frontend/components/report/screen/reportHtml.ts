@@ -51,7 +51,7 @@ export function reportHtml(r: SessionReportResponse, fb: SessionFeedbackSummary 
         .join('')}</table>`
     : '';
   const worst = r.worstSection
-    ? `<h2>Worst 구간</h2><p><b>${esc(r.worstSection.exerciseName)} — ${esc(r.worstSection.timeStamp)}</b><br>${esc(r.worstSection.reason)}</p>`
+    ? `<h2>가장 낮았던 구간</h2><p><b>${esc(r.worstSection.exerciseName)} — ${esc(r.worstSection.timeStamp)}</b><br>${esc(r.worstSection.reason)}</p>`
     : '';
   const ai = r.aiSafetyReport ? `<h2>AI 안전 리포트</h2><p>${esc(r.aiSafetyReport)}</p>` : '';
   const sync = r.scoreAvailable === false ? '—' : `${r.avgSyncRate}%`;

@@ -1,0 +1,59 @@
+# 23. 관절 좌표 JSON 형식
+
+DB는 JSON 안의 모양을 검사하지 않습니다. AI 서버·백엔드·앱·관리자 웹이 함께 읽고 쓰므로 여기에 형식을 적고, 표본(`samples/pose-json/`)을 시험이 읽습니다(#1445).
+
+## 1. 관절 좌표를 담는 컬럼
+
+| 컬럼 | 만드는 곳 | 읽는 곳 |
+| :--- | :--- | :--- |
+| `pose_data.joint_coordinates` | AI 서버 `_landmarks_to_json`(`frame_common.py`) → gRPC → `PoseDataService` | 리포트 응답 → 앱 `PoseSnapshot`, 리포트 대표 자세로 복사 |
+| `session_report_poses.joint_coordinates` | 완료 시점에 `pose_data`에서 복사 | 리포트 응답 → 앱 `PoseSnapshot` |
+| `exercise_rejected_attempts.joint_coordinates` (NULL 가능) | AI 서버 → `RejectedAttemptService` | 백엔드가 저장 전에 JSON인지 확인 |
+| `exercise_references.joint_coordinates` | 기준 영상 추출(`reference_extraction.py`), 관리자 웹 마네킹(`mannequinReference.ts`), 직접 등록(`PUT …/reference-poses`), 시드(`V4`) | AI 서버 `_parse_reference_poses`, 백엔드 `ReferenceDepth` |
+
+## 2. 모양
+
+객체의 배열입니다. 순서가 아니라 `index`로 관절을 찾습니다.
+
+| 이름 | 뜻 |
+| :--- | :--- |
+| `index` | MediaPipe Pose 랜드마크 번호(0~32). `-1`은 관절이 아닌 표식 항목 |
+| `x` | 영상 너비를 1로 한 가로 위치. 오른쪽이 큼. 화면 밖이면 0~1을 벗어날 수 있음 |
+| `y` | 영상 높이를 1로 한 세로 위치. **아래가 큼** |
+| `z` | MediaPipe의 깊이 값. 각도 계산에는 쓰지 않음. 없으면 AI 서버는 0으로 읽음 |
+| `visibility` | 0~1의 감지 신뢰도. 없으면 AI 서버는 1로 읽음 |
+
+`x`·`y`·`z`는 AI 서버가 저장할 때 NaN·무한대를 `null`로 바꿉니다. `null`이 든 프레임은 읽는 쪽마다 처리가 다르므로(AI 서버는 그 프레임을 버림) 정상 값으로 보지 않습니다.
+
+### 표식 항목 (기준 좌표만)
+
+`{"index": -1, "x": 0, "y": 0, "z": 0, "visibility": 0, "image_aspect_ratio": 0.5625}`
+
+- `image_aspect_ratio`: 영상의 너비/높이. 없으면 1.0으로 계산합니다. 2026-10-20 전에 만든 기준에는 표식이 없습니다.
+- `source`: 마네킹으로 만든 기준은 `"mannequin-3d-joints"`. 이때 `x`는 영상의 가로가 아니라 앞뒤 방향(z축)을 투영한 값입니다.
+- 사용자 프레임(`pose_data`)에는 넣지 않습니다. 그 JSON이 그대로 리포트 그림에 쓰입니다.
+
+## 3. 표본
+
+| 파일 | 내용 |
+| :--- | :--- |
+| `user-frame.json` | `pose_data`의 지금 형식 (33관절) |
+| `reference-video.json` | 영상에서 뽑은 기준 (33관절 + 표식) |
+| `reference-video-no-marker.json` | 표식이 없던 때의 기준. `V4` 시드의 첫 프레임 |
+| `reference-mannequin.json` | 마네킹 기준 (8관절 + 표식). 모양만 따른 합성 표본 |
+
+## 4. 형식을 바꿀 때
+
+지금은 **버전 번호를 넣지 않고 읽는 쪽에서 구분**합니다(예: 표식이 있는지). `pose_data`는 가장 큰 표라서 행마다 값을 더하면 용량이 늘기 때문입니다. 버전 번호나 새 컬럼이 필요해지면 용량을 먼저 계산합니다.
+
+1. 옛 표본은 지우지 않습니다. DB에 옛 행이 남아 있습니다.
+2. 새 형식의 표본을 더합니다.
+3. AI 서버·백엔드·앱의 읽는 코드가 옛 표본과 새 표본을 모두 읽게 한 뒤 쓰는 코드를 바꿉니다.
+
+## 5. 아직 막지 않는 것
+
+잘못된 모양을 저장할 때 거부하는 곳은 관리자 직접 등록(배열인지)과 미인정 시도(JSON인지)뿐입니다. `pose_data`의 저장 경로에는 모양 검사가 없습니다. 검사를 더하려면 저장 속도에 주는 영향을 먼저 잽니다.
+
+## 6. 관절 좌표가 아닌 JSON 컬럼
+
+`exercises.target_joints`, `reports.detailed_analysis`(주간 집계가 `JSON_TABLE`로 읽음), `reports.comparison_with_previous`(지금 쓰거나 읽는 코드가 없음), `weekly_reports.cited_metrics`가 있습니다. 아웃박스 이벤트 형식은 #1409에서 다룹니다.

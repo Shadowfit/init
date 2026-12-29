@@ -32,7 +32,11 @@ export function SummaryCard({ Icon, value, label, highlight }: {
   );
 }
 
-export function Delta({ label, value, unit }: { label: string; value: number | null; unit: string }) {
+/**
+ * 지난번 대비 변화량. 늘면 라임, 줄면 회색이다.
+ * redBelow 를 준 항목만 그 값보다 «더» 줄었을 때 빨강이다. 운동 시간·칼로리는 줄어든 것이 나쁜 것이 아니라 주지 않는다.
+ */
+export function Delta({ label, value, unit, redBelow }: { label: string; value: number | null; unit: string; redBelow?: number }) {
   if (value == null) {
     return (
       <View style={styles.delta}>
@@ -41,7 +45,8 @@ export function Delta({ label, value, unit }: { label: string; value: number | n
       </View>
     );
   }
-  const color = value > 0 ? COLORS.primary : value < 0 ? COLORS.error : COLORS.textSecondary;
+  const bigDrop = redBelow != null && value < redBelow;
+  const color = value > 0 ? COLORS.primary : bigDrop ? COLORS.error : COLORS.textSecondary;
   const shown = Number.isInteger(value) ? value : Math.round(value * 10) / 10;
   return (
     <View style={styles.delta}>
@@ -231,7 +236,7 @@ export function WorstSection({ worst }: { worst: NonNullable<SessionReportRespon
     <View style={styles.section}>
       <View style={styles.sectionTitleRow}>
         <AlertTriangle size={18} color={COLORS.warning} strokeWidth={2} />
-        <Text style={styles.sectionTitle}>Worst 구간</Text>
+        <Text style={styles.sectionTitle}>가장 낮았던 구간</Text>
       </View>
       <View style={styles.worstCard}>
         <View style={styles.worstHeader}>
