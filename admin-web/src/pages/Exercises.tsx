@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { day, dt } from '../format';
 import type { Category, DepthVerdict, ExerciseDetail, ExerciseListItem, Page, ReferenceSummary } from '../types';
-import { Badge, Confirm, Drawer, ErrorBox, Modal, PageHead, Pager, Spinner, useLoad, useToast } from '../ui';
+import { Badge, Confirm, Drawer, ErrorBox, Modal, PageHead, Pager, RowButton, Spinner, useLoad, useToast } from '../ui';
 import { mannequinExerciseOf } from '../mannequinReference';
 import { errorMessage } from '../errors';
 
@@ -57,7 +57,7 @@ export default function Exercises() {
                   {data.content.length === 0 && <tr><td colSpan={6} className="empty">종목이 없어요.</td></tr>}
                   {data.content.map((x) => (
                     <tr key={x.id} className="clickable" onClick={() => setOpenId(x.id)}>
-                      <td className="cell-main">{x.name}</td>
+                      <td className="cell-main"><RowButton>{x.name}</RowButton></td>
                       <td className="mono">{x.code ?? '—'}</td>
                       <td>{x.categoryName}</td>
                       <td>{x.analysisSupported ? <Badge tone="b-ok">지원</Badge> : <Badge tone="b-neutral">준비 중</Badge>}</td>

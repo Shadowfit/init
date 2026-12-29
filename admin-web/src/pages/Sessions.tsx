@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../api';
 import { dt, minutesBetween, SESSION_STATUS } from '../format';
 import type { ExerciseListItem, Page, SessionListItem, SessionStatus } from '../types';
-import { Badge, ErrorBox, PageHead, Pager, Spinner, Sync, useLoad } from '../ui';
+import { Badge, ErrorBox, PageHead, Pager, SortTh, Spinner, Sync, useLoad } from '../ui';
 
 type Sort = 'START_TIME' | 'AVG_SYNC_RATE' | 'TOTAL_REPS';
 
@@ -20,7 +20,7 @@ export default function Sessions() {
   );
 
   const sortBy = (s: Sort) => set({ sort: s, asc: q.sort === s ? !q.asc : false });
-  const arrow = (s: Sort) => (q.sort === s ? (q.asc ? ' ↑' : ' ↓') : '');
+  const sortTh = (s: Sort) => ({ active: q.sort === s, asc: q.asc, onSort: () => sortBy(s) });
 
   return (
     <>
@@ -55,10 +55,10 @@ export default function Sessions() {
               <table className="data">
                 <thead><tr>
                   <th className="num">#</th><th>회원</th><th>종목</th><th>상태</th>
-                  <th className="sortable" onClick={() => sortBy('START_TIME')}>시작{arrow('START_TIME')}</th>
+                  <SortTh label="시작" {...sortTh('START_TIME')} />
                   <th className="num">운동 시간</th>
-                  <th className="num sortable" onClick={() => sortBy('TOTAL_REPS')}>횟수{arrow('TOTAL_REPS')}</th>
-                  <th className="sortable" onClick={() => sortBy('AVG_SYNC_RATE')}>평균 싱크로율{arrow('AVG_SYNC_RATE')}</th>
+                  <SortTh label="횟수" num {...sortTh('TOTAL_REPS')} />
+                  <SortTh label="평균 싱크로율" {...sortTh('AVG_SYNC_RATE')} />
                 </tr></thead>
                 <tbody>
                   {data.content.length === 0 && <tr><td colSpan={8} className="empty">조건에 맞는 세션이 없어요.</td></tr>}

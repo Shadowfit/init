@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { ago, day, dt } from '../format';
 import type { GroupDetail, GroupListItem, Page } from '../types';
-import { Badge, Confirm, Drawer, ErrorBox, PageHead, Pager, Spinner, useLoad, useToast } from '../ui';
+import { Badge, Confirm, Drawer, ErrorBox, PageHead, Pager, RowButton, Spinner, useLoad, useToast } from '../ui';
 import { errorMessage } from '../errors';
 
 export default function Groups() {
@@ -34,7 +34,7 @@ export default function Groups() {
                   {data.content.length === 0 && <tr><td colSpan={7} className="empty">모임이 없어요.</td></tr>}
                   {data.content.map((g) => (
                     <tr key={g.id} className="clickable" onClick={() => setOpenId(g.id)}>
-                      <td><div className="cell-main">{g.name}</div>{g.description && <div className="cell-sub">{g.description}</div>}</td>
+                      <td><div className="cell-main"><RowButton>{g.name}</RowButton></div>{g.description && <div className="cell-sub">{g.description}</div>}</td>
                       <td>{g.ownerUsername ?? <span className="cell-sub">없음</span>}</td>
                       <td className="num">{g.activeMemberCount}</td>
                       <td className="num">{g.sharedPostCount}</td>

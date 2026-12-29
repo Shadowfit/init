@@ -1,5 +1,5 @@
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { errorMessage } from './errors';
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { syncColor } from './format';
 
 /* ───────── 아이콘 (lucide 모양을 손으로 옮김 — 의존성 없이) ───────── */
@@ -66,12 +66,27 @@ export function Pager({ page, totalPages, total, onPage }: { page: number; total
   );
 }
 
+/* ───────── 누르면 열리는 표 줄 ───────── */
+/** 줄(tr.clickable)의 이름 칸에 넣는다. 키보드로 줄을 여는 자리이고, 누름은 줄의 onClick 이 받는다. */
+export const RowButton = ({ children }: { children: ReactNode }) => (
+  <button type="button" className="row-open" aria-haspopup="dialog">{children}</button>
+);
+
+/* ───────── 정렬되는 표 제목 ───────── */
+export function SortTh({ label, active, asc, onSort, num }: { label: string; active: boolean; asc: boolean; onSort: () => void; num?: boolean }) {
+  return (
+    <th className={`sortable${num ? ' num' : ''}`} aria-sort={active ? (asc ? 'ascending' : 'descending') : undefined}>
+      <button type="button" onClick={onSort}>{label}{active && <span aria-hidden="true">{asc ? ' ↑' : ' ↓'}</span>}</button>
+    </th>
+  );
+}
+
 /* ───────── 모달 · 서랍 ───────── */
 export function Modal({ title, children, footer, onClose }: { title: string; children: ReactNode; footer?: ReactNode; onClose: () => void }) {
-  useEscape(onClose);
+  const dialog = useDialog<HTMLDivElement>(onClose);
   return (
     <div className="overlay" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="card modal" role="dialog" aria-modal="true" aria-label={title}>
+      <div ref={dialog} tabIndex={-1} className="card modal" role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-head">
           <h3>{title}</h3>
           <button className="x" onClick={onClose} aria-label="닫기">×</button>
@@ -84,14 +99,15 @@ export function Modal({ title, children, footer, onClose }: { title: string; chi
 }
 
 export function Drawer({ title, sub, children, onClose }: { title: ReactNode; sub?: ReactNode; children: ReactNode; onClose: () => void }) {
-  useEscape(onClose);
+  const dialog = useDialog<HTMLElement>(onClose);
+  const titleId = useId();
   return (
     <>
       <div className="drawer-overlay" role="presentation" onClick={onClose} />
-      <aside className="drawer" role="dialog" aria-modal="true">
+      <aside ref={dialog} tabIndex={-1} className="drawer" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="drawer-head">
           <div>
-            <h3>{title}</h3>
+            <h3 id={titleId}>{title}</h3>
             {sub && <div className="cell-sub">{sub}</div>}
           </div>
           <button className="x" onClick={onClose} aria-label="닫기">×</button>
@@ -102,14 +118,53 @@ export function Drawer({ title, sub, children, onClose }: { title: ReactNode; su
   );
 }
 
-function useEscape(fn: () => void) {
-  const ref = useRef(fn);
-  ref.current = fn;
+const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)';
+/** 열린 창들 — 마지막이 맨 위. 서랍 위에 모달이 겹치면 맨 위의 것만 키에 반응한다. */
+const openDialogs: HTMLElement[] = [];
+
+/** 창의 키보드 동작: 열면 포커스를 안으로, Tab 은 안에서만 돌고, Esc 로 닫으면 열기 전 자리로 돌려놓는다. */
+function useDialog<T extends HTMLElement>(onClose: () => void) {
+  const dialog = useRef<T>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  // autoFocus 칸은 아래 효과보다 먼저 포커스를 가져간다 — 그 전인 첫 렌더에서 열기 전 자리를 적어 둔다.
+  const beforeOpen = useRef(document.activeElement);
+  const firstFocus = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
-    const h = (e: KeyboardEvent) => e.key === 'Escape' && ref.current();
-    window.addEventListener('keydown', h);
-    return () => window.removeEventListener('keydown', h);
+    const el = dialog.current!;
+    const now = document.activeElement as HTMLElement | null;
+    const inside = el.contains(now);
+    const opener = (inside ? beforeOpen.current : now) as HTMLElement | null;
+    // 개발 모드(StrictMode)는 이 효과를 두 번 돌린다 — autoFocus 칸을 적어 둬야 두 번째에도 그 칸으로 간다.
+    firstFocus.current ??= inside ? now : el;
+    firstFocus.current!.focus();
+    openDialogs.push(el);
+
+    const onKey = (e: KeyboardEvent) => {
+      if (openDialogs[openDialogs.length - 1] !== el) return;
+      if (e.key === 'Escape') close.current();
+      else if (e.key === 'Tab') {
+        const items = el.querySelectorAll<HTMLElement>(FOCUSABLE);
+        const first = items[0];
+        const last = items[items.length - 1];
+        const at = document.activeElement;
+        const outside = !el.contains(at);
+        if (e.shiftKey ? outside || at === el || at === first : outside || at === last) {
+          e.preventDefault();
+          (e.shiftKey ? last : first)?.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      openDialogs.splice(openDialogs.indexOf(el), 1);
+      // 지운 줄의 버튼처럼 이미 사라진 자리면 그대로 둔다.
+      if (opener?.isConnected) opener.focus();
+    };
   }, []);
+  return dialog;
 }
 
 /* 확인창 — 지우기처럼 되돌릴 수 없는 동작 앞에 */

@@ -157,8 +157,14 @@ table.data th {
   text-align: left; font-size: 12px; color: var(--muted); font-weight: 600;
   padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--surface-2); white-space: nowrap;
 }
-table.data th.sortable { cursor: pointer; user-select: none; }
-table.data th.sortable:hover { color: var(--text); }
+table.data th.sortable { padding: 0; }
+th.sortable button {
+  width: 100%; padding: 10px 14px; background: none; border: none; font: inherit; color: inherit; text-align: inherit; white-space: nowrap; cursor: pointer;
+}
+th.sortable button:hover { color: var(--text); }
+/* 표를 감싼 상자가 넘친 부분을 자르므로 테두리를 안쪽에 그린다 */
+th.sortable button:focus-visible { outline-offset: -2px; }
+.row-open { background: none; border: none; padding: 0; font: inherit; color: inherit; text-align: inherit; cursor: pointer; }
 table.data td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 table.data tr:last-child td { border-bottom: none; }
 table.data tbody tr.clickable { cursor: pointer; }
@@ -195,6 +201,8 @@ td.date { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sync-bar > i { display: block; height: 100%; border-radius: 4px; }
 
 /* ───────── 모달 · 서랍 ───────── */
+/* 창 자체는 읽어 주기 위해 포커스를 받을 뿐 누르는 곳이 아니다 */
+.modal:focus, .drawer:focus { outline: none; }
 .overlay { position: fixed; inset: 0; background: rgba(20, 23, 15, 0.42); z-index: 40; display: grid; place-items: center; padding: 24px; }
 .modal { width: min(560px, 100%); max-height: calc(100vh - 48px); overflow: auto; }
 .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px 4px; }
