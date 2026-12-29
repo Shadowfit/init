@@ -35,12 +35,12 @@ jest.mock('@/stores/authStore', () => ({
 }));
 
 // ── 가짜 서버 ─────────────────────────────────────────────────────────────
-type Handler = (config: InternalAxiosRequestConfig) => Promise<{ status: number; data?: unknown }>;
+type Handler = (config: InternalAxiosRequestConfig) => Promise<{ status: number; data?: unknown; headers?: Record<string, string> }>;
 let mockServer: Handler = async () => ({ status: 200, data: {} });
 const calls: { url?: string; auth?: string }[] = [];
 
-function respond(config: InternalAxiosRequestConfig, status: number, data: unknown = {}) {
-  const response = { status, data, headers: {}, config, statusText: String(status) };
+function respond(config: InternalAxiosRequestConfig, status: number, data: unknown = {}, headers: Record<string, string> = {}) {
+  const response = { status, data, headers, config, statusText: String(status) };
   if (status >= 200 && status < 300) return response;
   throw new AxiosError(`status ${status}`, 'ERR_BAD_RESPONSE', config, {}, response as any);
 }
@@ -48,7 +48,7 @@ function respond(config: InternalAxiosRequestConfig, status: number, data: unkno
 axios.defaults.adapter = (async (config: InternalAxiosRequestConfig) => {
   calls.push({ url: config.url, auth: config.headers?.Authorization as string | undefined });
   const r = await mockServer(config);
-  return respond(config, r.status, r.data);
+  return respond(config, r.status, r.data, r.headers);
 }) as any;
 
 /** 네트워크가 끊긴 실패 — 응답이 없고 요청은 나갔다(isTransientFailure 가 «일시적» 으로 본다). */
@@ -77,6 +77,25 @@ beforeEach(() => {
   calls.length = 0;
   mockStore.set('accessToken', 'old-access');
   mockStore.set('refreshToken', 'old-refresh');
+});
+
+describe('문의 번호(#1506)', () => {
+  const fail = (status: number, headers: Record<string, string> = { 'x-request-id': 'abc123def456' }) => {
+    mockServer = async () => ({ status, data: { message: '문제가 생겼어요' }, headers });
+    return api.get('/x').catch((e) => e.response.data.message);
+  };
+
+  it('5xx 면 안내 문구 뒤에 번호를 붙인다', async () => {
+    expect(await fail(500)).toBe('문제가 생겼어요\n문의 번호: abc123def456');
+  });
+
+  it('사용자가 고칠 수 있는 4xx 에는 붙이지 않는다', async () => {
+    expect(await fail(400)).toBe('문제가 생겼어요');
+  });
+
+  it('번호가 없는 응답(앞단 프록시의 502 등)은 그대로 둔다', async () => {
+    expect(await fail(502, {})).toBe('문제가 생겼어요');
+  });
 });
 
 describe('401 → 재발급 → 재시도', () => {

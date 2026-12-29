@@ -163,6 +163,7 @@ jobs:
             mysql/my.cnf \
             nginx-ai/default.conf \
             scripts/backup \
+            scripts/find_request.sh \
             infra/host/deploy.sh \
             infra/edge/Caddyfile \
             infra/edge/site \
