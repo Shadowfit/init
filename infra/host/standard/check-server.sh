@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 운영 서버가 표준(docs/28-server-standard.md)을 지키는지 한 번에 본다. 아무것도 바꾸지 않는다.
+# 운영 서버가 표준(docs/32-server-standard.md)을 지키는지 한 번에 본다. 아무것도 바꾸지 않는다.
 #
 #   sudo bash check-server.sh [예외 파일]        예외 파일 기본값: /opt/shadowfit/standard-exceptions.tsv
 #
