@@ -4,6 +4,7 @@ import { api, photoSrc } from '../api';
 import { dt } from '../format';
 import type { FeedPost, GroupListItem, Page } from '../types';
 import { Confirm, ErrorBox, PageHead, Pager, Spinner, useLoad, useToast } from '../ui';
+import { errorMessage } from '../errors';
 
 /** 회원이 피드에 올린 운동 공유 글과 사진 — 부적절한 사진을 내린다. */
 export default function FeedPosts() {
@@ -65,7 +66,7 @@ export default function FeedPosts() {
         onClose={() => setDeleting(null)}
         onConfirm={async () => {
           try { await api(`/admin/feed-posts/${deleting.postId}`, { method: 'DELETE' }); toast('공유 글을 내렸어요.'); reload(); }
-          catch (e: any) { toast(e.message, true); }
+          catch (e) { toast(errorMessage(e), true); }
         }} />}
     </>
   );

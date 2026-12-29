@@ -3,6 +3,7 @@ import { api } from '../api';
 import { dt } from '../format';
 import type { Page, VerdictLabelExport, VerdictReport } from '../types';
 import { Badge, ErrorBox, PageHead, Pager, Spinner, Sync, useLoad, useToast } from '../ui';
+import { errorMessage } from '../errors';
 
 /**
  * 판정 신고 — docs/decisions/verdict-report.md. 회원이 «이 판정이 틀렸어요» 로 보낸 회차를 보고 정답을 정한다.
@@ -44,8 +45,8 @@ export default function VerdictReports() {
     setBusy(true);
     try {
       await work();
-    } catch (e: any) {
-      toast(e.message, true);
+    } catch (e) {
+      toast(errorMessage(e), true);
     } finally {
       setBusy(false);
     }

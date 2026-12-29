@@ -3,6 +3,7 @@ import { api } from '../api';
 import { day } from '../format';
 import type { Category, ExerciseListItem, Page } from '../types';
 import { Confirm, ErrorBox, Modal, PageHead, Spinner, useLoad, useToast } from '../ui';
+import { errorMessage } from '../errors';
 
 export default function Categories() {
   const toast = useToast();
@@ -50,7 +51,7 @@ export default function Categories() {
         onClose={() => setDeleting(null)}
         onConfirm={async () => {
           try { await api(`/admin/categories/${deleting.id}`, { method: 'DELETE' }); toast('삭제했어요.'); reload(); }
-          catch (e: any) { toast(e.message, true); }
+          catch (e) { toast(errorMessage(e), true); }
         }} />}
     </>
   );
@@ -64,8 +65,8 @@ function CategoryForm({ initial, onClose, onSaved }: { initial?: Category; onClo
       if (initial) await api(`/admin/categories/${initial.id}`, { method: 'PATCH', body: { name: name.trim() } });
       else await api('/admin/categories', { method: 'POST', body: { name: name.trim() } });
       onSaved();
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e) {
+      setError(errorMessage(e));
     }
   };
   return (

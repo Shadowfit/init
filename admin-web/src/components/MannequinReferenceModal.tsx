@@ -4,6 +4,7 @@ import { api } from '../api';
 import { Modal, Spinner } from '../ui';
 import { cycleToFrames, summarizeCycle, type ReferenceCycle } from '../mannequinReference';
 import type { ReferenceSummary } from '../types';
+import { errorMessage } from '../errors';
 
 /**
  * «3D 시범을 기준으로 등록» — 앱과 같은 마네킹 장면을 iframe 으로 띄워 기준 동작 관절(ReferenceCycle)을 받고,
@@ -48,8 +49,8 @@ export default function MannequinReferenceModal({ exerciseId, exerciseName, exer
         body: { source: 'MANNEQUIN_3D', frames: cycleToFrames(cycle) },
       });
       onSaved(saved);
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e) {
+      setError(errorMessage(e));
       setBusy(false);
     }
   };
