@@ -1,0 +1,40 @@
+name: Data dictionary check
+
+# 새 테이블·컬럼에 설명이 없거나 docs/data-dictionary.md 가 마이그레이션과 다르면 실패한다(#1444).
+# 고치는 법: docs/data-dictionary.json 에 설명을 쓰고 python .github/scripts/data_dictionary.py 를 돌린다.
+
+on:
+  workflow_dispatch:   # 머지 큐에서 머지 관문이 부른다 — 두 PR 이 각자 컬럼을 더하면 합친 문서가 낡는다
+  pull_request:
+    paths:
+      - 'backend/src/main/resources/db/migration/**'
+      - 'docs/data-dictionary.json'
+      - 'docs/data-dictionary.md'
+      - '.github/scripts/data_dictionary.py'
+      - '.github/scripts/test_data_dictionary.py'
+      - '.github/workflows/data-dictionary-check.yml'
+
+concurrency:
+  group: data-dictionary-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: 데이터 사전
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: 검사 스크립트 시험
+        run: python .github/scripts/test_data_dictionary.py
+
+      - name: 빠진 설명·낡은 문서 검사
+        run: python .github/scripts/data_dictionary.py --check

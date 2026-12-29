@@ -56,6 +56,7 @@ QUEUE_WORKFLOWS = [
     "app-e2e.yml",
     "backend-test.yml",
     "backup-scripts-test.yml",
+    "data-dictionary-check.yml",
     "docs-check.yml",
     "exposure-check.yml",
     "frontend-test.yml",

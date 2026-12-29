@@ -1,6 +1,6 @@
 # 데이터베이스 설계
 
-실제 스키마는 [`backend/src/main/resources/db/migration/`](../backend/src/main/resources/db/migration/)에 있는 Flyway 파일로 만듭니다. 처음 구조는 `V1__baseline.sql`이고, 바뀐 내용은 `V2`부터 `V44`까지 순서대로 쌓여 있습니다. 이 문서는 `V44`(2026-12)까지 적용한 상태를 설명합니다. 문서와 마이그레이션 파일이 다르면 마이그레이션 파일이 맞습니다.
+실제 스키마는 [`backend/src/main/resources/db/migration/`](../backend/src/main/resources/db/migration/)에 있는 Flyway 파일로 만듭니다. 처음 구조는 `V1__baseline.sql`이고, 바뀐 내용은 `V2`부터 순서대로 쌓여 있습니다. 모든 테이블·컬럼의 타입과 뜻은 [데이터 사전](data-dictionary.md)에 있고, 마이그레이션에서 자동으로 만들어 PR 에서 대조합니다. 이 문서는 설계 이유를 설명합니다. 문서와 마이그레이션 파일이 다르면 마이그레이션 파일이 맞습니다.
 
 - DB: MySQL 8.4.13, InnoDB, `utf8mb4`
 - 부하 측정은 MySQL 8.0에서 했습니다.
@@ -34,6 +34,7 @@
 | `exercise_rejected_attempts` | 횟수로 인정하지 않은 시도 | 점수와 리포트에만 반영 |
 | `exercise_feedback_templates` | 종목·자세 결함·페르소나별 안내 문구 | |
 | `session_feedback_logs` | 운동 중 감지한 자세 결함 | 세션·회차·결함 종류마다 1건 |
+| `verdict_reports` | «이 판정이 틀렸어요» 신고 | 회차 하나에 1건. 관리자가 정답을 적음 |
 
 ### 기록과 리포트
 
