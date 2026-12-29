@@ -45,8 +45,22 @@ def expected(read):
     return facts
 
 
+# 같은 값을 README 여러 곳에 적는다. 한 곳이 맞아도 다른 곳이 낡았으면 실패해야 한다.
+# «측정» 이 든 줄은 잰 때의 환경(예: MySQL 8.0)이라 지금 버전과 달라도 된다.
+EVERY_MENTION = (r"Spring Boot \d+\.\d+", r"\bJava \d+", r"MySQL \d+\.\d+", r"워커 \d+개\(기본값\)")
+
+
 def missing(readme, read):
-    return [(phrase, source) for phrase, source in expected(read) if phrase not in readme]
+    facts = expected(read)
+    found = [(phrase, source) for phrase, source in facts if phrase not in readme]
+    current = "\n".join(line for line in readme.splitlines() if "측정" not in line)
+    for pattern in EVERY_MENTION:
+        for phrase, source in facts:
+            if not re.fullmatch(pattern, phrase):
+                continue
+            for other in sorted(set(re.findall(pattern, current)) - {phrase}):
+                found.append((phrase, f"{source} — README 의 다른 곳에 «{other}» 가 남아 있다"))
+    return found
 
 
 def main(root=Path(".")):

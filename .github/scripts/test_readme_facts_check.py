@@ -21,6 +21,13 @@ class ReadmeFactsTest(unittest.TestCase):
             broken = read("README.md").replace(right, wrong)
             self.assertTrue(missing(broken, read), right)
 
+    def test_one_stale_mention_fails(self):
+        readme = read("README.md")
+        self.assertEqual(2, readme.count("MySQL 8.4"), "구성도와 기술 스택 두 곳을 전제로 한 시험")
+        for broken in (readme.replace("MySQL 8.4", "MySQL 9.0", 1),
+                       "MySQL 9.0".join(readme.rsplit("MySQL 8.4", 1))):
+            self.assertTrue(missing(broken, read))
+
     def test_new_exercise_fails(self):
         def fake(path):
             text = read(path)
