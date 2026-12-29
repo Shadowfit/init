@@ -132,7 +132,7 @@ it('리액션은 바로 오르고, 실패하면 되돌린다', async () => {
   await waitFor(() => expect(screen.getByLabelText('하트 3개, 내가 누름')).toBeTruthy());
   reject({ response: { status: 500 } });
   await waitFor(() => expect(screen.getByLabelText('하트 2개')).toBeTruthy());
-  expect(mockAlert).toHaveBeenCalledWith('리액션 실패', expect.any(String));
+  expect(mockAlert).toHaveBeenCalledWith('리액션을 남기지 못했어요', expect.any(String));
 });
 
 it('피드를 못 불러오면 다시 시도를 보이고, 누르면 다시 받는다', async () => {

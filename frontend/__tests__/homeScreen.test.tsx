@@ -117,7 +117,7 @@ it('일별 목록이 실패하면 다시 시도를 보이고, 누르면 다시 �
   await render(<HomeScreen />);
 
   await waitFor(() => expect(screen.getByText('운동 기록을 불러오지 못했어요.')).toBeTruthy());
-  expect(screen.queryByText('운동 기록이 없습니다')).toBeNull();
+  expect(screen.queryByText('운동 기록이 없어요')).toBeNull();
   fireEvent.press(screen.getByText('다시 시도'));
   await waitFor(() => expect(screen.getByText('총 1개의 운동')).toBeTruthy());
   expect(mockGetDaily).toHaveBeenCalledTimes(2);

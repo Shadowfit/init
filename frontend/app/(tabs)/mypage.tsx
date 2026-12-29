@@ -56,7 +56,7 @@ const PERSONA_MAP: Record<string, { Icon: LucideIcon; label: string; desc: strin
   BEGINNER: { Icon: Sprout, label: '헬린이', desc: '친절하고 격려하는 초보 친화 코치' },
   ADVANCED: { Icon: Crosshair, label: 'FM 교관', desc: '엄격하고 체계적인 군대식 트레이너' },
   DIET: { Icon: Apple, label: '다이어터', desc: '체중 관리에 특화된 식단·운동 코치' },
-  REHAB: { Icon: HeartPulse, label: '재활 전문', desc: '안전 최우선, 부상 방지 중심 가이드' },
+  REHAB: { Icon: HeartPulse, label: '재활 전문', desc: '무리하지 않게, 천천히 안내' },
 };
 
 export default function MyPageScreen() {
@@ -130,7 +130,7 @@ export default function MyPageScreen() {
     } catch (caught) {
       const e = errorShape(caught);
       setTts(prev);
-      Alert.alert('소리 안내 설정 실패', e?.response?.data?.message ?? '잠시 후 다시 시도해주세요');
+      Alert.alert('소리 안내를 바꾸지 못했어요', e?.response?.data?.message ?? '잠시 후 다시 시도해주세요');
     }
   };
 
@@ -146,7 +146,7 @@ export default function MyPageScreen() {
     } catch (caught) {
       const e = errorShape(caught);
       setTts(prev);
-      Alert.alert('음성 속도 변경 실패', e?.response?.data?.message ?? '잠시 후 다시 시도해주세요');
+      Alert.alert('음성 속도를 바꾸지 못했어요', e?.response?.data?.message ?? '잠시 후 다시 시도해주세요');
     }
   };
 
@@ -154,7 +154,7 @@ export default function MyPageScreen() {
   const persona = profile?.selectedPersona ? PERSONA_MAP[profile.selectedPersona] : null;
 
   const handleLogout = () => {
-    Alert.alert('로그아웃', '정말 로그아웃하시겠습니까?', [
+    Alert.alert('로그아웃', '이 기기에서 로그아웃할까요?', [
       { text: '취소', style: 'cancel' },
       {
         text: '로그아웃',

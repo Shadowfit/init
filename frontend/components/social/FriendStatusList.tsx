@@ -72,7 +72,7 @@ export default function FriendStatusList({ statuses, emptyText = '아직 모임 
     } catch (caught) {
       const e = errorShape(caught);
       if (isConflict(e)) setNudged((prev) => new Set(prev).add(target.memberId));
-      Alert.alert('재촉 실패', errorMessage(e, '재촉을 보내지 못했어요. 잠시 후 다시 시도해주세요.'));
+      Alert.alert('재촉을 보내지 못했어요', errorMessage(e, '재촉을 보내지 못했어요. 잠시 후 다시 시도해주세요.'));
     }
   };
 

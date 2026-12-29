@@ -51,13 +51,13 @@ export function deriveReadiness(i: ReadinessInput): Readiness {
     return { tone: 'idle', step: 0, title: '운동 시작 전', detail: '전신이 보이게 폰을 세워두고, 아래 버튼을 눌러 운동을 시작하세요.' };
   }
   if (i.offline) {
-    return { tone: 'error', step: 1, title: '인터넷 연결이 끊겼어요', detail: '횟수 집계를 잠시 멈췄어요. 연결되면 자동으로 이어서 셉니다.' };
+    return { tone: 'error', step: 1, title: '인터넷 연결이 끊겼어요', detail: '횟수 집계를 잠시 멈췄어요. 연결되면 자동으로 이어서 셀게요.' };
   }
   if (i.cameraFailed) {
-    return { tone: 'error', step: 1, title: '카메라 영상을 가져오지 못했어요', detail: '카메라 상태를 확인해주세요. 영상이 다시 들어오면 이어서 셉니다.' };
+    return { tone: 'error', step: 1, title: '카메라 영상을 가져오지 못했어요', detail: '카메라 상태를 확인해주세요. 영상이 다시 들어오면 이어서 셀게요.' };
   }
   if (i.aiError) {
-    return { tone: 'error', step: 1, title: '연결이 불안정해요', detail: '인터넷이 약하거나 서버가 잠시 바빠요. 연결되면 자동으로 이어서 셉니다.' };
+    return { tone: 'error', step: 1, title: '연결이 불안정해요', detail: '인터넷이 약하거나 서버가 잠시 바빠요. 연결되면 자동으로 이어서 셀게요.' };
   }
   if (!i.gotResponse) {
     return { tone: 'wait', step: 1, title: '카메라 연결 중…', detail: '잠시만 기다려주세요.' };

@@ -53,7 +53,7 @@ function BlockedScreen() {
       queryClient.removeQueries({ queryKey: queryKeys.notifications });
     } catch (caught) {
       const e = errorShape(caught);
-      Alert.alert('차단 해제 실패', errorText(e, '차단을 풀지 못했어요. 잠시 후 다시 시도해주세요.'));
+      Alert.alert('차단을 풀지 못했어요', errorText(e, '차단을 풀지 못했어요. 잠시 후 다시 시도해주세요.'));
     } finally {
       setBusy((prev) => {
         const next = new Set(prev);

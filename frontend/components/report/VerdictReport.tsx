@@ -25,7 +25,7 @@ const REJECTED_REASONS: typeof COUNTED_REASONS = [
 ];
 
 const repNoOf = (r: RepSyncRate) => (isCounted(r) ? r.repNumber : r.attemptNumber);
-const nameOf = (r: RepSyncRate) => (isCounted(r) ? `${r.repNumber}회차` : `미인정 ${r.attemptNumber}`);
+const nameOf = (r: RepSyncRate) => (isCounted(r) ? `${r.repNumber}회차` : `횟수 제외 ${r.attemptNumber}`);
 
 /**
  * «이 판정이 틀렸어요» — 회차별 싱크로율 아래에 붙는다 (docs/decisions/verdict-report.md).
@@ -158,7 +158,7 @@ function Sheet({ sessionId, reps, sent, onClose }: {
 
           {error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
           <Button
-            title={done ? '확인' : '보내기'}
+            title={done ? '닫기' : '보내기'}
             size="md"
             loading={busy}
             disabled={!done && (!rep || !reason || locked)}

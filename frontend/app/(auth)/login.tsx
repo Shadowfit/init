@@ -122,7 +122,7 @@ function LoginForm() {
   const validate = () => {
     const newErrors: typeof errors = {};
     if (!email.trim()) newErrors.email = '이메일을 입력해주세요';
-    else if (!/\S+@\S+\.\S+/.test(email)) newErrors.email = '올바른 이메일 형식이 아닙니다';
+    else if (!/\S+@\S+\.\S+/.test(email)) newErrors.email = '올바른 이메일 형식이 아니에요';
     if (!password) newErrors.password = '비밀번호를 입력해주세요';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -135,8 +135,8 @@ function LoginForm() {
       await login({ email: email.trim(), password });
     } catch (caught) {
       const e = errorShape(caught);
-      const msg = e.response?.data?.message || '로그인에 실패했습니다';
-      Alert.alert(suspendedMessage(e) ? '이용이 정지된 계정이에요' : '로그인 실패', msg);
+      const msg = e.response?.data?.message || '로그인하지 못했어요. 잠시 후 다시 시도해주세요.';
+      Alert.alert(suspendedMessage(e) ? '이용이 정지된 계정이에요' : '로그인하지 못했어요', msg);
     } finally {
       setLoading(false);
     }
@@ -227,11 +227,11 @@ function SignupForm() {
     if (!username.trim()) newErrors.username = '아이디를 입력해주세요';
     else if (username.trim().length < 3) newErrors.username = '3자 이상 입력해주세요';
     if (!email.trim()) newErrors.email = '이메일을 입력해주세요';
-    else if (!/\S+@\S+\.\S+/.test(email)) newErrors.email = '올바른 이메일 형식이 아닙니다';
+    else if (!/\S+@\S+\.\S+/.test(email)) newErrors.email = '올바른 이메일 형식이 아니에요';
     if (!password) newErrors.password = '비밀번호를 입력해주세요';
     else if (password.length < 6) newErrors.password = '6자 이상 입력해주세요';
     if (password !== passwordConfirm)
-      newErrors.passwordConfirm = '비밀번호가 일치하지 않습니다';
+      newErrors.passwordConfirm = '비밀번호가 서로 달라요';
     if (!agreeTerms || !agreePrivacy)
       newErrors.consent = '필수 약관에 모두 동의해야 가입할 수 있어요';
     setErrors(newErrors);
@@ -265,9 +265,9 @@ function SignupForm() {
         e.response?.data?.message ||
         e.response?.data ||
         e.message ||
-        '회원가입에 실패했습니다';
+        '잠시 후 다시 시도해주세요.';
       Alert.alert(
-        `회원가입 실패 (${e.response?.status ?? 'no-response'})`,
+        `회원가입하지 못했어요 (${e.response?.status ?? 'no-response'})`,
         typeof msg === 'string' ? msg : JSON.stringify(msg),
       );
     } finally {

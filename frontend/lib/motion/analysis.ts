@@ -475,18 +475,18 @@ export function compareRecording(rec: MotionRecording, refs: ReferenceSet): Sess
     const ref = exercise === 'squat' ? refs.squat : (lead ? refs.lunge?.[lead] : undefined);
     if (!ref) {
       results.push({ status: 'skipped', repNumber: win.repNumber,
-        reason: exercise === 'lunge' ? '앞다리를 구분하지 못했습니다(옆에서 촬영하면 구분됩니다)' : '기준 모션을 불러오지 못했습니다' });
+        reason: exercise === 'lunge' ? '앞다리를 구분하지 못했어요(옆에서 촬영하면 구분돼요)' : '기준 모션을 불러오지 못했어요' });
       continue;
     }
     if (featsAll.length < MIN_REP_FRAMES) {
-      results.push({ status: 'skipped', repNumber: win.repNumber, reason: `관절이 보이는 프레임이 부족합니다(${featsAll.length}개)` });
+      results.push({ status: 'skipped', repNumber: win.repNumber, reason: `관절이 보이는 프레임이 부족해요(${featsAll.length}개)` });
       continue;
     }
     const kneeMean = featsAll.map((f) => (f.kneeL + f.kneeR) / 2);
     const [a, b] = trimToMotion(kneeMean);
     const feats = featsAll.slice(a, b + 1), frameIndex = idxAll.slice(a, b + 1);
     if (feats.length < MIN_REP_FRAMES) {
-      results.push({ status: 'skipped', repNumber: win.repNumber, reason: `동작 구간의 프레임이 부족합니다(${feats.length}개)` });
+      results.push({ status: 'skipped', repNumber: win.repNumber, reason: `동작 구간의 프레임이 부족해요(${feats.length}개)` });
       continue;
     }
 
@@ -524,7 +524,7 @@ export function compareRecording(rec: MotionRecording, refs: ReferenceSet): Sess
     scoring: {
       formula: '동작 유사도 = 70% × 최저점 자세 + 30% × 궤적(100 × exp(−d̄ / 1.5))',
       tau: SCORE_TAU,
-      note: '최저점 자세는 무릎(50%)·고관절(25%)·상체 숙임(25%)이 기준과 얼마나 다른지로 매깁니다 — 무릎 8°·고관절 10°·상체 8° 안쪽 차이는 감점하지 않습니다. d̄ 는 DTW 로 정렬한 궤적의 평균 거리입니다. 눈금·가중치는 실촬영 7개로 맞춘 설계값입니다.',
+      note: '최저점 자세는 무릎(50%)·고관절(25%)·상체 숙임(25%)이 기준과 얼마나 다른지로 매겨요 — 무릎 8°·고관절 10°·상체 8° 안쪽 차이는 감점하지 않아요. d̄ 는 DTW 로 정렬한 궤적의 평균 거리예요. 눈금·가중치는 실촬영 7개로 맞춘 설계값이에요.',
     },
   };
 }

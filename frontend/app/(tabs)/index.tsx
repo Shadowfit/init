@@ -169,7 +169,7 @@ export default function HomeScreen() {
           ) : dailyError ? (
             <LoadError message="운동 기록을 불러오지 못했어요." onRetry={reloadDaily} />
           ) : (daily?.totalWorkouts ?? 0) === 0 ? (
-            <Text style={styles.noRecordText}>운동 기록이 없습니다</Text>
+            <Text style={styles.noRecordText}>운동 기록이 없어요</Text>
           ) : (
             <Text style={styles.dailyCountText}>
               총 {daily?.totalWorkouts ?? 0}개의 운동

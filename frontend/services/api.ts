@@ -39,12 +39,12 @@ function resolveBaseUrl(): string {
 
   if (!__DEV__) {
     if (!override) {
-      apiConfigError = '서버 주소가 설정되지 않았습니다 (EXPO_PUBLIC_API_BASE_URL). 빌드 설정을 확인해 주세요.';
+      apiConfigError = '서버 주소가 설정되지 않았어요 (EXPO_PUBLIC_API_BASE_URL). 빌드 설정을 확인해 주세요.';
       return '';
     }
     // https:// 뒤에 호스트가 실제로 있어야 한다("https://" 만 있는 값도 걸러낸다).
     if (!/^https:\/\/[^/\s?#]+/.test(override)) {
-      apiConfigError = '서버 주소가 올바른 https 주소가 아닙니다 (EXPO_PUBLIC_API_BASE_URL). 평문 HTTP 는 앱에서 차단됩니다.';
+      apiConfigError = '서버 주소가 올바른 https 주소가 아니에요 (EXPO_PUBLIC_API_BASE_URL). 평문 HTTP 는 앱에서 차단돼요.';
       return '';
     }
     return override.replace(/\/+$/, '');

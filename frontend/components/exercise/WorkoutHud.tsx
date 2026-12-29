@@ -114,7 +114,7 @@ export function WorkoutPanel({ repCount, rejectedCount, justCounted, isLunge, lu
   return (
     <View style={[styles.panel, justCounted && styles.panelCounted]} testID="workout-panel">
       <View style={styles.row}>
-        <View style={styles.count} accessible accessibilityLabel={setPlan && at ? `${setLabel(setPlan, at.setNo)} ${shown}회, 목표 ${setPlan.repsPerSet}회` : `인정 횟수 ${repCount}회`}>
+        <View style={styles.count} accessible accessibilityLabel={setPlan && at ? `${setLabel(setPlan, at.setNo)} ${shown}회, 목표 ${setPlan.repsPerSet}회` : `센 횟수 ${repCount}회`}>
           <Text
             style={[styles.countValue, { fontSize: countSize }, justCounted && styles.onCounted]}
             numberOfLines={1}
@@ -145,7 +145,7 @@ export function WorkoutPanel({ repCount, rejectedCount, justCounted, isLunge, lu
             </>
           )}
           {rejectedCount > 0 && (
-            <Text style={[styles.rejected, justCounted && styles.onCounted]} maxFontSizeMultiplier={1.2}>미인정 {rejectedCount}</Text>
+            <Text style={[styles.rejected, justCounted && styles.onCounted]} maxFontSizeMultiplier={1.2}>횟수 제외 {rejectedCount}</Text>
           )}
         </View>
 
@@ -166,7 +166,7 @@ export function WorkoutPanel({ repCount, rejectedCount, justCounted, isLunge, lu
         <Text style={styles.note}>목표한 {setPlan.sets}세트를 모두 끝냈어요. 종료 버튼을 누르면 리포트를 볼 수 있어요.</Text>
       )}
       {isLunge && !!lunge?.unassigned_reps && (
-        <Text style={styles.note}>이전 {lunge.unassigned_reps}회는 좌우 정보 없이 복원되었습니다.</Text>
+        <Text style={styles.note}>이전 {lunge.unassigned_reps}회는 좌우 정보 없이 이어 왔어요.</Text>
       )}
     </View>
   );

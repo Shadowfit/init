@@ -4,6 +4,7 @@ import { FEEDBACK_TYPE_LABEL } from '@/types/feedback';
 import type { SessionReportResponse } from '@/types/report';
 import { DEPTH_GRADE_LABEL, isCounted } from '@/types/report';
 import { REJECT_REASON_LABEL, type RejectReason } from '@/types/pose';
+import { SYNC_RATE_HELP } from '../../../constants/terms';
 
 const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -31,7 +32,7 @@ export function reportHtml(r: SessionReportResponse, fb: SessionFeedbackSummary 
     ? `<h2>회차별 싱크로율</h2><table><tr><th>회차</th><th>시점</th><th>싱크로율</th></tr>${r.repTrend
         .map((p) => isCounted(p)
           ? `<tr${p.repNumber === r.worstSection?.repNumber ? ' class="worst"' : ''}><td>${p.repNumber}회</td><td>${esc(p.timeStamp)}</td><td class="n">${p.syncRate.toFixed(1)}%</td></tr>`
-          : `<tr class="rejected"><td>미인정 ${p.attemptNumber ?? ''} (${esc(p.rejectReason ? REJECT_REASON_LABEL[p.rejectReason] ?? p.rejectReason : '사유 없음')})</td><td>${esc(p.timeStamp)}</td><td class="n">${p.syncRate.toFixed(1)}%</td></tr>`)
+          : `<tr class="rejected"><td>횟수 제외 ${p.attemptNumber ?? ''} (${esc(p.rejectReason ? REJECT_REASON_LABEL[p.rejectReason] ?? p.rejectReason : '사유 없음')})</td><td>${esc(p.timeStamp)}</td><td class="n">${p.syncRate.toFixed(1)}%</td></tr>`)
         .join('')}</table>`
     : '';
   // 자세 채점 축(깊이·보폭) — 있는 것만. 체간(상체)은 2026-10-21 사용자 요청으로 리포트에서 뺐다
@@ -68,10 +69,11 @@ table{width:100%;border-collapse:collapse}td,th{padding:6px 4px;border-bottom:1p
 <h1>ShadowFit 운동 보고서</h1><div class="date">${esc(formatDate(r.startTime))}</div>
 <div class="grid">
 <div class="card"><b>${sync}</b><span>평균 싱크로율</span></div>
-<div class="card"><b>${r.totalReps}</b><span>${(r.rejectedReps ?? 0) > 0 ? `인정 횟수 · 미인정 ${r.rejectedReps}` : '총 운동 횟수'}</span></div>
+<div class="card"><b>${r.totalReps}</b><span>${(r.rejectedReps ?? 0) > 0 ? `센 횟수 · 횟수 제외 ${r.rejectedReps}` : '총 운동 횟수'}</span></div>
 <div class="card"><b>${r.workoutMinutes}분</b><span>운동 시간</span></div>
 <div class="card"><b>${r.caloriesBurned != null ? Math.round(r.caloriesBurned) : '—'}</b><span>${r.caloriesBurned != null ? '소모 칼로리(kcal, 추정)' : '칼로리 · 체중 필요'}</span></div>
 </div>
+<p>${SYNC_RATE_HELP}.</p>
 ${rejectedSummary(r) ? `<p>${esc(rejectedSummary(r)!)}</p>` : ''}
 <h2>종목별 싱크로율</h2><table><tr><th>종목</th><th>세트</th><th>싱크로율</th></tr>${rows}</table>
 ${sets}${analysis}${reps}${feedback}${worst}${ai}
@@ -92,5 +94,5 @@ export function rejectedSummary(r: SessionReportResponse): string | null {
   const why = r.rejectedRepsByReason?.SPLIT_STANCE
     ? '두 발을 나란히 두고, 충분히 앉아 바닥에서 잠깐 멈췄다 일어나야 1회로 세요.'
     : '충분히 앉아 바닥에서 잠깐 멈췄다 일어나야 1회로 세요.';
-  return `미인정 ${n}회${parts.length ? ` — ${parts.join(' · ')}` : ''}. 횟수에는 넣지 않았지만 점수에는 반영했어요. ${why}`;
+  return `횟수 제외 ${n}회${parts.length ? ` — ${parts.join(' · ')}` : ''}. 횟수에는 넣지 않았지만 점수에는 반영했어요. ${why}`;
 }
