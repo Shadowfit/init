@@ -4,6 +4,7 @@ import { ActionTable, SuspendModal, TARGET, TargetActions } from '../components/
 import { dt, suspension, toDate } from '../format';
 import type { ModerationAction, Page, ReportTarget } from '../types';
 import { Badge, ErrorBox, Modal, PageHead, Pager, Spinner, useLoad, useToast } from '../ui';
+import { errorMessage } from '../errors';
 
 /**
  * 신고 검수 — 문서 40 R2·R4, 문서 38 «신고 검수 화면이 없다».
@@ -208,8 +209,8 @@ function ActionModal({ pending, onClose, onDone, onError }: {
       });
       onDone(remove ? '삭제했어요. 신고는 «조치함» 으로 닫혔어요.' : undo ? '복구했어요. 다시 보여요.' : '기각했어요. 신고는 «기각» 으로 닫혔어요.');
       onClose();
-    } catch (err: any) {
-      onError(err.message);
+    } catch (err) {
+      onError(errorMessage(err));
       onClose();
     } finally {
       setBusy(false);

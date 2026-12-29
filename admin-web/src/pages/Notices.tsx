@@ -3,6 +3,7 @@ import { api } from '../api';
 import { dt } from '../format';
 import type { Notice, Page } from '../types';
 import { Badge, Confirm, ErrorBox, Modal, PageHead, Pager, Spinner, useLoad, useToast } from '../ui';
+import { errorMessage } from '../errors';
 
 /** 공지사항 — 문서 43. 게시한 글만 앱 «마이페이지 › 공지사항» 에 보인다. 푸시는 가지 않는다. */
 
@@ -66,8 +67,8 @@ export default function Notices() {
             try {
               await api(`/admin/notices/${deleting.id}`, { method: 'DELETE' });
               toast('공지를 지웠어요.');
-            } catch (e: any) {
-              toast(e.message, true);
+            } catch (e) {
+              toast(errorMessage(e), true);
             }
             reload();
           }} />
@@ -91,8 +92,8 @@ function NoticeModal({ notice, onClose, onDone }: { notice: Notice | null; onClo
         method: notice ? 'PUT' : 'POST', body: { title: title.trim(), content: content.trim(), pinned, published },
       });
       onDone(published ? '게시했어요.' : '저장했어요. 회원에게는 안 보여요.');
-    } catch (e: any) {
-      toast(e.message, true); // 쓴 글은 창에 그대로 둔다
+    } catch (e) {
+      toast(errorMessage(e), true); // 쓴 글은 창에 그대로 둔다
       setBusy(false);
     }
   }

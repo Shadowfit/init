@@ -25,12 +25,12 @@ jobs:
     timeout-minutes: 15
     steps:
       # PR 의 머지 커밋(main + 이 PR)과 그 첫 부모(main)를 받는다. 둘의 차이가 이 PR 이다.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
       - run: git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
           cache: pip

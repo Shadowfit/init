@@ -6,6 +6,7 @@ import { api } from '../api';
 import { Modal, Spinner } from '../ui';
 import { cycleToFrames, summarizeCycle, type ReferenceCycle } from '../mannequinReference';
 import type { ReferenceSummary } from '../types';
+import { errorMessage } from '../errors';
 
 const SOURCES = { three: threeSource, bodyBase64: bodyDataUrl.split(',')[1] };
 
@@ -52,8 +53,8 @@ export default function MannequinReferenceModal({ exerciseId, exerciseName, exer
         body: { source: 'MANNEQUIN_3D', frames: cycleToFrames(cycle) },
       });
       onSaved(saved);
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e) {
+      setError(errorMessage(e));
       setBusy(false);
     }
   };

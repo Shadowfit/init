@@ -211,7 +211,7 @@ export default function ReportScreen() {
         {/* 이전 세션 대비 */}
         {report.comparisonWithPrevious && (
           <View style={styles.compareRow}>
-            <Delta label="싱크로율" value={report.comparisonWithPrevious.syncRateDiff} unit="%p" />
+            <Delta label="싱크로율" value={report.comparisonWithPrevious.syncRateDiff} unit="%p" redBelow={-5} />
             <Delta label="운동 시간" value={report.comparisonWithPrevious.workoutMinutesDiff} unit="분" />
             <Delta label="칼로리" value={report.comparisonWithPrevious.caloriesDiff} unit="" />
           </View>

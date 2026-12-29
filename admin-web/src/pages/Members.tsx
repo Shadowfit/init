@@ -4,6 +4,7 @@ import { SuspendModal, TargetActions } from '../components/MemberModeration';
 import { day, dt, LEVEL, PERSONA, SESSION_STATUS, suspension } from '../format';
 import type { MemberDetail, MemberListItem, Page, Persona, WorkoutLevel } from '../types';
 import { Badge, Drawer, ErrorBox, Modal, PageHead, Pager, Spinner, Sync, useLoad, useToast } from '../ui';
+import { errorMessage } from '../errors';
 
 type Sort = 'CREATED_AT' | 'USERNAME';
 
@@ -196,8 +197,8 @@ function DeleteMemberModal({ id, email, onClose, onDeleted }: { id: number; emai
             toast('회원을 삭제했어요.');
             onClose();
             onDeleted();
-          } catch (e: any) {
-            toast(e.message, true);
+          } catch (e) {
+            toast(errorMessage(e), true);
           } finally {
             setBusy(false);
           }

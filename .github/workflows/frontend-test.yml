@@ -24,6 +24,7 @@ on:
       - 'frontend/**'
       - 'admin-web/src/api.gen.ts'
       - 'api/**'
+      - 'samples/pose-json/**'   # 관절 좌표 JSON 표본을 시험이 읽는다(#1445)
       - 'tools/api-types/**'
       - '.github/workflows/frontend-test.yml'
       # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
@@ -37,6 +38,7 @@ on:
       - 'frontend/**'
       - 'admin-web/src/api.gen.ts'
       - 'api/**'
+      - 'samples/pose-json/**'   # 관절 좌표 JSON 표본을 시험이 읽는다(#1445)
       - 'tools/api-types/**'
       - '.github/workflows/frontend-test.yml'
       # 테스트 수 검사 기준·스크립트(§6-7) — 기준만 고친 PR 도 이 워크플로가 돌아야 한다
@@ -60,10 +62,10 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: npm
@@ -160,10 +162,10 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: npm

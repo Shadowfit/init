@@ -1,3 +1,4 @@
+import { errorMessage } from './errors';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { syncColor } from './format';
 
@@ -164,7 +165,7 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
     setError(null);
     fn()
       .then((d) => alive && setData(d))
-      .catch((e) => alive && setError(e?.message ?? '불러오지 못했어요.'))
+      .catch((e) => alive && setError(errorMessage(e, '불러오지 못했어요.')))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;

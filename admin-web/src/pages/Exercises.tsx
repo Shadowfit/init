@@ -4,6 +4,7 @@ import { day, dt } from '../format';
 import type { Category, DepthVerdict, ExerciseDetail, ExerciseListItem, Page, ReferenceSummary } from '../types';
 import { Badge, Confirm, Drawer, ErrorBox, Modal, PageHead, Pager, Spinner, useLoad, useToast } from '../ui';
 import { mannequinExerciseOf } from '../mannequinReference';
+import { errorMessage } from '../errors';
 
 // 3D 장면(three.js + 인체 모델 base64, 약 1.4MB)은 버튼을 눌렀을 때만 내려받는다
 const MannequinReferenceModal = lazy(() => import('../components/MannequinReferenceModal'));
@@ -120,8 +121,8 @@ function ExerciseForm({ initial, categories, onClose, onSaved }: {
         ? await api<ExerciseDetail>(`/admin/exercises/${initial.id}`, { method: 'PATCH', body })
         : await api<ExerciseDetail>('/admin/exercises', { method: 'POST', body });
       onSaved(d);
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e) {
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -206,7 +207,7 @@ function ExerciseDrawer({ id, categories, onClose, onChanged }: { id: number; ca
 
   const run = async (fn: () => Promise<void>, ok: string) => {
     setBusy(true);
-    try { await fn(); toast(ok); onChanged(); } catch (e: any) { toast(e.message, true); } finally { setBusy(false); }
+    try { await fn(); toast(ok); onChanged(); } catch (e) { toast(errorMessage(e), true); } finally { setBusy(false); }
   };
 
   const toggleAnalysis = () => run(async () => {
@@ -347,7 +348,7 @@ function ExerciseDrawer({ id, categories, onClose, onChanged }: { id: number; ca
         onClose={() => setDeleting(false)}
         onConfirm={async () => {
           try { await api(`/admin/exercises/${id}`, { method: 'DELETE' }); toast('삭제했어요.'); onChanged(); onClose(); }
-          catch (e: any) { toast(e.message, true); }
+          catch (e) { toast(errorMessage(e), true); }
         }} />}
     </Drawer>
   );

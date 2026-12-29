@@ -132,6 +132,7 @@ export default function HomeScreen() {
             />
           )}
           <Calendar
+            monthFormat="yyyy년 M월"
             markedDates={markedDates}
             onDayPress={handleDayPress}
             onMonthChange={(d: DateData) => {

@@ -3,6 +3,7 @@ import { api } from '../api';
 import { dt } from '../format';
 import type { OutboxFailedItem, Page } from '../types';
 import { Confirm, ErrorBox, PageHead, Pager, Spinner, useLoad, useToast } from '../ui';
+import { errorMessage } from '../errors';
 
 /** 이벤트 종류 → 운영자가 읽을 이름과 «다시 보내면 무엇이 일어나나». */
 const TYPES: Record<string, { label: string; effect: string }> = {
@@ -82,7 +83,7 @@ export default function OutboxFailed() {
           onClose={() => setTarget(null)}
           onConfirm={async () => {
             try { await api(`/admin/outbox/${target.id}/requeue`, { method: 'POST' }); toast('다시 보냈어요.'); reload(); }
-            catch (err: any) { toast(err.message, true); reload(); }
+            catch (err) { toast(errorMessage(err), true); reload(); }
           }} />
       )}
     </>

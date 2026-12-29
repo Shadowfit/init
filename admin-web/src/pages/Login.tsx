@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth';
 import { Icon } from '../ui';
+import { ApiError } from '../api';
+import { errorMessage } from '../errors';
 
 export default function Login() {
   const { login } = useAuth();
@@ -15,8 +17,8 @@ export default function Login() {
     setError(null);
     try {
       await login(email.trim(), password);
-    } catch (err: any) {
-      setError(err?.status === 401 ? '이메일 또는 비밀번호가 맞지 않아요.' : err?.message ?? '로그인하지 못했어요.');
+    } catch (err) {
+      setError(err instanceof ApiError && err.status === 401 ? '이메일 또는 비밀번호가 맞지 않아요.' : errorMessage(err, '로그인하지 못했어요.'));
     } finally {
       setBusy(false);
     }
