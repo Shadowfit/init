@@ -33,5 +33,8 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: 구조 덤프(설명을 처음 채울 때만 쓰고 지운다)
-        run: python .github/scripts/data_dictionary.py --dump
+      - name: 검사 스크립트 시험
+        run: python .github/scripts/test_data_dictionary.py
+
+      - name: 빠진 설명·낡은 문서 검사
+        run: python .github/scripts/data_dictionary.py --check
