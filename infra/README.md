@@ -299,6 +299,33 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 **2026-12-06 확인**: 적용 후 수동 배포 → 컨테이너 6개 로그 드라이버 `awslogs`, 스트림 6개에 기동 로그 도착, `docker logs` 정상, 외부 api·ai·admin 200.
 토픽 정책 교체 뒤 `*-disk-root` 를 `set-alarm-state` 로 시험 발행 → Lambda 오류 없이 전달. **자동 복구·재부팅과 예산 알림 자체는 실제로 일으켜 보지 않았다**(복구·재부팅 액션은 시험 발행만으로도 실행된다).
 
+## 규칙 시험
+
+깨지면 크게 잘못되는 규칙 10개를 PR 에서 확인한다(`infra-validate.yml`). AWS 계정은 필요 없다.
+
+```bash
+cd infra/terraform
+terraform init -backend=false
+terraform test            # tests/rules.tftest.hcl — 가짜 공급자로 plan
+python test_rules.py -v   # terraform test 가 못 보는 것 — .tf 파일을 읽는다
+```
+
+| # | 규칙 | 보는 곳 |
+|---|---|---|
+| 1 | 데이터 디스크에 삭제 방지(`prevent_destroy`) | test_rules.py |
+| 2 | 루트·데이터 디스크 암호화 | terraform test |
+| 3 | 들어오는 포트는 80·443 뿐 | test_rules.py |
+| 4 | 서버 메타데이터는 IMDSv2 만 | terraform test |
+| 5 | 모든 S3 버킷 공개 차단 | test_rules.py |
+| 6 | 백업 사본은 37일 안에 지워진다(계정 삭제 안내문) | terraform test |
+| 7 | 데이터 디스크 매일 스냅숏, 7개 | terraform test |
+| 8 | 서버는 백업 버킷에 쓰기만 | 둘 다 |
+| 9 | GitHub 역할은 main 브랜치만 | 둘 다 |
+| 10 | AI 메모리 한도 식 | terraform test |
+
+규칙을 일부러 바꾸는 PR 은 시험도 같이 고친다. 이 시험은 **코드**를 본다 — 콘솔에서 손으로 바꾼 것은
+어긋남 확인(`terraform-drift.yml`)이 본다.
+
 ## 아직 없는 것 (숨기지 않는다)
 
 - **진짜 도메인.** TLS 는 Caddy + sslip.io 로 붙었지만 도메인 구매(문서 39 D-1)는 사람이 할 일이다. 앱 스토어 빌드는 그 뒤에 주소를 굳힌다.
