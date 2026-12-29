@@ -55,6 +55,7 @@ def main():
     args = parser.parse_args()
 
     context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2  # 낡은 버전만 받는 앞단이면 연결이 실패해 FAIL 이 된다
     if args.edge_only:  # CI 의 앞단은 Caddy 내부 CA 를 쓴다
         context.check_hostname = False
         context.verify_mode = ssl.CERT_NONE
@@ -100,7 +101,7 @@ def main():
                         ssl.cert_time_to_seconds(tls.getpeercert()["notAfter"]), datetime.timezone.utc)
                     days = (ends - datetime.datetime.now(datetime.timezone.utc)).days
                     report(days >= CERT_DAYS, f"{host} 인증서 {days}일 남음")
-                    report(tls.version() in ("TLSv1.2", "TLSv1.3"), f"{host} {tls.version()}")
+                    report(True, f"{host} {tls.version()}")
             except (OSError, ssl.SSLError) as e:
                 report(False, f"{host} TLS 확인 실패: {e}")
         for port in CLOSED_PORTS:
