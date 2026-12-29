@@ -1,0 +1,86 @@
+name: 사용자 문제 신고 넘기기
+description: 사용자가 말한 문제를 개발자에게 넘길 때 씁니다
+title: "[문의] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **이 저장소는 공개입니다. 이름, 이메일, 회원 번호, 사진, 토큰을 적지 않습니다.** 로그를 붙일 때도 지우고 붙입니다.
+        보안 문제(남의 정보가 보인다 등)는 이슈로 만들지 않고 담당자에게 직접 알립니다.
+        넘기는 기준은 `docs/24-user-report-handoff.md` 에 있습니다.
+  - type: dropdown
+    id: urgency
+    attributes:
+      label: 급한 정도
+      options:
+        - "1 — 모두 못 씀"
+        - "2 — 일부가 운동을 못 함"
+        - "3 — 불편함"
+        - "4 — 질문"
+    validations:
+      required: true
+  - type: textarea
+    id: symptom
+    attributes:
+      label: 겪은 일과 기대한 일
+      description: 사용자의 말을 그대로 한 줄, 이어서 원래 어떻게 되어야 하는지
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 재현 순서
+      description: 앱을 켠 뒤부터 번호를 붙여 적습니다
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: dropdown
+    id: reproduced
+    attributes:
+      label: 직접 해 봤나
+      options:
+        - 항상 재현됨
+        - 가끔 재현됨
+        - 재현 안 됨
+        - 해 보지 못함
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 앱 버전
+      description: 모르면 «모름» 과 설치하거나 업데이트한 날짜
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 기기와 운영체제
+      description: "예: 갤럭시 A52, Android 14. 웹이면 브라우저"
+    validations:
+      required: true
+  - type: input
+    id: other-device
+    attributes:
+      label: 다른 기기에서도 생기나
+      description: 확인하지 않았으면 «확인 안 함»
+  - type: input
+    id: since
+    attributes:
+      label: 언제부터, 마지막으로 겪은 시각
+      description: 로그를 찾을 때 씁니다. 분 단위까지
+    validations:
+      required: true
+  - type: input
+    id: request-id
+    attributes:
+      label: 문의 번호
+      description: 오류 안내에 «문의 번호» 가 있었으면 적습니다
+  - type: textarea
+    id: extra
+    attributes:
+      label: 그 밖에
+      description: 화면 글자, 해 본 임시 해결, 로그(개인정보를 지운 것)
