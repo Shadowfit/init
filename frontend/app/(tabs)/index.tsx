@@ -183,7 +183,7 @@ export default function HomeScreen() {
             key={s.sessionId}
             style={styles.dailyCard}
             activeOpacity={0.7}
-            onPress={() => router.push(`/report/${s.sessionId}` as any)}
+            onPress={() => router.push(`/report/${s.sessionId}`)}
           >
             <View style={styles.dailyCardLeft}>
               <Text style={styles.dailyCardName}>{s.exerciseName}</Text>

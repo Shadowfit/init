@@ -151,7 +151,7 @@ export default function ActivityScreen() {
                     // 횟수만 재는 종목(측정은 됐고 점수만 없음)은 기존대로 알림만 띄운다.
                     onPress={() => ex.measured !== false && ex.scoreAvailable === false
                       ? Alert.alert(ex.exerciseName, `${ex.setSummary}\n자세 점수는 측정하지 않았습니다.`)
-                      : router.push(`/report/${ex.sessionId}` as any)}
+                      : router.push(`/report/${ex.sessionId}`)}
                   >
                     <View style={styles.exerciseInfo}>
                       <Text style={styles.exerciseName}>{ex.exerciseName}</Text>

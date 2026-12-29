@@ -12,7 +12,7 @@ import { useReloadOnReconnect } from '@/utils/network';
  * 있을 수 있으므로, enabled 가 false 면 data 도 없는 것으로 돌려준다.
  */
 export function useFocusQuery<T>(
-  options: Pick<UseQueryOptions<T, any, T, QueryKey>, 'queryKey' | 'retry' | 'retryDelay' | 'staleTime'> & {
+  options: Pick<UseQueryOptions<T, unknown, T, QueryKey>, 'queryKey' | 'retry' | 'retryDelay' | 'staleTime'> & {
     queryFn: () => Promise<T>;
     enabled?: boolean;
   },

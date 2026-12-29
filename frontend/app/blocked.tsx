@@ -13,6 +13,7 @@ import { moderationService } from '@/services/moderationService';
 import { Alert } from '@/utils/alert';
 import { devWarn } from '@/utils/devLog';
 import type { BlockedMember } from '@/types/moderation';
+import { errorShape } from '@/utils/apiError';
 
 /** 차단한 사용자 — 마이페이지에서 들어온다. 목록과 해제(문서 40 §5). */
 export default function BlockedScreenRoute() {
@@ -34,9 +35,10 @@ function BlockedScreen() {
     queryFn: async () => {
       try {
         return (await moderationService.listBlocked()).data;
-      } catch (e: any) {
+      } catch (caught) {
+        const e = errorShape(caught);
         devWarn('[blocks] status=', e?.response?.status);
-        throw e;
+        throw caught;
       }
     },
   });
@@ -49,7 +51,8 @@ function BlockedScreen() {
       await queryClient.cancelQueries({ queryKey: queryKeys.blocked });
       queryClient.setQueryData<BlockedMember[]>(queryKeys.blocked, (prev) => prev?.filter((x) => x.memberId !== m.memberId));
       queryClient.removeQueries({ queryKey: queryKeys.notifications });
-    } catch (e: any) {
+    } catch (caught) {
+      const e = errorShape(caught);
       Alert.alert('차단 해제 실패', errorText(e, '차단을 풀지 못했어요. 잠시 후 다시 시도해주세요.'));
     } finally {
       setBusy((prev) => {

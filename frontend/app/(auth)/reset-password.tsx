@@ -17,6 +17,7 @@ import { COLORS, FONT_SIZE, SPACING } from '@/constants/Colors';
 import { authService } from '@/services/authService';
 import { Alert } from '@/utils/alert';
 import { devWarn } from '@/utils/devLog';
+import { errorShape } from '@/utils/apiError';
 
 /** 서버의 PasswordResetLimiter.COOLDOWN_SECONDS 와 같은 값 — 다르면 눌러도 429 가 난다. */
 const RESEND_SECONDS = 60;
@@ -58,7 +59,8 @@ export default function ResetPasswordScreen() {
       setSent(true);
       setCode('');
       setWait(RESEND_SECONDS);
-    } catch (e: any) {
+    } catch (caught) {
+      const e = errorShape(caught);
       devWarn('[reset] status=', e?.response?.status);
       Alert.alert('코드를 받지 못했어요', e?.response?.data?.message ?? '잠시 후 다시 시도해주세요.');
     } finally {
@@ -79,7 +81,8 @@ export default function ResetPasswordScreen() {
       await authService.resetPassword({ email: email.trim(), code, newPassword: password });
       Alert.alert('비밀번호를 바꿨어요', '새 비밀번호로 로그인해주세요.');
       goLogin();
-    } catch (e: any) {
+    } catch (caught) {
+      const e = errorShape(caught);
       devWarn('[reset] status=', e?.response?.status);
       const message = e?.response?.data?.message ?? '잠시 후 다시 시도해주세요.';
       if (e?.response?.data?.code === 'A010') setErrors({ code: message });

@@ -32,6 +32,7 @@ import { useSessionReport } from '@/components/report/screen/useSessionReport';
 import {
   AiSafetySection, AxisCards, Delta, FeedbackSection, RepTrendSection, SummaryCard, SyncRateSection, WorstSection,
 } from '@/components/report/screen/sections';
+import { errorShape } from '@/utils/apiError';
 
 /**
  * 운동 보고서 상세.
@@ -54,7 +55,7 @@ export default function ReportScreen() {
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace('/(tabs)' as any);
+      router.replace('/(tabs)');
     }
   };
 
@@ -84,7 +85,8 @@ export default function ReportScreen() {
               motionRecorder.clear(sessionId); // 폰에 남은 3D 비교용 좌표도 같이 버린다
               bumpRecordsVersion(); // 홈이 돌아오면 일별 목록을 다시 받게 알린다
               handleBack();
-            } catch (e: any) {
+            } catch (caught) {
+              const e = errorShape(caught);
               const status = e?.response?.status;
               if (status === 404) {
                 // 이미 지워졌거나 내 기록이 아니다 — 남겨 둘 이유가 없으니 목록으로 보낸다.
@@ -120,7 +122,8 @@ export default function ReportScreen() {
           Alert.alert('저장 완료', `PDF 를 만들었어요.\n${uri}`);
         }
       }
-    } catch (e: any) {
+    } catch (caught) {
+      const e = errorShape(caught);
       Alert.alert('다운로드 실패', e?.message ?? '보고서를 PDF 로 만들지 못했어요.');
     } finally {
       setDownloading(false);
@@ -223,7 +226,7 @@ export default function ReportScreen() {
             <Button
               title="내 동작 3D 비교"
               icon={<Box size={18} color={COLORS.primaryText} strokeWidth={2.25} />}
-              onPress={() => router.push(`/compare/${report.sessionId}` as any)}
+              onPress={() => router.push(`/compare/${report.sessionId}`)}
             />
           )}
           {/* 모임 피드 공유 — 커뮤니티를 끄면 뺀다(constants/features.ts) */}

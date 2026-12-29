@@ -5,6 +5,7 @@
   "rules": {
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "warn",
+    "typescript/no-explicit-any": "error",
     "no-unused-vars": ["error", { "ignoreRestSiblings": true, "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
     "unicorn/no-new-array": "off",
     // 바로 import 하면 아이콘 전부가 앱 번들에 들어간다 — components/ui/icons.ts 를 거친다.
@@ -19,5 +20,7 @@
     "react/set-state-in-effect": "warn",
     "react/purity": "warn"
   },
-  "ignorePatterns": ["node_modules/**", "dist/**", ".expo/**", "android/**", "ios/**"]
+  "ignorePatterns": ["node_modules/**", "dist/**", ".expo/**", "android/**", "ios/**"],
+  // 시험의 가짜 객체는 any 를 써도 된다
+  "overrides": [{ "files": ["**/__tests__/**"], "rules": { "typescript/no-explicit-any": "off" } }]
 }

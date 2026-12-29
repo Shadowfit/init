@@ -24,6 +24,7 @@ import type { Inquiry, InquiryCategory } from '@/types/inquiry';
 import { Alert } from '@/utils/alert';
 import { devWarn } from '@/utils/devLog';
 import { openSupportEmail, SUPPORT_EMAIL } from '@/utils/support';
+import { errorShape } from '@/utils/apiError';
 
 // 서버 enum(InquiryCategory) 이름이 그대로 저장된다. 문구는 앱이 정한다 — Claude 선택(사용자 미확정).
 const CATEGORIES: { key: InquiryCategory; label: string }[] = [
@@ -55,9 +56,10 @@ export default function InquiryScreen() {
         const seen = data.filter((i) => i.unread && i.answeredAt).map((i) => i.answeredAt as string).sort().at(-1);
         if (seen) inquiryService.markRead(seen).catch((e) => devWarn('[inquiry] read status=', e?.response?.status));
         return data;
-      } catch (e: any) {
+      } catch (caught) {
+        const e = errorShape(caught);
         devWarn('[inquiry] status=', e?.response?.status);
-        throw e;
+        throw caught;
       }
     },
   });
@@ -77,7 +79,8 @@ export default function InquiryScreen() {
       setContent('');
       setWriting(false);
       Alert.alert('문의를 보냈어요', '답변이 오면 마이페이지에 표시돼요.');
-    } catch (e: any) {
+    } catch (caught) {
+      const e = errorShape(caught);
       // 쓴 내용은 그대로 둔다 — 다시 누르면 된다
       Alert.alert('문의를 보내지 못했어요', errorText(e, '네트워크를 확인하고 다시 시도해주세요.'));
     } finally {

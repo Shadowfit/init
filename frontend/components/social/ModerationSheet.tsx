@@ -17,6 +17,7 @@ import { queryClient, queryKeys } from '@/lib/queryClient';
 import { moderationService } from '@/services/moderationService';
 import { errorText } from '@/components/group/screen/groupText';
 import type { ReportReason, ReportTargetType } from '@/types/moderation';
+import { errorShape } from '@/utils/apiError';
 
 /** 무엇을 신고하나 — 글·응원·사용자. targetId 는 서버가 준 id 다(글의 seq 가 아니다). */
 export interface ModerationTarget {
@@ -95,7 +96,8 @@ export default function ModerationSheet({
     try {
       await request();
       done();
-    } catch (e: any) {
+    } catch (caught) {
+      const e = errorShape(caught);
       setError(errorText(e, fallback));
     } finally {
       setBusy(false);

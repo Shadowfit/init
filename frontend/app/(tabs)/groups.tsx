@@ -23,12 +23,13 @@ import { groupService } from '@/services/groupService';
 import { queryClient, queryKeys } from '@/lib/queryClient';
 import type { Group, Invitation } from '@/types/social';
 import CommunityRoute from '@/components/ui/CommunityRoute';
+import { errorShape } from '@/utils/apiError';
 
 type Sheet = 'create' | 'join' | null;
 
 // 에러 응답은 {status, message, timestamp} — code 필드가 없어 서버 message(한국어)를 그대로 보여준다
-function errorText(e: any, fallback: string): string {
-  return e?.response?.data?.message ?? fallback;
+function errorText(e: unknown, fallback: string): string {
+  return errorShape(e).response?.data?.message ?? fallback;
 }
 
 // 커뮤니티 스위치가 꺼져 있으면 홈으로 — 딥링크·옛 푸시로도 못 연다(components/ui/CommunityRoute.tsx).
@@ -87,8 +88,9 @@ function GroupsScreen() {
       const res = await groupService.create({ name: name.trim(), description: description.trim() || undefined });
       closeSheet();
       Alert.alert('모임 생성 완료', `초대 코드: ${res.data.inviteCode}\n친구에게 코드를 알려주면 바로 참여할 수 있어요.`);
-      router.push(`/group/${res.data.id}` as any);
-    } catch (e: any) {
+      router.push(`/group/${res.data.id}`);
+    } catch (caught) {
+      const e = errorShape(caught);
       Alert.alert('생성 실패', errorText(e, '모임을 만들지 못했어요. 잠시 후 다시 시도해주세요.'));
     } finally {
       setSubmitting(false);
@@ -106,8 +108,9 @@ function GroupsScreen() {
       // 모임 상세는 60초 캐시된다 — 예전에 나갔다 다시 들어온 모임이면 «비멤버» 상태가 남아 있을 수 있다.
       queryClient.invalidateQueries({ queryKey: queryKeys.groupAll });
       closeSheet();
-      router.push(`/group/${res.data.id}` as any);
-    } catch (e: any) {
+      router.push(`/group/${res.data.id}`);
+    } catch (caught) {
+      const e = errorShape(caught);
       Alert.alert('참여 실패', errorText(e, '모임에 참여하지 못했어요. 잠시 후 다시 시도해주세요.'));
     } finally {
       setSubmitting(false);
@@ -123,7 +126,8 @@ function GroupsScreen() {
         await groupService.declineInvitation(inv.id);
       }
       load();
-    } catch (e: any) {
+    } catch (caught) {
+      const e = errorShape(caught);
       Alert.alert('처리 실패', errorText(e, '초대를 처리하지 못했어요.'));
       load();
     }
@@ -176,7 +180,7 @@ function GroupsScreen() {
                 key={g.id}
                 style={styles.groupCard}
                 activeOpacity={0.8}
-                onPress={() => router.push(`/group/${g.id}` as any)}
+                onPress={() => router.push(`/group/${g.id}`)}
               >
                 <View style={styles.groupIcon}>
                   <Users size={20} color={COLORS.primary} strokeWidth={2} />

@@ -51,6 +51,8 @@ export function deepRedact<T>(value: T, depth = 0): T {
   return value;
 }
 
+// Sentry 의 Breadcrumb·Event 는 인터페이스라 Record<string, unknown> 에 안 들어간다.
+// oxlint-disable-next-line typescript/no-explicit-any
 type Dict = Record<string, any>;
 
 const HTTP_CATEGORIES = new Set(['xhr', 'fetch', 'http']);

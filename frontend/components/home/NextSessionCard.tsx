@@ -63,7 +63,7 @@ export default function NextSessionCard({ enabled }: Props) {
       {v.reason !== '' && <Text style={styles.reason}>{v.reason}</Text>}
       <Button
         title="스쿼트 시작하기"
-        onPress={() => router.push({ pathname: '/(tabs)/exercise', params: { exerciseId: '1' } } as any)}
+        onPress={() => router.push({ pathname: '/(tabs)/exercise', params: { exerciseId: '1' } })}
         size="sm"
       />
       <Text style={styles.footnote}>시작하면 세트당 횟수와 난이도가 이 값으로 정해져요. 추천 기준은 아직 다듬는 중이에요.</Text>

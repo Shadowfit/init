@@ -6,6 +6,7 @@ import { groupService } from '@/services/groupService';
 import { hasReacted, normalizeSummary, withToggled } from '@/utils/reactions';
 import type { GroupFeedItem, ReactionKind } from '@/types/social';
 import { errorText } from './groupText';
+import { errorShape } from '@/utils/apiError';
 
 const FEED_PAGE = 20;
 
@@ -27,7 +28,8 @@ export function useGroupFeed(groupId: number) {
       const res = await groupService.getFeed(groupId, beforeSeq, FEED_PAGE);
       setFeed((prev) => (replace ? res.data.items : [...prev, ...res.data.items]));
       setNextBeforeSeq(res.data.nextBeforeSeq);
-    } catch (e: any) {
+    } catch (caught) {
+      const e = errorShape(caught);
       devWarn('[feed] status=', e?.response?.status, 'data=', JSON.stringify(e?.response?.data));
       setFeedError(true);
     } finally {
@@ -54,7 +56,8 @@ export function useGroupFeed(groupId: number) {
       const res = await groupService.cheerEvent(groupId, cheerTarget.seq, message);
       setFeed((prev) => prev.map((f) => (f.seq === cheerTarget.seq ? { ...f, cheers: res.data } : f)));
       setCheerTarget(null);
-    } catch (e: any) {
+    } catch (caught) {
+      const e = errorShape(caught);
       Alert.alert('응원 실패', errorText(e, '응원을 보내지 못했어요.'));
     } finally {
       setCheerSending(false);
@@ -80,7 +83,8 @@ export function useGroupFeed(groupId: number) {
         ? await groupService.removeReaction(groupId, item.seq, kind)
         : await groupService.addReaction(groupId, item.seq, kind);
       patch(() => normalizeSummary(res.data));
-    } catch (e: any) {
+    } catch (caught) {
+      const e = errorShape(caught);
       patch((s) => withToggled(s, kind));
       Alert.alert('리액션 실패', errorText(e, '리액션을 남기지 못했어요. 잠시 후 다시 시도해주세요.'));
     } finally {
@@ -102,7 +106,8 @@ export function useGroupFeed(groupId: number) {
           try {
             const res = await groupService.uncheerEvent(groupId, item.seq);
             setFeed((prev) => prev.map((f) => (f.seq === item.seq ? { ...f, cheers: res.data } : f)));
-          } catch (e: any) {
+          } catch (caught) {
+            const e = errorShape(caught);
             Alert.alert('지우기 실패', errorText(e, '응원을 지우지 못했어요.'));
           }
         },

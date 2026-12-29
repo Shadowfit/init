@@ -34,6 +34,7 @@ import { useGroupFeed } from '@/components/group/screen/useGroupFeed';
 import GroupFeedSection from '@/components/group/screen/GroupFeedSection';
 import { AttendanceCalendar, GroupInfoCard, MemberRow } from '@/components/group/screen/sections';
 import CommunityRoute from '@/components/ui/CommunityRoute';
+import { errorShape } from '@/utils/apiError';
 
 /**
  * 모임 상세 — 모임 카드(초대 코드), 멤버, 출석 캘린더, 구성원 운동 현황, 모임 피드.
@@ -166,7 +167,8 @@ function GroupDetailScreen() {
             queryClient.setQueryData<GroupDetail>(queryKeys.groupDetail(groupId), (d) =>
               d ? { ...d, inviteCode: res.data.inviteCode } : d,
             );
-          } catch (e: any) {
+          } catch (caught) {
+            const e = errorShape(caught);
             Alert.alert('재발급 실패', errorText(e, '초대 코드를 재발급하지 못했어요.'));
           }
         },
@@ -196,7 +198,8 @@ function GroupDetailScreen() {
             // 나간 모임의 상세가 캐시에 남아 있으면 다시 들어왔을 때 «멤버» 로 보인다.
             queryClient.removeQueries({ queryKey: [...queryKeys.groupAll, groupId] });
             router.back();
-          } catch (e: any) {
+          } catch (caught) {
+            const e = errorShape(caught);
             Alert.alert('탈퇴 실패', errorText(e, '탈퇴하지 못했어요.'));
           }
         },

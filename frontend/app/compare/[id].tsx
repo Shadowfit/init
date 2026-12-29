@@ -94,7 +94,7 @@ export default function CompareScreen() {
   const repFeedback: FeedbackItem[] = useMemo(() => (rep && recording ? feedbackForRep(recording.exercise, rep) : []), [rep, recording]);
   const checks = sessionFeedback.filter((f) => f.severity === 'check');
 
-  const back = () => { if (router.canGoBack()) router.back(); else router.replace('/(tabs)' as any); };
+  const back = () => { if (router.canGoBack()) router.back(); else router.replace('/(tabs)'); };
 
   if (!recording) {
     return (

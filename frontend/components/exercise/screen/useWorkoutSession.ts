@@ -17,6 +17,7 @@ import { ensureHealthNoticeAcknowledged } from '@/lib/healthNotice';
 import { clearPendingEnd, endRetryDelay, loadPendingEnd, savePendingEnd } from '@/lib/pendingEnd';
 import { isTransientFailure } from '@/services/transientFailure';
 import { useAuthStore } from '@/stores/authStore';
+import { errorShape } from '@/utils/apiError';
 
 /** 세션을 열 때 고른 입력 방식. 화면이 매 렌더 최신 값을 넣고, 시작 순간의 값을 이 훅이 붙잡는다. */
 export type StartInput = { device: boolean };
@@ -37,8 +38,8 @@ type Args<I extends StartInput> = {
  * 종료 요청을 다시 보내면 될 실패인가 — 답이 없거나 5xx, 또는 로그인이 살아 있는데 받은 401.
  * 뒤의 401 은 토큰 재발급이 망 때문에 못 끝난 것이다(api.ts «unavailable»). 정말 끝난 로그인이면 그 전에 로그아웃돼 있다.
  */
-const canResendEnd = (e: any): boolean =>
-  isTransientFailure(e) || (e?.response?.status === 401 && useAuthStore.getState().isAuthenticated);
+const canResendEnd = (e: unknown): boolean =>
+  isTransientFailure(e) || (errorShape(e).response?.status === 401 && useAuthStore.getState().isAuthenticated);
 
 /**
  * 운동 세션의 수명 — 시작·종료, 이어하기(#59), 뒤로가기 확인, 앱 전경/배경·화면 포커스, 운동 중 연결 끊김 안내.
@@ -166,7 +167,8 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
           // 되게 쓰인 문구다.
           Alert.alert('운동을 이어합니다', r.message);
         }
-      } catch (e: any) {
+      } catch (caught) {
+        const e = errorShape(caught);
         const status = e?.response?.status;
         if (status === 410) {
           Alert.alert('이어하기 시간 초과', '너무 오래 지나 이어할 수 없습니다. 새로 시작해주세요.');
@@ -209,7 +211,7 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
         live.setRepCount(r.restoredRepCount);
         live.setRejectedCount(r.restoredRejectedCount ?? 0);
       })
-      .catch((e: any) => devError('[session relink] status=', e?.response?.status))
+      .catch((e: unknown) => devError('[session relink] status=', errorShape(e).response?.status))
       .finally(() => { relinkingRef.current = false; });
   }, [sessionId, live]);
 
@@ -248,7 +250,7 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
     // 홈의 오늘 목록은 날짜를 바꿀 때만 다시 받는다 — 뒤에서 늦게 닿은 종료는 이 신호가 없으면 목록에 안 나타났다.
     bumpRecordsVersion();
     // 스쿼트·런지 모두 리포트로 이동한다 — 런지도 깊이·체간·보폭 점수가 리포트에 나온다.
-    if (openReport) router.replace(`/report/${id}` as any);
+    if (openReport) router.replace(`/report/${id}`);
   }, [router]);
 
   // ── 못 알린 종료 다시 보내기 ────────────────────────────────────────────
@@ -263,7 +265,8 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
     const attempt = async (n: number) => {
       try {
         await exercisesService.endSession(endingId);
-      } catch (e: any) {
+      } catch (caught) {
+        const e = errorShape(caught);
         if (stopped) return;
         if (canResendEnd(e)) {
           timer = setTimeout(() => { void attempt(n + 1); }, endRetryDelay(n + 1));
@@ -356,7 +359,8 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
           setIsRecording(false);
         }
       }
-    } catch (e: any) {
+    } catch (caught) {
+      const e = errorShape(caught);
       devError('[exercise session] status=', e?.response?.status, 'data=', e?.response?.data);
       const inProgress = e?.response?.status === 409 && e?.response?.data?.code === 'W005';
       if (!isRecording && (inProgress || isTransientFailure(e))) {

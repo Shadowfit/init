@@ -90,6 +90,11 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      # 주소 타입(.expo/types)은 expo start 가 만든다. 없으면 아무 주소나 통과하므로 tsc 앞에서 만든다(#1418).
+      - name: route types
+        working-directory: frontend
+        run: node scripts/gen-route-types.cjs
+
       - name: tsc --noEmit
         working-directory: frontend
         run: npx tsc --noEmit -p .

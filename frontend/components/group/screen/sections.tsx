@@ -1,7 +1,7 @@
 // 모임 상세 화면(app/group/[id].tsx)의 섹션 — 모임 카드(초대 코드), 멤버 줄, 출석 캘린더.
 // 화면 파일이 600줄을 넘어 나눴다(2026-12-09). 동작(재발급·그룹장 넘기기 등)은 화면이 넘겨준다.
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
-import { Calendar, type DateData } from 'react-native-calendars';
+import { Calendar, type CalendarProps, type DateData } from 'react-native-calendars';
 import { Share2, RefreshCw, Crown, UserPlus } from '@/components/ui/icons';
 import { COLORS } from '@/constants/Colors';
 import type { GroupAttendanceCalendar, GroupDetail } from '@/types/social';
@@ -99,7 +99,7 @@ export function AttendanceCalendar({ attendance, viewYear, viewMonth, fallbackMe
   onMonthChange: (year: number, month: number) => void;
 }) {
   // 캘린더 마킹 — attendedCount / activeMemberCount
-  const markedDates: Record<string, any> = {};
+  const markedDates: NonNullable<CalendarProps['markedDates']> = {};
   if (attendance && attendance.activeMemberCount > 0) {
     for (const d of attendance.days) {
       const st = attendanceStyle(d.attendedCount / attendance.activeMemberCount);

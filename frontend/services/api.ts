@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { type AxiosError } from 'axios';
 import * as SecureStore from './secureStorage';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
@@ -202,8 +202,8 @@ async function endSuspendedSession(message: string): Promise<void> {
 // 서버 결함(5xx)이면 안내 문구 뒤에 문의 번호를 붙인다 (#1506). 번호는 백엔드가 모든 응답에 싣는 X-Request-Id 이고 로그의 cid 다.
 // 화면들이 서버의 message 를 그대로 보여 주므로 여기 한 곳에서 한다. 4xx 는 사용자가 고칠 수 있는 것이라 붙이지 않고,
 // 서버에 닿지 못한 오류는 번호가 없어 화면의 «네트워크» 문구가 그대로 나간다.
-function attachRequestNumber(error: any): void {
-  const response = error?.response;
+function attachRequestNumber(error: unknown): void {
+  const response = (error as Partial<AxiosError<{ message?: unknown }>> | undefined)?.response;
   const id = response?.headers?.['x-request-id'];
   if (!id || response.status < 500 || typeof response.data?.message !== 'string') return;
   response.data = { ...response.data, message: `${response.data.message}\n문의 번호: ${id}` };

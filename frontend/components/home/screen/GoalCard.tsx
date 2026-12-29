@@ -9,6 +9,7 @@ import { useFocusQuery } from '@/lib/useFocusQuery';
 import { goalService } from '@/services/goalService';
 import type { WorkoutGoal } from '@/types/goal';
 import { styles } from './styles';
+import { errorShape } from '@/utils/apiError';
 
 /**
  * 나의 운동 약속 — 최근 7일 완료 세션 수 목표 (GET/POST/PATCH/DELETE /goals).
@@ -43,7 +44,8 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
         : await goalService.createWeeklySessionsGoal(targetValue);
       await setGoal(response.data);
       setGoalEditing(false);
-    } catch (error: any) {
+    } catch (caught) {
+      const error = errorShape(caught);
       Alert.alert('목표를 저장하지 못했습니다', error?.response?.data?.message ?? '연결을 확인하고 다시 시도해주세요.');
     } finally {
       setGoalSaving(false);
@@ -66,7 +68,8 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
             await goalService.deleteGoal(goalId);
             await setGoal(null);
             setGoalEditing(false);
-          } catch (error: any) {
+          } catch (caught) {
+            const error = errorShape(caught);
             if (error?.response?.status === 404) {
               // 이미 지워졌다(다른 기기에서 등) — 화면도 «목표 없음» 으로 맞춘다.
               await setGoal(null);
