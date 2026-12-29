@@ -13,15 +13,22 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parent
 
 
-# 왼쪽부터 훑는다. 문자열·heredoc 을 먼저 집어야 그 속의 # 이나 /* 를 주석으로 안 본다.
+# 왼쪽부터 훑는다. 문자열을 먼저 집어야 그 속의 # 이나 /* 를 주석으로 안 본다.
 TOKEN = re.compile(
-    r'(?P<keep>"(?:\\.|[^"\\\n])*"|<<-?(?P<tag>\w+)\n.*?^[ \t]*(?P=tag)$)|(?P<comment>/\*.*?\*/|(?:#|//)[^\n]*)',
+    r'(?P<string>"(?:\\.|[^"\\\n])*")|(?P<heredoc><<-?(?P<tag>[\w-]+)\n.*?^[ \t]*(?P=tag)$)|(?P<comment>/\*.*?\*/|(?:#|//)[^\n]*)',
     re.S | re.M,
 )
 
 
 def strip_comments(text):
-    return TOKEN.sub(lambda m: m.group("keep") or "", text)
+    """주석을 빼고 heredoc 은 빈 문자열로 바꾼다 — 그 속의 글은 설정이 아닌데 블록·자원처럼 읽힌다."""
+
+    def replace(token):
+        if token.group("string"):
+            return token.group()
+        return '""' if token.group("heredoc") else ""
+
+    return TOKEN.sub(replace, text)
 
 
 def read_tf():
@@ -136,6 +143,15 @@ class Parsing(unittest.TestCase):
         self.assertNotIn("z", text)
         self.assertIn('"x/*"', text)
         self.assertIn('"#y"', text)
+
+    def test_heredoc_contents_are_not_read_as_configuration(self):
+        text = strip_comments(
+            'resource "t" "x" {\n  from_port = 22\n  description = <<-EOT\n'
+            '    lifecycle {\n      prevent_destroy = true\n    }\n'
+            'resource "t" "x" {\n  from_port = 443\n}\n  EOT\n}\n'
+        )
+        self.assertNotIn("prevent_destroy", text)
+        self.assertEqual("22", value(resources(text, "t")["x"], "from_port"))
 
     def test_single_line_and_hyphenated_resources_are_found(self):
         text = 'resource "aws_s3_bucket" "unprotected" {}\nresource "t" "debug-ssh" {\n  from_port = 22\n}\n'
