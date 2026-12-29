@@ -79,7 +79,7 @@ export function StatCard({ Icon, value, label, highlight }: {
     <View style={[styles.statCard, highlight && styles.statCardHighlight]}>
       <Icon
         size={20}
-        color={highlight ? COLORS.primary : COLORS.textSecondary}
+        color={highlight ? COLORS.emphasis : COLORS.textSecondary}
         strokeWidth={2}
       />
       <Text style={[styles.statValue, highlight && styles.statValueHighlight]}>{value}</Text>
@@ -121,7 +121,7 @@ export function FriendsSection() {
       {friends.length > 3 && (
         <TouchableOpacity accessibilityRole="button" style={styles.friendsAll} onPress={() => router.push('/(tabs)/groups')}>
           <Text style={styles.friendsAllText}>친구 {friends.length}명 전체 보기</Text>
-          <ChevronRight size={14} color={COLORS.primary} strokeWidth={2} />
+          <ChevronRight size={14} color={COLORS.action} strokeWidth={2} />
         </TouchableOpacity>
       )}
     </View>
@@ -131,7 +131,7 @@ export function FriendsSection() {
 function GuideItem({ Icon, text }: { Icon: LucideIcon; text: string }) {
   return (
     <View style={styles.guideItem}>
-      <Icon size={16} color={COLORS.primary} strokeWidth={2} />
+      <Icon size={16} color={COLORS.decor} strokeWidth={2} />
       <Text style={styles.guideText}>{text}</Text>
     </View>
   );

@@ -159,7 +159,7 @@ export default function CompareScreen() {
           <View style={styles.card}>
             <View style={styles.controlRow}>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={playing ? '일시정지' : '재생'} onPress={togglePlay} style={styles.playBtn}>
-                {playing ? <Pause size={20} color={COLORS.primaryText} /> : <Play size={20} color={COLORS.primaryText} />}
+                {playing ? <Pause size={20} color={COLORS.onAction} /> : <Play size={20} color={COLORS.onAction} />}
               </TouchableOpacity>
               <View style={{ flex: 1 }}>
                 <TimelineBar
@@ -306,16 +306,16 @@ const styles = StyleSheet.create({
   footnote: { color: COLORS.textMuted, fontSize: FONT_SIZE.xs, lineHeight: 17, marginTop: 4 },
   sceneBox: { height: 340, marginTop: SPACING.md, backgroundColor: '#111', borderRadius: 12, overflow: 'hidden' },
   controlRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
-  playBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
+  playBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.action, alignItems: 'center', justifyContent: 'center' },
   legendRow: { flexDirection: 'row', gap: SPACING.lg, flexWrap: 'wrap' },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
   legendText: { color: COLORS.textSecondary, fontSize: FONT_SIZE.xs },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm, alignItems: 'center', marginTop: 4 },
   chip: { paddingHorizontal: SPACING.md, paddingVertical: 6, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder, backgroundColor: COLORS.surface },
-  chipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  chipActive: { backgroundColor: COLORS.selected, borderColor: COLORS.selected },
   chipText: { color: COLORS.textSecondary, fontSize: FONT_SIZE.sm, fontWeight: '600' },
-  chipTextActive: { color: COLORS.primaryText },
+  chipTextActive: { color: COLORS.onSelected },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 5 },
   rowLabel: { flex: 1.3, color: COLORS.text, fontSize: FONT_SIZE.sm },
   rowValue: { flex: 1, color: COLORS.text, fontSize: FONT_SIZE.sm, fontWeight: '700', textAlign: 'right' },

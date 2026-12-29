@@ -48,7 +48,7 @@ export const styles = StyleSheet.create({
     padding: SPACING.lg,
     alignItems: 'center',
   },
-  summaryCardPrimary: { borderColor: COLORS.primary },
+  summaryCardPrimary: { borderColor: COLORS.highlight },
   summaryValue: { fontSize: FONT_SIZE.xxl, fontWeight: '800', color: COLORS.text, marginTop: 4 },
   summaryLabel: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginTop: 4 },
 
@@ -72,9 +72,9 @@ export const styles = StyleSheet.create({
     padding: SPACING.lg,
   },
   axisScoreRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, marginBottom: SPACING.sm },
-  axisScore: { color: COLORS.primary, fontSize: 32, fontWeight: '800' },
-  axisGradeBadge: { paddingHorizontal: SPACING.md, paddingVertical: 4, borderRadius: RADIUS.md, backgroundColor: COLORS.primaryDim },
-  axisGradeText: { color: COLORS.primary, fontWeight: '700', fontSize: FONT_SIZE.sm },
+  axisScore: { color: COLORS.emphasis, fontSize: 32, fontWeight: '800' },
+  axisGradeBadge: { paddingHorizontal: SPACING.md, paddingVertical: 4, borderRadius: RADIUS.md, backgroundColor: COLORS.decorSurface },
+  axisGradeText: { color: COLORS.emphasis, fontWeight: '700', fontSize: FONT_SIZE.sm },
   axisSub: { color: COLORS.textSecondary, fontSize: FONT_SIZE.sm, lineHeight: 20, marginBottom: 4 },
   axisLine: { color: COLORS.text, fontSize: FONT_SIZE.sm, lineHeight: 21, marginTop: 3 },
 

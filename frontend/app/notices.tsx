@@ -31,7 +31,7 @@ export default function NoticesScreen() {
       </View>
 
       {loading ? (
-        <ActivityIndicator color={COLORS.primary} style={{ marginTop: SPACING.xxxl }} />
+        <ActivityIndicator color={COLORS.progress} style={{ marginTop: SPACING.xxxl }} />
       ) : (
         <ScrollView contentContainerStyle={styles.list}>
           {failed && <LoadError message="공지사항을 불러오지 못했어요." onRetry={reload} />}
@@ -80,6 +80,6 @@ const styles = StyleSheet.create({
   cardHead: { padding: SPACING.lg, gap: SPACING.xs },
   cardTitle: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   meta: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary },
-  pinned: { color: COLORS.primary, fontWeight: '700' },
+  pinned: { color: COLORS.highlight, fontWeight: '700' },
   body: { paddingHorizontal: SPACING.lg, paddingBottom: SPACING.lg, fontSize: FONT_SIZE.sm, lineHeight: 21, color: COLORS.text },
 });

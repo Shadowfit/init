@@ -43,7 +43,7 @@ export default function GroupFeedSection({ state, meId, onModerate }: {
             return (
               <View key={item.seq} style={styles.activityRow}>
                 {p.type === 'SESSION_COMPLETED' ? (
-                  <Dumbbell size={14} color={COLORS.primary} strokeWidth={2} />
+                  <Dumbbell size={14} color={COLORS.decor} strokeWidth={2} />
                 ) : (
                   <UserPlus size={14} color={COLORS.textSecondary} strokeWidth={2} />
                 )}
@@ -142,7 +142,7 @@ export default function GroupFeedSection({ state, meId, onModerate }: {
           );
         })
       )}
-      {feedLoading && <ActivityIndicator color={COLORS.primary} style={{ marginVertical: SPACING.md }} />}
+      {feedLoading && <ActivityIndicator color={COLORS.progress} style={{ marginVertical: SPACING.md }} />}
       {feedError && !feedLoading && feed.length > 0 && (
         <LoadError message="피드를 더 불러오지 못했어요." onRetry={retryFeed} />
       )}

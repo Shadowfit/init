@@ -25,7 +25,7 @@ const REJECTED_REASONS: typeof COUNTED_REASONS = [
 ];
 
 const repNoOf = (r: RepSyncRate) => (isCounted(r) ? r.repNumber : r.attemptNumber);
-const nameOf = (r: RepSyncRate) => (isCounted(r) ? `${r.repNumber}회차` : `미인정 ${r.attemptNumber}`);
+const nameOf = (r: RepSyncRate) => (isCounted(r) ? `${r.repNumber}회차` : `횟수 제외 ${r.attemptNumber}`);
 
 /**
  * «이 판정이 틀렸어요» — 회차별 싱크로율 아래에 붙는다 (docs/decisions/verdict-report.md).
@@ -158,7 +158,7 @@ function Sheet({ sessionId, reps, sent, onClose }: {
 
           {error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
           <Button
-            title={done ? '확인' : '보내기'}
+            title={done ? '닫기' : '보내기'}
             size="md"
             loading={busy}
             disabled={!done && (!rep || !reason || locked)}
@@ -190,14 +190,14 @@ const styles = StyleSheet.create({
   },
   chipText: { fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.text },
   chipSub: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary },
-  on: { borderColor: COLORS.primary },
+  on: { borderColor: COLORS.selected },
   reason: {
     flexDirection: 'row', alignItems: 'center', gap: SPACING.md, minHeight: 44,
     paddingHorizontal: SPACING.md, marginBottom: SPACING.xs,
     borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder, backgroundColor: COLORS.card,
   },
   radio: { width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, borderColor: COLORS.textMuted },
-  radioOn: { borderWidth: 5, borderColor: COLORS.primary },
+  radioOn: { borderWidth: 5, borderColor: COLORS.selected },
   reasonText: { flex: 1, fontSize: FONT_SIZE.sm, color: COLORS.text },
   error: { fontSize: FONT_SIZE.sm, color: COLORS.error, marginTop: SPACING.sm },
   action: { marginTop: SPACING.lg },

@@ -63,13 +63,13 @@ export default function FeedbackTimeline({ sessionId, totalCount, hasScore }: Pr
       >
         <Text style={styles.toggleText}>{open ? '발생 순서 접기' : `발생 순서로 보기 (${totalCount}회)`}</Text>
         {open ? (
-          <ChevronUp size={16} color={COLORS.primary} strokeWidth={2} />
+          <ChevronUp size={16} color={COLORS.action} strokeWidth={2} />
         ) : (
-          <ChevronDown size={16} color={COLORS.primary} strokeWidth={2} />
+          <ChevronDown size={16} color={COLORS.action} strokeWidth={2} />
         )}
       </TouchableOpacity>
 
-      {open && status === 'loading' && <ActivityIndicator color={COLORS.primary} style={styles.loading} />}
+      {open && status === 'loading' && <ActivityIndicator color={COLORS.progress} style={styles.loading} />}
       {open && status === 'error' && (
         <LoadError message="자세 교정 알림 목록을 불러오지 못했어요." onRetry={load} />
       )}
@@ -99,7 +99,7 @@ export default function FeedbackTimeline({ sessionId, totalCount, hasScore }: Pr
 const styles = StyleSheet.create({
   wrap: { marginTop: SPACING.md },
   toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: SPACING.sm },
-  toggleText: { color: COLORS.primary, fontSize: FONT_SIZE.sm, fontWeight: '700' },
+  toggleText: { color: COLORS.action, fontSize: FONT_SIZE.sm, fontWeight: '700' },
   loading: { marginVertical: SPACING.md },
   empty: { color: COLORS.textMuted, fontSize: FONT_SIZE.sm, textAlign: 'center', paddingVertical: SPACING.md },
   list: {
@@ -116,5 +116,5 @@ const styles = StyleSheet.create({
   label: { flex: 1, color: COLORS.text, fontSize: FONT_SIZE.sm },
   sync: { color: COLORS.textSecondary, fontSize: FONT_SIZE.xs, fontWeight: '600' },
   more: { alignItems: 'center', paddingVertical: SPACING.md },
-  moreText: { color: COLORS.primary, fontSize: FONT_SIZE.sm, fontWeight: '700' },
+  moreText: { color: COLORS.action, fontSize: FONT_SIZE.sm, fontWeight: '700' },
 });

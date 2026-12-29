@@ -23,6 +23,7 @@ on:
     paths:
       - 'frontend/**'
       - 'admin-web/src/api.gen.ts'
+      - 'admin-web/src/styles.css'   # 앱과 함께 쓰는 색 검사(#1553)
       - 'api/**'
       - 'samples/pose-json/**'   # 관절 좌표 JSON 표본을 시험이 읽는다(#1445)
       - 'tools/api-types/**'
@@ -37,6 +38,7 @@ on:
     paths:
       - 'frontend/**'
       - 'admin-web/src/api.gen.ts'
+      - 'admin-web/src/styles.css'   # 앱과 함께 쓰는 색 검사(#1553)
       - 'api/**'
       - 'samples/pose-json/**'   # 관절 좌표 JSON 표본을 시험이 읽는다(#1445)
       - 'tools/api-types/**'

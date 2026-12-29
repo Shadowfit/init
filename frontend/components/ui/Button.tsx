@@ -56,7 +56,7 @@ export default function Button({
     >
       {loading ? (
         <ActivityIndicator
-          color={variant === 'primary' ? COLORS.black : COLORS.primary}
+          color={variant === 'primary' ? COLORS.onAction : COLORS.action}
           size="small"
         />
       ) : (
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
 
   // Variants
   variant_primary: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.action,
   },
   variant_outline: {
     backgroundColor: COLORS.transparent,
@@ -125,13 +125,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   text_primary: {
-    color: COLORS.black,
+    color: COLORS.onAction,
   },
   text_outline: {
     color: COLORS.text,
   },
   text_ghost: {
-    color: COLORS.primary,
+    color: COLORS.action,
   },
 
   textSize_sm: { fontSize: FONT_SIZE.sm },

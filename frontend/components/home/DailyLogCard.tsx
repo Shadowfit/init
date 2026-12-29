@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
-  editText: { fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.primary },
+  editText: { fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.action },
   mood: { fontSize: FONT_SIZE.md, color: COLORS.text, fontWeight: '600' },
   memo: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, lineHeight: 20 },
   empty: { fontSize: FONT_SIZE.sm, color: COLORS.textMuted },

@@ -108,7 +108,7 @@ export function buildMotionPayload(
 
   return {
     repNumber: rep.repNumber, frames, refTime: rep.refTime, refOffset: ref.t0, err, segment: rep.segment,
-    note: '파란 골격은 카메라 화면의 동작을 옮긴 것입니다. 깊이는 측정하지 않으며, 촬영 방향에 따라 실제보다 작게 보일 수 있어요.',
+    note: '파란 골격은 카메라 화면의 동작을 옮긴 거예요. 깊이는 재지 않아서, 촬영 방향에 따라 실제보다 작게 보일 수 있어요.',
   };
 }
 

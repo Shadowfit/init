@@ -34,7 +34,7 @@ export default function PastWeekReport({ weekStart }: { weekStart: string }) {
   if (!data) {
     return isError
       ? <LoadError message="이 주의 기록을 불러오지 못했어요. 네트워크를 확인해주세요." onRetry={reload} />
-      : <ActivityIndicator color={COLORS.primary} style={styles.loading} />;
+      : <ActivityIndicator color={COLORS.progress} style={styles.loading} />;
   }
 
   const { thisWeek: totals, sentences } = data.summary;

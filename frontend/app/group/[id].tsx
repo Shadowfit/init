@@ -125,7 +125,7 @@ function GroupDetailScreen() {
       .catch((e) => {
         devWarn('[group] status=', e?.response?.status, 'data=', JSON.stringify(e?.response?.data));
         if (e?.response?.status === 403 || e?.response?.status === 404) {
-          Alert.alert('모임', '이 모임에 접근할 수 없어요.', [{ text: '확인', onPress: () => router.back() }]);
+          Alert.alert('모임', '이 모임에 접근할 수 없어요.', [{ text: '돌아가기', onPress: () => router.back() }]);
         } else {
           setDetailError(true);
         }
@@ -169,7 +169,7 @@ function GroupDetailScreen() {
             );
           } catch (caught) {
             const e = errorShape(caught);
-            Alert.alert('재발급 실패', errorText(e, '초대 코드를 재발급하지 못했어요.'));
+            Alert.alert('초대 코드를 다시 만들지 못했어요', errorText(e, '초대 코드를 재발급하지 못했어요.'));
           }
         },
       },
@@ -200,7 +200,7 @@ function GroupDetailScreen() {
             router.back();
           } catch (caught) {
             const e = errorShape(caught);
-            Alert.alert('탈퇴 실패', errorText(e, '탈퇴하지 못했어요.'));
+            Alert.alert('모임에서 나가지 못했어요', errorText(e, '탈퇴하지 못했어요.'));
           }
         },
       },
@@ -241,7 +241,7 @@ function GroupDetailScreen() {
         {detailError && !detail && !loading ? (
           <LoadError message="모임을 불러오지 못했어요. 네트워크를 확인해주세요." onRetry={loadAll} />
         ) : (
-          <ActivityIndicator color={COLORS.primary} style={{ marginTop: SPACING.xxxl }} />
+          <ActivityIndicator color={COLORS.progress} style={{ marginTop: SPACING.xxxl }} />
         )}
       </SafeAreaView>
     );

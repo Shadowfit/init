@@ -67,7 +67,7 @@ function collectAxes(report: SessionReportResponse): Axis[] {
       repScores: countedTrend.map((r) => r.syncRate),
       cue: worst
         ? `시범 동작과 가장 달랐던 건 ${worst.repNumber}회차(${Math.round(worst.syncRate)}%)예요. «내 동작 3D 비교»에서 그 회차가 시범과 어디서 갈라지는지 확인해 보세요.`
-        : '인정된 회차가 없어요. 충분히 앉아 바닥에서 잠깐 멈췄다 일어나 보세요.',
+        : '횟수로 센 회차가 없어요. 충분히 앉아 바닥에서 잠깐 멈췄다 일어나 보세요.',
     });
   }
 
@@ -133,7 +133,7 @@ export function buildCoaching(report: SessionReportResponse): Coaching | null {
   const rejectedN = report.rejectedReps ?? 0;
   const target = report.squatDepthAnalysis?.targetKneeDeg;
   const rejected = rejectedN > 0
-    ? `${rejectedN}회는 인정되지 않았어요(${report.rejectedRepsByReason?.SPLIT_STANCE ? '런지 자세가 섞였거나 ' : ''}바닥 자세가 확인되지 않음). `
+    ? `${rejectedN}회는 횟수에서 뺐어요(${report.rejectedRepsByReason?.SPLIT_STANCE ? '런지 자세가 섞였거나 ' : ''}바닥 자세가 확인되지 않음). `
       + `${target != null ? `무릎 ${Math.round(target)}° 이하까지 ` : '충분히 '}앉아 바닥에서 잠깐 멈췄다 일어나야 1회로 세요.`
     : null;
 
@@ -149,7 +149,7 @@ export function buildCoaching(report: SessionReportResponse): Coaching | null {
   if (levelOf(weakest) === 2) {
     // 축 점수가 전부 좋아도 미인정 시도가 있으면 «아주 좋았어요» 라고 하지 않는다 — 그 시도가 오늘 고칠 점이다
     return rejected
-      ? { tone: 'focus', headline: `대부분 좋았지만 ${rejectedN}회는 1회로 인정되지 않았어요.`, focus: null, strengths, fatigue: null, rejected }
+      ? { tone: 'focus', headline: `대부분 좋았지만 ${rejectedN}회는 횟수에서 뺐어요.`, focus: null, strengths, fatigue: null, rejected }
       : { tone: 'good', headline: '오늘 자세 아주 좋았어요! 지금 감각을 그대로 유지하세요.', focus: null, strengths, fatigue: null, rejected: null };
   }
 
@@ -168,7 +168,8 @@ export function buildCoaching(report: SessionReportResponse): Coaching | null {
 export default function CoachingSummary({ report }: { report: SessionReportResponse }) {
   const coaching = buildCoaching(report);
   if (!coaching) return null;
-  const accent = coaching.tone === 'good' ? COLORS.success : COLORS.primary;
+  const accent = coaching.tone === 'good' ? COLORS.success : COLORS.highlight;
+  const accentText = coaching.tone === 'good' ? COLORS.success : COLORS.emphasis;
 
   return (
     <View style={[styles.card, { borderColor: accent }]}>
@@ -177,7 +178,7 @@ export default function CoachingSummary({ report }: { report: SessionReportRespo
 
       {coaching.focus && (
         <View style={styles.focusBox}>
-          <Text style={[styles.focusLabel, { color: accent }]}>
+          <Text style={[styles.focusLabel, { color: accentText }]}>
             고칠 점 · {coaching.focus.label} {coaching.focus.score}{coaching.focus.unit}
           </Text>
           <Text style={styles.body}>{coaching.focus.cue}</Text>

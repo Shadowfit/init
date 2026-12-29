@@ -151,6 +151,7 @@
 - [major-version-upgrade-policy.md](./major-version-upgrade-policy.md) — 메이저 버전업 2건(springdoc 3.x·Gradle 9) (대체됨 — 2026-12-24 Boot 4.2.1 이전)
 - [spring-boot-4-migration-feasibility.md](./spring-boot-4-migration-feasibility.md) — Spring Boot 3.5.16 → 4.2.1 이전: 조사 결과와 옮기면서 확인한 것, Jackson 3 전환(§10)
 - [replication-lag-and-semisync.md](./replication-lag-and-semisync.md) — 복제: 한 대가 죽어도 서비스할 수 있는지와 그 비용 (진행중 — 조건부 결론, 다른 AZ는 측정하지 않음)
+- [two-server-architecture.md](./two-server-architecture.md) — 서버를 두 대로 늘릴 때의 구성·월 비용·옮기는 순서 (확정 — 지금 구성 유지, 옮길 때는 로드밸런서+앱 2대. 설계만, 옮기는 기준값은 미정)
 - [rpo-rto-targets.md](./rpo-rto-targets.md) — RPO·RTO 목표 정하기 (확정 — 백업+binlog는 서버 밖에 저장, 리플리카 보류, 반동기 미채택, 목표 RTO 확정. 반출 주기는 60초로 정했다가 운영에서 5분으로 적용(binlog-shipping.md))
 - [reverse-proxy-and-tls.md](./reverse-proxy-and-tls.md) — 리버스 프록시·TLS 종료: nginx를 넣어야 하나 (확정 — 앞단 Caddy로 구현, 본문은 배포 서버가 없던 때의 검토)
 

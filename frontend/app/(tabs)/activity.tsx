@@ -78,7 +78,7 @@ export default function ActivityScreen() {
           <PastWeekReport key={weekStart} weekStart={weekStart} />
         ) : loading && !data ? (
           <View style={styles.loadingBox}>
-            <ActivityIndicator color={COLORS.primary} />
+            <ActivityIndicator color={COLORS.progress} />
           </View>
         ) : loadError && !data ? (
           <LoadError message="이번 주 운동 기록을 불러오지 못했어요. 네트워크를 확인해주세요." onRetry={load} />
@@ -105,7 +105,7 @@ export default function ActivityScreen() {
               {/* 바 차트 - dailyLogs 기준 */}
               <View style={styles.chartContainer}>
                 {dailyLogs.length === 0 ? (
-                  <Text style={styles.emptyText}>이번 주 운동 기록이 없습니다</Text>
+                  <Text style={styles.emptyText}>이번 주 운동 기록이 없어요</Text>
                 ) : (
                   dailyLogs.map((d, i) => (
                     <View key={i} style={styles.chartCol}>
@@ -117,7 +117,7 @@ export default function ActivityScreen() {
                               height: d.workoutMinutes > 0
                                 ? Math.max((d.workoutMinutes / maxMin) * 80, 8)
                                 : 0,
-                              backgroundColor: d.today ? COLORS.warning : COLORS.primary,
+                              backgroundColor: d.today ? COLORS.warning : COLORS.progress,
                             },
                           ]}
                         />
@@ -138,7 +138,7 @@ export default function ActivityScreen() {
               <Text style={styles.sectionTitle}>{detailLabel}</Text>
               {(data?.todayDetails ?? []).length === 0 ? (
                 <View style={styles.emptyCard}>
-                  <Text style={styles.emptyText}>오늘 운동 기록이 없습니다</Text>
+                  <Text style={styles.emptyText}>오늘 운동 기록이 없어요</Text>
                 </View>
               ) : (
                 data!.todayDetails.map((ex) => (
@@ -150,7 +150,7 @@ export default function ActivityScreen() {
                     // 측정된 것이 없는 세션은 리포트로 보낸다 — 거기에 «전신이 보이게 다시 시도» 안내가 있다.
                     // 횟수만 재는 종목(측정은 됐고 점수만 없음)은 기존대로 알림만 띄운다.
                     onPress={() => ex.measured !== false && ex.scoreAvailable === false
-                      ? Alert.alert(ex.exerciseName, `${ex.setSummary}\n자세 점수는 측정하지 않았습니다.`)
+                      ? Alert.alert(ex.exerciseName, `${ex.setSummary}\n자세 점수는 재지 않았어요.`)
                       : router.push(`/report/${ex.sessionId}`)}
                   >
                     <View style={styles.exerciseInfo}>
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
   barWrapper: { height: 80, justifyContent: 'flex-end' },
   bar: {
     width: 20,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.progress,
     borderRadius: 4,
   },
   chartLabel: { fontSize: 11, color: COLORS.textMuted, marginTop: 4 },

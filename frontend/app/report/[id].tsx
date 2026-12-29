@@ -33,6 +33,7 @@ import {
   AiSafetySection, AxisCards, Delta, FeedbackSection, RepTrendSection, SummaryCard, SyncRateSection, WorstSection,
 } from '@/components/report/screen/sections';
 import { errorShape } from '@/utils/apiError';
+import { SYNC_RATE_HELP } from '@/constants/terms';
 
 /**
  * 운동 보고서 상세.
@@ -91,11 +92,11 @@ export default function ReportScreen() {
               if (status === 404) {
                 // 이미 지워졌거나 내 기록이 아니다 — 남겨 둘 이유가 없으니 목록으로 보낸다.
                 bumpRecordsVersion();
-                Alert.alert('이미 삭제된 기록이에요', '목록을 새로 불러올게요.', [{ text: '확인', onPress: handleBack }]);
+                Alert.alert('이미 삭제된 기록이에요', '목록을 새로 불러올게요.', [{ text: '목록으로', onPress: handleBack }]);
               } else if (status === 409) {
                 Alert.alert('삭제할 수 없어요', '아직 진행 중인 운동이에요. 운동을 끝낸 뒤에 삭제할 수 있어요.');
               } else {
-                Alert.alert('삭제 실패', e?.response?.data?.message ?? '기록을 삭제하지 못했어요. 잠시 후 다시 시도해주세요.');
+                Alert.alert('삭제하지 못했어요', e?.response?.data?.message ?? '기록은 그대로 남아 있어요. 잠시 후 다시 시도해주세요.');
               }
             } finally {
               setDeleting(false);
@@ -124,7 +125,7 @@ export default function ReportScreen() {
       }
     } catch (caught) {
       const e = errorShape(caught);
-      Alert.alert('다운로드 실패', e?.message ?? '보고서를 PDF 로 만들지 못했어요.');
+      Alert.alert('보고서를 저장하지 못했어요', e?.message ?? 'PDF 를 만들지 못했어요. 운동 기록은 그대로예요. 잠시 후 다시 시도해주세요.');
     } finally {
       setDownloading(false);
     }
@@ -149,7 +150,7 @@ export default function ReportScreen() {
         </View>
         {loading ? (
           <View style={{ alignItems: 'center', marginTop: SPACING.xxxl, gap: SPACING.md }}>
-            <ActivityIndicator color={COLORS.primary} />
+            <ActivityIndicator color={COLORS.progress} />
             {pending && <Text style={styles.zeroNote}>AI 가 방금 운동을 정리하고 있어요…</Text>}
           </View>
         ) : error && errorRetryable ? (
@@ -182,7 +183,7 @@ export default function ReportScreen() {
           </View>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={downloading ? '보고서 내려받는 중' : '보고서 내려받기'} accessibilityState={{ busy: downloading, disabled: downloading }} onPress={handleDownload} disabled={downloading} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
             {downloading ? (
-              <ActivityIndicator size="small" color={COLORS.primary} />
+              <ActivityIndicator size="small" color={COLORS.progress} />
             ) : (
               <Download size={18} color={COLORS.textSecondary} strokeWidth={2} />
             )}
@@ -192,11 +193,12 @@ export default function ReportScreen() {
         {/* 요약 카드 */}
         <View style={styles.summaryGrid}>
           <SummaryCard Icon={Target} value={hasScore ? `${report.avgSyncRate}%` : '—'} label={hasScore ? '평균 싱크로율' : '싱크로율 미측정'} highlight />
-          <SummaryCard Icon={TrendingUp} value={String(report.totalReps)} label={rejected > 0 ? `인정 횟수 · 미인정 ${rejected}` : '총 운동 횟수'} />
+          <SummaryCard Icon={TrendingUp} value={String(report.totalReps)} label={rejected > 0 ? `센 횟수 · 횟수 제외 ${rejected}` : '총 운동 횟수'} />
           <SummaryCard Icon={Timer} value={`${report.workoutMinutes}분`} label="운동 시간" />
           <SummaryCard Icon={Flame} value={report.caloriesBurned != null ? `${Math.round(report.caloriesBurned)}` : '—'}
             label={report.caloriesBurned != null ? '소모 칼로리(kcal)' : '칼로리 · 체중 필요'} />
         </View>
+        {hasScore && <Text style={styles.zeroNote}>{SYNC_RATE_HELP}.</Text>}
 
         {report.totalReps === 0 && rejected === 0 && (
           <Text style={styles.zeroNote}>{unmeasuredMessage(report.measurementStatus)}</Text>
@@ -225,7 +227,7 @@ export default function ReportScreen() {
           {canCompare && (
             <Button
               title="내 동작 3D 비교"
-              icon={<Box size={18} color={COLORS.primaryText} strokeWidth={2.25} />}
+              icon={<Box size={18} color={COLORS.onAction} strokeWidth={2.25} />}
               onPress={() => router.push(`/compare/${report.sessionId}`)}
             />
           )}
@@ -234,7 +236,7 @@ export default function ReportScreen() {
             <Button
               title="모임 피드에 공유하기"
               variant="outline"
-              icon={<Share2 size={18} color={COLORS.primary} strokeWidth={2.25} />}
+              icon={<Share2 size={18} color={COLORS.action} strokeWidth={2.25} />}
               onPress={() => setShareOpen(true)}
             />
           )}

@@ -17,7 +17,7 @@ export function buildMarkedDates(records: CalendarDay[]): NonNullable<CalendarPr
     if (!r.hasRecord) continue;
     // 정석(≥ 80) 라임 / 교정 필요(≥ 60) 주황 / 위험 빨강 — 기록만 있고 점수가 없는 날은 라임
     const sync = r.dailyAvgSyncRate;
-    const dotColor = sync == null ? COLORS.primary : syncColor(sync);
+    const dotColor = sync == null ? COLORS.record : syncColor(sync);
     marked[r.date] = { marked: true, dotColor };
   }
   return marked;

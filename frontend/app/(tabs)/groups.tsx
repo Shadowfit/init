@@ -91,7 +91,7 @@ function GroupsScreen() {
       router.push(`/group/${res.data.id}`);
     } catch (caught) {
       const e = errorShape(caught);
-      Alert.alert('생성 실패', errorText(e, '모임을 만들지 못했어요. 잠시 후 다시 시도해주세요.'));
+      Alert.alert('모임을 만들지 못했어요', errorText(e, '모임을 만들지 못했어요. 잠시 후 다시 시도해주세요.'));
     } finally {
       setSubmitting(false);
     }
@@ -111,7 +111,7 @@ function GroupsScreen() {
       router.push(`/group/${res.data.id}`);
     } catch (caught) {
       const e = errorShape(caught);
-      Alert.alert('참여 실패', errorText(e, '모임에 참여하지 못했어요. 잠시 후 다시 시도해주세요.'));
+      Alert.alert('모임에 참여하지 못했어요', errorText(e, '모임에 참여하지 못했어요. 잠시 후 다시 시도해주세요.'));
     } finally {
       setSubmitting(false);
     }
@@ -128,7 +128,7 @@ function GroupsScreen() {
       load();
     } catch (caught) {
       const e = errorShape(caught);
-      Alert.alert('처리 실패', errorText(e, '초대를 처리하지 못했어요.'));
+      Alert.alert('요청을 처리하지 못했어요', errorText(e, '초대를 처리하지 못했어요.'));
       load();
     }
   };
@@ -146,7 +146,7 @@ function GroupsScreen() {
             <Text style={styles.sectionTitle}>받은 초대</Text>
             {invitations.map((inv) => (
               <View key={inv.id} style={styles.inviteCard}>
-                <Mail size={18} color={COLORS.primary} strokeWidth={2} />
+                <Mail size={18} color={COLORS.decor} strokeWidth={2} />
                 <Text style={styles.inviteText} numberOfLines={1}>
                   <Text style={styles.inviteGroup}>{inv.groupName}</Text> 모임에 초대받았어요
                 </Text>
@@ -164,7 +164,7 @@ function GroupsScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>내 모임</Text>
           {loading ? (
-            <ActivityIndicator color={COLORS.primary} style={{ marginVertical: SPACING.xl }} />
+            <ActivityIndicator color={COLORS.progress} style={{ marginVertical: SPACING.xl }} />
           ) : loadError ? (
             <LoadError message="모임을 불러오지 못했어요. 네트워크를 확인해주세요." onRetry={() => { setLoading(true); load(); }} />
           ) : groups.length === 0 ? (
@@ -183,7 +183,7 @@ function GroupsScreen() {
                 onPress={() => router.push(`/group/${g.id}`)}
               >
                 <View style={styles.groupIcon}>
-                  <Users size={20} color={COLORS.primary} strokeWidth={2} />
+                  <Users size={20} color={COLORS.decor} strokeWidth={2} />
                 </View>
                 <View style={styles.groupInfo}>
                   <Text style={styles.groupName} numberOfLines={1}>{g.name}</Text>
@@ -198,13 +198,13 @@ function GroupsScreen() {
         <View style={styles.actions}>
           <Button
             title="모임 만들기"
-            icon={<Plus size={18} color={COLORS.black} strokeWidth={2.5} />}
+            icon={<Plus size={18} color={COLORS.onAction} strokeWidth={2.5} />}
             onPress={() => setSheet('create')}
           />
           <Button
             title="초대 코드로 참여"
             variant="outline"
-            icon={<KeyRound size={18} color={COLORS.primary} strokeWidth={2.5} />}
+            icon={<KeyRound size={18} color={COLORS.action} strokeWidth={2.5} />}
             onPress={() => setSheet('join')}
           />
         </View>
@@ -273,14 +273,14 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     borderRadius: RADIUS.md,
     borderWidth: 1,
-    borderColor: COLORS.primary,
+    borderColor: COLORS.highlight,
     padding: SPACING.md,
     marginBottom: SPACING.sm,
   },
   inviteText: { flex: 1, fontSize: FONT_SIZE.sm, color: COLORS.textSecondary },
   inviteGroup: { fontWeight: '700', color: COLORS.text },
-  inviteBtn: { backgroundColor: COLORS.primary, borderRadius: RADIUS.full, paddingHorizontal: SPACING.md, paddingVertical: 6 },
-  inviteBtnText: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.black },
+  inviteBtn: { backgroundColor: COLORS.action, borderRadius: RADIUS.full, paddingHorizontal: SPACING.md, paddingVertical: 6 },
+  inviteBtnText: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.onAction },
 
   emptyCard: {
     alignItems: 'center',
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
     padding: SPACING.lg,
     marginBottom: SPACING.sm,
   },
-  groupIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.primaryDim, alignItems: 'center', justifyContent: 'center' },
+  groupIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.decorSurface, alignItems: 'center', justifyContent: 'center' },
   groupInfo: { flex: 1 },
   groupName: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   groupDesc: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginTop: 2 },

@@ -48,7 +48,7 @@ it('빠진 칸이 있으면 보내지 않고, 서버가 코드를 거절하면 �
   await fill('123', 'short', 'other');
   expect(mockReset).not.toHaveBeenCalled();
   expect(screen.getByText('메일로 받은 숫자 6자리를 입력해주세요')).toBeTruthy();
-  expect(screen.getByText('비밀번호가 일치하지 않습니다')).toBeTruthy();
+  expect(screen.getByText('비밀번호가 서로 달라요')).toBeTruthy();
 
   mockReset.mockRejectedValue(fail('A010', '코드가 맞지 않거나 시간이 지났습니다.'));
   await fill('123456', 'new-password');

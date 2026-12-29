@@ -44,7 +44,7 @@ const ShadowFitTheme = {
   ...DarkTheme,
   colors: {
     ...DarkTheme.colors,
-    primary: COLORS.primary,
+    primary: COLORS.action,
     background: COLORS.background,
     card: COLORS.surface,
     text: COLORS.text,

@@ -24,7 +24,7 @@ const PRESETS = [
   '😆 다음에 같이 운동하자',
   '😮 대단해!',
   '🔥',
-  '💯 100점 드립니다',
+  '💯 100점 드려요',
   '💗',
   '😎 진정한 운동인',
 ];
@@ -95,14 +95,14 @@ export default function CheerModal({ visible, targetName, sending, onClose, onSe
           <View style={styles.customRow}>
             <View style={styles.customLabel}>
               <Text style={styles.customToggleText}>직접 입력</Text>
-              <ChevronRight size={16} color={COLORS.primary} strokeWidth={2} />
+              <ChevronRight size={16} color={COLORS.action} strokeWidth={2} />
             </View>
             <TextInput
               accessibilityLabel="응원 메시지 직접 입력"
               style={styles.input}
               placeholder="내용을 입력해주세요"
               placeholderTextColor={COLORS.textPlaceholder}
-              selectionColor={COLORS.primary}
+              selectionColor={COLORS.action}
               value={custom}
               onChangeText={(t) => setCustom(t.slice(0, CHEER_MAX_LENGTH))}
               maxLength={CHEER_MAX_LENGTH}
@@ -155,9 +155,9 @@ const styles = StyleSheet.create({
     borderColor: COLORS.cardBorder,
     backgroundColor: COLORS.card,
   },
-  chipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  chipActive: { backgroundColor: COLORS.selected, borderColor: COLORS.selected },
   chipText: { fontSize: FONT_SIZE.sm, color: COLORS.text },
-  chipTextActive: { color: COLORS.black, fontWeight: '700' },
+  chipTextActive: { color: COLORS.onSelected, fontWeight: '700' },
   customToggle: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
   },
   customRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, marginTop: SPACING.lg },
   customLabel: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  customToggleText: { fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.primary },
+  customToggleText: { fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.action },
   input: {
     flex: 1,
     height: 44,

@@ -56,7 +56,7 @@ const PERSONA_MAP: Record<string, { Icon: LucideIcon; label: string; desc: strin
   BEGINNER: { Icon: Sprout, label: '헬린이', desc: '친절하고 격려하는 초보 친화 코치' },
   ADVANCED: { Icon: Crosshair, label: 'FM 교관', desc: '엄격하고 체계적인 군대식 트레이너' },
   DIET: { Icon: Apple, label: '다이어터', desc: '체중 관리에 특화된 식단·운동 코치' },
-  REHAB: { Icon: HeartPulse, label: '재활 전문', desc: '안전 최우선, 부상 방지 중심 가이드' },
+  REHAB: { Icon: HeartPulse, label: '재활 전문', desc: '무리하지 않게, 천천히 안내' },
 };
 
 export default function MyPageScreen() {
@@ -130,7 +130,7 @@ export default function MyPageScreen() {
     } catch (caught) {
       const e = errorShape(caught);
       setTts(prev);
-      Alert.alert('소리 안내 설정 실패', e?.response?.data?.message ?? '잠시 후 다시 시도해주세요');
+      Alert.alert('소리 안내를 바꾸지 못했어요', e?.response?.data?.message ?? '잠시 후 다시 시도해주세요');
     }
   };
 
@@ -146,7 +146,7 @@ export default function MyPageScreen() {
     } catch (caught) {
       const e = errorShape(caught);
       setTts(prev);
-      Alert.alert('음성 속도 변경 실패', e?.response?.data?.message ?? '잠시 후 다시 시도해주세요');
+      Alert.alert('음성 속도를 바꾸지 못했어요', e?.response?.data?.message ?? '잠시 후 다시 시도해주세요');
     }
   };
 
@@ -154,7 +154,7 @@ export default function MyPageScreen() {
   const persona = profile?.selectedPersona ? PERSONA_MAP[profile.selectedPersona] : null;
 
   const handleLogout = () => {
-    Alert.alert('로그아웃', '정말 로그아웃하시겠습니까?', [
+    Alert.alert('로그아웃', '이 기기에서 로그아웃할까요?', [
       { text: '취소', style: 'cancel' },
       {
         text: '로그아웃',
@@ -210,7 +210,7 @@ export default function MyPageScreen() {
         {/* 프로필 카드 */}
         <View style={styles.profileCard}>
           <View style={styles.avatar}>
-            <Dumbbell size={26} color={COLORS.primary} strokeWidth={2} />
+            <Dumbbell size={26} color={COLORS.decor} strokeWidth={2} />
           </View>
           <View>
             <Text style={styles.email}>{profile?.username || user?.email || ''}</Text>
@@ -233,7 +233,7 @@ export default function MyPageScreen() {
             onPress={() => router.push('/(onboarding)?edit=1')}
             style={styles.editBtnRow}
           >
-            <Pencil size={12} color={COLORS.primary} strokeWidth={2} />
+            <Pencil size={12} color={COLORS.action} strokeWidth={2} />
             <Text style={styles.editBtn}>수정</Text>
           </TouchableOpacity>
         </View>
@@ -271,7 +271,7 @@ export default function MyPageScreen() {
         <View style={styles.ttsCard}>
           <View style={styles.ttsRow}>
             <View style={styles.ttsLabelRow}>
-              <Volume2 size={18} color={COLORS.primary} strokeWidth={2} />
+              <Volume2 size={18} color={COLORS.decor} strokeWidth={2} />
               <View>
                 <Text style={styles.ttsTitle}>음성 · 효과음 안내</Text>
                 <Text style={styles.ttsDesc}>운동 중 횟수와 자세 교정을 소리와 음성으로 알려요</Text>
@@ -281,7 +281,7 @@ export default function MyPageScreen() {
               accessibilityLabel="음성 · 효과음 안내"
               value={tts?.ttsEnabled ?? true}
               onValueChange={handleTtsToggle}
-              trackColor={{ false: COLORS.surfaceLight, true: COLORS.primary }}
+              trackColor={{ false: COLORS.surfaceLight, true: COLORS.selected }}
               thumbColor={COLORS.text}
             />
           </View>
@@ -300,9 +300,9 @@ export default function MyPageScreen() {
                 step={0.1}
                 value={tts?.ttsSpeed ?? 1.0}
                 onSlidingComplete={handleTtsSpeedCommit}
-                minimumTrackTintColor={COLORS.primary}
+                minimumTrackTintColor={COLORS.progress}
                 maximumTrackTintColor={COLORS.surfaceLight}
-                thumbTintColor={COLORS.primary}
+                thumbTintColor={COLORS.action}
               />
               <View style={styles.ttsSpeedScale}>
                 <Text style={styles.ttsSpeedScaleText}>0.5x</Text>
@@ -335,7 +335,7 @@ export default function MyPageScreen() {
             accessibilityLabel={badge ? `${label}, ${badge}` : label}
           >
             <View style={styles.menuLeft}>
-              <Icon size={18} color={COLORS.primary} strokeWidth={2} />
+              <Icon size={18} color={COLORS.decor} strokeWidth={2} />
               <Text style={styles.menuText}>{label}</Text>
               {badge && <Text style={styles.menuBadge}>{badge}</Text>}
             </View>
@@ -370,7 +370,7 @@ function InfoCard({ Icon, emoji, label, title, desc }: {
   return (
     <View style={styles.infoCard}>
       {Icon ? (
-        <Icon size={18} color={COLORS.primary} strokeWidth={2} />
+        <Icon size={18} color={COLORS.decor} strokeWidth={2} />
       ) : emoji ? (
         <Text style={styles.infoEmoji}>{emoji}</Text>
       ) : null}
@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: COLORS.primaryDim,
+    backgroundColor: COLORS.decorSurface,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -455,7 +455,7 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   ttsSpeedLabel: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, fontWeight: '600' },
-  ttsSpeedValue: { fontSize: FONT_SIZE.sm, color: COLORS.primary, fontWeight: '800' },
+  ttsSpeedValue: { fontSize: FONT_SIZE.sm, color: COLORS.emphasis, fontWeight: '800' },
   ttsSlider: { width: '100%', height: 32 },
   ttsSpeedScale: { flexDirection: 'row', justifyContent: 'space-between' },
   ttsSpeedScaleText: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted },
@@ -471,7 +471,7 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.md,
   },
   sectionTitle: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.textSecondary },
-  editBtn: { fontSize: FONT_SIZE.sm, color: COLORS.primary },
+  editBtn: { fontSize: FONT_SIZE.sm, color: COLORS.action },
 
   infoCard: {
     backgroundColor: COLORS.card,
@@ -504,7 +504,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING.md,
   },
-  menuBadge: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.primary },
+  menuBadge: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.highlight },
   menuText: {
     fontSize: FONT_SIZE.md,
     fontWeight: '600',

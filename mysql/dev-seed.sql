@@ -31,7 +31,6 @@ SET NAMES utf8mb4;
 -- Flyway(V2)가 소유한다. 여기서 지우면 Flyway 는 이미 적용됨으로 기록돼 있어
 -- 다시 채워주지 않는다.
 SET FOREIGN_KEY_CHECKS = 0;
-TRUNCATE TABLE body_records;
 TRUNCATE TABLE reports;
 TRUNCATE TABLE daily_logs;
 TRUNCATE TABLE pose_data;

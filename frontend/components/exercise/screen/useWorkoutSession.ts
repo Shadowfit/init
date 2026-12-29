@@ -165,17 +165,17 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
         if (r.analyzerStateReset) {
           // 감수하기로 확정된 손실(session-resume-and-ai-state.md §4-0) — 그대로 노출해도
           // 되게 쓰인 문구다.
-          Alert.alert('운동을 이어합니다', r.message);
+          Alert.alert('운동을 이어서 해요', r.message);
         }
       } catch (caught) {
         const e = errorShape(caught);
         const status = e?.response?.status;
         if (status === 410) {
-          Alert.alert('이어하기 시간 초과', '너무 오래 지나 이어할 수 없습니다. 새로 시작해주세요.');
+          Alert.alert('이어하기 시간 초과', '너무 오래 지나 이어서 할 수 없어요. 새로 시작해주세요.');
         } else if (status === 503) {
           Alert.alert(
-            'AI 서버 연결 실패',
-            '잠시 후 다시 시도해주세요. 진행 중이던 운동 기록은 그대로 남아 있습니다.',
+            'AI 서버에 연결하지 못했어요',
+            '잠시 후 다시 시도해주세요. 진행 중이던 운동 기록은 그대로 남아 있어요.',
           );
         } else {
           tellStartFailed();
@@ -378,7 +378,7 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
       }
       Alert.alert(
         '운동 세션 오류',
-        e?.response?.data?.message ?? '세션 처리 중 오류가 발생했습니다',
+        e?.response?.data?.message ?? '운동을 처리하지 못했어요. 기록에서 확인해주세요.',
       );
       // 시작 실패면 운동 상태 유지 안 함 / 종료 실패면 일단 화면은 종료 처리됨
       if (!isRecording) setIsRecording(false);
@@ -432,7 +432,7 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
     const t = setTimeout(() => {
       Alert.alert(
         '인터넷 연결이 30초째 끊겨 있어요',
-        '연결되면 자동으로 이어서 셉니다.\n지금 나가도 운동은 끝나지 않아요 — 10분 안에 이 화면으로 돌아오면 이어서 할 수 있어요.',
+        '연결되면 자동으로 이어서 셀게요.\n지금 나가도 운동은 끝나지 않아요 — 10분 안에 이 화면으로 돌아오면 이어서 할 수 있어요.',
         [
           { text: '계속 기다리기', style: 'cancel' },
           // 끊긴 상태라 서버에 종료를 알릴 수 없다. 세션은 그대로 두고 화면만 나간다 — 돌아오면 tryResume 이 되찾는다.

@@ -111,12 +111,12 @@ export default function OnboardingScreen() {
 
     // 마지막 step → 백엔드에 PATCH
     if (!userEmail) {
-      Alert.alert('오류', '로그인 정보가 없습니다. 다시 로그인해주세요.');
+      Alert.alert('다시 로그인해주세요', '로그인 정보를 찾지 못했어요.');
       router.replace('/(auth)/login');
       return;
     }
     if (!data.workoutLevel || !data.persona) {
-      Alert.alert('오류', '모든 항목을 선택해주세요.');
+      Alert.alert('아직 고르지 않은 항목이 있어요', '모든 항목을 선택해주세요.');
       return;
     }
 
@@ -138,8 +138,8 @@ export default function OnboardingScreen() {
     } catch (caught) {
       const e = errorShape(caught);
       devError('[onboarding patch] status=', e.response?.status, 'data=', e.response?.data);
-      const msg = e.response?.data?.message || '온보딩 저장에 실패했습니다';
-      Alert.alert(`온보딩 실패 (${e.response?.status ?? 'no-response'})`, msg);
+      const msg = e.response?.data?.message || '설정을 저장하지 못했어요. 잠시 후 다시 시도해주세요.';
+      Alert.alert(`설정을 저장하지 못했어요 (${e.response?.status ?? 'no-response'})`, msg);
     } finally {
       setSubmitting(false);
     }
@@ -222,7 +222,7 @@ function StepLevel({
   return (
     <View>
       <View style={styles.stepIconWrap}>
-        <Dumbbell size={28} color={COLORS.primary} strokeWidth={2} />
+        <Dumbbell size={28} color={COLORS.decor} strokeWidth={2} />
       </View>
       <Text style={styles.stepTitle}>운동 수준이 어떻게 되시나요?</Text>
       <Text style={styles.stepDesc}>적절한 운동 추천에 필요해요! 외부에 공개되지 않아요.</Text>
@@ -266,7 +266,7 @@ function StepHeight({
   return (
     <View>
       <View style={styles.stepIconWrap}>
-        <Ruler size={28} color={COLORS.primary} strokeWidth={2} />
+        <Ruler size={28} color={COLORS.decor} strokeWidth={2} />
       </View>
       <Text style={styles.stepTitle}>키가 어떻게 되시나요?</Text>
       <Text style={styles.stepDesc}>
@@ -285,9 +285,9 @@ function StepHeight({
         step={1}
         value={data.height}
         onValueChange={(v) => setData({ ...data, height: v })}
-        minimumTrackTintColor={COLORS.primary}
+        minimumTrackTintColor={COLORS.progress}
         maximumTrackTintColor={COLORS.surfaceLight}
-        thumbTintColor={COLORS.primary}
+        thumbTintColor={COLORS.action}
       />
       <View style={styles.sliderLabels}>
         <Text style={styles.sliderLabel}>100cm</Text>
@@ -324,7 +324,7 @@ function StepWeight({
   return (
     <View>
       <View style={styles.stepIconWrap}>
-        <Weight size={28} color={COLORS.primary} strokeWidth={2} />
+        <Weight size={28} color={COLORS.decor} strokeWidth={2} />
       </View>
       <Text style={styles.stepTitle}>현재 몸무게가 어떻게 되시나요?</Text>
 
@@ -342,9 +342,9 @@ function StepWeight({
         step={1}
         value={data.weight}
         onValueChange={(v) => setData({ ...data, weight: v })}
-        minimumTrackTintColor={COLORS.primary}
+        minimumTrackTintColor={COLORS.progress}
         maximumTrackTintColor={COLORS.surfaceLight}
-        thumbTintColor={COLORS.primary}
+        thumbTintColor={COLORS.action}
       />
       <View style={styles.sliderLabels}>
         <Text style={styles.sliderLabel}>30kg</Text>
@@ -360,7 +360,7 @@ const PERSONAS: { key: SelectedPersona; Icon: LucideIcon; label: string; desc: s
   { key: 'BEGINNER', Icon: Sprout, label: '헬린이', desc: '친절하고 격려하는 초보 친화 코치' },
   { key: 'ADVANCED', Icon: Crosshair, label: 'FM 교관', desc: '엄격하고 체계적인 군대식 트레이너' },
   { key: 'DIET', Icon: Apple, label: '다이어터', desc: '체중 관리에 특화된 식단·운동 코치' },
-  { key: 'REHAB', Icon: HeartPulse, label: '재활 전문', desc: '안전 최우선, 부상 방지 중심 가이드' },
+  { key: 'REHAB', Icon: HeartPulse, label: '재활 전문', desc: '무리하지 않게, 천천히 안내' },
 ];
 
 function StepPersona({
@@ -373,10 +373,10 @@ function StepPersona({
   return (
     <View>
       <View style={styles.stepIconWrap}>
-        <UserCog size={28} color={COLORS.primary} strokeWidth={2} />
+        <UserCog size={28} color={COLORS.decor} strokeWidth={2} />
       </View>
       <Text style={styles.stepTitle}>어떤 트레이너 스타일을 원하시나요?</Text>
-      <Text style={styles.stepDesc}>페르소나에 따라 피드백 방식이 달라집니다.</Text>
+      <Text style={styles.stepDesc}>페르소나에 따라 피드백 방식이 달라져요.</Text>
 
       {PERSONAS.map((p) => {
         const isActive = data.persona === p.key;
@@ -394,7 +394,7 @@ function StepPersona({
               <View style={styles.personaIconWrap}>
                 <p.Icon
                   size={28}
-                  color={isActive ? COLORS.primary : COLORS.textSecondary}
+                  color={isActive ? COLORS.selected : COLORS.textSecondary}
                   strokeWidth={2}
                 />
               </View>
@@ -431,7 +431,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surfaceLight,
     borderRadius: 2,
   },
-  progressDotActive: { backgroundColor: COLORS.primary },
+  progressDotActive: { backgroundColor: COLORS.progress },
   stepText: { color: COLORS.textSecondary, fontSize: FONT_SIZE.sm, width: 32, textAlign: 'right' },
 
   // Step common
@@ -459,8 +459,8 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.md,
   },
   optionCardActive: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.primaryDim,
+    borderColor: COLORS.selected,
+    backgroundColor: COLORS.selectedSurface,
   },
   optionLabel: {
     fontSize: FONT_SIZE.md,
@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     marginBottom: 2,
   },
-  optionLabelActive: { color: COLORS.primary },
+  optionLabelActive: { color: COLORS.selected },
   optionDesc: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary },
 
   // Persona

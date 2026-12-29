@@ -7,7 +7,7 @@ import { COLORS } from '@/constants/Colors';
 const colorOf = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style).color;
 
 it.each([
-  [3, '+3%p', COLORS.primary],
+  [3, '+3%p', COLORS.good],
   [-5, '-5%p', COLORS.textSecondary],
   [-5.1, '-5.1%p', COLORS.error],
 ])('싱크로율 변화 %s', async (value, text, color) => {
