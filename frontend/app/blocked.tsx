@@ -1,16 +1,17 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { ChevronLeft } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import CommunityRoute from '@/components/ui/CommunityRoute';
 import LoadError from '@/components/ui/LoadError';
 import { errorText } from '@/components/group/screen/groupText';
+import { queryClient, queryKeys, STALE } from '@/lib/queryClient';
+import { useFocusQuery } from '@/lib/useFocusQuery';
 import { moderationService } from '@/services/moderationService';
 import { Alert } from '@/utils/alert';
 import { devWarn } from '@/utils/devLog';
-import { useReloadOnReconnect } from '@/utils/network';
 import type { BlockedMember } from '@/types/moderation';
 
 /** 차단한 사용자 — 마이페이지에서 들어온다. 목록과 해제(문서 40 §5). */
@@ -24,27 +25,30 @@ export default function BlockedScreenRoute() {
 
 function BlockedScreen() {
   const router = useRouter();
-  const [items, setItems] = useState<BlockedMember[] | null>(null);
-  const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState<Set<number>>(new Set());
 
-  const load = useCallback(() => {
-    setLoadError(false);
-    moderationService.listBlocked()
-      .then((res) => setItems(res.data))
-      .catch((e) => {
+  // 차단은 이 앱에서만 바뀐다 — 바꾸는 곳(여기·ModerationSheet)에서 캐시를 고치므로 그동안은 다시 안 받는다.
+  const { data: items, failed, reload } = useFocusQuery({
+    queryKey: queryKeys.blocked,
+    staleTime: STALE.profile,
+    queryFn: async () => {
+      try {
+        return (await moderationService.listBlocked()).data;
+      } catch (e: any) {
         devWarn('[blocks] status=', e?.response?.status);
-        setLoadError(true);
-      });
-  }, []);
-  useFocusEffect(load);
-  useReloadOnReconnect(loadError, load);
+        throw e;
+      }
+    },
+  });
 
   const unblock = async (m: BlockedMember) => {
     setBusy((prev) => new Set(prev).add(m.memberId));
     try {
       await moderationService.unblock(m.memberId);
-      setItems((prev) => prev?.filter((x) => x.memberId !== m.memberId) ?? prev);
+      // 받고 있던 옛 목록이 뒤늦게 와서 푼 사람을 되살리지 않게 먼저 취소한다.
+      await queryClient.cancelQueries({ queryKey: queryKeys.blocked });
+      queryClient.setQueryData<BlockedMember[]>(queryKeys.blocked, (prev) => prev?.filter((x) => x.memberId !== m.memberId));
+      queryClient.removeQueries({ queryKey: queryKeys.notifications });
     } catch (e: any) {
       Alert.alert('차단 해제 실패', errorText(e, '차단을 풀지 못했어요. 잠시 후 다시 시도해주세요.'));
     } finally {
@@ -66,8 +70,8 @@ function BlockedScreen() {
         <View style={{ width: 24 }} />
       </View>
 
-      {loadError ? (
-        <LoadError message="차단한 사용자를 불러오지 못했어요." onRetry={load} />
+      {failed && !items ? (
+        <LoadError message="차단한 사용자를 불러오지 못했어요." onRetry={reload} />
       ) : !items ? (
         <ActivityIndicator color={COLORS.primary} style={{ marginTop: SPACING.xxxl }} />
       ) : items.length === 0 ? (

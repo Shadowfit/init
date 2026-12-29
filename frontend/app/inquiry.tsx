@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -11,17 +11,18 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import Button from '@/components/ui/Button';
 import LoadError from '@/components/ui/LoadError';
 import { ChevronLeft } from '@/components/ui/icons';
 import { errorText, formatFeedTime } from '@/components/group/screen/groupText';
 import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
+import { queryClient, queryKeys } from '@/lib/queryClient';
+import { useFocusQuery } from '@/lib/useFocusQuery';
 import { inquiryService } from '@/services/inquiryService';
 import type { Inquiry, InquiryCategory } from '@/types/inquiry';
 import { Alert } from '@/utils/alert';
 import { devWarn } from '@/utils/devLog';
-import { useReloadOnReconnect } from '@/utils/network';
 import { openSupportEmail, SUPPORT_EMAIL } from '@/utils/support';
 
 // 서버 enum(InquiryCategory) 이름이 그대로 저장된다. 문구는 앱이 정한다 — Claude 선택(사용자 미확정).
@@ -38,29 +39,28 @@ const CONTENT_MAX = 1000; // 서버 InquiryCreateRequestDto.content @Size(max = 
 /** 1:1 문의(문서 42) — 마이페이지에서 들어온다. 쓰기와 내 문의·답변 보기. 본인과 관리자만 본다. */
 export default function InquiryScreen() {
   const router = useRouter();
-  const [items, setItems] = useState<Inquiry[] | null>(null);
-  const [loadError, setLoadError] = useState(false);
   const [writing, setWriting] = useState(false);
   const [category, setCategory] = useState<InquiryCategory | null>(null);
   const [content, setContent] = useState('');
   const [sending, setSending] = useState(false);
 
-  const load = useCallback(() => {
-    setLoadError(false);
-    inquiryService.list()
-      .then(({ data }) => {
-        setItems(data);
-        // 화면에 보인 답변까지만 읽음으로. 이번에 보는 동안은 «새 답변» 표시를 그대로 둔다. 실패하면 다음에 다시 보낸다.
+  // 답변은 서버에서 온다 — 들어올 때마다 새로 받되, 받는 동안 지난 목록을 보여 준다.
+  const { data: items, failed, reload } = useFocusQuery({
+    queryKey: queryKeys.inquiries,
+    queryFn: async () => {
+      try {
+        const { data } = await inquiryService.list();
+        // 받은 답변까지만 읽음으로. 이번에 보는 동안은 «새 답변» 표시를 그대로 둔다. 실패하면 다음에 다시 보낸다.
+        // 화면이 아니라 여기서 보낸다 — 캐시에 있던 목록을 다시 보여 줄 때는 보내지 않는다.
         const seen = data.filter((i) => i.unread && i.answeredAt).map((i) => i.answeredAt as string).sort().at(-1);
         if (seen) inquiryService.markRead(seen).catch((e) => devWarn('[inquiry] read status=', e?.response?.status));
-      })
-      .catch((e) => {
+        return data;
+      } catch (e: any) {
         devWarn('[inquiry] status=', e?.response?.status);
-        setLoadError(true);
-      });
-  }, []);
-  useFocusEffect(load);
-  useReloadOnReconnect(loadError, load);
+        throw e;
+      }
+    },
+  });
 
   const showForm = writing || items?.length === 0;
   const canSend = category !== null && content.trim().length > 0 && !sending;
@@ -70,7 +70,9 @@ export default function InquiryScreen() {
     setSending(true);
     try {
       const { data } = await inquiryService.create({ category, content: content.trim() });
-      setItems((prev) => [data, ...(prev ?? [])]);
+      // 받고 있던 옛 목록이 뒤늦게 와서 방금 보낸 문의를 지우지 않게 먼저 취소한다.
+      await queryClient.cancelQueries({ queryKey: queryKeys.inquiries });
+      queryClient.setQueryData<Inquiry[]>(queryKeys.inquiries, (prev) => [data, ...(prev ?? [])]);
       setCategory(null);
       setContent('');
       setWriting(false);
@@ -94,8 +96,8 @@ export default function InquiryScreen() {
           <View style={{ width: 24 }} />
         </View>
 
-        {loadError && !items ? (
-          <LoadError message="문의 내역을 불러오지 못했어요." onRetry={load} />
+        {failed && !items ? (
+          <LoadError message="문의 내역을 불러오지 못했어요." onRetry={reload} />
         ) : !items ? (
           <ActivityIndicator color={COLORS.primary} style={{ marginTop: SPACING.xxxl }} />
         ) : (
