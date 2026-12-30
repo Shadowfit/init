@@ -9,7 +9,7 @@ import { Alert } from '@/utils/alert';
  */
 export const SUPPORT_EMAIL: string | undefined = process.env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim() || undefined;
 
-const SUBJECT = '[ShadowFit 문의]';
+const SUBJECT = '[Shadowpose 문의]';
 
 export function supportMailto(email: string): string {
   return `mailto:${email}?subject=${encodeURIComponent(SUBJECT)}`;

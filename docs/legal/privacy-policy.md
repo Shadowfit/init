@@ -1,9 +1,9 @@
-# ShadowFit 개인정보 처리방침 (초안 v1)
+# Shadowpose 개인정보 처리방침 (초안 v1)
 
 > **법률 검토를 받지 않은 초안입니다. 게시하거나 배포하지 않습니다.** `[확인 필요]`, `[법률 확인]`, `[결정 필요]`, `[미정]`은 아직 확정하지 않은 내용입니다([안내](./README.md)).
 > 문서 버전: `v1` (`consent.version.privacy`, `consent.version.health-info`, `consent.version.usage-analytics`)
 
-ShadowFit(이하 «서비스»)은 이용자의 개인정보를 다음과 같이 처리합니다.
+Shadowpose(이하 «서비스»)는 이용자의 개인정보를 다음과 같이 처리합니다.
 
 ## 1. 수집하는 개인정보
 
