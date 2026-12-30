@@ -20,13 +20,15 @@
 | Expo 업데이트(`u.expo.dev`) | `EAS_PROJECT_ID` 를 넣어 만든 앱이 켜질 때 | 접속 주소(IP), 앱·OS 정보. 라이브러리가 만드는 요청이라 칸을 직접 재지는 않음 | 회원 정보를 넣는 코드 없음 | 코드만 읽음 |
 | Sentry | DSN 을 넣은 배포용 앱에서 오류가 났을 때 | 오류 종류·위치, 기기·OS·앱 버전, 요청의 메서드·상태·경로, 서버 요청 번호. 접속 주소(IP)는 연결 자체로 전달됨 | 이용자 식별, 요청 본문, 토큰, 이메일, 사진 | `utils/sentryScrub.test.cjs` |
 | 메일 업체 | 비밀번호 재설정을 요청할 때 | 가입한 이메일, 여섯 자리 코드 | 닉네임, 운동 기록 | `PasswordResetIntegrationTest`, `PasswordResetMailer` |
+| Cloudflare(문의 메일 전달) | 누군가 `support@shadowpose.com`으로 메일을 보낼 때 | 보낸 사람의 메일 주소, 제목, 내용, 첨부 | 앱이나 서버가 보내는 값은 없음 | 2026-12-31 시험 메일 |
+| Google(Gmail) | 위 메일이 운영자의 메일함에 도착할 때 | 같음 | 같음 | 같은 시험 |
 | AWS(서울) | 항상 | 서비스 데이터 전체, 백업, 로그 | — | `infra/terraform` |
 | Google 파일 서버(`storage.googleapis.com`) | 앱이 관절 모델 파일을 처음 받을 때 | 접속 주소(IP) | 회원 정보 없음(파일 내려받기) | `lib/devicePose/model.ts` |
 | jsDelivr | **웹으로 열었을 때만** 분석 파일을 받음 | 접속 주소(IP) | 회원 정보 없음 | `PoseCameraView.web.tsx` |
 
-마지막 두 줄과 Expo 업데이트는 처리방침에 없던 것입니다. 위탁인지 단순 접속인지는 `[전문가 확인]`.
+Google 파일 서버, jsDelivr와 Expo 업데이트는 처리방침에 없던 것입니다. 위탁인지 단순 접속인지는 `[전문가 확인]`.
 
-시험은 가짜 서버로 본문을 붙잡아 확인했습니다. 실제 업체에 보내거나 네트워크를 가로채 보지는 않았습니다. Sentry 의 DSN 과 메일 업체는 아직 없어 켠 상태로 볼 수 없습니다.
+시험은 가짜 서버로 본문을 붙잡아 확인했습니다. 실제 업체에 보내거나 네트워크를 가로채 보지는 않았습니다. Sentry 는 2026-12-31에 EU 지역 프로젝트를 만들고 IP 주소 저장을 껐지만, 배포용 앱에서 오류를 보내 보지는 않았습니다. 메일 발송 업체는 아직 없습니다.
 
 ## 3. 회사의 조건
 
@@ -40,7 +42,7 @@
 | 맡기는 것인지 | 무료는 자기 목적으로도 씀 → 단순 위탁으로 보기 어려움 `[전문가 확인]`. 유료는 처리 부속 약관 적용 | 위탁으로 보임 `[전문가 확인]`. 처리 부속 약관(DPA)을 찾지 못함 | 위탁 | 위탁. DPA 있음 |
 | 읽은 문서 | [약관](https://ai.google.dev/gemini-api/terms) 2026-03-23, [사용 정책](https://ai.google.dev/gemini-api/docs/usage-policies) 날짜 없음 | [개인정보](https://expo.dev/privacy) 2026-11-10, [푸시 FAQ](https://docs.expo.dev/push-notifications/faq/) 2026-11-02, [재위탁](https://expo.dev/privacy/subprocessors) 2026-11-30 | [FAQ](https://aws.amazon.com/compliance/data-privacy-faq/) 날짜 없음, [재위탁](https://aws.amazon.com/compliance/sub-processors/) 2026-12-14 | [DPA](https://sentry.io/legal/dpa/) 날짜 없음, [재위탁](https://sentry.io/legal/subprocessors/) 날짜 없음, [저장 위치](https://docs.sentry.io/organization/data-storage-location/) 2026-10-22 |
 
-메일 업체는 정하지 않아 빈칸입니다. 고를 때 같은 여섯 줄을 채웁니다. 푸시는 Expo 를 거쳐 Google(FCM)과 Apple(APNs)로 갑니다.
+메일 발송 업체는 정하지 않아 빈칸입니다. 문의 메일을 전달하는 Cloudflare 와 Gmail 의 조건은 아직 읽지 않았습니다 `[확인 필요]`. 고를 때 같은 여섯 줄을 채웁니다. 푸시는 Expo 를 거쳐 Google(FCM)과 Apple(APNs)로 갑니다.
 
 ## 4. Gemini 세 가지 방법
 

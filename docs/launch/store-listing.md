@@ -25,7 +25,7 @@ Google Play와 App Store에 첫 버전을 등록할 때 입력할 내용입니�
 | 카테고리 | 건강/운동 (Google: Health & Fitness · Apple: 건강 및 피트니스) |
 | 가격 | 무료, 인앱 결제·광고 없음 |
 | 지원 언어 | 한국어 |
-| 문의 메일 | `support@shadowpose.com`. SSM의 `SUPPORT_EMAIL`, `EXPO_PUBLIC_SUPPORT_EMAIL`과 같은 주소. 메일을 받는지 확인한 뒤 넣음 |
+| 문의 메일 | `support@shadowpose.com`. SSM의 `SUPPORT_EMAIL`, `EXPO_PUBLIC_SUPPORT_EMAIL`과 같은 주소. 메일을 받는 것은 확인함(2026-12-31), 값은 아직 넣지 않음 |
 | 웹사이트 | `https://shadowpose.com/` (#1089) |
 | 개인정보 처리방침 URL | `[미정]` 법률 검토를 받은 뒤 게시. 앱의 `EXPO_PUBLIC_PRIVACY_URL`과 같은 주소 |
 | 계정 삭제 URL (Google 필수) | `https://shadowpose.com/account/delete` (#1089) |
@@ -257,10 +257,10 @@ ShadowFit 은 휴대폰 카메라로 운동 자세를 분석해 횟수를 세고
 | # | 할 일 | 누가 |
 |---|---|---|
 | 1 | 개발자 계정(Google Play·Apple) | 사용자 |
-| 2 | 산 도메인 `shadowpose.com`을 서버에 연결해 `SITE_DOMAIN`에 넣고, 패키지·번들 id 확정 | 사용자가 DNS 설정, 이후 코드에 반영 |
+| 2 | 산 도메인 `shadowpose.com`을 서버에 연결해 `SITE_DOMAIN`에 넣고, 패키지·번들 id 확정 | 서버를 켠 뒤 DNS(Cloudflare)에 주소를 넣고, 이후 코드에 반영 |
 | 3 | 처리방침 법률 검토·게시, §0 항목 다시 비교 | 사용자가 검토, 이후 코드에 문구 반영 |
-| 4 | `support@shadowpose.com`으로 메일을 받을 수 있게 설정하고 시험 | 사용자 |
-| 5 | Sentry 조직을 **EU 지역**으로 만들고 DSN 발급 | 사용자 |
+| 4 | ~~`support@shadowpose.com`으로 메일 받기~~ (2026-12-31 확인) | — |
+| 5 | ~~Sentry 조직(EU)과 DSN~~ (2026-12-31). 배포용 앱에서 오류가 들어오는지 보기 | Preview 빌드 뒤 |
 | 6 | iPad 지원 여부(`supportsTablet`) | 사용자 결정 |
 | 7 | 실제 기기에서 스크린샷 찍기, 그래픽 이미지 만들기 | 실제 기기로 검증할 때 함께 진행 |
 | 8 | 심사용 시험 계정 | 운영 서버를 실제 도메인에 연결한 뒤 |

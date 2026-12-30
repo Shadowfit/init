@@ -11,7 +11,7 @@
 | | 정할 것 | 왜 먼저인가 |
 |:--:|---|---|
 | 1 | **앱 식별자**(`com.○○○.shadowfit` 같은 이름) | 스토어에 올리면 **다시는 바꿀 수 없고**, 첫 업로드가 이것을 기다림 |
-| 2 | **`shadowpose.com`의 DNS와 메일 설정** | 2026-12-31에 샀지만 아직 주소를 물으면 응답이 없음. 서버 주소와 문의 메일이 이것을 기다림 |
+| 2 | **비밀번호 재설정 메일을 보낼 업체** | 정하지 않으면 재설정이 503. 같은 업체로 `support@shadowpose.com`에서 답장도 할 수 있음 |
 | 3 | **법률 검토를 누구에게 맡길지** | 2~4주(추정) 걸리고 처리방침 게시가 이것을 기다림 |
 
 ## 한 장으로 보는 순서
@@ -64,10 +64,10 @@ flowchart LR
 | 실제 휴대폰에서 횟수·발열·세트 확인([#1303](https://github.com/Shadowfit/init/issues/1303)) | — (**지금 할 수 있음**) |
 | 내보내는 기준 정하기([#1464](https://github.com/Shadowfit/init/issues/1464)) | — (**지금 할 수 있음**) |
 | 앱 빌드·배포 자동화([#1420](https://github.com/Shadowfit/init/issues/1420)) | 식별자, 개발자 계정 |
-| `support@shadowpose.com`으로 시험 메일을 받아 보고 `SUPPORT_EMAIL`·`EXPO_PUBLIC_SUPPORT_EMAIL`에 넣기 | 도메인의 DNS 설정 |
-| Sentry 조직을 EU 지역으로 만들고 DSN 넣기 | — (**지금 할 수 있음**) |
+| `support@shadowpose.com`을 `SUPPORT_EMAIL`(서버)·`EXPO_PUBLIC_SUPPORT_EMAIL`(앱)에 넣기 | — (메일은 받음) |
+| 배포용 앱에서 낸 오류가 Sentry에 오는지 보기 | Preview 빌드(서버·약관 주소, 식별자) |
 | 처리방침에 책임자 실명 넣기 | 게시 직전(저장소가 공개라 미리 넣지 않음) |
-| 서버를 다시 켜고 새 주소로 HTTPS 확인 | 도메인의 DNS 설정 |
+| 서버를 다시 켜고 새 주소로 HTTPS 확인 | 서버를 켠 뒤 DNS에 주소 넣기 |
 | 서버끼리 쓰는 토큰 교체 | 서버를 켠 뒤 |
 | 처리방침 게시와 스토어 신고 내용 다시 비교 | 법률 검토 |
 | 아이콘·시작 화면·스크린샷([#1552](https://github.com/Shadowfit/init/issues/1552)) | 앱 이름, 휴대폰 확인 |
@@ -95,4 +95,4 @@ flowchart LR
 | 주 | 바뀐 것 |
 |---|---|
 | 2026-12-30 | 처음 만듦. 출시일 없음 |
-| 2026-12-31 | 정함: 도메인 `shadowpose.com`, 문의 메일 `support@shadowpose.com`, 개인정보 보호책임자는 운영자 본인, Gemini 끔, Sentry 켬(독일, 요청 번호 포함) |
+| 2026-12-31 | 정함: 도메인 `shadowpose.com`, 문의 메일 `support@shadowpose.com`, 개인정보 보호책임자는 운영자 본인, Gemini 끔, Sentry 켬(독일, 요청 번호 포함). 끝냄: 도메인 DNS(Cloudflare), 문의 메일 받기, Sentry 프로젝트 만들기 |
