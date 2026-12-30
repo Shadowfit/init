@@ -2,7 +2,7 @@
 
 <!-- 손으로 고치지 않는다. 설명은 data-dictionary.json 에서 고치고 `python .github/scripts/data_dictionary.py` 로 다시 만든다. -->
 
-`V60` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 38개, 컬럼 322개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
+`V61` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 39개, 컬럼 336개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
 
 ## 관계도
 
@@ -43,6 +43,7 @@ erDiagram
     exercise_sessions ||..o{ pose_data : "session_id"
     users ||--o{ push_tokens : "member_id"
     users ||--o{ refresh_token : "member_id"
+    exercise_sessions ||--o{ session_delivery : "session_id"
     exercise_sessions ||--o{ session_feedback_logs : "session_id"
     session_reports ||--o{ session_report_poses : "report_id"
     users ||--o{ session_reports : "member_id"
@@ -89,6 +90,7 @@ erDiagram
 | `pose_data` | 민감 | exercise | 이번 달과 지난달(파티션). 원본 좌표는 오래 두지 않음 | 매일 04:00 파티션 DROP, 탈퇴 때 비동기 삭제 |
 | `push_tokens` | 개인 | notification | 로그아웃·탈퇴까지 | 로그아웃·탈퇴 |
 | `refresh_token` | 개인 | member | 토큰 만료 7일. 행은 다음 로그인·탈퇴까지 남음(해시) | 로그아웃·탈퇴 |
+| `session_delivery` | 민감 | exercise | 세션 삭제·탈퇴까지 | 세션 삭제·탈퇴 때 FK CASCADE |
 | `session_feedback_logs` | 민감 | exercise | 세션 삭제·탈퇴까지 | 세션 삭제·탈퇴 때 FK CASCADE |
 | `session_report_poses` | 민감 | report | 세션 삭제·탈퇴까지. pose_data 만료 뒤에도 그림을 보여주려고 둠 | 세션 삭제·탈퇴 때 FK CASCADE |
 | `session_reports` | 민감 | report | 세션 삭제·탈퇴까지 | 세션 삭제·탈퇴 때 FK CASCADE |
@@ -387,6 +389,27 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 | `lead_leg` | varchar(5) | O |  |  | 런지의 앞다리: left, right. 그 밖은 NULL |
 | `torso_tilt_deg` | double | O |  |  | 몸통이 수직에서 기운 각도(도). 0 = 직립. NULL = 도입 전 행 |
 | `stagger_ratio` | double | O |  |  | 런지 보폭: 발목 거리 / 어깨-엉덩이 길이. 그 밖은 NULL |
+
+### session_delivery
+
+세션의 프레임과 회차가 휴대폰에서 DB 까지 오며 빠진 구간. 완료될 때 한 번 비교한다(#1454).
+
+| 컬럼 | 타입 | NULL | 기본값 | 키·참조 | 설명 |
+|---|---|---|---|---|---|
+| `session_id` | bigint |  |  | PK, FK → exercise_sessions.id | 세션 |
+| `app_frames_made` | int | O |  |  | 앱이 보내려고 만든 프레임 수. NULL = 옛 앱이거나 앱을 껐다 켠 세션 |
+| `app_frames_discarded` | int | O |  |  | 그중 앱이 일부러 버린 수(일시정지·종료 때 남은 것, AI 배정 전) |
+| `app_frames_uncertain` | int | O |  |  | 멈추거나 끝낼 때 보내던 중이라 닿았는지 모르는 수 |
+| `ai_frames_received` | int | O |  |  | AI 가 받은 프레임 수. 다시 보낸 것은 한 번만 센다 |
+| `ai_frames_judged` | int | O |  |  | 그중 판정에 쓴 수 |
+| `reps_counted` | int | O |  |  | AI 가 센 총 횟수 |
+| `reps_saved` | int | O |  |  | 완료 순간 pose_data 에 있던 회차 수 |
+| `frames_lost` | int | O |  |  | 휴대폰→AI 에서 잃은 프레임 수. NULL = 모름 |
+| `reps_lost_to_backend` | int | O |  |  | AI→백엔드에서 잃은 회차 수. NULL = 모름 |
+| `reps_lost_to_db` | int | O |  |  | 백엔드→DB 에서 잃은 회차 수. NULL = 모름 |
+| `lost_reps` | varchar(255) | O |  |  | 빠진 회차와 구간. 예: 3:AI_TO_BACKEND |
+| `result` | varchar(10) | O |  |  | OK / LOST / UNKNOWN. NULL = 아직 비교 전 |
+| `compared_at` | datetime(6) | O |  | 인덱스 | 비교한 시각 |
 
 ### session_feedback_logs
 

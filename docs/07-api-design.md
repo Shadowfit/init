@@ -141,6 +141,8 @@ AI 서버에 상태가 남아 있으면 `alreadyActive`가 `true`이고 남아 �
 
 ### PATCH /sessions/{sessionId}/end
 
+요청 본문은 생략할 수 있습니다. 앱은 `framesMade`, `framesDiscarded`, `framesUncertain`을 보내고, 서버는 프레임이 빠졌는지 비교할 때만 씁니다. 숫자가 맞지 않으면 버리고 종료는 그대로 합니다.
+
 본문 없이 200을 돌려줍니다. 이미 끝난 세션을 다시 종료해도 200이고, 다른 사람의 세션이면 403입니다.
 
 1. Spring이 종료 시각과 AI 서버에 보낼 메시지를 한 트랜잭션에 저장합니다.
@@ -361,6 +363,7 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 | `GET·DELETE /admin/members/{memberId}` | 회원 상세·삭제 |
 | `POST /admin/members/{memberId}/suspend` | 회원 정지. `{ "period": "DAYS_7", "reason": "" }`, 기간은 `DAYS_7`·`DAYS_30`·`PERMANENT` |
 | `POST /admin/members/{memberId}/unsuspend` | 정지 해제 |
+| `GET /admin/sessions/delivery?days=7` | 전달 중 빠진 세션의 수와 구간 |
 | `GET /admin/sessions` | 세션 목록. 상태·종목·기간·회원으로 검색 |
 | `GET /admin/sessions/{sessionId}/timeline` | 세션 시간표. 시작, 회차, 끝난 이유를 시간순으로 |
 | `GET /admin/stats/overview` | 오늘 세션, 상태별 세션, 평균 싱크로율, 신규·활성 회원 |
