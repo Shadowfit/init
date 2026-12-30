@@ -109,6 +109,7 @@
 | `push_tokens` | `id`, `member_id`, `token`, `platform`, `created_at`, `updated_at` | 1절 알림 |
 | `content_reports` | `id`, `reporter_id`, `target_type`, `target_id`, `target_owner_id`, `reason`, `detail`, `status`, `created_at`, `resolved_at`, `resolved_by`, `reported_text` | 1절 모임, 3절 신고된 응원 |
 | `moderation_actions` | `id`, `admin_email`, `action`, `target_type`, `target_id`, `reason`, `created_at` | 3절 조치한 기록 |
+| `admin_changes` | `id`, `changed_at`, `changed_by`, `exercise_id`, `summary`, `reason` | 없음. 관리자 이메일만 있고 회원 정보는 없음 |
 | `outbox_events` | `id`, `aggregate_type`, `aggregate_id`, `event_type`, `payload`, `correlation_id`, `status`, `retry_count`, `next_retry_at`, `locked_by`, `lock_expires_at`, `sent_at`, `created_at`, `last_error`, `requeue_count`, `last_requeued_at`, `last_requeued_by` | 3절 운영 기록 |
 
 ## 4. 외부 주소

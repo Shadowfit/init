@@ -15,6 +15,8 @@ export type ReportTarget = S['AdminReportTargetDto'];
 export type Notice = S['AdminNoticeDto'];
 /** 1:1 문의 — GET /admin/inquiries (문서 42). */
 export type Inquiry = S['AdminInquiryDto'];
+/** 판정 설정을 바꾼 기록 — GET /admin/changes (#1474). */
+export type AdminChange = S['AdminChangeDto'];
 /** 판정 오류 신고 — GET /admin/verdict-reports (docs/decisions/verdict-report.md). */
 export type VerdictReport = S['AdminVerdictReportDto'];
 export type VerdictLabelExport = S['VerdictLabelExportDto'];

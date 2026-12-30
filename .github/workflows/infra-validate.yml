@@ -116,7 +116,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: alert_forwarder (Lambda)
-        run: python -m unittest infra/terraform/lambda/test_alert_forwarder.py -v
+        run: python -m unittest infra/terraform/lambda/test_alert_forwarder.py infra/terraform/lambda/test_recent_changes.py -v
       - name: deploy_notify
         run: python .github/scripts/test_deploy_notify.py -v
       - name: 같은 커밋 묶음 배포 (§1-16)

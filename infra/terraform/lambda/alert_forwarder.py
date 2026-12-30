@@ -10,9 +10,12 @@ import json
 import os
 import urllib.error
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 
 import boto3
+
+import recent_changes
 
 _STATE_MARK = {"ALARM": "🔴", "OK": "🟢", "INSUFFICIENT_DATA": "⚪"}
 
@@ -35,6 +38,20 @@ def runbook_link(alarm_name: str) -> str:
     return _RUNBOOK_URL
 
 
+def recent_change_lines() -> list[str]:
+    """알람 직전 24시간의 변경(#1474). 못 읽어도 알람은 그대로 나가야 하므로 어떤 오류도 밖으로 내지 않는다."""
+    log_group = os.environ.get("LOG_GROUP")
+    if not log_group:
+        return []
+    try:
+        changes, missed = recent_changes.collect(datetime.now(timezone.utc) - timedelta(hours=24), log_group)
+        found = [line[:220] for line in recent_changes.lines(changes, missed)]
+    except Exception as e:  # noqa: BLE001
+        print(f"최근 변경을 못 읽었다: {type(e).__name__}")
+        found = ["- 확인 못 함"]
+    return ["최근 24시간에 바뀐 것 (Terraform·비밀값은 15분쯤 늦게 보일 수 있음)", *found]
+
+
 def format_message(alarm: dict) -> str:
     """CloudWatch 알람 상태 변화 메시지(SNS Message 의 JSON)를 사람이 읽는 몇 줄로."""
     state = alarm.get("NewStateValue", "?")
@@ -46,6 +63,7 @@ def format_message(alarm: dict) -> str:
     # 복구(OK)에는 할 일이 없으니 붙이지 않는다. <> 로 감싸면 Discord 가 미리보기 카드를 만들지 않고, Slack 에서도 링크다.
     if state == "ALARM":
         lines.append(f"대응: <{runbook_link(alarm.get('AlarmName', ''))}>")
+        lines += recent_change_lines()
     if alarm.get("NewStateReason"):
         lines.append(f"사유: {alarm['NewStateReason']}")
     if alarm.get("StateChangeTime"):

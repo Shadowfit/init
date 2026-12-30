@@ -47,6 +47,46 @@ export interface paths {
         patch: operations["updateCategory"];
         trace?: never;
     };
+    "/admin/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 판정 설정 변경 이력
+         * @description 최근 것부터. 판정 기준, AI 분석 켜기·끄기, 기준 동작을 바꾼 것이 남는다.
+         */
+        get: operations["list_6"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/changes/{id}/reason": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 바꾼 이유 적기
+         * @description 급하게 바꾼 것은 나중에 적는다. 다시 적으면 덮어쓴다. 없는 기록 404(AC001).
+         */
+        put: operations["writeReason"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/daily-jobs": {
         parameters: {
             query?: never;
@@ -2320,6 +2360,23 @@ export interface components {
              */
             weekStart: string;
         };
+        AdminChangeDto: {
+            /** Format: date-time */
+            changedAt: string;
+            /** @description 바꾼 관리자 */
+            changedBy: string | null;
+            /** Format: int64 */
+            exerciseId: number;
+            /** Format: int64 */
+            id: number;
+            /** @description 이유. null = 아직 안 적음 */
+            reason: string | null;
+            /** @description 무엇을 무엇으로 바꿨나 */
+            summary: string;
+        };
+        AdminChangeReasonDto: {
+            reason: string;
+        };
         /** @description 관리자 대시보드 — 커뮤니티 지표 */
         AdminCommunityStatsDto: {
             /**
@@ -4128,6 +4185,35 @@ export interface components {
             workoutLevel?: "STARTER" | "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXPERT";
         };
         /** @description 페이징 목록 응답 */
+        PageResponseAdminChangeDto: {
+            /** @description 현재 페이지 내용 */
+            content: components["schemas"]["AdminChangeDto"][];
+            /**
+             * Format: int32
+             * @description 현재 페이지 번호 (0부터)
+             * @example 0
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 페이지 크기
+             * @example 20
+             */
+            size: number;
+            /**
+             * Format: int64
+             * @description 조건에 맞는 전체 건수
+             * @example 1234
+             */
+            totalElements: number;
+            /**
+             * Format: int32
+             * @description 전체 페이지 수
+             * @example 62
+             */
+            totalPages: number;
+        };
+        /** @description 페이징 목록 응답 */
         PageResponseAdminExerciseListItemDto: {
             /** @description 현재 페이지 내용 */
             content: components["schemas"]["AdminExerciseListItemDto"][];
@@ -5060,6 +5146,53 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["CategoryResponseDto"];
                 };
+            };
+        };
+    };
+    list_6: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseAdminChangeDto"];
+                };
+            };
+        };
+    };
+    writeReason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminChangeReasonDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
