@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
   },
   heading: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
-  eyebrow: { color: COLORS.emphasis, fontSize: FONT_SIZE.sm, fontWeight: '700' },
+  eyebrow: { color: COLORS.textSecondary, fontSize: FONT_SIZE.sm, fontWeight: '700' },
   statsRow: { flexDirection: 'row', gap: SPACING.sm },
   stat: {
     flex: 1,
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.sm,
     backgroundColor: COLORS.surfaceLight,
   },
-  statValue: { color: COLORS.text, fontSize: FONT_SIZE.md, fontWeight: '800' },
+  statValue: { color: COLORS.text, fontSize: FONT_SIZE.md, fontWeight: '700' },
   statLabel: { color: COLORS.textSecondary, fontSize: FONT_SIZE.xs, marginTop: 2 },
   reason: { color: COLORS.textSecondary, fontSize: FONT_SIZE.sm, lineHeight: 20 },
   footnote: { color: COLORS.textMuted, fontSize: FONT_SIZE.xs, lineHeight: 17 },

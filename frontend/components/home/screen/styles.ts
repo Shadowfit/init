@@ -11,7 +11,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xxl,
     paddingVertical: SPACING.md,
   },
-  appTitle: { fontSize: FONT_SIZE.xl, fontWeight: '800', color: COLORS.brand },
+  appTitle: { fontSize: FONT_SIZE.xl, fontWeight: '700', color: COLORS.brand },
   appSubtitle: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginTop: 2 },
 
   statsRow: {
@@ -30,7 +30,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
   statCardHighlight: { borderColor: COLORS.highlight },
-  statValue: { fontSize: FONT_SIZE.xl, fontWeight: '800', color: COLORS.text, marginTop: 4 },
+  statValue: { fontSize: FONT_SIZE.xl, fontWeight: '700', color: COLORS.text, marginTop: 4 },
   statValueHighlight: { color: COLORS.emphasis },
   statLabel: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginTop: 2 },
 
@@ -41,12 +41,12 @@ export const styles = StyleSheet.create({
     padding: SPACING.xl,
     borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.highlight,
+    borderColor: COLORS.cardBorder,
     backgroundColor: COLORS.card,
   },
   goalHeading: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
-  goalEyebrow: { color: COLORS.emphasis, fontSize: FONT_SIZE.sm, fontWeight: '700' },
-  goalTitle: { color: COLORS.text, fontSize: FONT_SIZE.xl, fontWeight: '800', marginTop: SPACING.md },
+  goalEyebrow: { color: COLORS.textSecondary, fontSize: FONT_SIZE.sm, fontWeight: '700' },
+  goalTitle: { color: COLORS.text, fontSize: FONT_SIZE.xl, fontWeight: '700', marginTop: SPACING.md },
   goalDescription: { color: COLORS.textSecondary, fontSize: FONT_SIZE.sm, lineHeight: 20, marginTop: SPACING.sm },
   goalTrack: { height: 9, borderRadius: RADIUS.full, backgroundColor: COLORS.surfaceLight, overflow: 'hidden', marginTop: SPACING.lg },
   goalFill: { height: '100%', backgroundColor: COLORS.progress, borderRadius: RADIUS.full },
@@ -83,7 +83,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { fontSize: 10, fontWeight: '800', color: COLORS.white },
+  badgeText: { fontSize: 10, fontWeight: '700', color: COLORS.white },
 
   calendarContainer: {
     marginHorizontal: SPACING.xxl,
@@ -97,7 +97,7 @@ export const styles = StyleSheet.create({
   dateInfo: { paddingHorizontal: SPACING.xxl, paddingVertical: SPACING.lg },
   dateInfoText: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary },
   noRecordText: { fontSize: FONT_SIZE.sm, color: COLORS.textMuted, marginTop: 4 },
-  dailyCountText: { fontSize: FONT_SIZE.sm, color: COLORS.emphasis, fontWeight: '700', marginTop: 4 },
+  dailyCountText: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, fontWeight: '700', marginTop: 4 },
 
   // 일별 운동 카드
   dailyCard: {
@@ -117,7 +117,7 @@ export const styles = StyleSheet.create({
   dailyCardName: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   dailyCardSets: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginTop: 2 },
   dailyCardRight: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
-  dailyCardSync: { fontSize: FONT_SIZE.lg, fontWeight: '800' },
+  dailyCardSync: { fontSize: FONT_SIZE.lg, fontWeight: '700' },
   dailyCardCountOnly: { fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.textSecondary },
 
   scrollContent: {
@@ -159,6 +159,6 @@ export const styles = StyleSheet.create({
 
   startBtn: {
     marginHorizontal: SPACING.xxl,
-    marginTop: SPACING.xl,
+    marginBottom: SPACING.lg,
   },
 });

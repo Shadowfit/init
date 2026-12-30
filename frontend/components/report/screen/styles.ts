@@ -8,7 +8,7 @@ export const styles = StyleSheet.create({
   compareRow: { flexDirection: 'row', gap: SPACING.sm, paddingHorizontal: SPACING.xxl, marginTop: SPACING.md },
   delta: { flex: 1, backgroundColor: COLORS.card, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder, padding: SPACING.md, alignItems: 'center' },
   deltaLabel: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary },
-  deltaValue: { fontSize: FONT_SIZE.lg, fontWeight: '800', marginTop: 2 },
+  deltaValue: { fontSize: FONT_SIZE.lg, fontWeight: '700', marginTop: 2 },
   trend: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 120, backgroundColor: COLORS.card, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder, padding: SPACING.md },
   trendCol: { flex: 1, alignItems: 'center', height: '100%', maxWidth: 28 },
   trendTrack: { flex: 1, width: '100%', justifyContent: 'flex-end' },
@@ -16,8 +16,8 @@ export const styles = StyleSheet.create({
   // 칸보다 넓게 잡아야 좁은 막대에서 번호가 두 줄로 꺾이지 않는다
   trendLabel: { fontSize: 10, color: COLORS.textMuted, marginTop: 4, width: 16, textAlign: 'center' },
   trendBarWorst: { borderWidth: 2, borderColor: COLORS.text },
-  trendLabelWorst: { color: COLORS.text, fontWeight: '800' },
-  trendLabelRejected: { color: COLORS.warning, fontWeight: '800' },
+  trendLabelWorst: { color: COLORS.text, fontWeight: '700' },
+  trendLabelRejected: { color: COLORS.warning, fontWeight: '700' },
   rejectedNote: { color: COLORS.warning },
   trendNote: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginTop: SPACING.sm },
   container: { flex: 1, backgroundColor: COLORS.background },
@@ -28,7 +28,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xxl,
     paddingVertical: SPACING.md,
   },
-  title: { fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.text },
+  title: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text },
   date: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginTop: 2 },
 
   // Summary
@@ -49,7 +49,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
   summaryCardPrimary: { borderColor: COLORS.highlight },
-  summaryValue: { fontSize: FONT_SIZE.xxl, fontWeight: '800', color: COLORS.text, marginTop: 4 },
+  summaryValue: { fontSize: FONT_SIZE.xxl, fontWeight: '700', color: COLORS.text, marginTop: 4 },
   summaryLabel: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginTop: 4 },
 
   // Section
@@ -72,7 +72,7 @@ export const styles = StyleSheet.create({
     padding: SPACING.lg,
   },
   axisScoreRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, marginBottom: SPACING.sm },
-  axisScore: { color: COLORS.emphasis, fontSize: 32, fontWeight: '800' },
+  axisScore: { color: COLORS.emphasis, fontSize: 32, fontWeight: '700' },
   axisGradeBadge: { paddingHorizontal: SPACING.md, paddingVertical: 4, borderRadius: RADIUS.md, backgroundColor: COLORS.decorSurface },
   axisGradeText: { color: COLORS.emphasis, fontWeight: '700', fontSize: FONT_SIZE.sm },
   axisSub: { color: COLORS.textSecondary, fontSize: FONT_SIZE.sm, lineHeight: 20, marginBottom: 4 },
@@ -93,7 +93,7 @@ export const styles = StyleSheet.create({
   exerciseInfo: { flex: 1 },
   exerciseName: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   exerciseSets: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, marginTop: 2 },
-  exerciseSync: { fontSize: FONT_SIZE.xl, fontWeight: '800' },
+  exerciseSync: { fontSize: FONT_SIZE.xl, fontWeight: '700' },
 
   // Bar gauge
   barRow: {
@@ -129,7 +129,7 @@ export const styles = StyleSheet.create({
   },
   feedbackBucketCount: {
     fontSize: FONT_SIZE.md,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.warning,
   },
   feedbackBucketStat: {

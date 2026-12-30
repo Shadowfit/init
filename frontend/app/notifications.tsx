@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xl,
     paddingVertical: SPACING.md,
   },
-  title: { fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.text },
+  title: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text },
   list: { paddingHorizontal: SPACING.xl, paddingBottom: SPACING.xxxl, gap: SPACING.sm },
   empty: { alignItems: 'center', marginTop: SPACING.xxxl * 2, gap: SPACING.xs },
   emptyText: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.textSecondary },

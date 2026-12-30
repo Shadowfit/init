@@ -68,7 +68,7 @@ export default function FriendStatusList({ statuses, emptyText = '아직 모임 
     try {
       await friendService.nudge(target.memberId);
       setNudged((prev) => new Set(prev).add(target.memberId));
-      Alert.alert('재촉 완료', `${target.username}님에게 재촉을 보냈어요 🔥`);
+      Alert.alert('재촉 완료', `${target.username}님에게 재촉을 보냈어요`);
     } catch (caught) {
       const e = errorShape(caught);
       if (isConflict(e)) setNudged((prev) => new Set(prev).add(target.memberId));
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontSize: FONT_SIZE.md, fontWeight: '800', color: COLORS.text },
+  avatarText: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   info: { flex: 1 },
   name: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   status: { fontSize: FONT_SIZE.xs, marginTop: 2 },
@@ -166,6 +166,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.action,
   },
   nudgeBtnDone: { backgroundColor: COLORS.surfaceLight },
-  nudgeText: { fontSize: FONT_SIZE.xs, fontWeight: '800', color: COLORS.onAction },
+  nudgeText: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.onAction },
   nudgeTextDone: { color: COLORS.textMuted },
 });

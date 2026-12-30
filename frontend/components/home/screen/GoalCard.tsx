@@ -100,7 +100,7 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
             <View style={[styles.goalFill, { width: `${Math.min(100, (goal.currentValue / goal.targetValue) * 100)}%` }]} />
           </View>
           <Text style={styles.goalDescription}>
-            {goal.status === 'ACHIEVED' ? '이번 목표를 채웠어요! 다음 운동도 내 페이스로 이어가요.' : '짧게 운동해도 한 번의 완료로 기록돼요.'}
+            {goal.status === 'ACHIEVED' ? '이번 목표를 채웠어요. 다음 운동도 내 페이스로 이어가요.' : '짧게 운동해도 한 번의 완료로 기록돼요.'}
           </Text>
         </>
       ) : (
@@ -149,7 +149,7 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
           <Text style={styles.goalEditText}>로그인하고 시작하기</Text>
         </TouchableOpacity>
       )}
-      <Text style={styles.goalFootnote}>완료한 운동 운동만 세요. 쉬는 날에도 목표 설정은 유지돼요.</Text>
+      <Text style={styles.goalFootnote}>완료한 운동만 세요. 쉬는 날에도 목표 설정은 유지돼요.</Text>
     </View>
   );
 }

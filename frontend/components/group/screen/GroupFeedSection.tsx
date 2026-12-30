@@ -91,7 +91,7 @@ export default function GroupFeedSection({ state, meId, onModerate }: {
               {!!d.photoUrl && (
                 <Image source={{ uri: `${API_BASE_URL}${d.photoUrl}` }} style={styles.feedPhoto} resizeMode="cover" />
               )}
-              <Text style={styles.feedText}>{d.caption || `오늘 ${d.exerciseName} ${d.totalReps}회 완료! 💪`}</Text>
+              <Text style={styles.feedText}>{d.caption || `오늘 ${d.exerciseName} ${d.totalReps}회 완료`}</Text>
               <Text style={styles.feedStats}>{d.exerciseName} · {d.totalReps}회 · {d.workoutMinutes}분</Text>
               <ReactionBar
                 summary={item.reactionSummary}
