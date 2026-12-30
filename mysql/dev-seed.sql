@@ -31,7 +31,7 @@ SET NAMES utf8mb4;
 -- Flyway(V2)가 소유한다. 여기서 지우면 Flyway 는 이미 적용됨으로 기록돼 있어
 -- 다시 채워주지 않는다.
 SET FOREIGN_KEY_CHECKS = 0;
-TRUNCATE TABLE reports;
+TRUNCATE TABLE session_reports;
 TRUNCATE TABLE daily_logs;
 TRUNCATE TABLE pose_data;
 TRUNCATE TABLE session_feedback_logs;
@@ -86,14 +86,14 @@ VALUES
 -- ---------------------------------------------------------------------------
 -- 4. 리포트
 -- ---------------------------------------------------------------------------
-REPLACE INTO session_reports (id, session_id, member_id, summary, improvement_tips, created_at) VALUES
-(701, 601, 1, '601번 리포트', '안정적입니다.', NOW()),
-(702, 602, 1, '602번 리포트', '안정적입니다.', NOW()),
-(703, 603, 1, '603번 리포트', '안정적입니다.', NOW()),
-(717, 617, 1, '617번 리포트', '안정적입니다.', NOW()),
-(718, 618, 1, '618번 리포트', '안정적입니다.', NOW()),
-(719, 619, 1, '719번 리포트', '안정적입니다.', NOW()),
-(801, 801, 1, '801번 리포트 (TTS 피드백 시연용)',
+REPLACE INTO session_reports (id, session_id, member_id, improvement_tips, created_at) VALUES
+(701, 601, 1, '안정적입니다.', NOW()),
+(702, 602, 1, '안정적입니다.', NOW()),
+(703, 603, 1, '안정적입니다.', NOW()),
+(717, 617, 1, '안정적입니다.', NOW()),
+(718, 618, 1, '안정적입니다.', NOW()),
+(719, 619, 1, '안정적입니다.', NOW()),
+(801, 801, 1,
  '무릎 정렬(KNEE_OUT) 위주 결함 — 발끝 방향 의식 + 햄스트링 가동성 점검 권장.', NOW());
 
 -- ---------------------------------------------------------------------------

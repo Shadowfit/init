@@ -100,8 +100,8 @@ def base():
         n = nums % (a, b)
         q(c, f"INSERT INTO exercise_sessions (id,member_id,exercise_id,start_time,end_time,last_active_at,total_reps,avg_sync_rate,max_sync_rate,min_sync_rate,calories_burned,status,created_at) {n} "
              f"SELECT i, 1+i%{USERS}, {ex}, '2025-12-01'+INTERVAL i*30 SECOND, '2025-12-01'+INTERVAL i*30+600 SECOND, '2025-12-01'+INTERVAL i*30+590 SECOND, 30, 60+i%40, 99, 40, i%1000/10, 'COMPLETED', '2025-12-01'+INTERVAL i*30 SECOND FROM n")
-        q(c, f"INSERT INTO session_reports (id,member_id,session_id,summary,detailed_analysis,created_at,updated_at) {n} "
-             f"SELECT i, 1+i%{USERS}, i, CONCAT('요약 ',i), JSON_OBJECT('reps',30,'score',i%100,'note',REPEAT('가',40)), '2025-12-01'+INTERVAL i*30+600 SECOND, '2025-12-01'+INTERVAL i*30+600 SECOND FROM n")
+        q(c, f"INSERT INTO session_reports (id,member_id,session_id,detailed_analysis,created_at,updated_at) {n} "
+             f"SELECT i, 1+i%{USERS}, i, JSON_OBJECT('reps',30,'score',i%100,'note',REPEAT('가',40)), '2025-12-01'+INTERVAL i*30+600 SECOND, '2025-12-01'+INTERVAL i*30+600 SECOND FROM n")
         q(c, f"INSERT INTO exercise_session_sets (session_id,set_no,reps,avg_sync_rate,started_sec,ended_sec) {n} SELECT i, s.k, 15, 60+i%40, s.k*100, s.k*100+60 FROM n JOIN (SELECT 1 k UNION ALL SELECT 2) s")
         q(c, f"INSERT INTO session_feedback_logs (session_id,feedback_type,sync_rate_at_trigger,occurred_at{', rep_number' if 'rep_number' in cols(c, 'session_feedback_logs') else ''}) {n} SELECT i, 'KNEE', 55.5, '2025-12-01'+INTERVAL i*30+60 SECOND{', 3' if 'rep_number' in cols(c, 'session_feedback_logs') else ''} FROM n")
         q(c, f"INSERT INTO exercise_rejected_attempts (session_id,attempt_no,reason,sync_rate,timestamp_sec) {n} SELECT i, 1, 'DEPTH_NOT_CONFIRMED', 41.5, 12.345 FROM n WHERE i%5=0")
@@ -152,7 +152,7 @@ class Writer(threading.Thread):
                     else:
                         k.execute("INSERT INTO exercise_sessions (member_id,exercise_id,start_time,total_reps,calories_burned,status) VALUES (%s,%s,NOW(),0,%s,'COMPLETED')", (1000 + i % 5000, self.ex, i % 90000 / 100))
                         sid = k.lastrowid
-                        k.execute("INSERT INTO session_reports (member_id,session_id,summary,updated_at) VALUES (%s,%s,'새 기록',NOW())", (1000 + i % 5000, sid))
+                        k.execute("INSERT INTO session_reports (member_id,session_id,updated_at) VALUES (%s,%s,NOW())", (1000 + i % 5000, sid))
                         k.executemany("INSERT INTO exercise_session_sets VALUES (%s,%s,15,70,1,2)", [(sid, 1), (sid, 2)])
                         k.execute("INSERT INTO session_feedback_logs (session_id,rep_number,feedback_type,occurred_at) VALUES (%s,1,'KNEE',NOW())", (sid,))
                 c.commit()

@@ -60,9 +60,8 @@ DB는 JSON 안의 모양을 검사하지 않습니다. AI 서버·백엔드·앱
 | :--- | :--- | :--- | :--- |
 | `exercises.target_joints` | 관리자 종목 등록·수정(`AdminExerciseService`) | 관리자 종목 상세 → 관리자 웹 «주요 관절». AI 판정에는 쓰지 않음 | 저장 전에 JSON인지만 확인 |
 | `reports.detailed_analysis` (NULL 가능) | 완료 시점 `SessionReportWriter` (`SessionDetailedAnalysis`를 직렬화) | `ReportService`(읽지 못하면 `pose_data`로 다시 계산), 주간 집계 `WeeklySummaryQueryRepositoryImpl`(`JSON_TABLE`), 대표 자세 복구 `ReportPoseRecovery` | 없음 |
-| `reports.comparison_with_previous` | 없음 | 없음. 응답의 같은 이름 값은 조회할 때 계산 | — |
 | `weekly_reports.cited_metrics` (NULL 가능) | `WeeklyReportOutputValidator`를 통과한 LLM 인용 숫자 | 화면·API에서 읽는 곳 없음(기록용) | 저장 전에 인용 숫자를 검증 |
 
 `detailed_analysis`의 필드 이름을 바꾸면 주간 집계의 `JSON_TABLE` 경로도 같이 바꿔야 합니다. SQL 문자열이라 컴파일에서 걸리지 않습니다.
 
-아웃박스 이벤트(`outbox_events.payload`)의 형식은 #1409에서 다룹니다. `comparison_with_previous`를 지울지는 #1446에서 다룹니다.
+아웃박스 이벤트(`outbox_events.payload`)의 형식은 #1409에서 다룹니다.
