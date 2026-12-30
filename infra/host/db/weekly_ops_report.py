@@ -27,6 +27,10 @@ COUNTS = [
     ("완료한 세션", f"SELECT COUNT(*) FROM exercise_sessions WHERE start_time >= {WEEK} AND status = 'COMPLETED'"),
     ("신고", f"SELECT COUNT(*) FROM content_reports WHERE created_at >= {WEEK}"),
     ("검토 전 신고(지금)", "SELECT COUNT(*) FROM content_reports WHERE status = 'OPEN'"),
+    # 어제까지 7일 중 성공 기록이 없는 (작업, 날짜). 기록이 처음 생긴 날부터만 센다(#1453).
+    ("못 돈 새벽 작업", "SELECT COALESCE(SUM(DATEDIFF(CURDATE(), GREATEST(first_date, CURDATE() - INTERVAL 7 DAY)) - ok), 0) FROM ("
+     "SELECT MIN(target_date) AS first_date, COUNT(DISTINCT CASE WHEN status = 'SUCCESS' AND target_date < CURDATE() "
+     "AND target_date >= CURDATE() - INTERVAL 7 DAY THEN target_date END) AS ok FROM job_runs GROUP BY job_name) j"),
     ("outbox 실패", f"SELECT COUNT(*) FROM outbox_events WHERE status = 'FAILED' AND created_at >= {WEEK}"),
 ]
 COUNT_SQL = " UNION ALL ".join(f"SELECT {i} AS i, ({sql}) AS n" for i, (_, sql) in enumerate(COUNTS)) + " ORDER BY i"
