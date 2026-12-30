@@ -134,7 +134,7 @@ export default function ExerciseScreen() {
   useEffect(() => {
     if (notice === spokenNotice.current) return;
     spokenNotice.current = notice;
-    if (notice && focused) announce(notice.title);
+    if (notice && focused) announce(notice.title, notice.kind === 'error' ? 'stop' : 'count');
   }, [notice, focused, announce]);
 
   const passCameraCheck = (status: CameraCheckStatus) => {

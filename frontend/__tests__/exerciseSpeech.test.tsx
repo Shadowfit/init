@@ -11,7 +11,7 @@
  * 카메라·라우터·서버는 가짜로 대체한다. 파일 위치가 app/ 밖인 이유는 exerciseBack.test.tsx 참고.
  */
 import React from 'react';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react-native';
+import { cleanup, render, screen, fireEvent, waitFor, act } from '@testing-library/react-native';
 
 const mockDetectFrames = jest.fn();
 const mockSpeak = jest.fn();
@@ -87,6 +87,9 @@ beforeEach(() => {
 afterEach(() => {
   jest.useRealTimers();
 });
+
+// 캐시 정리 타이머(gcTime)가 남으면 jest 가 끝나지 않는다.
+afterAll(async () => { await cleanup(); queryClient.clear(); });
 
 async function startWorkout() {
   const view = await render(<ExerciseScreen />);
@@ -165,6 +168,18 @@ describe('운동 중 음성 안내', () => {
 
     const said = mockSpeak.mock.calls.filter(([text]) => text === reason);
     expect(said).toHaveLength(1);
+  });
+
+  it('세지 않은 이유는 횟수보다 덜 급하게 말한다(#1499)', async () => {
+    jest.useFakeTimers();
+    mockDetectFrames.mockResolvedValueOnce(framesOk({
+      rep_count: 1,
+      events: [{ t_ms: 100, type: 'REP_COMPLETED', rep_count: 1, message: 'x' }, { t_ms: 200, type: 'COACHING', message: '이유' }],
+    })).mockResolvedValue(framesOk({ rep_count: 1 }));
+    await startWorkout();
+    await runUntilSent();
+
+    expect(mockSpeak.mock.calls).toEqual([['1회', 1.3], ['이유', 1.3, 'guide']]);
   });
 
   it('마이페이지에서 소리 안내를 끄면 말하지 않는다', async () => {
