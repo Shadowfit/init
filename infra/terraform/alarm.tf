@@ -243,6 +243,17 @@ locals {
       ok        = true
       text      = "평균 응답이 1초를 넘는 주소가 2분째 있다(5xx 가 없어도 운다). 어느 주소인지: journalctl -u shadowfit-outbox-metric --since -10min | grep SlowestUriMs"
     }
+    # 앱이 AI 로 바로 보내는 요청(#1661). slow-response 는 백엔드의 응답만 본다.
+    # Claude 선택(사용자 미확정): 1분에 5건. 앱은 답을 8초까지만 기다리고 한 번에 하나씩 보내므로, 한 명만 운동해도 1분에 7건쯤 걸린다.
+    ai-slow-requests = {
+      metric    = "AiSlowRequests"
+      statistic = "Sum"
+      threshold = 4
+      period    = 60
+      periods   = 2
+      ok        = true
+      text      = "AI 가 운동 화면의 좌표 요청에 1초 넘게 걸려 답한 것이 1분에 5건 이상, 2분째다. 횟수와 음성이 늦는다. 확인: docker stats --no-stream · docker logs --since 5m shadowfit-ai-nginx"
+    }
     ai-circuit-open = {
       metric    = "CircuitOpen"
       statistic = "Maximum"
