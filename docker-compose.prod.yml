@@ -198,6 +198,8 @@ services:
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      # 정지 안내 문구의 계정 삭제 요청 주소(선택). edge 의 SUPPORT_EMAIL 과 같은 값.
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
       # 관리자 mp4 업로드 저장 루트 — 아래 volumes 의 컨테이너 쪽 경로와 같아야 한다(dev compose 와 동일).
       REFERENCE_VIDEO_DIR: /data/reference-videos
       # 모임 피드 공유 사진 저장 루트 — 아래 volumes 의 컨테이너 쪽 경로와 같아야 한다(dev compose 와 동일).
