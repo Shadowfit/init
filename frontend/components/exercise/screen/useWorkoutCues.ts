@@ -15,6 +15,15 @@ import type { ReadinessTone } from '@/components/exercise/ReadinessBanner';
 import type { SyncThresholds } from '@/constants/sync';
 import { positionOf, setEndSpeech, type SetPlan } from '@/utils/workoutSets';
 
+/** 횟수를 세지 못하게 된 이유와 그때 하는 말(#1499, 2026-12-30 사용자 결정). 문장은 Claude 선택(사용자 미확정). */
+const OUTAGE_SPEECH = {
+  offline: '인터넷 연결이 끊겼어요. 횟수 세기를 잠시 멈췄어요',
+  camera: '카메라 영상을 가져오지 못했어요. 휴대폰을 확인해주세요',
+};
+export type Outage = keyof typeof OUTAGE_SPEECH;
+/** 이만큼(ms) 이어져야 말한다. 잠깐 끊겼다 붙을 때마다 말하면 운동을 방해한다. Claude 선택(사용자 미확정). */
+const OUTAGE_SPEAK_AFTER_MS = 2000;
+
 type Args = {
   isRecording: boolean;
   isLunge: boolean;
@@ -28,6 +37,8 @@ type Args = {
   restSec: number;
   /** 쉬는 중에는 자세 안내를 소리로 내지 않는다 — 앉거나 화면 밖으로 나가도 된다. 화면(RestCard)에는 그대로 나온다 */
   resting: boolean;
+  /** 운동 중 횟수를 세지 못하는 상태. 화면을 떠났거나 종료를 기다리는 중이면 null */
+  outage: Outage | null;
 };
 
 /**
@@ -38,7 +49,7 @@ type Args = {
  *
  * 돌려주는 beep·say 는 렌더마다 같은 함수다 — 좌표 루프(usePoseFrameStream)의 effect 의존성에 넣어도 루프가 다시 시작되지 않는다.
  */
-export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, readinessTone, feedbackTemplatesRef, setPlan, restSec, resting }: Args) {
+export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, readinessTone, feedbackTemplatesRef, setPlan, restSec, resting, outage }: Args) {
   const user = useAuthStore((s) => s.user);
   const beepEnabledRef = useRef(true);
   const speechRateRef = useRef(1.0);
@@ -149,6 +160,13 @@ export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, rea
     if (!resting && shouldNoticeOnReadiness(prevToneRef.current, readinessTone, isRecording)) beep('notice');
     prevToneRef.current = readinessTone;
   }, [readinessTone, isRecording, resting, beep]);
+
+  // 막 끊긴 때 한 번만 말한다(이어지는 동안 반복하지 않는다). 쉬는 중에도 말한다 — 모르면 다음 세트를 헛한다.
+  useEffect(() => {
+    if (!outage) return;
+    const t = setTimeout(() => announce(OUTAGE_SPEECH[outage], 'stop'), OUTAGE_SPEAK_AFTER_MS);
+    return () => clearTimeout(t);
+  }, [outage, announce]);
 
   // 싱크로율이 위험 기준(warn) 아래로 떨어지면 진동 — 화면을 보지 않아도 알 수 있게.
   // 싱크로율은 반복 1회가 끝날 때 갱신되므로(AI 가 rep 단위로 채점) 진동도 반복마다 한 번이다.

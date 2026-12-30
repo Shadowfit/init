@@ -22,7 +22,7 @@ import Button from '@/components/ui/Button';
 import { styles } from '@/components/exercise/screen/styles';
 import { useLiveAnalysis } from '@/components/exercise/screen/useLiveAnalysis';
 import { useWorkoutSession } from '@/components/exercise/screen/useWorkoutSession';
-import { useWorkoutCues } from '@/components/exercise/screen/useWorkoutCues';
+import { useWorkoutCues, type Outage } from '@/components/exercise/screen/useWorkoutCues';
 import { usePoseFrameStream } from '@/components/exercise/screen/usePoseFrameStream';
 import { useDevicePoseChoice } from '@/components/exercise/screen/useDevicePoseChoice';
 import { useSetRest } from '@/components/exercise/screen/useSetRest';
@@ -114,11 +114,15 @@ export default function ExerciseScreen() {
     plan: setPlan, repCount, active: isRecording && !session.ending, restSec, onRestEnd: announceRestEnd,
   });
 
+  // 화면의 안내(deriveReadiness)와 같은 순서 — 둘 다면 인터넷을 먼저 말한다.
+  const canAnnounceOutage = isRecording && !session.ending && session.isForeground && session.isScreenFocused;
+  const failure: Outage | null = offline ? 'offline' : cameraFailed ? 'camera' : null;
   const { beep, say, announce } = useWorkoutCues({
     isRecording, isLunge, syncRate, thresholds,
     readinessTone: readiness.tone,
     feedbackTemplatesRef: session.feedbackTemplatesRef,
     setPlan, restSec, resting: restLeft != null,
+    outage: canAnnounceOutage ? failure : null,
   });
 
   // 안내가 새로 뜨면 소리로도 알린다 — 운동 중에는 화면을 안 보고 있을 수 있다. useWorkoutCues 뒤에 둔다: 운동이 멈추면
