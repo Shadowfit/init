@@ -257,6 +257,7 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 | `*-moderation-pending` · `*-moderation-overdue` | 검토 대기 신고(outbox 지표와 같은 스크립트, 1분) | 새 건이 생김 · 12시간 넘게 대기 |
 | `*-inquiry-pending` · `*-inquiry-overdue` | 답변을 기다리는 1:1 문의(같은 스크립트, 1분) | 새 문의가 옴 · 24시간 넘게 대기 |
 | `*-reference-unfinished` · `*-orphan-files` | 기준 영상 처리 실패·멈춤 · 행 없는 사진·영상 파일 | 새로 늘어남 |
+| `*-judgement-drift` | 최근 7일의 스쿼트 판정이 그 앞 28일과 크게 달라진 신호 수(하루 1회 계산, 같은 스크립트가 1분마다 올림) | 새로 늘어남 |
 | `*-http-5xx` | 백엔드가 돌려준 5xx 수 | 5분에 5건 이상 |
 | `*-slow-response` | 1분에 5번 이상 불린 주소 중 평균 응답이 가장 긴 것(같은 스크립트, 1분) | 1초 초과 2분 연속 |
 | `*-ai-circuit-open` | 열렸거나 시험 중인 AI 서킷 수(같은 스크립트, 1분) | 1개 이상 2분 연속 |

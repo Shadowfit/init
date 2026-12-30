@@ -91,6 +91,15 @@ gauges 3 1; run
 want ModerationPendingNew 2 "1 → 3 = 2"; want ReferenceUnfinished 1 "그대로"; want ReferenceUnfinishedNew 0 "새 실패 없음"
 gauges 0 0; run
 want ModerationPendingNew 0 "처리되어 줄면 0"
+want JudgementDrift "" "판정 게이지 없음(옛 백엔드) → 건너뜀"
+drift() { printf '%s\n' "shadowfit_judgement_drift{application=\"shadowfit\",signal=\"zero_reps\"} $1.0" \
+  "shadowfit_judgement_drift{application=\"shadowfit\",signal=\"reps\"} 1.0" >> "$WORK/rules"; }
+gauges 0 0; drift 0; run
+want JudgementDrift 1 "달라진 신호 하나"; want JudgementDriftNew 1 "새로 달라짐"
+gauges 0 0; drift 1; run
+want JudgementDrift 2 "신호 둘의 합"; want JudgementDriftNew 1 "하나 더 달라짐"
+gauges 0 0; drift 1; run
+want JudgementDriftNew 0 "그대로면 다시 알리지 않음"
 want InquiryPending "" "문의 게이지 없음(옛 백엔드) → 건너뜀"; want InquiryOldestMinutes "" "문의 게이지 없음 → 건너뜀"
 inquiries() { printf '%s\n' "shadowfit_inquiry_pending{application=\"shadowfit\"} $1.0" \
   "shadowfit_inquiry_oldest_pending_minutes{application=\"shadowfit\"} $2.0" > "$WORK/rules"; }

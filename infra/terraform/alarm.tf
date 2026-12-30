@@ -219,6 +219,14 @@ locals {
       ok        = false
       text      = "가리키는 행이 없는 사진·영상 파일이 생겼다(탈퇴 회원 사진일 수 있다). 백엔드 로그 «파일과 DB 가 어긋난다» · «삭제 실패»"
     }
+    # 정확도가 아니라 «달라졌다» 는 신호다(#1429). 회원 구성이 바뀌어도 울린다.
+    judgement-drift = {
+      metric    = "JudgementDriftNew"
+      statistic = "Sum"
+      threshold = 0
+      ok        = false
+      text      = "최근 7일의 스쿼트 횟수나 점수가 그 앞 28일과 크게 달라졌다. 어떤 값인지: 백엔드 로그 «판정이 달라졌다»"
+    }
     http-5xx = {
       metric    = "Http5xx"
       statistic = "Sum"

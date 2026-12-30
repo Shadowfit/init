@@ -105,6 +105,7 @@
 - [verdict-report.md](./verdict-report.md) — 판정 오류 신고: 리포트에서 회차를 신고하고 관리자가 정한 정답만 라벨로 내보내기 (진행중 — 구현, 이유 항목·동의 범위 미확정·실기기 확인 전)
 - [judgement-rule-version.md](./judgement-rule-version.md) — 판정 규칙 버전: 세션에 어떤 규칙과 점수 기준으로 판정했는지 남기기 (진행중 — 구현, 이름 형식·저장 방식 미확정·실제 서버 확인 전)
 - [session-delivery-counts.md](./session-delivery-counts.md) — 운동 데이터가 휴대폰·AI·백엔드·DB 중 어느 구간에서 빠졌는지 세기 (진행중 — 구현·로컬 유실 실험 완료, 방법 미확정·실기기 확인 전)
+- [judgement-drift.md](./judgement-drift.md) — 운영 판정이 나빠진 것을 정답 없이 알아채기: 최근 7일을 앞 28일과 비교 (진행중 — 구현·망가뜨린 좌표로 측정, 기준 미확정·운영 데이터 확인 전)
 - [withdrawal-with-active-session.md](./withdrawal-with-active-session.md) — 진행 중 세션이 있는 회원의 탈퇴 처리 (확정 — 완화책 구현·배포 완료, 판정 컬럼 교체 완료)
 - [worst-section-rep-resolution.md](./worst-section-rep-resolution.md) — worst 구간을 rep과 초 중 어느 단위로 계산할 것인가(#78) (진행중 — 영향 규모는 측정했지만 실제 데이터로 재현하지 못함)
 - [youtube-coordinate-harvest.md](./youtube-coordinate-harvest.md) — 유튜브 영상에서 좌표 확보(스쿼트 폼 평가 조정용) (보류 — 확인할 것이 많고 할지 정하지 않음)
