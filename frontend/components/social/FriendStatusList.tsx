@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Alert } from '@/utils/alert';
 import { Flame } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import EmptyState from '@/components/ui/EmptyState';
 import { queryClient, queryKeys } from '@/lib/queryClient';
 import { useFocusQuery } from '@/lib/useFocusQuery';
@@ -78,7 +79,7 @@ export default function FriendStatusList({ statuses, emptyText = '아직 모임 
   }
 
   return (
-    <View style={styles.card}>
+    <Card style={styles.card}>
       {shown.map((s, i) => {
         const label = statusLabel(s);
         const isMe = meId != null && s.memberId === meId;
@@ -111,18 +112,12 @@ export default function FriendStatusList({ statuses, emptyText = '아직 모임 
           </View>
         );
       })}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    paddingHorizontal: SPACING.lg,
-  },
+  card: { paddingHorizontal: SPACING.lg, padding: 0 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: SPACING.md, gap: SPACING.md },
   rowDivider: { borderBottomWidth: 1, borderBottomColor: COLORS.divider },
   avatar: {

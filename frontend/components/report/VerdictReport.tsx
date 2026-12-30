@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import {
-  Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View,
-} from 'react-native';
-import { ChevronRight, X } from '@/components/ui/icons';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ChevronRight } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
 import Button from '@/components/ui/Button';
+import Dialog from '@/components/ui/Dialog';
 import { errorText } from '@/components/group/screen/groupText';
 import { queryClient, queryKeys } from '@/lib/queryClient';
 import { useFocusQuery } from '@/lib/useFocusQuery';
@@ -62,8 +61,6 @@ function Sheet({ sessionId, reps, sent, onClose }: {
 
   const sentFor = (r: RepSyncRate) => sent.find((s) => s.counted === isCounted(r) && s.repNo === repNoOf(r));
   const locked = !!rep && !!sentFor(rep)?.reviewed;
-  // 보내는 중에는 닫지 않는다 — 결과를 못 보고 지나간다.
-  const close = () => { if (!busy) onClose(); };
 
   const pick = (r: RepSyncRate) => {
     if (busy) return;
@@ -93,69 +90,13 @@ function Sheet({ sessionId, reps, sent, onClose }: {
   };
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={close}>
-      <View style={styles.backdrop}>
-        <View style={styles.sheet}>
-          <View style={styles.header}>
-            <Text style={styles.title} accessibilityRole="header">{done ? '알려 주셔서 고마워요' : '어느 회차가 틀렸나요?'}</Text>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel="닫기"
-              accessibilityState={{ disabled: busy }}
-              onPress={close}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            >
-              <X size={22} color={COLORS.textSecondary} strokeWidth={2} />
-            </TouchableOpacity>
-          </View>
-
-          {done ? (
-            <Text style={styles.body} accessibilityLiveRegion="polite">
-              사람이 확인한 뒤 판정을 고치는 데 써요. 이 리포트의 점수와 횟수는 바뀌지 않아요.
-            </Text>
-          ) : (
-            <ScrollView style={styles.scroll}>
-              <Text style={styles.body}>회차의 점수와 판정, 고른 이유만 저장해요. 자세 좌표는 함께 저장하지 않아요.</Text>
-              <View style={styles.chips}>
-                {reps.map((r) => {
-                  const on = r === rep;
-                  const already = !!sentFor(r);
-                  return (
-                    <TouchableOpacity
-                      key={`${isCounted(r)}-${repNoOf(r)}`}
-                      style={[styles.chip, on && styles.on]}
-                      onPress={() => pick(r)}
-                      activeOpacity={0.8}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: on }}
-                      accessibilityLabel={`${nameOf(r)}, ${Math.round(r.syncRate)}%${already ? ', 이미 알림' : ''}`}
-                    >
-                      <Text style={styles.chipText}>{nameOf(r)}</Text>
-                      <Text style={styles.chipSub}>{already ? '알림' : `${Math.round(r.syncRate)}%`}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-              {rep && !locked && (isCounted(rep) ? COUNTED_REASONS : REJECTED_REASONS).map((x) => {
-                const on = reason === x.key;
-                return (
-                  <TouchableOpacity
-                    key={x.key}
-                    style={[styles.reason, on && styles.on]}
-                    onPress={() => setReason(x.key)}
-                    activeOpacity={0.8}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: on }}
-                  >
-                    <View style={[styles.radio, on && styles.radioOn]} />
-                    <Text style={styles.reasonText}>{x.label}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-              {locked && <Text style={styles.body}>이미 확인한 회차예요.</Text>}
-            </ScrollView>
-          )}
-
+    <Dialog
+      visible
+      title={done ? '알려 주셔서 고마워요' : '어느 회차가 틀렸나요?'}
+      onClose={onClose}
+      busy={busy}
+      footer={
+        <>
           {error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
           <Button
             title={done ? '닫기' : '보내기'}
@@ -163,26 +104,64 @@ function Sheet({ sessionId, reps, sent, onClose }: {
             loading={busy}
             disabled={!done && (!rep || !reason || locked)}
             onPress={done ? onClose : submit}
-            style={styles.action}
           />
-        </View>
-      </View>
-    </Modal>
+        </>
+      }
+    >
+      {done ? (
+        <Text style={styles.body} accessibilityLiveRegion="polite">
+          사람이 확인한 뒤 판정을 고치는 데 써요. 이 리포트의 점수와 횟수는 바뀌지 않아요.
+        </Text>
+      ) : (
+        <>
+          <Text style={styles.body}>회차의 점수와 판정, 고른 이유만 저장해요. 자세 좌표는 함께 저장하지 않아요.</Text>
+          <View style={styles.chips}>
+            {reps.map((r) => {
+              const on = r === rep;
+              const already = !!sentFor(r);
+              return (
+                <TouchableOpacity
+                  key={`${isCounted(r)}-${repNoOf(r)}`}
+                  style={[styles.chip, on && styles.on]}
+                  onPress={() => pick(r)}
+                  activeOpacity={0.8}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  accessibilityLabel={`${nameOf(r)}, ${Math.round(r.syncRate)}%${already ? ', 이미 알림' : ''}`}
+                >
+                  <Text style={styles.chipText}>{nameOf(r)}</Text>
+                  <Text style={styles.chipSub}>{already ? '알림' : `${Math.round(r.syncRate)}%`}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          {rep && !locked && (isCounted(rep) ? COUNTED_REASONS : REJECTED_REASONS).map((x) => {
+            const on = reason === x.key;
+            return (
+              <TouchableOpacity
+                key={x.key}
+                style={[styles.reason, on && styles.on]}
+                onPress={() => setReason(x.key)}
+                activeOpacity={0.8}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+              >
+                <View style={[styles.radio, on && styles.radioOn]} />
+                <Text style={styles.reasonText}>{x.label}</Text>
+              </TouchableOpacity>
+            );
+          })}
+          {locked && <Text style={styles.body}>이미 확인한 회차예요.</Text>}
+        </>
+      )}
+    </Dialog>
   );
 }
 
 const styles = StyleSheet.create({
   entry: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: SPACING.xs, minHeight: 44 },
   entryText: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, textDecorationLine: 'underline' },
-  backdrop: { flex: 1, backgroundColor: COLORS.overlay, justifyContent: 'center', paddingHorizontal: SPACING.xl },
-  sheet: {
-    maxHeight: '85%', backgroundColor: COLORS.surface, borderRadius: RADIUS.xl,
-    borderWidth: 1, borderColor: COLORS.cardBorder, padding: SPACING.xl,
-  },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: SPACING.md },
-  title: { flex: 1, fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text },
-  body: { fontSize: FONT_SIZE.sm, lineHeight: 20, color: COLORS.textSecondary, marginTop: SPACING.sm, marginBottom: SPACING.md },
-  scroll: { flexGrow: 0, flexShrink: 1 },
+  body: { fontSize: FONT_SIZE.sm, lineHeight: 20, color: COLORS.textSecondary, marginBottom: SPACING.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs, marginBottom: SPACING.md },
   chip: {
     minWidth: 64, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: SPACING.sm,
@@ -199,6 +178,5 @@ const styles = StyleSheet.create({
   radio: { width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, borderColor: COLORS.textMuted },
   radioOn: { borderWidth: 5, borderColor: COLORS.selected },
   reasonText: { flex: 1, fontSize: FONT_SIZE.sm, color: COLORS.text },
-  error: { fontSize: FONT_SIZE.sm, color: COLORS.error, marginTop: SPACING.sm },
-  action: { marginTop: SPACING.lg },
+  error: { fontSize: FONT_SIZE.sm, color: COLORS.error },
 });

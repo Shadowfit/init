@@ -5,7 +5,8 @@ import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { ChevronLeft, BellRing, Heart } from '@/components/ui/icons';
-import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
+import { COLORS, FONT_SIZE, SPACING } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import { queryClient, queryKeys } from '@/lib/queryClient';
 import { notificationService } from '@/services/notificationService';
 import EmptyState from '@/components/ui/EmptyState';
@@ -161,11 +162,9 @@ function NotificationsScreen() {
         renderItem={({ item: n }) => {
           const isCheer = n.type === 'CHEER';
           return (
-            <TouchableOpacity
-              accessibilityRole="button"
+            <Card
               style={[styles.card, !isRead(n) && styles.cardUnread]}
               onPress={() => handlePress(n)}
-              activeOpacity={0.8}
             >
               <View style={[styles.icon, isCheer ? styles.iconCheer : styles.iconNudge]}>
                 {isCheer ? (
@@ -185,7 +184,7 @@ function NotificationsScreen() {
                 <Text style={[styles.message, isCheer && styles.messageCheer]}>{bodyText(n)}</Text>
               </View>
               {!isRead(n) && <View style={styles.dot} accessibilityLabel="읽지 않음" />}
-            </TouchableOpacity>
+            </Card>
           );
         }}
       />
@@ -204,16 +203,7 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text },
   list: { paddingHorizontal: SPACING.xl, paddingBottom: SPACING.xxxl, gap: SPACING.sm },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    padding: SPACING.lg,
-  },
+  card: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
   cardUnread: { borderColor: COLORS.highlight },
   icon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   iconNudge: { backgroundColor: COLORS.highlight },

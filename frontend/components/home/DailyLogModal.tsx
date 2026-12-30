@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import {
-  Modal, View, Text, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, StyleSheet,
-} from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import Button from '@/components/ui/Button';
+import Dialog from '@/components/ui/Dialog';
 import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
 import { MEMO_MAX, MOODS, isDirty, toDraft, type DailyLogDraft, type Mood } from '@/utils/dailyLog';
 
@@ -54,87 +53,72 @@ export default function DailyLogModal({ visible, dateLabel, initialMemo, initial
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={saving ? undefined : onClose}>
-      <KeyboardAvoidingView
-        style={styles.overlay}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <View style={styles.sheet}>
-          <Text style={styles.title}>{dateLabel} 운동 일지</Text>
-
-          <Text style={styles.label}>오늘 기분은 어땠나요?</Text>
-          <View style={styles.moodRow}>
-            {MOODS.map((m) => {
-              const selected = mood === m.value;
-              return (
-                <TouchableOpacity
-                  key={m.value}
-                  testID={`daily-log-mood-${m.value}`}
-                  // 선택한 것을 다시 누르면 해제 — 기분은 비워 둘 수 있다.
-                  onPress={() => setMood(selected ? null : m.value)}
-                  disabled={saving}
-                  style={[styles.moodBtn, selected && styles.moodBtnSelected]}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${m.label}`}
-                  accessibilityState={{ selected }}
-                >
-                  <Text style={styles.moodEmoji}>{m.emoji}</Text>
-                  <Text style={[styles.moodLabel, selected && styles.moodLabelSelected]} numberOfLines={1}>
-                    {m.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          <Text style={styles.label}>한 줄 소감</Text>
-          <TextInput
-            accessibilityLabel="한 줄 소감"
-            testID="daily-log-memo-input"
-            style={styles.input}
-            value={memo}
-            onChangeText={setMemo}
-            editable={!saving}
-            multiline
-            maxLength={MEMO_MAX}
-            placeholder="무릎 느낌, 오늘의 컨디션 등을 적어보세요"
-            placeholderTextColor={COLORS.textPlaceholder}
-            textAlignVertical="top"
-          />
-          <Text style={styles.counter}>{memo.length}/{MEMO_MAX}</Text>
-
+    <Dialog
+      visible={visible}
+      title={`${dateLabel} 운동 일지`}
+      onClose={onClose}
+      busy={saving}
+      footer={
+        <>
           {!!error && (
             <Text testID="daily-log-error" style={styles.error} accessibilityRole="alert">
               {error}
             </Text>
           )}
-
           <View style={styles.actions}>
             <Button title="취소" variant="outline" size="md" onPress={onClose} disabled={saving} style={styles.actionBtn} />
-            <Button
-              title="저장"
-              size="md"
-              onPress={handleSave}
-              disabled={!dirty}
-              loading={saving}
-              style={styles.actionBtn}
-            />
+            <Button title="저장" size="md" onPress={handleSave} disabled={!dirty} loading={saving} style={styles.actionBtn} />
           </View>
+        </>
+      }
+    >
+      <View style={styles.form}>
+        <Text style={styles.label}>오늘 기분은 어땠나요?</Text>
+        <View style={styles.moodRow}>
+          {MOODS.map((m) => {
+            const selected = mood === m.value;
+            return (
+              <TouchableOpacity
+                key={m.value}
+                testID={`daily-log-mood-${m.value}`}
+                // 선택한 것을 다시 누르면 해제 — 기분은 비워 둘 수 있다.
+                onPress={() => setMood(selected ? null : m.value)}
+                disabled={saving}
+                style={[styles.moodBtn, selected && styles.moodBtnSelected]}
+                accessibilityRole="button"
+                accessibilityLabel={`${m.label}`}
+                accessibilityState={{ selected }}
+              >
+                <Text style={styles.moodEmoji}>{m.emoji}</Text>
+                <Text style={[styles.moodLabel, selected && styles.moodLabelSelected]} numberOfLines={1}>
+                  {m.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+        <Text style={styles.label}>한 줄 소감</Text>
+        <TextInput
+          accessibilityLabel="한 줄 소감"
+          testID="daily-log-memo-input"
+          style={styles.input}
+          value={memo}
+          onChangeText={setMemo}
+          editable={!saving}
+          multiline
+          maxLength={MEMO_MAX}
+          placeholder="무릎 느낌, 오늘의 컨디션 등을 적어보세요"
+          placeholderTextColor={COLORS.textPlaceholder}
+          textAlignVertical="top"
+        />
+        <Text style={styles.counter}>{memo.length}/{MEMO_MAX}</Text>
+      </View>
+    </Dialog>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: COLORS.overlay, justifyContent: 'center', padding: SPACING.lg },
-  sheet: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.lg,
-    gap: SPACING.sm,
-  },
-  title: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text, marginBottom: SPACING.xs },
+  form: { gap: SPACING.sm },
   label: { fontSize: FONT_SIZE.sm, fontWeight: '600', color: COLORS.textSecondary, marginTop: SPACING.xs },
   moodRow: { flexDirection: 'row', gap: SPACING.xs },
   moodBtn: {
@@ -163,6 +147,6 @@ const styles = StyleSheet.create({
   },
   counter: { alignSelf: 'flex-end', fontSize: FONT_SIZE.xs, color: COLORS.textMuted },
   error: { fontSize: FONT_SIZE.sm, color: COLORS.error },
-  actions: { flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.sm },
+  actions: { flexDirection: 'row', gap: SPACING.sm },
   actionBtn: { flex: 1 },
 });

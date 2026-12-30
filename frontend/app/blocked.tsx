@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ChevronLeft } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import CommunityRoute from '@/components/ui/CommunityRoute';
 import EmptyState from '@/components/ui/EmptyState';
 import LoadError from '@/components/ui/LoadError';
@@ -87,7 +88,7 @@ function BlockedScreen() {
           {items.map((m) => {
             const pending = busy.has(m.memberId);
             return (
-              <View key={m.memberId} style={styles.row}>
+              <Card key={m.memberId} style={styles.row}>
                 <View style={styles.avatar}><Text style={styles.avatarText}>{m.username.slice(0, 1)}</Text></View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.name} numberOfLines={1}>{m.username}</Text>
@@ -104,7 +105,7 @@ function BlockedScreen() {
                 >
                   <Text style={styles.btnText}>차단 해제</Text>
                 </TouchableOpacity>
-              </View>
+              </Card>
             );
           })}
         </ScrollView>
@@ -122,10 +123,7 @@ const styles = StyleSheet.create({
   title: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text },
   list: { paddingHorizontal: SPACING.xxl, paddingBottom: SPACING.xxxl },
   hint: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginBottom: SPACING.md },
-  row: {
-    flexDirection: 'row', alignItems: 'center', gap: SPACING.md, padding: SPACING.md, marginBottom: SPACING.sm,
-    backgroundColor: COLORS.card, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder,
-  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, padding: SPACING.md, marginBottom: SPACING.sm },
   avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.surfaceLight, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   name: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },

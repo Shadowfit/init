@@ -26,6 +26,7 @@ import {
   type LucideIcon,
 } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import { useAuthStore } from '@/stores/authStore';
 import { queryClient, queryKeys, STALE } from '@/lib/queryClient';
 import { useFocusQuery } from '@/lib/useFocusQuery';
@@ -178,7 +179,7 @@ export default function MyPageScreen() {
         </View>
 
         {/* 프로필 카드 */}
-        <View style={styles.profileCard}>
+        <Card style={styles.profileCard}>
           <View style={styles.avatar}>
             <Dumbbell size={26} color={COLORS.decor} strokeWidth={2} />
           </View>
@@ -186,7 +187,7 @@ export default function MyPageScreen() {
             <Text style={styles.email}>{profile?.username || user?.email || ''}</Text>
             <Text style={styles.memberLabel}>{user?.email || 'ShadowFit 회원'}</Text>
           </View>
-        </View>
+        </Card>
         {profileQuery.failed && !profile && (
           <LoadError
             message="내 운동 설정을 불러오지 못했어요. 네트워크를 확인해주세요."
@@ -239,7 +240,7 @@ export default function MyPageScreen() {
         </View>
 
         {ttsQuery.failed && !tts && <LoadError message="소리 설정을 불러오지 못했어요." onRetry={ttsQuery.reload} />}
-        <View style={styles.ttsCard}>
+        <Card style={styles.ttsCard}>
           <View style={styles.ttsRow}>
             <View style={styles.ttsLabelRow}>
               <Volume2 size={18} color={COLORS.decor} strokeWidth={2} />
@@ -284,7 +285,7 @@ export default function MyPageScreen() {
               </View>
             </View>
           )}
-        </View>
+        </Card>
 
         {/* 고객 지원 — 공지·문의·건강 안내·약관. 스토어 심사와 처리방침이 앱 안에서 찾을 수 있기를 요구한다. */}
         <View style={styles.sectionHeader}>
@@ -300,12 +301,11 @@ export default function MyPageScreen() {
           { Icon: FileText, label: '이용약관', onPress: () => { void openLegalDocument('terms'); } },
           { Icon: FileText, label: '개인정보 처리방침', onPress: () => { void openLegalDocument('privacy'); } },
         ] as { Icon: LucideIcon; label: string; badge?: string; onPress: () => void }[]).map(({ Icon, label, badge, onPress }) => (
-          <TouchableOpacity
+          <Card
             key={label}
             style={styles.menuItem}
             activeOpacity={0.7}
             onPress={onPress}
-            accessibilityRole="button"
             accessibilityLabel={badge ? `${label}, ${badge}` : label}
           >
             <View style={styles.menuLeft}>
@@ -314,7 +314,7 @@ export default function MyPageScreen() {
               {badge && <Text style={styles.menuBadge}>{badge}</Text>}
             </View>
             <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
-          </TouchableOpacity>
+          </Card>
         ))}
 
         {/* 로그아웃 */}
@@ -342,7 +342,7 @@ function InfoCard({ Icon, emoji, label, title, desc }: {
   desc?: string;
 }) {
   return (
-    <View style={styles.infoCard}>
+    <Card style={styles.infoCard}>
       {Icon ? (
         <Icon size={18} color={COLORS.decor} strokeWidth={2} />
       ) : emoji ? (
@@ -351,7 +351,7 @@ function InfoCard({ Icon, emoji, label, title, desc }: {
       <Text style={styles.infoLabel}>{label}</Text>
       <Text style={styles.infoTitle}>{title}</Text>
       {desc && <Text style={styles.infoDesc}>{desc}</Text>}
-    </View>
+    </Card>
   );
 }
 
@@ -366,18 +366,7 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text },
 
-  profileCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.lg,
-    backgroundColor: COLORS.card,
-    marginHorizontal: SPACING.xxl,
-    marginTop: SPACING.md,
-    padding: SPACING.xl,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-  },
+  profileCard: { flexDirection: 'row', alignItems: 'center', gap: SPACING.lg, marginHorizontal: SPACING.xxl, marginTop: SPACING.md, padding: SPACING.xl, borderRadius: RADIUS.lg },
   avatar: {
     width: 56,
     height: 56,
@@ -395,15 +384,7 @@ const styles = StyleSheet.create({
   infoEmoji: { fontSize: 18 },
 
   // TTS 카드
-  ttsCard: {
-    backgroundColor: COLORS.card,
-    marginHorizontal: SPACING.xxl,
-    marginBottom: SPACING.md,
-    padding: SPACING.lg,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-  },
+  ttsCard: { marginHorizontal: SPACING.xxl, marginBottom: SPACING.md },
   ttsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -447,32 +428,13 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.textSecondary },
   editBtn: { fontSize: FONT_SIZE.sm, color: COLORS.action },
 
-  infoCard: {
-    backgroundColor: COLORS.card,
-    marginHorizontal: SPACING.xxl,
-    marginBottom: SPACING.md,
-    padding: SPACING.lg,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-  },
+  infoCard: { marginHorizontal: SPACING.xxl, marginBottom: SPACING.md },
   infoIcon: { marginBottom: 4 },
   infoLabel: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted, marginBottom: 4 },
   infoTitle: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   infoDesc: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, marginTop: 2 },
 
-  menuItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: COLORS.card,
-    marginHorizontal: SPACING.xxl,
-    marginBottom: SPACING.md,
-    padding: SPACING.lg,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-  },
+  menuItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: SPACING.xxl, marginBottom: SPACING.md },
   menuLeft: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Target } from '@/components/ui/icons';
 import { COLORS } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import { Alert } from '@/utils/alert';
 import { queryClient, queryKeys } from '@/lib/queryClient';
 import { useFocusQuery } from '@/lib/useFocusQuery';
@@ -82,7 +83,7 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
   };
 
   return (
-    <View style={styles.goalCard}>
+    <Card style={styles.goalCard}>
       <View style={styles.goalHeading}>
         <Target size={20} color={COLORS.decor} strokeWidth={2} />
         <Text style={styles.goalEyebrow}>나의 운동 약속</Text>
@@ -161,6 +162,6 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
         </TouchableOpacity>
       )}
       <Text style={styles.goalFootnote}>완료한 운동만 세요. 쉬는 날에도 목표 설정은 유지돼요.</Text>
-    </View>
+    </Card>
   );
 }
