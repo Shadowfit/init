@@ -72,7 +72,8 @@ resource "aws_lambda_function" "alert_forwarder" {
 
   environment {
     variables = {
-      WEBHOOK_PARAM = local.alert_webhook_param
+      WEBHOOK_PARAM      = local.alert_webhook_param
+      SERVICE_STATUS_URL = "https://api.${local.site_domain}/service-status.json"
     }
   }
 }

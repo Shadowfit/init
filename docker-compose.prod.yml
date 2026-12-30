@@ -207,6 +207,8 @@ services:
       # 있으면 새 사진은 S3 로 간다(위 폴더는 그 전에 올라온 사진을 읽고 지우는 데만 쓴다). 값은 terraform 이 SSM 에 넣는다.
       FEED_PHOTO_S3_BUCKET: ${FEED_PHOTO_S3_BUCKET:-}
       FEED_PHOTO_S3_REGION: ${FEED_PHOTO_S3_REGION:-ap-northeast-2}
+      # 점검 안내(#1470). 폴더는 deploy.sh 가 물린다. 파일이 없는 것이 평소다.
+      SERVICE_STATUS_FILE: /var/run/shadowfit-status/service-status.json
     volumes:
       # 기준 영상 공유 — Spring 이 쓰고 shadowfit-ai 가 같은 경로로 읽는다(2026-09-17, dev 와 같은 구성).
       # 이미지가 아니라 호스트 폴더라 재배포해도 영상이 남는다. 전제는 같은 호스트.

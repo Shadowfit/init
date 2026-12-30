@@ -156,6 +156,8 @@ jobs:
         run: python infra/host/db/test_slow_query_report.py -v
       - name: 주간 운영 요약
         run: python infra/host/db/test_weekly_ops_report.py -v
+      - name: 점검 안내 도구 시험
+        run: python infra/host/maintenance/test_maintenance.py -v
       # 바인드 마운트 설정 파일을 내용 해시 경로에 두는 것(배포마다 MySQL 이 재생성되던 것) — 임시 폴더로 돈다.
       - name: 설정 파일 고정 경로(pin-conf)
         run: bash infra/host/conf/test-pin-conf.sh

@@ -10,6 +10,7 @@ import json
 import os
 import urllib.error
 import urllib.request
+from datetime import datetime, timezone
 from urllib.parse import urlparse
 
 import boto3
@@ -71,11 +72,36 @@ def text_of(raw: str) -> str:
     return f"ℹ️ {raw}"
 
 
-def build_payload(url: str, text: str) -> dict:
-    """Discord 는 content, Slack 은 text. 호스트로 가른다 — 둘 다 넣는 편법은 쓰지 않는다."""
+def in_maintenance(now: datetime) -> bool:
+    """지금이 점검 시간인가 (#1470). 앱이 읽는 안내 파일을 그대로 읽는다.
+
+    끝나는 시각이 지나면 파일이 남아 있어도 False 라 저절로 평소로 돌아간다. 못 읽으면 False — 진짜 장애일 때 조용해지면 안 된다.
+    """
+    url = os.environ.get("SERVICE_STATUS_URL", "")
+    if not url:
+        return False
+    try:
+        with urllib.request.urlopen(url, timeout=3) as res:
+            body = json.loads(res.read(4096))
+        return datetime.fromisoformat(body["startsAt"]) <= now < datetime.fromisoformat(body["endsAt"])
+    except Exception:  # 404(평소)·연결 실패·형식 오류가 모두 «점검 아님» 이다
+        return False
+
+
+def build_payload(url: str, text: str, quiet: bool = False) -> dict:
+    """Discord 는 content, Slack 은 text. 호스트로 가른다 — 둘 다 넣는 편법은 쓰지 않는다.
+
+    quiet: 점검 중. 버리지 않고 소리 없이 보낸다 — CloudWatch 는 상태가 바뀔 때만 알리므로, 버리면 점검이 끝난 뒤에도
+    이어지는 알람을 아무도 모른다.
+    """
     host = (urlparse(url).hostname or "").lower()
+    if quiet:
+        text = f"🔧 점검 중 — {text}"
     if host == "discord.com" or host.endswith(".discord.com") or host == "discordapp.com":
-        return {"content": text[:1900]}  # Discord 한도 2000자
+        payload = {"content": text[:1900]}  # Discord 한도 2000자
+        if quiet:
+            payload["flags"] = 4096  # SUPPRESS_NOTIFICATIONS
+        return payload
     return {"text": text}
 
 
@@ -96,10 +122,11 @@ def post(url: str, payload: dict) -> None:
 
 def handler(event, context):
     url = _webhook_url()
+    quiet = in_maintenance(datetime.now(timezone.utc))
     for record in event.get("Records", []):
         text = text_of(record["Sns"]["Message"])
         try:
-            post(url, build_payload(url, text))
+            post(url, build_payload(url, text, quiet))
         except urllib.error.HTTPError as e:
             # URL 은 메시지에 넣지 않는다. 예외를 올리면 SNS 가 비동기 호출을 재시도한다.
             raise RuntimeError(f"웹훅이 HTTP {e.code} 로 거절했다") from None

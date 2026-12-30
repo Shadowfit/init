@@ -8,6 +8,8 @@ import { COLORS } from '@/constants/Colors';
 import { decideAuthRoute } from '@/utils/authGuard';
 import { useAuthStore } from '@/stores/authStore';
 import OfflineBanner from '@/components/ui/OfflineBanner';
+import { useServiceStatusWatcher } from '@/lib/serviceStatus';
+import { API_BASE_URL } from '@/services/api';
 import { ErrorBoundary as RouterErrorBoundary, type ErrorBoundaryProps } from 'expo-router';
 import { initSentry, Sentry } from '@/lib/sentry';
 import { COMMUNITY_ENABLED } from '@/constants/features';
@@ -63,6 +65,7 @@ function RootLayout() {
 
 function RootLayoutNav() {
   const router = useRouter();
+  useServiceStatusWatcher(API_BASE_URL);
   const segments = useSegments();
   // 마이페이지 «정보 수정» 은 `/(onboarding)?edit=1` 로 들어온다 — 그 표시가 있을 때만 온보딩에 머문다(아래 4번).
   const { edit: onboardingEdit } = useGlobalSearchParams<{ edit?: string }>();

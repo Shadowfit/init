@@ -100,6 +100,14 @@ api.{$SITE_DOMAIN} {
 	handle @internal {
 		respond 404
 	}
+	# 점검 안내(#1470). 백엔드가 꺼져도 앱이 읽게 앞단이 직접 내보낸다. 파일이 없으면 404 이고, 그것이 평소다.
+	# 쓰고 지우는 것은 infra/host/maintenance/maintenance.py. 웹 빌드도 읽게 출처를 막지 않는다(비밀이 아니다).
+	handle /service-status.json {
+		root * /srv/status
+		header Cache-Control no-store
+		header Access-Control-Allow-Origin *
+		file_server
+	}
 	handle {
 		reverse_proxy shadowfit-backend:8080
 	}
