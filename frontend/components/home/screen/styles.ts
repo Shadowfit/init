@@ -77,6 +77,10 @@ export const styles = StyleSheet.create({
     borderColor: COLORS.cardBorder,
   },
   calendar: { borderRadius: RADIUS.lg },
+  calendarLegend: {
+    fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, textAlign: 'center',
+    paddingVertical: SPACING.sm, backgroundColor: COLORS.card,
+  },
 
   dateInfo: { paddingHorizontal: SPACING.xxl, paddingVertical: SPACING.lg },
   dateInfoText: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary },

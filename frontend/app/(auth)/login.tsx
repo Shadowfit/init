@@ -224,7 +224,9 @@ function SignupForm() {
   // 필수 동의 둘 — 이용약관·개인정보. 건강정보(키·몸무게) 동의는 가입이 아니라 온보딩에서 따로 받는다.
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [agreePrivacy, setAgreePrivacy] = useState(false);
+  const [agreeUsage, setAgreeUsage] = useState(false);
   const signup = useAuthStore((s) => s.signup);
+  const setUsageConsent = useAuthStore((s) => s.setUsageConsent);
 
   const validate = () => {
     const newErrors: typeof errors = {};
@@ -258,6 +260,8 @@ function SignupForm() {
           { type: 'PRIVACY', version: CONSENT_VERSION.PRIVACY },
         ],
       });
+      // 선택 동의는 가입 요청과 따로 보낸다 — 이것이 실패해도 가입은 되고, 마이페이지에서 켤 수 있다.
+      if (agreeUsage) await setUsageConsent(true).catch(() => {});
     } catch (caught) {
       const e = errorShape(caught);
       devError('[signup] status=', e.response?.status, 'data=', e.response?.data);
@@ -384,7 +388,7 @@ function SignupForm() {
             setAgreeTerms(next);
             setAgreePrivacy(next);
           }}
-          label="전체 동의"
+          label="필수 항목에 모두 동의합니다"
           testID="signup-consent-all"
         />
         <View style={styles.consentDivider} />
@@ -405,6 +409,18 @@ function SignupForm() {
           error={!!errors.consent}
         />
         {errors.consent ? <Text style={styles.consentError}>{errors.consent}</Text> : null}
+        <View style={styles.consentDivider} />
+        <Checkbox
+          checked={agreeUsage}
+          onToggle={() => setAgreeUsage((v) => !v)}
+          label="이용 기록 수집에 동의합니다"
+          tag="선택"
+          onView={() => openLegalDocument('privacy')}
+          testID="signup-consent-usage"
+        />
+        <Text style={styles.consentHint}>
+          운동 화면에서 어느 단계까지 했는지 기록해, 시작 과정의 불편한 곳을 고치는 데만 써요. 90일 뒤 지워요. 동의하지 않아도 운동은 똑같이 할 수 있고, 마이페이지에서 언제든 끌 수 있어요.
+        </Text>
       </View>
 
       <Button

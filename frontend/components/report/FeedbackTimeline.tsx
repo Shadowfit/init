@@ -101,7 +101,7 @@ export default function FeedbackTimeline({ sessionId, totalCount, hasScore }: Pr
 
 const styles = StyleSheet.create({
   wrap: { marginTop: SPACING.md },
-  toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: SPACING.sm },
+  toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48 },
   toggleText: { color: COLORS.action, fontSize: FONT_SIZE.sm, fontWeight: '700' },
   list: { paddingHorizontal: SPACING.lg, marginTop: SPACING.xs, padding: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, paddingVertical: SPACING.sm },

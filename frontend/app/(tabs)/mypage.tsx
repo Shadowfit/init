@@ -65,6 +65,8 @@ export default function MyPageScreen() {
   const logout = useAuthStore((s) => s.logout);
   const deleteAccount = useAuthStore((s) => s.deleteAccount);
   const user = useAuthStore((s) => s.user);
+  const usageAgreed = useAuthStore((s) => s.usageAgreed);
+  const setUsageConsent = useAuthStore((s) => s.setUsageConsent);
 
   const email = user?.email ?? '';
   const enabled = email !== '';
@@ -139,6 +141,21 @@ export default function MyPageScreen() {
     ]);
   };
 
+  // 이용 기록 수집(선택 동의, #1452). 스위치는 답이 온 뒤에 바뀐다 — 끄면 서버의 기록도 지워지므로 «껐다» 고 먼저 보이지 않게.
+  const [usageSaving, setUsageSaving] = useState(false);
+  const [usageFailed, setUsageFailed] = useState(false);
+  const handleUsageToggle = async (next: boolean) => {
+    setUsageSaving(true);
+    setUsageFailed(false);
+    try {
+      await setUsageConsent(next);
+    } catch {
+      setUsageFailed(true);
+    } finally {
+      setUsageSaving(false);
+    }
+  };
+
   const hasHealthInfo = profile != null && (profile.height != null || profile.weight != null || profile.workoutLevel != null);
 
   const [healthWithdrawn, setHealthWithdrawn] = useState(false);
@@ -202,7 +219,7 @@ export default function MyPageScreen() {
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* 헤더 */}
         <View style={styles.header}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로가기" onPress={() => router.back()}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로가기" onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
             <ChevronLeft size={20} color={COLORS.text} strokeWidth={2} />
           </TouchableOpacity>
           <Text style={styles.title}>마이페이지</Text>
@@ -318,6 +335,41 @@ export default function MyPageScreen() {
           )}
         </Card>
 
+        {/* 이용 기록 수집 — 서버에서 동의 여부를 받기 전에는 그리지 않는다 */}
+        {usageAgreed != null && (
+          <>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>이용 기록</Text>
+              <View />
+            </View>
+            <Card style={styles.ttsCard}>
+              <View style={styles.ttsRow}>
+                <View style={[styles.ttsLabelRow, styles.usageLabel]}>
+                  <View style={styles.usageLabel}>
+                    <Text style={styles.ttsTitle}>이용 기록 수집</Text>
+                    <Text style={styles.ttsDesc}>
+                      운동 화면에서 어느 단계까지 했는지 기록해 시작 과정을 고치는 데만 써요. 끄면 지금까지 모은 기록을 지우고, 운동은 똑같이 할 수 있어요.
+                    </Text>
+                  </View>
+                </View>
+                <Switch
+                  accessibilityLabel="이용 기록 수집"
+                  value={usageAgreed}
+                  disabled={usageSaving}
+                  onValueChange={handleUsageToggle}
+                  trackColor={{ false: COLORS.surfaceLight, true: COLORS.selected }}
+                  thumbColor={COLORS.text}
+                />
+              </View>
+            </Card>
+            {usageFailed && (
+              <Text style={styles.withdrawn} accessibilityLiveRegion="polite">
+                설정을 바꾸지 못했어요. 잠시 후 다시 시도해주세요.
+              </Text>
+            )}
+          </>
+        )}
+
         {/* 고객 지원 — 공지·문의·건강 안내·약관. 스토어 심사와 처리방침이 앱 안에서 찾을 수 있기를 요구한다. */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>고객 지원</Text>
@@ -427,6 +479,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
+  usageLabel: { flex: 1 },
   ttsLabelRow: {
     flexDirection: 'row',
     alignItems: 'center',

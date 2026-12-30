@@ -16,10 +16,10 @@ final class PoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelega
   var active = false
   var facing: AVCaptureDevice.Position = .front
   var modelPath: String?
-  var targetFps = 15 {
+  var targetFps = PoseFrameRules.defaultFps {
     didSet {
-      let fps = Double(min(30, max(1, targetFps)))
-      analysisQueue.async { [weak self] in self?.minGapSec = 1.0 / fps }
+      let fps = targetFps
+      analysisQueue.async { [weak self] in self?.gate.setFps(fps) }
     }
   }
   var maxPoses = 2
@@ -39,12 +39,11 @@ final class PoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelega
   // 실행 중 GPU 가 실패하면 같은 모델을 CPU 로 다시 만든다(안드로이드와 같다).
   private var landmarkerPath: String?
   private var landmarkerPoses = 2
-  private var landmarkerOnGpu = false
-  private var gpuBroken = false
-  private var minGapSec = 1.0 / 15
-  private var lastAcceptedSec: Double = -1
-  private var lastTsMs = -1
-  private var lastErrorCode: String?
+  private var landmarkerDelegate = "GPU"
+  private var fallback = DelegateFallback()
+  private var gate = FrameGate()
+  private var clock = FrameClock()
+  private var errors = ErrorOnce()
 
   required init(appContext: AppContext? = nil) {
     previewLayer = AVCaptureVideoPreviewLayer(session: session)
@@ -113,7 +112,8 @@ final class PoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelega
     var created: PoseLandmarker?
     var delegateUsed = "GPU"
     // GPU 가 안 되면 CPU 로 내려간다.
-    for delegate in (gpuBroken ? [Delegate.CPU] : [Delegate.GPU, Delegate.CPU]) {
+    for name in fallback.candidates() {
+      let delegate: Delegate = name == "GPU" ? .GPU : .CPU
       let options = PoseLandmarkerOptions()
       options.baseOptions.modelAssetPath = path
       options.baseOptions.delegate = delegate
@@ -125,7 +125,7 @@ final class PoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelega
       options.minTrackingConfidence = 0.5
       if let lm = try? PoseLandmarker(options: options) {
         created = lm
-        delegateUsed = delegate == .GPU ? "GPU" : "CPU"
+        delegateUsed = name
         break
       }
     }
@@ -136,8 +136,8 @@ final class PoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelega
     landmarker = lm
     landmarkerPath = path
     landmarkerPoses = poses
-    landmarkerOnGpu = delegateUsed == "GPU"
-    lastTsMs = -1
+    landmarkerDelegate = delegateUsed
+    clock.reset()
     let used = delegateUsed
     DispatchQueue.main.async { [weak self] in self?.onReady(["delegate": used]) }
   }
@@ -188,13 +188,9 @@ final class PoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelega
   func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
     guard let landmarker = landmarker else { return }
     let pts = CMSampleBufferGetPresentationTimeStamp(sampleBuffer).seconds
-    // 목표 fps 보다 촘촘한 프레임은 버린다(80% 여유).
-    if lastAcceptedSec >= 0 && pts - lastAcceptedSec < minGapSec * 0.8 { return }
-    lastAcceptedSec = pts
+    if !gate.accept(pts) { return }
     // detect(videoFrame:) 는 시각이 엄격히 늘어나야 한다.
-    var tMs = Int((pts * 1000).rounded(.down))
-    if tMs <= lastTsMs { tMs = lastTsMs + 1 }
-    lastTsMs = tMs
+    let tMs = clock.next(pts)
     guard let pixel = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
     let width = Double(CVPixelBufferGetWidth(pixel))
     let height = Double(CVPixelBufferGetHeight(pixel))
@@ -206,13 +202,12 @@ final class PoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelega
       let poses: [[[Double]]] = result.landmarks.map { pose in
         pose.map { p in [Double(p.x), Double(p.y), Double(p.z), p.visibility?.doubleValue ?? 0] }
       }
-      lastErrorCode = nil
+      errors.clear()
       let payload: [String: Any] = ["tMs": Double(tMs), "aspect": width / height, "poses": poses, "inferMs": inferMs]
       DispatchQueue.main.async { [weak self] in self?.onPose(payload) }
     } catch {
       // GPU 위임은 만들 때는 되고 돌릴 때 실패하는 기기가 있다 — CPU 로 다시 만들어 이어 간다.
-      if landmarkerOnGpu, !gpuBroken, let path = landmarkerPath {
-        gpuBroken = true
+      if let path = landmarkerPath, fallback.shouldRebuildOnCpu(activeDelegate: landmarkerDelegate) {
         buildLandmarker(path: path, poses: landmarkerPoses)
       } else {
         emitError("INFERENCE_FAILED", error.localizedDescription)
@@ -220,11 +215,9 @@ final class PoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelega
     }
   }
 
-  /// 같은 오류가 프레임마다 쏟아지지 않게, 코드가 바뀔 때만 올린다.
   private func emitError(_ code: String, _ message: String) {
     analysisQueue.async { [weak self] in
-      guard let self = self, self.lastErrorCode != code else { return }
-      self.lastErrorCode = code
+      guard let self = self, self.errors.shouldEmit(code) else { return }
       DispatchQueue.main.async { [weak self] in self?.onPoseError(["code": code, "message": message]) }
     }
   }

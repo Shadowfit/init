@@ -17,8 +17,14 @@ resource "aws_sns_topic" "alerts" {
 
 # ── 웹훅 전달 Lambda ───────────────────────────────────────────────────────────
 data "archive_file" "alert_forwarder" {
-  type        = "zip"
-  source_file = "${path.module}/lambda/alert_forwarder.py"
+  type = "zip"
+  dynamic "source" {
+    for_each = ["alert_forwarder.py", "recent_changes.py"]
+    content {
+      filename = source.value
+      content  = replace(file("${path.module}/lambda/${source.value}"), "\r\n", "\n") # Windows 와 CI 의 해시가 같게
+    }
+  }
   output_path = "${path.module}/.build/alert_forwarder.zip"
 
   # zip 에는 파일 권한도 들어간다. 고정하지 않으면 Windows(0666)와 리눅스 CI(0644)의 해시가 달라, 코드가 같아도
@@ -52,6 +58,17 @@ data "aws_iam_policy_document" "alert_forwarder" {
     actions   = ["ssm:GetParameter"]
     resources = ["arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter${local.alert_webhook_param}"]
   }
+  # 알람에 «최근 24시간에 바뀐 것» 을 붙인다(#1474, lambda/recent_changes.py). 둘 다 읽기만 한다.
+  statement {
+    sid       = "ReadChangeEvents"
+    actions   = ["cloudtrail:LookupEvents"]
+    resources = ["*"] # 이 API 는 리소스를 좁힐 수 없다
+  }
+  statement {
+    sid       = "ReadAdminChangeLog"
+    actions   = ["logs:FilterLogEvents"]
+    resources = [aws_cloudwatch_log_group.containers.arn, "${aws_cloudwatch_log_group.containers.arn}:*"]
+  }
 }
 
 resource "aws_iam_role_policy" "alert_forwarder" {
@@ -67,12 +84,14 @@ resource "aws_lambda_function" "alert_forwarder" {
   handler          = "alert_forwarder.handler"
   filename         = data.archive_file.alert_forwarder.output_path
   source_code_hash = data.archive_file.alert_forwarder.output_base64sha256
-  timeout          = 15
+  timeout          = 30 # 점검 확인 3초 + 최근 변경 읽기 9초 + 웹훅 10초
   memory_size      = 128
 
   environment {
     variables = {
-      WEBHOOK_PARAM = local.alert_webhook_param
+      WEBHOOK_PARAM      = local.alert_webhook_param
+      SERVICE_STATUS_URL = "https://api.${local.site_domain}/service-status.json"
+      LOG_GROUP          = aws_cloudwatch_log_group.containers.name
     }
   }
 }
@@ -200,6 +219,14 @@ locals {
       ok        = false
       text      = "가리키는 행이 없는 사진·영상 파일이 생겼다(탈퇴 회원 사진일 수 있다). 백엔드 로그 «파일과 DB 가 어긋난다» · «삭제 실패»"
     }
+    # 정확도가 아니라 «달라졌다» 는 신호다(#1429). 회원 구성이 바뀌어도 울린다.
+    judgement-drift = {
+      metric    = "JudgementDriftNew"
+      statistic = "Sum"
+      threshold = 0
+      ok        = false
+      text      = "최근 7일의 스쿼트 횟수나 점수가 그 앞 28일과 크게 달라졌다. 어떤 값인지: 백엔드 로그 «판정이 달라졌다»"
+    }
     http-5xx = {
       metric    = "Http5xx"
       statistic = "Sum"
@@ -215,6 +242,17 @@ locals {
       periods   = 2
       ok        = true
       text      = "평균 응답이 1초를 넘는 주소가 2분째 있다(5xx 가 없어도 운다). 어느 주소인지: journalctl -u shadowfit-outbox-metric --since -10min | grep SlowestUriMs"
+    }
+    # 앱이 AI 로 바로 보내는 요청(#1661). slow-response 는 백엔드의 응답만 본다.
+    # Claude 선택(사용자 미확정): 1분에 5건. 앱은 답을 8초까지만 기다리고 한 번에 하나씩 보내므로, 한 명만 운동해도 1분에 7건쯤 걸린다.
+    ai-slow-requests = {
+      metric    = "AiSlowRequests"
+      statistic = "Sum"
+      threshold = 4
+      period    = 60
+      periods   = 2
+      ok        = true
+      text      = "AI 가 운동 화면의 좌표 요청에 1초 넘게 걸려 답한 것이 1분에 5건 이상, 2분째다. 횟수와 음성이 늦는다. 확인: docker stats --no-stream · docker logs --since 5m shadowfit-ai-nginx"
     }
     ai-circuit-open = {
       metric    = "CircuitOpen"
