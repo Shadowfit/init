@@ -19,7 +19,7 @@ class Report(unittest.TestCase):
         d = tempfile.TemporaryDirectory()
         self.addCleanup(d.cleanup)
         self.state = Path(d.name, "table-sizes.json")
-        env = {"STATE_DIR": d.name, "AWS_REGION": "ap-northeast-2", "ALERT_TOPIC_ARN": "arn:x"}
+        env = {"STATE_DIR": d.name, "DATA_MOUNT": d.name, "AWS_REGION": "ap-northeast-2", "ALERT_TOPIC_ARN": "arn:x"}
         for p in (mock.patch.dict(os.environ, env), mock.patch.object(base, "run", self.fake), mock.patch("builtins.print")):
             p.start()
             self.addCleanup(p.stop)
@@ -55,6 +55,19 @@ class Report(unittest.TestCase):
     def test_dry_run_sends_nothing(self):
         r.main(["--dry-run"])
         self.assertEqual((self.sent, self.state.exists()), ([], False))
+
+    def test_days_left(self):
+        gb = 1024 ** 3
+        text = r.disk_line([["2026-12-01", 10 * gb], ["2026-12-11", 20 * gb]], 100 * gb)
+        self.assertIn("최근 10일 하루 +1,024.0MB → 85% 65일 뒤, 가득 80일 뒤", text)
+        self.assertIn("다음 주부터", r.disk_line([["2026-12-01", gb]], 100 * gb))
+        self.assertIn("늘지 않았다", r.disk_line([["2026-12-01", 2 * gb], ["2026-12-08", gb]], 100 * gb))
+        self.assertIn("85% 넘었다", r.disk_line([["2026-12-01", 80 * gb], ["2026-12-08", 90 * gb]], 100 * gb))
+
+    def test_missing_mount_still_sends(self):
+        with mock.patch.dict(os.environ, {"DATA_MOUNT": str(self.state.parent / "none")}):
+            r.main([])
+        self.assertIn("못 읽었다", self.sent[0])
 
 
 if __name__ == "__main__":
