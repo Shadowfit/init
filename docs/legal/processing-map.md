@@ -100,7 +100,7 @@
 | `session_feedback_logs` | `id`, `session_id`, `rep_number`, `feedback_type`, `sync_rate_at_trigger`, `occurred_at`, `created_at` | 1절 운동 기록 |
 | `verdict_reports` | `id`, `session_id`, `rep_counted`, `rep_no`, `reason`, `ai_good`, `ai_sync_rate`, `ai_knee_angle`, `ai_feedback`, `ai_reject_reason`, `created_at`, `truth`, `reviewed_at`, `reviewed_by` | 1절 판정 오류 신고 |
 | `daily_logs` | `id`, `member_id`, `log_date`, `memo`, `total_exercise_time`, `total_calories`, `mood`, `created_at`, `updated_at` | 1절 운동 기록(메모·기분) |
-| `session_reports` | `id`, `member_id`, `session_id`, `summary`, `detailed_analysis`, `improvement_tips`, `comparison_with_previous`, `created_at`, `updated_at` | 1절 운동 기록 |
+| `session_reports` | `id`, `member_id`, `session_id`, `detailed_analysis`, `improvement_tips`, `created_at`, `updated_at` | 1절 운동 기록 |
 | `session_report_poses` | `report_id`, `joint_coordinates` | 3절 리포트의 좌표 |
 | `weekly_reports` | `id`, `member_id`, `period_start`, `period_end`, `summary_source`, `summary`, `cited_metrics`, `generation_model`, `prompt_version`, `fallback_reason`, `generated_at`, `created_at` | 1절 운동 기록, 5절 Gemini |
 | `goals` | `id`, `member_id`, `goal_type`, `target_value`, `created_at`, `updated_at` | 1절 운동 기록(주간 목표) |
