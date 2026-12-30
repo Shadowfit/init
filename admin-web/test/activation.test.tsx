@@ -22,7 +22,7 @@ function dashboard(activation: { status?: number; body?: unknown }) {
   fakeServer((c) => ({
     '/admin/stats/overview': { body: OVERVIEW }, '/admin/stats/daily': { body: [] },
     '/admin/stats/community': { body: COMMUNITY }, '/admin/sessions': { body: page([]) },
-    '/admin/stats/activation': activation, '/admin/daily-jobs': { body: [] },
+    '/admin/stats/activation': activation, '/admin/stats/exercise-funnel': { body: { from: '', to: '', agreedMembers: 0, stages: [] } }, '/admin/daily-jobs': { body: [] },
   })[c.path]);
   open('/');
 }

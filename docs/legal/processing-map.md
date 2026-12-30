@@ -28,7 +28,8 @@
 | 1-9 | 주간 목표 | 맞음(코드) | `goals`. 저장하는데 1절에 없어 이번에 추가함 |
 | 1-10 | 카메라 화면은 휴대폰 안에서만 분석하고 보내거나 저장하지 않음 | 맞음(코드) | 사진을 받던 API 를 2026-12-20 에 삭제. AI 서버는 `POST /api/v1/pose/frames` 로 좌표만 받음(`test_pose_frames.py`). 휴대폰의 통신을 가로채 보지는 않음 |
 | 1-11 | 카메라는 안내를 확인하고 허용한 경우에만 사용 | 맞음(코드) | `app/(tabs)/exercise.tsx` 권한 화면 |
-| 2-1 | 이용 목적 여섯 가지 | 맞음(코드) | 광고·분석 도구가 없음(`frontend/package.json`) |
+| 1-12 | 이용 기록은 선택 동의한 이용자의 것만, 정해진 이름과 값만 | 맞음(시험) | `AppEventIntegrationTest`, `AppEventContractTest`, `appEvents.test.cjs` |
+| 2-1 | 이용 목적 일곱 가지 | 맞음(코드) | 광고·분석 도구가 없음(`frontend/package.json`) |
 | 3-1 | 계정, 건강정보, 운동 기록, 모임 활동은 탈퇴 시 삭제 | 맞음(시험) | `MemberDeletionCascadeIntegrationTest`, `GroupWithdrawalIntegrationTest`, `WithdrawalPurgeOutboxIntegrationTest` |
 | 3-2 | 동의를 거둔 기록은 다시 동의하거나 탈퇴하면 삭제 | 맞음(시험) | `HealthConsentWithdrawalRaceTest` |
 | 3-3 | 응원 알림의 문구는 받은 사람이 탈퇴할 때까지 | 맞음(코드) | `notifications.sender_id` 만 비움 |
@@ -41,11 +42,13 @@
 | 3-10 | 운영 기록은 7일, 실패는 90일 | 맞음(시험) | `OutboxRetentionCleanerIntegrationTest` |
 | 3-11 | 운영 로그는 14일 | 맞음(코드) | `infra/terraform/ops.tf` 의 `retention_in_days` |
 | 3-12 | 탈퇴 처리 기록은 40일 | **다름** | DB 는 맞음(`ErasureReplayIntegrationTest`). 같은 내용을 옮겨 둔 S3 파일의 기간은 확인 못 함 |
+| 3-13 | 이용 기록은 90일. 동의를 거두거나 탈퇴하면 바로 | 맞음(시험) | `AppFunnelMySqlTest`, `AppEventIntegrationTest` |
 | 4-1 | 탈퇴하면 글과 사진을 삭제 | 맞음(시험) | `GroupWithdrawalIntegrationTest` |
 | 4-2 | 실패하면 성공할 때까지 다시 시도 | 맞음(시험) | `WithdrawalPurgeOutboxIntegrationTest`. 늦어지면 `member_purge_overdue` 알람 |
 | 4-3 | 그룹장은 먼저 넘겨야 함 | 맞음(시험) | `GroupWithdrawalIntegrationTest` |
 | 4-4 | 건강정보 동의를 거두면 키·몸무게·운동 수준·칼로리 삭제 | 맞음(시험) | `HealthConsentWithdrawalRaceTest`. **목표(페르소나)는 남음** — 문장에도 넣지 않음 |
 | 4-5 | 백업에 최대 37일 남고 복원하면 다시 삭제 | 맞음(시험) | `scripts/backup/test-backup-restore.sh`, `ErasureReplayIntegrationTest`. S3 의 실제 삭제는 보지 못함 |
+| 4-6 | 이용 기록 수집을 끄면 모은 기록을 삭제하고 더 모으지 않음 | 맞음(시험) | `AppEventIntegrationTest`, `usageConsent.test.tsx`. 백업을 되돌린 경우는 [복구 순서](../21-backup-and-restore.md) 5번이 지움 |
 | 5-1 | Gemini 에 집계한 숫자만 | 맞음(시험) | `OutboundPayloadTest` |
 | 5-2 | Expo 에 토큰과 알림 내용 | 맞음(시험) | `OutboundPayloadTest` |
 | 5-3 | 메일 업체에 이메일과 코드 | 맞음(코드) | `PasswordResetMailer`. 업체는 정하지 않음 |
@@ -62,7 +65,7 @@
 | 7-5 | 접근 권한 통제, 접속 기록 보관 | 확인 못 함 | 관리자 권한은 확인됨. 접속 기록은 [#1404](https://github.com/Shadowfit/init/issues/1404) |
 | 8-1 | 만 14세 미만은 가입할 수 없음 | 맞음(시험) | `SignupAgePolicyTest`. 거짓 날짜는 막지 못함 |
 
-**44개 중 맞음 37(시험 20, 코드 17), 다름 4, 확인 못 함 3.** «다름» 4개는 동작이나 운영을 정해야 합니다.
+**47개 중 맞음 40(시험 23, 코드 17), 다름 4, 확인 못 함 3.** «다름» 4개는 동작이나 운영을 정해야 합니다.
 
 - 1-3: `consent.enforce` 를 언제 켤지([서비스 정책](../26-service-policy.md) 정할 것 2)
 - 1-5: 첫 출시에서 모임 API 도 닫을지
@@ -84,6 +87,7 @@
 | `password_reset_codes` | `member_id`, `code_hash`, `expires_at`, `attempts` | 5절 재설정 메일 |
 | `member_consents` | `id`, `member_id`, `consent_type`, `version`, `agreed_at`, `withdrawn_at`, `active` | 3절 동의 기록 |
 | `health_consent_withdrawals` | `member_id`, `withdrawn_at` | 3절 동의를 거둔 기록 |
+| `app_events` | `id`, `member_id`, `event_id`, `attempt_id`, `name`, `choice`, `detail`, `ref_id`, `occurred_at`, `received_at`, `app_version` | 1절 이용 기록(선택) |
 | `member_blocks` | `id`, `blocker_id`, `blocked_id`, `created_at` | 1절 모임 |
 | `member_erasures` | `member_id`, `member_created_at`, `erased_at` | 3절 탈퇴 처리 기록 |
 | `inquiries` | `id`, `member_id`, `category`, `content`, `created_at`, `answer`, `answered_at`, `answered_by`, `answer_read_at`, `diag_app_version`, `diag_os`, `diag_device`, `diag_pose_model`, `diag_fps`, `diag_network`, `diag_error_id`, `cause`, `issue_number`, `first_answered_at`, `resolved_at` | 1절 문의 |

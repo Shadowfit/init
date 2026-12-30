@@ -22,4 +22,6 @@ it('달력 점을 점수와 단계로 읽는다. 점수가 없으면 기록만 �
   expect(marked['2026-12-01'].accessibilityLabel).toBe('운동 기록 있음, 평균 싱크로율 72%, 조금 더');
   expect(marked['2026-12-02'].accessibilityLabel).toBe('운동 기록 있음');
   expect(marked['2026-12-03']).toBeUndefined();
+  // 흑백에서도 갈리는 기호(#1549)
+  expect([marked['2026-12-01'].symbol, marked['2026-12-02'].symbol]).toEqual(['▲', '○']);
 });
