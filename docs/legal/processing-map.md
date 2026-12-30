@@ -86,7 +86,7 @@
 | `health_consent_withdrawals` | `member_id`, `withdrawn_at` | 3절 동의를 거둔 기록 |
 | `member_blocks` | `id`, `blocker_id`, `blocked_id`, `created_at` | 1절 모임 |
 | `member_erasures` | `member_id`, `member_created_at`, `erased_at` | 3절 탈퇴 처리 기록 |
-| `inquiries` | `id`, `member_id`, `category`, `content`, `created_at`, `answer`, `answered_at`, `answered_by`, `answer_read_at`, `diag_app_version`, `diag_os`, `diag_device`, `diag_pose_model`, `diag_fps`, `diag_network`, `diag_error_id` | 1절 문의 |
+| `inquiries` | `id`, `member_id`, `category`, `content`, `created_at`, `answer`, `answered_at`, `answered_by`, `answer_read_at`, `diag_app_version`, `diag_os`, `diag_device`, `diag_pose_model`, `diag_fps`, `diag_network`, `diag_error_id`, `cause`, `issue_number`, `first_answered_at`, `resolved_at` | 1절 문의 |
 | `trainer_assignments` | `id`, `trainer_id`, `user_id`, `created_at` | **없음.** 회원 화면이 없는 기능(담당 트레이너)이라 켤 때 추가 |
 | `exercise_sessions` | `id`, `member_id`, `exercise_id`, `reference_source`, `start_time`, `end_time`, `last_active_at`, `total_reps`, `avg_sync_rate`, `max_sync_rate`, `min_sync_rate`, `calories_burned`, `difficulty_level`, `target_reps_per_set`, `target_sets`, `status`, `version`, `created_at`, `session_nonce`, `ai_instance_endpoint`, `squat_depth_mode`, `measurement_status`, `completed_without_ai`, `analysis_source`, `pose_model`, `judgement_rule` | 1절 운동 기록 |
 | `exercise_session_sets` | `session_id`, `set_no`, `reps`, `avg_sync_rate`, `started_sec`, `ended_sec` | 1절 운동 기록 |

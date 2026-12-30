@@ -2,7 +2,7 @@
 
 <!-- 손으로 고치지 않는다. 설명은 data-dictionary.json 에서 고치고 `python .github/scripts/data_dictionary.py` 로 다시 만든다. -->
 
-`V61` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 39개, 컬럼 336개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
+`V62` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 39개, 컬럼 340개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
 
 ## 관계도
 
@@ -122,7 +122,7 @@ erDiagram
 | `member_id` | bigint |  |  | 인덱스, FK → users.id | 문의한 회원 |
 | `category` | varchar(20) |  |  |  | 문의 분류(InquiryCategory) |
 | `content` | varchar(1000) |  |  |  | 문의 내용 |
-| `created_at` | datetime |  |  |  | 문의한 시각 |
+| `created_at` | datetime |  |  | 인덱스 | 문의한 시각 |
 | `answer` | varchar(1000) | O |  |  | 답변. NULL = 답변 대기. 다시 답하면 덮어쓴다 |
 | `answered_at` | datetime | O |  | 인덱스 | 답한 시각 |
 | `answered_by` | varchar(100) | O |  |  | 답한 관리자 이메일. 회원에게 보내지 않는다 |
@@ -134,6 +134,10 @@ erDiagram
 | `diag_fps` | decimal(5,1) | O |  |  | 모델을 고를 때 잰 초당 처리 장수 |
 | `diag_network` | varchar(20) | O |  |  | 연결 종류(wifi, cellular, none, other) |
 | `diag_error_id` | varchar(64) | O |  |  | 마지막 서버 오류의 문의 번호(X-Request-Id) |
+| `cause` | varchar(20) | O |  |  | 관리자가 고른 원인(InquiryCause). NULL = 아직 안 고름 |
+| `issue_number` | int | O |  |  | 이어진 GitHub 이슈 번호 |
+| `first_answered_at` | datetime | O |  |  | 처음 답한 시각. NULL = 답변 전이거나 V62 전에 답함 |
+| `resolved_at` | datetime | O |  |  | 원인이 해결된 시각. NULL = 아직 |
 
 ### member_blocks
 

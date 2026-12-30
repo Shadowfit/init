@@ -464,6 +464,11 @@
             "enum" : [ "ACCOUNT", "WORKOUT", "BUG", "SUGGESTION", "OTHER" ],
             "type" : "string"
           },
+          "cause" : {
+            "description" : "관리자가 고른 원인. null = 아직 안 고름",
+            "enum" : [ "USAGE", "BUG", "REQUEST", "ACCOUNT", "UNKNOWN" ],
+            "type" : [ "string", "null" ]
+          },
           "content" : {
             "type" : "string"
           },
@@ -483,15 +488,24 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "issueNumber" : {
+            "description" : "이어진 GitHub 이슈 번호",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "memberId" : {
             "format" : "int64",
             "type" : "integer"
+          },
+          "resolved" : {
+            "description" : "원인까지 해결됐다",
+            "type" : "boolean"
           },
           "username" : {
             "type" : "string"
           }
         },
-        "required" : [ "answer", "answerRead", "answeredAt", "answeredBy", "category", "content", "createdAt", "diagnostics", "email", "id", "memberId", "username" ],
+        "required" : [ "answer", "answerRead", "answeredAt", "answeredBy", "category", "cause", "content", "createdAt", "diagnostics", "email", "id", "issueNumber", "memberId", "resolved", "username" ],
         "type" : "object"
       },
       "AdminMemberDeleteRequestDto" : {
@@ -1401,6 +1415,36 @@
         "required" : [ "name" ],
         "type" : "object"
       },
+      "CauseRow" : {
+        "properties" : {
+          "cause" : {
+            "description" : "null = 아직 안 고름",
+            "enum" : [ "USAGE", "BUG", "REQUEST", "ACCOUNT", "UNKNOWN" ],
+            "type" : [ "string", "null" ]
+          },
+          "count" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "firstAnswerMinutes" : {
+            "description" : "첫 답변까지 걸린 분의 중앙값. 답한 것이 없으면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "resolveMinutes" : {
+            "description" : "해결까지 걸린 분의 중앙값. 해결된 것이 없으면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "unresolved" : {
+            "description" : "아직 해결되지 않은 수",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cause", "count", "firstAnswerMinutes", "resolveMinutes", "unresolved" ],
+        "type" : "object"
+      },
       "CheerRequestDto" : {
         "description" : "응원 보내기 req dto",
         "properties" : {
@@ -2292,9 +2336,42 @@
             "maxLength" : 1000,
             "minLength" : 0,
             "type" : "string"
+          },
+          "triage" : {
+            "$ref" : "#/components/schemas/InquiryTriageDto",
+            "description" : "원인과 처리 상태. 없으면 지금 값을 그대로 둔다",
+            "type" : "null"
           }
         },
         "required" : [ "answer" ],
+        "type" : "object"
+      },
+      "InquiryCauseStatsDto" : {
+        "properties" : {
+          "causes" : {
+            "description" : "많은 순",
+            "items" : {
+              "$ref" : "#/components/schemas/CauseRow"
+            },
+            "type" : "array"
+          },
+          "issues" : {
+            "description" : "문의가 이어진 GitHub 이슈. 많은 순",
+            "items" : {
+              "$ref" : "#/components/schemas/IssueRow"
+            },
+            "type" : "array"
+          },
+          "month" : {
+            "example" : "2026-12",
+            "type" : "string"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "causes", "issues", "month", "total" ],
         "type" : "object"
       },
       "InquiryCreateRequestDto" : {
@@ -2406,6 +2483,28 @@
         "required" : [ "seenUntil" ],
         "type" : "object"
       },
+      "InquiryTriageDto" : {
+        "properties" : {
+          "cause" : {
+            "description" : "USAGE · BUG · REQUEST · ACCOUNT · UNKNOWN",
+            "enum" : [ "USAGE", "BUG", "REQUEST", "ACCOUNT", "UNKNOWN" ],
+            "type" : "string"
+          },
+          "issueNumber" : {
+            "description" : "이어진 GitHub 이슈 번호",
+            "format" : "int32",
+            "maximum" : 9999999,
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
+          },
+          "resolved" : {
+            "description" : "원인까지 해결됐는가. 버그는 답한 뒤에도 고쳐질 때까지 false 로 둔다",
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "cause" ],
+        "type" : "object"
+      },
       "IntensityTrendResponseDto" : {
         "properties" : {
           "sufficientData" : {
@@ -2466,6 +2565,20 @@
           }
         },
         "required" : [ "inviteCode" ],
+        "type" : "object"
+      },
+      "IssueRow" : {
+        "properties" : {
+          "count" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "issueNumber" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "count", "issueNumber" ],
         "type" : "object"
       },
       "Item" : {
@@ -5345,6 +5458,34 @@
         "tags" : [ "관리자 - 문의" ]
       }
     },
+    "/admin/inquiries/causes" : {
+      "get" : {
+        "description" : "month 는 yyyy-MM. 없으면 이번 달.",
+        "operationId" : "causes",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "month",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InquiryCauseStatsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "한 달 동안 온 문의의 원인별 수와 걸린 시간",
+        "tags" : [ "관리자 - 문의" ]
+      }
+    },
     "/admin/inquiries/{id}/answer" : {
       "put" : {
         "description" : "고친 답변도 회원에게 «답변 도착» 으로 다시 보인다. 없는 문의 404(IQ002).",
@@ -5374,6 +5515,38 @@
           }
         },
         "summary" : "답변 (다시 쓰면 덮어쓴다)",
+        "tags" : [ "관리자 - 문의" ]
+      }
+    },
+    "/admin/inquiries/{id}/triage" : {
+      "put" : {
+        "description" : "답변은 그대로라 회원에게 «답변 도착» 이 다시 뜨지 않는다. 없는 문의 404(IQ002).",
+        "operationId" : "triage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InquiryTriageDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "원인·이슈 번호·해결 여부만 바꾸기",
         "tags" : [ "관리자 - 문의" ]
       }
     },

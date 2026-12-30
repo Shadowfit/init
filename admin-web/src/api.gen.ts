@@ -329,6 +329,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/inquiries/causes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 한 달 동안 온 문의의 원인별 수와 걸린 시간
+         * @description month 는 yyyy-MM. 없으면 이번 달.
+         */
+        get: operations["causes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/inquiries/{id}/answer": {
         parameters: {
             query?: never;
@@ -342,6 +362,26 @@ export interface paths {
          * @description 고친 답변도 회원에게 «답변 도착» 으로 다시 보인다. 없는 문의 404(IQ002).
          */
         put: operations["answer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inquiries/{id}/triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 원인·이슈 번호·해결 여부만 바꾸기
+         * @description 답변은 그대로라 회원에게 «답변 도착» 이 다시 뜨지 않는다. 없는 문의 404(IQ002).
+         */
+        put: operations["triage"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2585,6 +2625,11 @@ export interface components {
             answeredBy: string | null;
             /** @enum {string} */
             category: "ACCOUNT" | "WORKOUT" | "BUG" | "SUGGESTION" | "OTHER";
+            /**
+             * @description 관리자가 고른 원인. null = 아직 안 고름
+             * @enum {string|null}
+             */
+            cause: "USAGE" | "BUG" | "REQUEST" | "ACCOUNT" | "UNKNOWN" | null;
             content: string;
             /** Format: date-time */
             createdAt: string;
@@ -2593,8 +2638,15 @@ export interface components {
             email: string;
             /** Format: int64 */
             id: number;
+            /**
+             * Format: int32
+             * @description 이어진 GitHub 이슈 번호
+             */
+            issueNumber: number | null;
             /** Format: int64 */
             memberId: number;
+            /** @description 원인까지 해결됐다 */
+            resolved: boolean;
             username: string;
         };
         AdminMemberDeleteRequestDto: {
@@ -3193,6 +3245,30 @@ export interface components {
              */
             name: string;
         };
+        CauseRow: {
+            /**
+             * @description null = 아직 안 고름
+             * @enum {string|null}
+             */
+            cause: "USAGE" | "BUG" | "REQUEST" | "ACCOUNT" | "UNKNOWN" | null;
+            /** Format: int64 */
+            count: number;
+            /**
+             * Format: int64
+             * @description 첫 답변까지 걸린 분의 중앙값. 답한 것이 없으면 null
+             */
+            firstAnswerMinutes: number | null;
+            /**
+             * Format: int64
+             * @description 해결까지 걸린 분의 중앙값. 해결된 것이 없으면 null
+             */
+            resolveMinutes: number | null;
+            /**
+             * Format: int64
+             * @description 아직 해결되지 않은 수
+             */
+            unresolved: number;
+        };
         /** @description 응원 보내기 req dto */
         CheerRequestDto: {
             /**
@@ -3733,6 +3809,18 @@ export interface components {
         InquiryAnswerRequestDto: {
             /** @description 답변(1000자). 이미 답했으면 덮어쓴다 */
             answer: string;
+            /** @description 원인과 처리 상태. 없으면 지금 값을 그대로 둔다 */
+            triage?: components["schemas"]["InquiryTriageDto"];
+        };
+        InquiryCauseStatsDto: {
+            /** @description 많은 순 */
+            causes: components["schemas"]["CauseRow"][];
+            /** @description 문의가 이어진 GitHub 이슈. 많은 순 */
+            issues: components["schemas"]["IssueRow"][];
+            /** @example 2026-12 */
+            month: string;
+            /** Format: int64 */
+            total: number;
         };
         InquiryCreateRequestDto: {
             /**
@@ -3782,6 +3870,20 @@ export interface components {
              */
             seenUntil: string;
         };
+        InquiryTriageDto: {
+            /**
+             * @description USAGE · BUG · REQUEST · ACCOUNT · UNKNOWN
+             * @enum {string}
+             */
+            cause: "USAGE" | "BUG" | "REQUEST" | "ACCOUNT" | "UNKNOWN";
+            /**
+             * Format: int32
+             * @description 이어진 GitHub 이슈 번호
+             */
+            issueNumber?: number | null;
+            /** @description 원인까지 해결됐는가. 버그는 답한 뒤에도 고쳐질 때까지 false 로 둔다 */
+            resolved?: boolean;
+        };
         IntensityTrendResponseDto: {
             sufficientData: boolean;
             weeklyTrend: components["schemas"]["WeeklyIntensity"][];
@@ -3820,6 +3922,12 @@ export interface components {
         InviteCodeResponseDto: {
             /** @description 코드 참여용 초대 코드 (8자리) */
             inviteCode: string;
+        };
+        IssueRow: {
+            /** Format: int64 */
+            count: number;
+            /** Format: int32 */
+            issueNumber: number;
         };
         /** @description 피드 항목 */
         Item: {
@@ -5572,6 +5680,28 @@ export interface operations {
             };
         };
     };
+    causes: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InquiryCauseStatsDto"];
+                };
+            };
+        };
+    };
     answer: {
         parameters: {
             query?: never;
@@ -5584,6 +5714,30 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["InquiryAnswerRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    triage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InquiryTriageDto"];
             };
         };
         responses: {
