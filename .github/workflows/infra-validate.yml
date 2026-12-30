@@ -112,6 +112,22 @@ jobs:
       - name: 규칙 시험 (.tf 파일 검사)
         run: python test_rules.py -v
 
+      # 기성 보안 검사 도구에서 고른 규칙(.checkov.yaml). checkov 는 못 읽는 파일을 건너뛰고 «통과» 하므로 읽기 오류도 실패로 본다.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: 보안 검사 (checkov)
+        run: |
+          pip install -q checkov==3.4.20
+          code=0
+          checkov -d . --config-file .checkov.yaml > checkov.txt 2>&1 || code=$?
+          cat checkov.txt
+          if grep -q 'Parsing errors' checkov.txt; then
+            echo "::error::checkov 가 못 읽은 파일이 있다 — 그 파일은 검사되지 않았다"
+            exit 1
+          fi
+          exit "$code"
+
   # 알림 경로의 파이썬 — 알람 전달 Lambda(SNS → Discord), 배포 결과 글(§1-13), Terraform 어긋남 글. AWS 없이 돈다.
   # 이 둘은 원래 CI 에서 안 돌았다(Lambda 시험은 손으로만).
   alert-scripts:
