@@ -207,7 +207,7 @@ export default function ExerciseScreen() {
   if (!permission) {
     return (
       <View style={styles.center}>
-        <Text style={styles.permText}>카메라 연결 중...</Text>
+        <Text style={styles.permText}>카메라 연결 중…</Text>
       </View>
     );
   }

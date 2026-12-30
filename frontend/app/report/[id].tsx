@@ -278,7 +278,7 @@ export default function ReportScreen() {
           activeOpacity={0.7}
           accessibilityRole="button"
         >
-          <Text style={styles.deleteText}>{deleting ? '삭제하는 중...' : '이 운동 기록 삭제'}</Text>
+          <Text style={styles.deleteText}>{deleting ? '삭제하는 중…' : '이 운동 기록 삭제'}</Text>
         </TouchableOpacity>
 
         <View style={{ height: 40 }} />
