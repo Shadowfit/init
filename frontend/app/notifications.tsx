@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xl,
     paddingVertical: SPACING.md,
   },
-  title: { fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.text },
+  title: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text },
   list: { paddingHorizontal: SPACING.xl, paddingBottom: SPACING.xxxl, gap: SPACING.sm },
   card: {
     flexDirection: 'row',

@@ -1,5 +1,6 @@
 [Unit]
 Description=Weekly ShadowFit operations summary to Discord
+OnFailure=shadowfit-job-failed@%N.service
 # 다시 하기는 6시간에 5번까지. 다 쓰면 손으로도 안 돈다 → systemctl reset-failed 를 먼저. 60초·5번·6시간은 Claude 선택(사용자 미확정).
 StartLimitIntervalSec=6h
 StartLimitBurst=5
@@ -9,6 +10,7 @@ Requires=docker.service
 
 [Service]
 Type=oneshot
+TimeoutStartSec=5min
 # 서버가 꺼져 시각을 놓치면(Persistent=true) 부팅하자마자 MySQL 보다 먼저 돌아 실패하고 다음 일정까지 안 돌았다(2026-12-27 재부팅 실험, 이슈 1224).
 Restart=on-failure
 RestartSec=60

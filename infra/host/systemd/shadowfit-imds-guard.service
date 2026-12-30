@@ -1,11 +1,13 @@
 [Unit]
 Description=Allow only the ShadowFit backend containers to reach EC2 instance metadata
+OnFailure=shadowfit-job-failed@%N.service
 # Docker 보다 먼저 — 재부팅 때 컨테이너가 규칙 없이 뜨는 순간을 만들지 않는다. Docker 는 이미 있는 DOCKER-USER 를 그대로 쓴다.
 Before=docker.service
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
+TimeoutStartSec=1min
 ExecStart=/opt/shadowfit/firewall/imds-guard.sh apply
 
 # ── 격리 (docs/19-deployment.md §6.3) — 모든 shadowfit-*.service 가 같은 블록을 갖는다. scripts/ci/check_host_units.py 가 본다.

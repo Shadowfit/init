@@ -24,6 +24,14 @@ free -m
 df -h / /mnt/shadowfit
 ```
 
+**재부팅하거나 컨테이너를 다시 띄우기 전에 상태를 남깁니다.** 다시 켜면 원인을 알려 줄 프로세스와 메모리 상태가 사라집니다. 보통 30초 안에 끝나고, DB나 Docker가 멈춰 있어도 2분쯤이면 끝납니다.
+
+```bash
+sudo /opt/shadowfit/bin/capture-state.sh
+```
+
+끝에 저장한 폴더가 나옵니다. 메모리는 `02-processes`, 디스크는 `03-process-io`와 `11-big-files`, 커널이 죽인 프로세스는 `06-kernel`을 봅니다. 비밀번호와 쿼리 속 값, 회원 IP는 넣지 않지만 서버의 약점이 보일 수 있으니 공개 이슈에 붙이지 않습니다. 시험용 컨테이너에서만 확인했고 실제 장애에는 아직 써 보지 않았습니다.
+
 로그가 많이 쏟아진 때에는 일부가 CloudWatch에 없을 수 있습니다. 로그 전송이 밀리면 앱을 멈추지 않고 로그를 버리게 되어 있습니다. 서버에서 `docker logs`도 함께 봅니다.
 
 ## 서비스가 안 됨
@@ -55,7 +63,7 @@ df -h / /mnt/shadowfit
 
 1. EC2 콘솔의 «상태 검사» 탭에서 시스템과 인스턴스 중 무엇이 실패했는지 봅니다.
 2. `auto-recover`나 `auto-reboot`가 이미 동작했으면 5분쯤 기다립니다.
-3. 돌아오지 않으면 인스턴스를 중지했다가 시작합니다. 데이터 디스크와 고정 IP는 남습니다. **인스턴스를 종료(삭제)하지 않습니다.**
+3. 돌아오지 않으면 인스턴스를 중지했다가 시작합니다. SSM으로 접속이 되면 그 전에 [상태를 남깁니다](#먼저-볼-것). 데이터 디스크와 고정 IP는 남습니다. **인스턴스를 종료(삭제)하지 않습니다.**
 4. 서버를 되살릴 수 없으면 [실제 복구](./21-backup-and-restore.md#실제-복구-호스트를-잃었을-때)로 갑니다.
 
 ### auto-recover
@@ -274,7 +282,13 @@ docker exec -it shadowfit-mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mys
 MySQL과 업로드 파일이 있는 디스크가 85%를 넘었습니다. 꽉 차면 DB에 쓸 수 없습니다.
 
 1. `du -sh /mnt/shadowfit/*`로 무엇이 큰지 봅니다.
-2. Terraform의 `data_volume_gb`를 늘려 적용하고, 서버에서 파일 시스템을 늘립니다.
+2. Terraform의 `data_volume_gb`를 늘려 적용하고, 서버에서 `sudo xfs_growfs /mnt/shadowfit`로 파일 시스템을 늘립니다. `df -h /mnt/shadowfit`로 확인합니다. 볼륨은 늘릴 수만 있고 줄일 수 없습니다. 이 절차는 아직 운영에서 실행해 보지 않았습니다.
+
+**알람 전에 늘릴 때:** 월요일 주간 운영 요약의 «데이터 디스크» 줄이 85%까지 남은 날을 냅니다. 그날이 다음 보고보다 먼저면 위 절차를 지금 합니다. 회원 수가 늘 것을 미리 따져 보려면 아래처럼 계산합니다. 값의 근거와 한계는 [디스크 계산](../infra/ops-lab/disk-forecast/README.md)에 있습니다.
+
+```bash
+python3 infra/host/db/disk_forecast.py --members 100 --sessions-per-member-per-week 3 --exercise-seconds 600 --disk-gb 50 --used-gb 3
+```
 
 **MySQL 폴더의 파일을 직접 지우지 않습니다.** binlog도 마찬가지입니다.
 
@@ -381,6 +395,23 @@ DB가 가리키지 않는 사진이나 영상이 생겼습니다. 탈퇴한 회�
 - 위 명령은 지금 떠 있는 컨테이너의 로그만 봅니다. 그 뒤에 배포가 있었으면 CloudWatch 저장 쿼리 «cid 로 요청 따라가기» 로 찾습니다.
 - CloudWatch 로그도 14일만 남습니다. 지난 번호는 «기록 보관 기간이 지나 원인을 확인할 수 없다» 고 답하고, 다시 생기면 새 번호를 달라고 합니다.
 - 번호가 없다고 서버 오류가 아닌 것은 아닙니다. 고정 문구만 보여 주는 화면(공지 등)에는 번호가 안 뜨고, 서버에 닿지 못했거나 앞단(nginx)이 돌려준 오류에도 없습니다. 시각을 물어 그 시간대 로그를 봅니다.
+
+## 정기 작업
+
+### 정기 작업 실패
+
+`🔴 정기 작업 실패: <이름>`은 CloudWatch 알람이 없는 작업이 실패했다는 뜻입니다. 같은 작업은 24시간에 한 번만 알리고, **다시 됐다는 알림은 없습니다.** 작업 목록은 [배포 가이드](./19-deployment.md) §5-2에 있습니다.
+
+1. `journalctl -u shadowfit-<이름> -n 50`에서 이유를 봅니다.
+2. 고친 뒤 `sudo systemctl start shadowfit-<이름>.service`로 다시 돌립니다. `Start request repeated too quickly`가 보이면 `sudo systemctl reset-failed shadowfit-<이름>.service`를 먼저 실행합니다.
+
+| 작업 | 그냥 두면 |
+|---|---|
+| `imds-guard` | 백엔드가 아닌 컨테이너가 서버의 AWS 권한을 쓸 수 있습니다. **먼저 고칩니다** |
+| `erasure-export` | 백업에서 복원할 때 그 뒤 탈퇴한 회원이 되살아날 수 있습니다 |
+| `host-metric` | 디스크, 컨테이너 재시작, 메모리 부족 알람이 울리지 못합니다 |
+| `slowlog-rotate` | 느린 쿼리 기록이 계속 커지고 쿼리 값이 오래 남습니다 |
+| `slow-query-report` · `weekly-ops-report` | 이번 주 보고가 오지 않습니다 |
 
 ## 알림 자체의 문제
 

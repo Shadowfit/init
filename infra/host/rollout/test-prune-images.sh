@@ -32,6 +32,10 @@ setup; fill backend s7 s6 s5 s4 s3 s2 s1
 bash "$HERE/prune-images.sh" "$REPO" 2 backend:s1 backend:s3 > /dev/null
 [ "$(gone)" = "backend:s5 backend:s4 backend:s2 " ] && ok "옛 버전으로 되돌려 배포했어도 지금·직전 태그는 남긴다" || bad "지운 것: $(gone)"
 
+setup; fill backend s3 s2 s1
+bash "$HERE/prune-images.sh" "$REPO" 1 "backend:s1@sha256:$(printf 'a%.0s' {1..64})" > /dev/null
+[ "$(gone)" = "backend:s2 " ] && ok "다이제스트가 붙은 지키는 태그도 남긴다" || bad "지운 것: $(gone)"
+
 setup; fill backend s3 s2 s1; fill ai-server s3 s2 s1
 bash "$HERE/prune-images.sh" "$REPO" 1 backend:s1 > /dev/null
 [ "$(gone)" = "backend:s2 ai-server:s2 ai-server:s1 " ] && ok "지키는 태그는 그 이미지에만 적용된다" || bad "지운 것: $(gone)"

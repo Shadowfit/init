@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: SPACING.xl, paddingVertical: SPACING.md,
   },
-  title: { fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.text },
+  title: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text },
   content: { paddingHorizontal: SPACING.xxl, paddingTop: SPACING.sm, paddingBottom: SPACING.xxxl },
   label: { fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.text, marginBottom: SPACING.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm, marginBottom: SPACING.lg },
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
   },
   hintRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: SPACING.sm, marginBottom: SPACING.lg },
   hint: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary },
-  section: { fontSize: FONT_SIZE.md, fontWeight: '800', color: COLORS.text, marginTop: SPACING.xxl, marginBottom: SPACING.md },
+  section: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text, marginTop: SPACING.xxl, marginBottom: SPACING.md },
   card: {
     padding: SPACING.lg, marginBottom: SPACING.md, backgroundColor: COLORS.card,
     borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder,

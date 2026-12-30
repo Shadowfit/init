@@ -478,7 +478,7 @@ Environment=DB_PASSWORD=$PW
 Environment=JWT_SECRET=$JWT_SECRET
 Environment=INTERNAL_API_TOKEN=$INTERNAL_API_TOKEN
 Environment=AI_SERVER_HOST=127.0.0.1
-Environment=AI_SERVER_GRPC_PORT=8585
+Environment=AI_SERVER_BASE_URL=http://127.0.0.1:8000
 Environment=AI_CHANNEL_POOL_SIZE=1
 Environment=SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE=$APP_POOL_SIZE
 ExecStart=$JAVA_BIN -XX:MaxRAMPercentage=75.0 -jar $WORKDIR/backend/$JAR
@@ -505,7 +505,7 @@ EOF
 
   step "App 준비됨"
   cat <<EOF2
-  포트                : 8080(HTTP) · 6565(gRPC) · 9090(actuator, 이 박스 안에서만)
+  포트                : 8080(HTTP) · 9090(actuator, 이 박스 안에서만)
   DB_HOST             : $DB_HOST
   INTERNAL_API_TOKEN  : $INTERNAL_API_TOKEN
   JWT_SECRET          : $JWT_SECRET
@@ -642,14 +642,14 @@ if [ "$ROLE" = "ai-venv" ]; then
   # 여기까지 왔는데 import 가 깨지면 rig 이 «판이 시작된 뒤» 죽는다. 지금 확인한다.
   step "확인 — import 와 버전"
   ( cd "$WORKDIR/ai-server" && "$AI_VENV/bin/python" - <<'PY'
-import sys, mediapipe, cv2, numpy, grpc
+import sys, mediapipe, cv2, numpy, google.protobuf
 sys.path.insert(0, ".")
-import exercise_pb2, exercise_pb2_grpc          # noqa: F401
+import exercise_pb2                             # noqa: F401
 print(f"  python     {sys.version.split()[0]}")
 print(f"  mediapipe  {mediapipe.__version__}")
 print(f"  opencv     {cv2.__version__}")
 print(f"  numpy      {numpy.__version__}")
-print(f"  grpcio     {grpc.__version__}")
+print(f"  protobuf   {google.protobuf.__version__}")
 PY
   ) || die "의존성 import 실패 — 위 오류를 볼 것"
 

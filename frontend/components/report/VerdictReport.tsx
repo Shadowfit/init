@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: COLORS.cardBorder, padding: SPACING.xl,
   },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: SPACING.md },
-  title: { flex: 1, fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.text },
+  title: { flex: 1, fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text },
   body: { fontSize: FONT_SIZE.sm, lineHeight: 20, color: COLORS.textSecondary, marginTop: SPACING.sm, marginBottom: SPACING.md },
   scroll: { flexGrow: 0, flexShrink: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs, marginBottom: SPACING.md },

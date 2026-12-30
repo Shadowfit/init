@@ -6,18 +6,26 @@
 
 - **개수만** 보낸다. 이름·이메일·신고 내용은 읽지 않는다.
 - pose_data 는 월 파티션을 지우므로 크기가 일정해야 정상이다 — 계속 늘면 파티션 정리 이상 신호다(§4-1).
+- 데이터 디스크의 사용량을 매주 남겨, 남긴 기록 사이의 증가 속도로 며칠 뒤에 차는지 낸다(#1386). 85% 는 디스크 알람 값이다
+  (infra/terraform/alarm_host.tf). pose_data·binlog 는 일정 기간 뒤 더 늘지 않으므로 처음 두 달의 값은 실제보다 이르게 나온다.
+  회원 수로 미리 계산하는 것은 disk_forecast.py 다.
 - 이 글이 월요일에 안 오면 알람 경로(SNS → Lambda → Discord)가 끊긴 것이다 — 시험 알람(§1-7)을 겸한다.
 보내기·MySQL 읽기는 옆 파일 slow_query_report.py 의 것을 쓴다. 환경 변수도 같다.
 ⚠️ Claude 선택(사용자 미확정, 2026-12-24): 항목 구성, 크기 상위 5개, 월 09:05 KST.
+⚠️ Claude 선택(사용자 미확정, 2026-12-30): 디스크 기록 9개(8주) 보관.
 """
 import json
 import os
+import shutil
 import sys
+from datetime import date
 from pathlib import Path
 
 import slow_query_report as base
 
 TOP = 5
+KEEP = 9
+ALARM = 0.85
 WEEK = "NOW() - INTERVAL 7 DAY"
 COUNTS = [
     ("가입", f"SELECT COUNT(*) FROM users WHERE created_at >= {WEEK}"),
@@ -37,6 +45,20 @@ SIZE_SQL = ("SET SESSION information_schema_stats_expiry = 0; SELECT TABLE_NAME,
 
 def mb(n):
     return f"{n / 1048576:,.1f}MB"
+
+
+def disk_line(history, total):
+    """history: [[날짜, 사용 바이트], …] 오래된 것부터. 마지막이 이번 값."""
+    used = history[-1][1]
+    line = f"데이터 디스크 {used / total:.0%} ({used / 1024 ** 3:,.1f}/{total / 1024 ** 3:,.0f}GB)"
+    days = (date.fromisoformat(history[-1][0]) - date.fromisoformat(history[0][0])).days
+    if days <= 0:
+        return line + " · 증가 속도는 다음 주부터"
+    rate = (used - history[0][1]) / days
+    if rate <= 0:
+        return line + f" · 최근 {days}일 동안 늘지 않았다"
+    until = lambda target: "넘었다" if used >= target else f"{(target - used) / rate:,.0f}일 뒤"
+    return line + f" · 최근 {days}일 하루 +{mb(rate)} → {ALARM:.0%} {until(total * ALARM)}, 가득 {until(total)}"
 
 
 def build(counts, sizes, before):
@@ -59,6 +81,16 @@ def main(argv):
     counts = [int(row.split("\t")[1]) for row in base.mysql(COUNT_SQL)]
     sizes = {name: int(size) for name, size in (row.split("\t") for row in base.mysql(SIZE_SQL))}
     text = build(counts, sizes, json.loads(state.read_text()) if state.exists() else {})
+    disk_state = state.with_name("disk-usage.json")
+    history = None
+    try:
+        usage = shutil.disk_usage(os.environ.get("DATA_MOUNT", "/mnt/shadowfit"))
+        today = date.today().isoformat()
+        old = json.loads(disk_state.read_text()) if disk_state.exists() else []
+        history = ([row for row in old if row[0] != today] + [[today, usage.used]])[-KEEP:]
+        text += "\n" + disk_line(history, usage.total)
+    except OSError as e:   # 디스크를 못 읽어도 나머지 요약은 보낸다
+        text += f"\n데이터 디스크 사용량을 못 읽었다({type(e).__name__})"
     print(text)
     if "--dry-run" in argv:
         return 0
@@ -66,6 +98,8 @@ def main(argv):
               "--message", json.dumps({"kind": "weekly-ops-report", "text": text}, ensure_ascii=False)])
     state.parent.mkdir(parents=True, exist_ok=True)
     state.write_text(json.dumps(sizes))
+    if history:
+        disk_state.write_text(json.dumps(history))
     return 0
 
 

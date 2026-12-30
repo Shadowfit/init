@@ -181,7 +181,7 @@ function WeekButton({ label, disabled, onPress, Icon }: { label: string; disable
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   header: { paddingHorizontal: SPACING.xxl, paddingTop: SPACING.md },
-  title: { fontSize: FONT_SIZE.title, fontWeight: '800', color: COLORS.text },
+  title: { fontSize: FONT_SIZE.title, fontWeight: '700', color: COLORS.text },
 
   weekNav: {
     flexDirection: 'row',

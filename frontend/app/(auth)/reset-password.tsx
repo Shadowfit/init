@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { paddingHorizontal: SPACING.lg, paddingVertical: SPACING.md },
   content: { paddingHorizontal: SPACING.xxl, paddingBottom: SPACING.xxxl },
-  title: { color: COLORS.text, fontSize: FONT_SIZE.title, fontWeight: '800' },
+  title: { color: COLORS.text, fontSize: FONT_SIZE.title, fontWeight: '700' },
   lead: {
     color: COLORS.textSecondary,
     fontSize: FONT_SIZE.sm,

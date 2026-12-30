@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: SPACING.xl, paddingVertical: SPACING.md,
   },
-  title: { fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.text },
+  title: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text },
   list: { paddingHorizontal: SPACING.xxl, paddingBottom: SPACING.xxxl },
   hint: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginBottom: SPACING.md },
   row: {
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder,
   },
   avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.surfaceLight, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: FONT_SIZE.md, fontWeight: '800', color: COLORS.text },
+  avatarText: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   name: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   date: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted, marginTop: 2 },
   btn: { minHeight: 36, justifyContent: 'center', paddingHorizontal: SPACING.md, borderRadius: RADIUS.full, borderWidth: 1, borderColor: COLORS.cardBorder },

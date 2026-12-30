@@ -1,7 +1,7 @@
 # gRPC vs WebClient: Spring↔AI-server 통신 방식
 
 작성일: 2026-08-26
-상태: ✅ **결정 (2026-12-30, 사용자): RestClient + nginx `X-AI-Worker` 라우팅으로 전환.** 구현 전. §2~§7 은 결정 전 분석이다(§8, [ADR-0015](../adr/0015-replace-grpc-with-restclient.md))
+상태: ✅ **결정 (2026-12-30, 사용자): HTTP + `ai-nginx` `X-AI-Worker` 라우팅으로 전환(양방향, 본문은 protobuf 유지).** §2~§7 은 결정 전 분석이다(§8, [ADR-0015](../adr/0015-replace-grpc-with-restclient.md))
 관련 문서: [`./ai-sticky-routing.md`](./ai-sticky-routing.md)(별도 주제. AI를 여러 서버로 늘릴지, 아직 미결정) ·
 [`./ai-sticky-routing-probe.md`](./ai-sticky-routing-probe.md)(이 문서에서 인용하는 2026-08-26 측정) ·
 `project_keep_server_ai_architecture.md`(memory) · `feedback_decision_doc.md`(memory)
@@ -161,3 +161,26 @@ Spring 이 JSON 을 읽는 비용은 재지 않았다.
 - 디스크에 남긴 미전송 결과(`app/grpc/result_spool.py`)는 protobuf 형식이다. 전환 때 비우거나 옛 형식을 읽어야 한다.
 - 다시 만들어야 하는 것: 데드라인, 재시도 가능 오류 분류, 상관 ID, 진행 중 호출 계측, 서킷브레이커 연결.
 - 규모(2026-12-30, 파일 안 문자열 검색으로 센 값이라 실제 수정 파일 수와 다를 수 있다): 백엔드 main 22 · test 60, AI `app` 23 · `tests` 49 파일이 gRPC·protobuf 를 언급한다.
+
+### 구현하며 정한 것 (2026-12-30, 사용자)
+
+- AI → Spring 콜백도 바꾼다.
+- 본문은 protobuf 메시지를 그대로 쓴다. 그래서 JSON 의 CPU 비용과 디스크에 남긴 결과의 형식 문제는 생기지 않는다.
+- 두 방식을 함께 받는 전환 기간 없이 한 번에 바꾼다. 위의 «배포 순서» 는 «백엔드와 AI 를 같은 커밋 태그로 함께 올린다» 로 대신한다.
+- 구현한 모양은 [백엔드·AI 연동](../architecture/ai-backend-integration.md) §3 에 있다.
+
+### 전환 전후 부하 비교 (2026-12-30)
+
+gRPC `770d4145` 와 REST `50542428` 을 같은 EC2 2대에서 버림판 1개 뒤 번갈아 3판씩 쟀다. 값은 `gRPC → REST` 중앙값이다.
+원자료와 조건: [`rest-transition-load-2026-12-30`](../../loadtest/results/rest-transition-load-2026-12-30/README.md).
+
+| 동시 세션 | 프레임 p95 | AI CPU(코어) | 백엔드 CPU(코어) | 합계 CPU(코어) |
+|--:|--:|--:|--:|--:|
+| 84 | 14 → 16ms | 0.99 → 1.08 | 0.21 → 0.29 | 1.37 → 1.54 |
+| 126 | 58 → 76ms(판 범위 겹침) | 1.70 → 1.82 | 0.16 → 0.20 | 2.12 → 2.29 |
+| 168(포화) | 427 → 471ms | 2.86 → 2.84 | 0.16 → 0.21 | 3.36 → 3.36 |
+
+- 정합성은 같다: 모든 세션 완료, 요청 오류 0, rep 수가 DB 와 일치.
+- 포화 전에는 REST 가 CPU 를 8~13% 더 쓴다. 시험 좌표의 rep 이 약 2.6초라 실사용보다 저장 호출이 잦다. 실사용의 차이는 더 작을 것으로 본다.
+- 수용 세션 수는 직접 재지 않았다. CPU 비로 보면 REST 가 7% 안팎 낮을 것으로 추정한다.
+- 위의 «1% 미만» 가정 계산은 직렬화만 본 것이고, 이 비교는 전송 전체(HTTP 처리와 nginx 경유 포함)를 본 것이다.

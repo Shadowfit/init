@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
     padding: SPACING.xl,
   },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.text },
+  title: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text },
   subtitle: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginTop: 2, marginBottom: SPACING.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
   chip: {

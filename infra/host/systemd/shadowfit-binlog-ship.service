@@ -6,6 +6,8 @@ Requires=docker.service
 
 [Service]
 Type=oneshot
+# 30분 알람(BinlogShipped)이 울기 전에 한 번 더 해 볼 수 있게.
+TimeoutStartSec=15min
 # BACKUP_S3_URI·AWS_REGION 은 host.env 에 있다
 EnvironmentFile=/opt/shadowfit/host.env
 ExecStart=/opt/shadowfit/db/ship-binlogs.sh

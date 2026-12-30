@@ -1,0 +1,68 @@
+name: 만료 점검 (매일)
+
+# 기한이 지나면 서비스가 멈추는 것(도메인·인증서·토큰·서명 키)을 60·14·3일 전에 이슈로 알린다(#1473).
+# 목록은 docs/33-expiry-list.md. 월간 점검에 넣지 않은 이유: 한 달에 한 번이면 14일 전과 3일 전을 지나친다.
+# 이슈는 하나만 둔다. 본문은 매일 새로 쓰고, 단계가 올라간 날에만 댓글을 달아 알림이 가게 한다.
+
+on:
+  schedule:
+    - cron: '20 0 * * *'   # 매일 09:20 KST (⚠️ Claude 선택, 사용자 미확정, 2026-12-30)
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'docs/33-expiry-list.md'
+      - '.github/scripts/expiry_check.py'
+      - '.github/scripts/test_expiry_check.py'
+      - '.github/workflows/expiry-check.yml'
+
+concurrency:
+  group: expiry-check-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: 표와 스크립트 시험
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 .github/scripts/test_expiry_check.py -v
+
+  report:
+    name: 이슈로 알린다
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: 점검하고 이슈로 남긴다
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: 만료 점검 — 곧 만료되거나 날짜를 모르는 것
+          # 서버를 내려 둔 동안(DEPLOY_ENABLED=false)에는 인증서를 읽지 않는다.
+          DOMAIN: ${{ vars.DEPLOY_ENABLED == 'true' && vars.SITE_DOMAIN || '' }}
+        run: |
+          find_issue() {
+            gh issue list --state open --limit 200 --search "\"$TITLE\" in:title" --json number,title \
+              | jq -r --arg t "$TITLE" '[.[] | select(.title == $t)][0].number // empty'
+          }
+          num="$(find_issue)"
+          : > previous.md
+          [ -z "$num" ] || gh issue view "$num" --json body --jq .body > previous.md
+          code=0
+          python3 .github/scripts/expiry_check.py --out report.md --comment comment.md --previous previous.md --domain "$DOMAIN" || code=$?
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in
+            0)  bash .github/scripts/upsert_issue.sh --close "$TITLE" ;;
+            10) bash .github/scripts/upsert_issue.sh "$TITLE" report.md
+                # 새 이슈는 만들어질 때 알림이 가므로 댓글은 이미 있던 이슈에만 단다.
+                if [ -n "$num" ] && [ -s comment.md ]; then gh issue comment "$num" --body-file comment.md; fi ;;
+            *)  exit "$code" ;;
+          esac

@@ -168,10 +168,11 @@ PR을 올리면 변경한 영역의 검사만 실행합니다. `merge-gate`가 �
 | `backup-scripts-test.yml` | 백업 파일을 실제로 만들고 복구 |
 | `prod-compose-check.yml` · `infra-validate.yml` | 운영 compose와 Terraform 설정 |
 | `host-firewall-test.yml` | 백엔드 말고는 EC2 메타데이터(서버의 AWS 권한)에 닿지 못하는지 |
-| `host-units-test.yml` | 서버의 정기 작업(백업, 지표, 보고)이 권한을 줄인 상태에서 실제로 도는지 |
+| `host-units-test.yml` | 서버의 정기 작업(백업, 지표, 보고)이 권한을 줄인 상태에서 실제로 도는지, 실패하면 알림을 보내는지 |
 | `secret-scan.yml` · `codeql.yml` | 비밀번호·토큰 노출과 보안 취약점 |
 | `docs-check.yml` · `shell-syntax-check.yml` | 문서 링크와 셸 스크립트 문법 |
 | `backend-opt-in-weekly.yml` | 오래 걸려 평소에 건너뛰는 테스트를 매주 실행 |
+| `session-sequences-daily.yml` | 세션 요청을 무작위로 섞은 순서를 매일 5,000개 실행. 실패하면 이슈를 엶 |
 
 `main`에 병합하면 `cd-*.yml`이 이미지를 만들고 `deploy.yml`이 배포합니다([배포 가이드](./19-deployment.md)).
 
