@@ -108,7 +108,7 @@ def main(arm, k):
                     if kind == "새 기록":
                         x.execute("INSERT INTO exercise_sessions (member_id,exercise_id,start_time,end_time,status,total_reps) VALUES (%s,%s,NOW(),NOW(),'COMPLETED',30)", (u, ex))
                         sid = x.lastrowid
-                        x.execute("INSERT INTO session_reports (member_id,session_id,summary,updated_at) VALUES (%s,%s,'새 리포트',NOW())", (u, sid))
+                        x.execute("INSERT INTO session_reports (member_id,session_id,updated_at) VALUES (%s,%s,NOW())", (u, sid))
                     else:
                         with lock:
                             val[u] = v = val.get(u, 0) + 1

@@ -214,12 +214,11 @@ for (const u of USERS) {
         : avg >= 75
           ? `${top ? `${FB_LABEL[top]} 순간이 ${fbTypes.filter((x) => x === top).length}번 있었어요. ` : ''}전반적으로 좋은 자세였어요. ${worst.repNumber}회차처럼 피로가 쌓일 때는 세트 사이 휴식을 10초 늘려 보세요.`
           : `${top ? `${FB_LABEL[top]} 자세가 반복됐어요. ` : ''}무리하게 횟수를 채우기보다 거울을 보며 천천히 앉는 연습부터 해 보세요. 통증이 느껴지면 바로 멈추세요.`;
-      const summary = `스쿼트 ${sets}세트 ${reps}회 · 평균 싱크로율 ${avg}% · ${minutes}분`;
       const analysis = JSON.stringify({
         worstSection: { repNumber: worst.repNumber, exerciseName: '스쿼트', timeStamp: worst.timeStamp, reason: `${worst.repNumber}회차 · 싱크로율 ${Math.round(worst.syncRate)}%`, poseDataId: null },
         repTrend: trend,
       });
-      rows.rep.push([u.id, sid, summary, analysis, tips, fmt(addSec(end, 4)), fmt(addSec(end, 4))]);
+      rows.rep.push([u.id, sid, analysis, tips, fmt(addSec(end, 4)), fmt(addSec(end, 4))]);
     }
   }
 }
@@ -228,7 +227,7 @@ insert('exercise_sessions', ['id', 'member_id', 'exercise_id', 'reference_source
   'avg_sync_rate', 'max_sync_rate', 'min_sync_rate', 'calories_burned', 'difficulty_level', 'target_reps_per_set', 'target_sets', 'status',
   'version', 'created_at'], rows.s);
 insert('exercise_session_sets', ['session_id', 'set_no', 'reps', 'avg_sync_rate', 'started_sec', 'ended_sec'], rows.set);
-insert('session_reports', ['member_id', 'session_id', 'summary', 'detailed_analysis', 'improvement_tips', 'created_at', 'updated_at'], rows.rep);
+insert('session_reports', ['member_id', 'session_id', 'detailed_analysis', 'improvement_tips', 'created_at', 'updated_at'], rows.rep);
 insert('session_feedback_logs', ['session_id', 'rep_number', 'feedback_type', 'sync_rate_at_trigger', 'occurred_at', 'created_at'], rows.fb);
 
 /* ───────── 4. 일지 (완료 세션 합계 + 메모·기분) ───────── */
