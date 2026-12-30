@@ -341,6 +341,15 @@ if [ -f "$REL/infra/host/diag/capture-state.sh" ]; then
     || log "⚠️ capture-state.sh 설치 실패"
 fi
 
+# ── 정기 작업 실패 알림 — 아래 유닛들의 OnFailure= 가 부르므로 먼저 깐다 (docs/19-deployment.md §5-2) ──
+install_job_failed() {
+  mkdir -p "$ROOT/alarm" \
+    && install -m 0755 "$REL/infra/host/alarm/notify-job-failed.sh" "$ROOT/alarm/notify-job-failed.sh" \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-job-failed@.service" /etc/systemd/system/ \
+    && systemctl daemon-reload
+}
+install_job_failed || log "⚠️ 정기 작업 실패 알림 설치 실패 — 작업이 실패해도 Discord 로 오지 않는다"
+
 # ── 백업 스크립트·타이머 설치 ──────────────────────────────────────────────
 # 앱 배포의 성패와 무관하게 멱등으로 갱신한다. 실패해도 배포를 막지 않는다 — 대신 크게 알린다.
 # 단계마다 && 로 잇는다 — if 안에서 부른 함수에는 set -e 가 안 먹어, 중간이 실패해도 마지막 명령만 되면 «설치 완료» 로 찍혔다(2026-12-25).

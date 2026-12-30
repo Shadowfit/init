@@ -5,6 +5,7 @@ Requires=docker.service
 
 [Service]
 Type=oneshot
+TimeoutStartSec=1min
 # AWS_REGION 은 host.env 에 있다 (infra/terraform/user_data.sh.tftpl)
 EnvironmentFile=/opt/shadowfit/host.env
 ExecStart=/opt/shadowfit/alarm/publish-outbox-failed.sh
