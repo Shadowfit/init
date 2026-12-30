@@ -6,6 +6,7 @@ const mockList = jest.fn();
 const mockCreate = jest.fn();
 const mockRead = jest.fn();
 const mockAlert = jest.fn();
+const mockCollect = jest.fn();
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual('react');
   return { useRouter: () => ({ back: jest.fn() }), useFocusEffect: (cb: () => void) => useEffect(cb, [cb]) };
@@ -14,6 +15,11 @@ jest.mock('@/utils/alert', () => ({ Alert: { alert: (...a: unknown[]) => mockAle
 jest.mock('@/utils/network', () => ({ useReloadOnReconnect: () => {} }));
 jest.mock('@/services/inquiryService', () => ({
   inquiryService: { list: () => mockList(), create: (d: unknown) => mockCreate(d), markRead: (t: string) => mockRead(t) },
+}));
+
+jest.mock('@/lib/diagnostics', () => ({
+  collectDiagnostics: () => mockCollect(),
+  diagnosticLines: (d: { device: string }) => [`기기: ${d.device}`],
 }));
 
 import InquiryScreen from '@/app/inquiry';
@@ -28,6 +34,7 @@ const inquiry = (over: object) => ({
 beforeEach(() => {
   jest.clearAllMocks();
   mockRead.mockResolvedValue({});
+  mockCollect.mockRejectedValue(new Error('못 모음')); // 못 모아도 문의는 보낸다
 });
 
 it('처음이면 바로 쓸 수 있고, 종류와 내용을 채워야 보내진다', async () => {
@@ -99,4 +106,36 @@ it('다시 들어오면 지난 목록을 먼저 보여 주고 새로 받는다. 
   await act(async () => arrive({ data: [inquiry({ answer: '고친 답', answeredAt: '2026-12-24T10:00:00' })] }));
   await waitFor(() => expect(screen.getByText('고친 답')).toBeTruthy());
   expect(mockRead).toHaveBeenCalledTimes(1);
+});
+
+it('기기 정보를 보여 준 대로 보내고, 체크를 풀면 보내지 않는다 (#1507)', async () => {
+  mockList.mockResolvedValue({ data: [] });
+  mockCreate.mockRejectedValue({}); // 화면을 그대로 두고 두 번 보낸다
+  mockCollect.mockResolvedValue({ device: 'SM-S918N' });
+  await render(<InquiryScreen />);
+  await waitFor(() => expect(screen.getByText('기기: SM-S918N')).toBeTruthy());
+  await fireEvent.changeText(screen.getByTestId('inquiry-content'), '안 돼요');
+  await fireEvent.press(screen.getByRole('radio', { name: '오류 신고' }));
+  await fireEvent.press(screen.getByTestId('inquiry-send'));
+  await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+  expect(mockCreate).toHaveBeenLastCalledWith({ category: 'BUG', content: '안 돼요', diagnostics: { device: 'SM-S918N' } });
+
+  await fireEvent.press(screen.getByTestId('inquiry-attach'));
+  await fireEvent.press(screen.getByTestId('inquiry-send'));
+  await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(2));
+  expect(mockCreate).toHaveBeenLastCalledWith({ category: 'BUG', content: '안 돼요' });
+});
+
+it('«운동·자세 분석» 을 고르면 스스로 풀 방법을 먼저 보여 주고, 그대로 보낼 수도 있다 (#1472)', async () => {
+  mockList.mockResolvedValue({ data: [] });
+  mockCreate.mockResolvedValue({ data: inquiry({ category: 'WORKOUT' }) });
+  await render(<InquiryScreen />);
+  await waitFor(() => expect(screen.getByTestId('inquiry-content')).toBeTruthy());
+  await fireEvent.press(screen.getByRole('radio', { name: '오류 신고' }));
+  expect(screen.queryByTestId('inquiry-tips')).toBeNull();
+  await fireEvent.press(screen.getByRole('radio', { name: '운동·자세 분석' }));
+  expect(screen.getByText(/런지는 완전한 옆에서/)).toBeTruthy();
+  await fireEvent.changeText(screen.getByTestId('inquiry-content'), '그래도 안 세져요');
+  await fireEvent.press(screen.getByTestId('inquiry-send'));
+  await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
 });

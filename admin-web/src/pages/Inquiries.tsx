@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { dt } from '../format';
 import type { Inquiry, InquiryCause, Page } from '../types';
@@ -53,6 +54,7 @@ export default function Inquiries() {
                       <td style={{ whiteSpace: 'nowrap' }}><Badge tone="b-neutral" plain>{CATEGORY[i.category] ?? i.category}</Badge></td>
                       <td style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', minWidth: 260, maxWidth: 520 }}>
                         {i.content}
+                        <Diagnostics inquiry={i} />
                         {i.answer && (
                           <div style={{ marginTop: 10 }}>
                             <div className="cell-sub">답변 · {dt(i.answeredAt)} · {i.answeredBy} · {i.answerRead ? '회원이 읽음' : '아직 안 읽음'}</div>
@@ -83,6 +85,22 @@ export default function Inquiries() {
           onDone={(message) => { toast(message); setTarget(null); setVersion((v) => v + 1); reload(); }} />
       )}
     </>
+  );
+}
+
+const POSE_MODEL: Record<string, string> = { full: '기본 모델', lite: '가벼운 모델', unsupported: '지원하지 않는 기기' };
+const NETWORK: Record<string, string> = { wifi: '와이파이', cellular: '모바일 데이터', none: '연결 안 됨', other: '그 밖의 연결' };
+
+/** 회원이 함께 보낸 기기 정보(#1507)와 그 회원의 운동으로 가는 길. 문의 번호로 로그를 찾는 방법은 docs/alarm-runbook.md. */
+function Diagnostics({ inquiry: { email, diagnostics: d } }: { inquiry: Inquiry }) {
+  const parts = d ? [
+    d.appVersion && `앱 ${d.appVersion}`, d.os, d.device, d.poseModel && POSE_MODEL[d.poseModel],
+    d.fps != null && `1초에 ${d.fps}장`, d.network && NETWORK[d.network], d.errorId && `문의 번호 ${d.errorId}`,
+  ].filter(Boolean) : [];
+  return (
+    <div className="cell-sub" style={{ marginTop: 6 }}>
+      {parts.length ? parts.join(' · ') : '기기 정보 없음'} · <Link to={`/sessions?keyword=${encodeURIComponent(email)}`}>운동 보기</Link>
+    </div>
   );
 }
 
@@ -132,6 +150,7 @@ function AnswerModal({ inquiry, onClose, onDone }: { inquiry: Inquiry; onClose: 
     }>
       <p><b>{inquiry.username}</b> · {CATEGORY[inquiry.category] ?? inquiry.category} · {dt(inquiry.createdAt)}</p>
       <p style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{inquiry.content}</p>
+      <Diagnostics inquiry={inquiry} />
       <label className="field" style={{ marginTop: 12 }}>
         <span>자주 쓰는 답변 (넣은 뒤 읽고 고쳐 주세요)</span>
         <select id="inquiry-reply" className="select" value="" onChange={(e) => insertReply(e.target.value)}>

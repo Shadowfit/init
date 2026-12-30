@@ -73,7 +73,7 @@ export function setup() {
     for (let i = 1; i <= ACCOUNTS; i++) emails.push(`${PREFIX}${i}@loadtest.local`);
     for (const email of emails) {
       http.post(`${BASE}/member/signup`, JSON.stringify({
-        username: email.split('@')[0], email, password: PASSWORD, sex: 'MALE', role: 'USER',
+        username: email.split('@')[0], email, password: PASSWORD, sex: 'MALE', birthDate: '2000-01-01', role: 'USER',
       }), json());
       const token = login(email);
       const or = http.patch(`${BASE}/member/onboarding/${email}`,

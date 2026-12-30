@@ -123,7 +123,7 @@ echo "  가입·로그인은 IP당 60초 60건 상한이라 ${PREP_SLEEP}초 간
 prep_ok=0
 for i in $(seq 1 "$ACCOUNTS"); do
   email="${PREFIX}${i}@loadtest.local"
-  curl -s -o /dev/null -m 30 -X POST "$BASE/member/signup" -H 'Content-Type: application/json'     -d "{\"username\":\"${PREFIX}${i}\",\"email\":\"$email\",\"password\":\"$PASSWORD\",\"sex\":\"MALE\",\"role\":\"USER\"}"
+  curl -s -o /dev/null -m 30 -X POST "$BASE/member/signup" -H 'Content-Type: application/json'     -d "{\"username\":\"${PREFIX}${i}\",\"email\":\"$email\",\"password\":\"$PASSWORD\",\"sex\":\"MALE\",\"birthDate\":\"2000-01-01\",\"role\":\"USER\"}"
   tok=$(curl -s -m 30 -X POST "$BASE/member/login" -H 'Content-Type: application/json'         -d "{\"email\":\"$email\",\"password\":\"$PASSWORD\"}"         | sed -n 's/.*"accessToken":"\([^"]*\)".*/\1/p')
   if [ -z "$tok" ]; then
     echo "  🔴 $email 로그인 실패 — 429(레이트리밋)면 PREP_SLEEP 을 올릴 것"

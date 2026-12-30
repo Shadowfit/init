@@ -45,6 +45,7 @@ access 토큰은 30분, refresh 토큰은 7일 동안 유효합니다. 로그인
 | `PATCH /member/onboarding/{email}` | 키·몸무게·운동 수준·페르소나 수정 |
 | `GET /member/consents` | 약관 동의 현황 |
 | `POST /member/consents` | 약관 동의 저장 |
+| `DELETE /member/consents/health-info` | 건강정보 동의 거두기. 키·몸무게·운동 수준과 지난 칼로리를 지움 |
 | `DELETE /member/{email}` | 회원 탈퇴 |
 
 ```json
@@ -54,12 +55,15 @@ access 토큰은 30분, refresh 토큰은 7일 동안 유효합니다. 로그인
   "password": "password123",
   "username": "홈트초보",
   "sex": "NONE",
+  "birthDate": "2000-01-31",
   "consents": [{ "type": "TERMS", "version": "v1" }]
 }
 
 // POST /member/login 응답
 { "accessToken": "eyJhbGci...", "refreshToken": "eyJhbGci...", "role": "USER" }
 ```
+
+`birthDate`는 만 14세 이상인지 확인하는 데만 쓰고 저장하지 않습니다. 14세 미만이면 400(`U012`)입니다.
 
 가입할 때 관리자 권한을 요청해도 서버는 일반 회원으로 저장합니다. `GET /member/consents`의 `missing`에는 아직 동의하지 않은 가입 필수 약관이 들어갑니다. 커뮤니티 이용 규칙(`COMMUNITY`)은 가입 필수가 아니어서 `missing`에 넣지 않고, 앱이 모임에 처음 들어갈 때 받습니다. 동의를 강제하도록 설정하면 이 동의 없이 모임을 만들거나 가입·공유·응원할 때 403(`U010`)입니다.
 
@@ -311,7 +315,7 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 
 | API | 설명 |
 |---|---|
-| `POST /inquiries` | 1:1 문의 보내기. 답변 대기 5건이거나 하루 10건을 넘으면 409 `IQ001` |
+| `POST /inquiries` | 1:1 문의 보내기. `diagnostics`(기기 정보)는 선택. 답변 대기 5건이거나 하루 10건을 넘으면 409 `IQ001` |
 | `GET /inquiries` | 내 문의와 답변, 최근 100건 |
 | `GET /inquiries/unread-count` | 안 읽은 답변 수 |
 | `POST /inquiries/read` | `seenUntil`까지 달린 답변을 읽음으로 바꿈 |
@@ -358,6 +362,7 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 | `POST /admin/members/{memberId}/suspend` | 회원 정지. `{ "period": "DAYS_7", "reason": "" }`, 기간은 `DAYS_7`·`DAYS_30`·`PERMANENT` |
 | `POST /admin/members/{memberId}/unsuspend` | 정지 해제 |
 | `GET /admin/sessions` | 세션 목록. 상태·종목·기간·회원으로 검색 |
+| `GET /admin/sessions/{sessionId}/timeline` | 세션 시간표. 시작, 회차, 끝난 이유를 시간순으로 |
 | `GET /admin/stats/overview` | 오늘 세션, 상태별 세션, 평균 싱크로율, 신규·활성 회원 |
 | `GET /admin/stats/daily?days=` | 날짜별 추이. 최대 90일 |
 | `GET /admin/stats/activation?weeks=` | 가입한 주별로 첫 운동 시작·완료·7일 안 재방문 인원. 최대 26주 |
@@ -376,7 +381,9 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 | `POST /admin/reports/targets/{targetType}/{targetId}/restore` | 신고 기각·복구 |
 | `GET /admin/moderation-actions` | 조치 기록 |
 | `GET /admin/inquiries?status=` | 1:1 문의 목록. `OPEN`(기본) 또는 `ANSWERED` |
-| `PUT /admin/inquiries/{id}/answer` | 답변. 다시 쓰면 덮어씀 |
+| `PUT /admin/inquiries/{id}/answer` | 답변. 다시 쓰면 덮어씀. 원인(`triage`)을 함께 보낼 수 있음 |
+| `PUT /admin/inquiries/{id}/triage` | 답변은 그대로 두고 원인, 이슈 번호, 해결 여부만 저장 |
+| `GET /admin/inquiries/causes?month=` | 그달에 받은 문의의 원인별 수와 걸린 시간. `yyyy-MM` |
 | `GET·POST /admin/notices` / `PUT·DELETE /admin/notices/{id}` | 공지 목록·쓰기 / 고치기(게시·내리기 포함)·지우기 |
 | `GET /admin/outbox/failed` / `POST /admin/outbox/{id}/requeue` | 전송에 실패한 메시지 목록 / 다시 보내기 |
 

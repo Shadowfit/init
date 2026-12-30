@@ -1,0 +1,43 @@
+name: Privacy check
+
+# 회원 정보 컬럼이나 바깥 주소가 늘었는데 처리방침 대조표에 없으면 실패한다(#1511).
+# 고치는 법: docs/legal/processing-map.md 6절.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'docs/data-dictionary.json'
+      - 'docs/legal/processing-map.md'
+      - 'frontend/**'
+      - 'backend/src/main/**'
+      - 'ai-server/app/**'
+      - 'admin-web/src/**'
+      - '.github/scripts/privacy_check.py'
+      - '.github/scripts/test_privacy_check.py'
+      - '.github/workflows/privacy-check.yml'
+
+concurrency:
+  group: privacy-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: 처리방침 대조
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: 새 회원 컬럼·바깥 주소 찾기
+        run: python .github/scripts/privacy_check.py
+
+      - name: 검사 스크립트 시험
+        run: python .github/scripts/test_privacy_check.py

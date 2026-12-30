@@ -1,0 +1,152 @@
+# 처리방침 대조표
+
+[처리방침 초안](./privacy-policy.md)의 문장마다 근거가 되는 코드와 시험을 이었습니다([#1511](https://github.com/Shadowfit/init/issues/1511)).
+
+> 2026-12-30, 코드를 읽고 적었습니다. 운영 서버는 꺼져 있어 운영 데이터와 로그를 직접 보지는 않았습니다. 여기서 «맞음» 은 **문장이 코드와 같다**는 뜻이고 법에 맞는다는 뜻이 아닙니다.
+
+| 결과 | 뜻 |
+|---|---|
+| 맞음(시험) | 자동 시험이 확인함 |
+| 맞음(코드) | 코드나 설정을 읽어 확인함. 시험은 없음 |
+| 다름 | 문장과 동작이 다름 |
+| 확인 못 함 | 켜 보거나 외부에 물어야 알 수 있음 |
+
+## 1. 문장별 근거
+
+시험 이름은 백엔드 `backend/src/test`, 앱 `frontend/__tests__`·`frontend/utils` 에 있습니다.
+
+| # | 처리방침 | 결과 | 근거 |
+|---|---|---|---|
+| 1-1 | 이메일, 닉네임, 비밀번호(암호화), 성별을 가입할 때 받음 | 맞음(시험) | `MemberRequestDto`, `SignupInputValidationTest`, `MemberServiceTest` |
+| 1-2 | 생년월일은 확인만 하고 저장하지 않음 | 맞음(시험) | `SignupAgePolicyTest`. `users` 에 날짜 컬럼이 없음(3절) |
+| 1-3 | 키, 몸무게, 운동 수준, 목표를 온보딩에서 별도 동의로 받음 | **다름** | 동의 화면은 있으나 `consent.enforce` 가 꺼져 있어 동의 없는 저장을 서버가 거절하지 않음. 켜면 거절하는 것은 `ConsentEnforcementIntegrationTest` |
+| 1-4 | 운동 시간, 횟수, 싱크로율, 칼로리, 자세 좌표, 메모, 기분 | 맞음(코드) | `exercise_sessions`, `pose_data`, `daily_logs` |
+| 1-5 | 모임 글·사진·신고·차단. 첫 출시에서는 제공하지 않음 | **다름** | 앱은 가리지만(`communityRoute`) 서버 API 는 열려 있음([서비스 정책](../26-service-policy.md) C-6) |
+| 1-6 | 푸시 토큰은 첫 출시에서 등록하지 않음 | 맞음(시험) | `push.test.tsx`, `app/_layout.tsx` |
+| 1-7 | 판정 오류 신고에 자세 좌표는 포함하지 않음 | 맞음(코드) | `verdict_reports` 에 좌표 컬럼이 없음 |
+| 1-8 | 문의의 기기 정보는 보고 뺄 수 있음 | 맞음(시험) | `inquiryScreen.test.tsx`, `InquiryIntegrationTest` |
+| 1-9 | 주간 목표 | 맞음(코드) | `goals`. 저장하는데 1절에 없어 이번에 추가함 |
+| 1-10 | 카메라 화면은 휴대폰 안에서만 분석하고 보내거나 저장하지 않음 | 맞음(코드) | 사진을 받던 API 를 2026-12-20 에 삭제. AI 서버는 `POST /api/v1/pose/frames` 로 좌표만 받음(`test_pose_frames.py`). 휴대폰의 통신을 가로채 보지는 않음 |
+| 1-11 | 카메라는 안내를 확인하고 허용한 경우에만 사용 | 맞음(코드) | `app/(tabs)/exercise.tsx` 권한 화면 |
+| 2-1 | 이용 목적 여섯 가지 | 맞음(코드) | 광고·분석 도구가 없음(`frontend/package.json`) |
+| 3-1 | 계정, 건강정보, 운동 기록, 모임 활동은 탈퇴 시 삭제 | 맞음(시험) | `MemberDeletionCascadeIntegrationTest`, `GroupWithdrawalIntegrationTest`, `WithdrawalPurgeOutboxIntegrationTest` |
+| 3-2 | 동의를 거둔 기록은 다시 동의하거나 탈퇴하면 삭제 | 맞음(시험) | `HealthConsentWithdrawalRaceTest` |
+| 3-3 | 응원 알림의 문구는 받은 사람이 탈퇴할 때까지 | 맞음(코드) | `notifications.sender_id` 만 비움 |
+| 3-4 | 조치 기록은 기한 없이 | 맞음(코드) | `moderation_actions` 를 지우는 작업이 없음 |
+| 3-5 | 판정 오류 신고는 운동 기록을 지우거나 탈퇴하면 삭제 | **다름** | DB 는 맞음(FK CASCADE). 관리자가 CSV 로 내려받은 파일은 남음 |
+| 3-6 | 문의는 탈퇴 시 삭제 | 맞음(코드) | FK CASCADE(V48) |
+| 3-7 | 좌표 원본은 이번 달과 지난달만 | 맞음(시험) | `PoseDataPartitionMaintenanceRaceTest` |
+| 3-8 | 인정하지 않은 동작의 좌표는 기록 삭제·탈퇴까지 | 맞음(코드) | `exercise_rejected_attempts` |
+| 3-9 | 동의 기록은 탈퇴 시 삭제 | 맞음(코드) | FK CASCADE |
+| 3-10 | 운영 기록은 7일, 실패는 90일 | 맞음(시험) | `OutboxRetentionCleanerIntegrationTest` |
+| 3-11 | 운영 로그는 14일 | 맞음(코드) | `infra/terraform/ops.tf` 의 `retention_in_days` |
+| 3-12 | 탈퇴 처리 기록은 40일 | **다름** | DB 는 맞음(`ErasureReplayIntegrationTest`). 같은 내용을 옮겨 둔 S3 파일의 기간은 확인 못 함 |
+| 4-1 | 탈퇴하면 글과 사진을 삭제 | 맞음(시험) | `GroupWithdrawalIntegrationTest` |
+| 4-2 | 실패하면 성공할 때까지 다시 시도 | 맞음(시험) | `WithdrawalPurgeOutboxIntegrationTest`. 늦어지면 `member_purge_overdue` 알람 |
+| 4-3 | 그룹장은 먼저 넘겨야 함 | 맞음(시험) | `GroupWithdrawalIntegrationTest` |
+| 4-4 | 건강정보 동의를 거두면 키·몸무게·운동 수준·칼로리 삭제 | 맞음(시험) | `HealthConsentWithdrawalRaceTest`. **목표(페르소나)는 남음** — 문장에도 넣지 않음 |
+| 4-5 | 백업에 최대 37일 남고 복원하면 다시 삭제 | 맞음(시험) | `scripts/backup/test-backup-restore.sh`, `ErasureReplayIntegrationTest`. S3 의 실제 삭제는 보지 못함 |
+| 5-1 | Gemini 에 집계한 숫자만 | 맞음(시험) | `OutboundPayloadTest` |
+| 5-2 | Expo 에 토큰과 알림 내용 | 맞음(시험) | `OutboundPayloadTest` |
+| 5-3 | 메일 업체에 이메일과 코드 | 맞음(코드) | `PasswordResetMailer`. 업체는 정하지 않음 |
+| 5-4 | AWS 서울 리전 | 맞음(코드) | `infra/terraform` |
+| 5-5 | Sentry 에 식별 정보를 지우고 보냄 | 맞음(시험) | `sentryScrub.test.cjs`. 켜 본 적은 없음 |
+| 5-6 | 앱 업데이트와 파일 내려받기의 접속 | 맞음(코드) | 4절. 실제로 나가는 값은 확인 못 함 |
+| 6-1 | 마이페이지와 온보딩에서 조회·수정 | 맞음(코드) | 이메일·닉네임·성별은 수정 화면이 없음. [요청 절차](../40-privacy-requests.md)로 받음 |
+| 6-2 | 웹에서 이메일과 비밀번호로 삭제 | 맞음(코드) | `/account/delete`(`infra/edge/site`). 정지된 회원은 안 됨 |
+| 6-3 | 요청하면 10일 안에 알림 | 확인 못 함 | 사람이 지키는 약속. 받을 주소가 정해지지 않음 |
+| 7-1 | 비밀번호는 BCrypt, 토큰은 해시 | 맞음(시험) | `MemberServiceTest`, V7 마이그레이션 |
+| 7-2 | 로그인 시도 제한 | 맞음(시험) | `AuthRateLimitTest` |
+| 7-3 | 사진의 촬영 위치를 저장할 때 삭제 | 맞음(시험) | `ImageMetadataStripperTest`, `FeedPhotoStorageTest` |
+| 7-4 | 통신은 HTTPS | 확인 못 함 | Caddy 와 `check-release-env.cjs` 가 강제. 서버가 꺼져 있어 접속해 보지 못함 |
+| 7-5 | 접근 권한 통제, 접속 기록 보관 | 확인 못 함 | 관리자 권한은 확인됨. 접속 기록은 [#1404](https://github.com/Shadowfit/init/issues/1404) |
+| 8-1 | 만 14세 미만은 가입할 수 없음 | 맞음(시험) | `SignupAgePolicyTest`. 거짓 날짜는 막지 못함 |
+
+**44개 중 맞음 37(시험 20, 코드 17), 다름 4, 확인 못 함 3.** «다름» 4개는 동작이나 운영을 정해야 합니다.
+
+- 1-3: `consent.enforce` 를 언제 켤지([서비스 정책](../26-service-policy.md) 정할 것 2)
+- 1-5: 첫 출시에서 모임 API 도 닫을지
+- 3-5: 내려받은 CSV 를 언제 지울지
+- 3-12: S3 의 파기 기록을 며칠 둘지
+
+## 2. 스토어 등록 정보와 비교
+
+[스토어 자료](../launch/store-listing.md) 4·5절과 맞춰 봤습니다. 생년월일과 문의의 기기 정보가 빠져 있어 추가했습니다. 주간 목표는 «피트니스 정보(목표)» 에 들어 있습니다. IP 를 «대략적인 위치» 로 신고할지는 스토어 자료의 `[확인 필요]` 로 남아 있습니다.
+
+## 3. 회원 정보 컬럼
+
+등급이 «개인»·«민감» 인 표의 모든 컬럼입니다. 등급과 보존 기간은 [데이터 사전](../data-dictionary.md)을 씁니다. **이 표와 다음 표는 PR 검사(`privacy_check.py`)가 읽습니다.**
+
+| 표 | 컬럼 | 처리방침 |
+|---|---|---|
+| `users` | `id`, `email`, `password`, `username`, `sex`, `role`, `profile_image_url`, `height`, `weight`, `workout_level`, `selected_persona`, `preferred_url`, `onboarding_completed`, `tts_enabled`, `tts_speed`, `created_at`, `updated_at`, `suspended_until`, `credentials_changed_at` | 1절 계정·건강정보·음성 안내 |
+| `refresh_token` | `member_id`, `token`, `token_version`, `rotated_at` | 7절 로그인 유지 토큰 |
+| `password_reset_codes` | `member_id`, `code_hash`, `expires_at`, `attempts` | 5절 재설정 메일 |
+| `member_consents` | `id`, `member_id`, `consent_type`, `version`, `agreed_at`, `withdrawn_at`, `active` | 3절 동의 기록 |
+| `health_consent_withdrawals` | `member_id`, `withdrawn_at` | 3절 동의를 거둔 기록 |
+| `member_blocks` | `id`, `blocker_id`, `blocked_id`, `created_at` | 1절 모임 |
+| `member_erasures` | `member_id`, `member_created_at`, `erased_at` | 3절 탈퇴 처리 기록 |
+| `inquiries` | `id`, `member_id`, `category`, `content`, `created_at`, `answer`, `answered_at`, `answered_by`, `answer_read_at`, `diag_app_version`, `diag_os`, `diag_device`, `diag_pose_model`, `diag_fps`, `diag_network`, `diag_error_id`, `cause`, `issue_number`, `first_answered_at`, `resolved_at` | 1절 문의 |
+| `trainer_assignments` | `id`, `trainer_id`, `user_id`, `created_at` | **없음.** 회원 화면이 없는 기능(담당 트레이너)이라 켤 때 추가 |
+| `exercise_sessions` | `id`, `member_id`, `exercise_id`, `reference_source`, `start_time`, `end_time`, `last_active_at`, `total_reps`, `avg_sync_rate`, `max_sync_rate`, `min_sync_rate`, `calories_burned`, `difficulty_level`, `target_reps_per_set`, `target_sets`, `status`, `version`, `created_at`, `session_nonce`, `ai_instance_endpoint`, `squat_depth_mode`, `measurement_status`, `completed_without_ai`, `analysis_source`, `pose_model`, `judgement_rule` | 1절 운동 기록 |
+| `exercise_session_sets` | `session_id`, `set_no`, `reps`, `avg_sync_rate`, `started_sec`, `ended_sec` | 1절 운동 기록 |
+| `pose_data` | `id`, `session_id`, `rep_number`, `timestamp_sec`, `joint_coordinates`, `sync_rate`, `smoothed_knee_angle`, `feedback_message`, `created_at`, `lead_leg`, `torso_tilt_deg`, `stagger_ratio` | 1절 운동 기록, 3절 좌표 원본 |
+| `exercise_rejected_attempts` | `id`, `session_id`, `attempt_no`, `reason`, `sync_rate`, `min_knee_angle`, `torso_tilt_deg`, `timestamp_sec`, `joint_coordinates`, `created_at` | 3절 인정하지 않은 동작의 좌표 |
+| `session_feedback_logs` | `id`, `session_id`, `rep_number`, `feedback_type`, `sync_rate_at_trigger`, `occurred_at`, `created_at` | 1절 운동 기록 |
+| `verdict_reports` | `id`, `session_id`, `rep_counted`, `rep_no`, `reason`, `ai_good`, `ai_sync_rate`, `ai_knee_angle`, `ai_feedback`, `ai_reject_reason`, `created_at`, `truth`, `reviewed_at`, `reviewed_by` | 1절 판정 오류 신고 |
+| `daily_logs` | `id`, `member_id`, `log_date`, `memo`, `total_exercise_time`, `total_calories`, `mood`, `created_at`, `updated_at` | 1절 운동 기록(메모·기분) |
+| `session_reports` | `id`, `member_id`, `session_id`, `summary`, `detailed_analysis`, `improvement_tips`, `comparison_with_previous`, `created_at`, `updated_at` | 1절 운동 기록 |
+| `session_report_poses` | `report_id`, `joint_coordinates` | 3절 리포트의 좌표 |
+| `weekly_reports` | `id`, `member_id`, `period_start`, `period_end`, `summary_source`, `summary`, `cited_metrics`, `generation_model`, `prompt_version`, `fallback_reason`, `generated_at`, `created_at` | 1절 운동 기록, 5절 Gemini |
+| `goals` | `id`, `member_id`, `goal_type`, `target_value`, `created_at`, `updated_at` | 1절 운동 기록(주간 목표) |
+| `workout_groups` | `id`, `name`, `created_by`, `next_seq`, `created_at`, `description`, `invite_code` | 1절 모임 |
+| `group_members` | `id`, `group_id`, `member_id`, `role`, `status`, `joined_at` | 1절 모임 |
+| `group_invitations` | `id`, `group_id`, `inviter_id`, `invitee_id`, `status`, `created_at`, `responded_at` | 1절 모임 |
+| `group_events` | `id`, `group_id`, `seq`, `event_type`, `sender_id`, `payload`, `source_id`, `created_at`, `moderation_status` | 1절 모임 |
+| `event_reactions` | `id`, `event_id`, `member_id`, `kind`, `created_at` | 1절 모임 |
+| `event_cheers` | `id`, `event_id`, `member_id`, `message`, `created_at`, `updated_at`, `moderation_status`, `withdrawn` | 1절 모임 |
+| `notifications` | `id`, `sender_id`, `recipient_id`, `type`, `target_date`, `message`, `read_at`, `created_at` | 3절 응원 알림의 문구 |
+| `push_tokens` | `id`, `member_id`, `token`, `platform`, `created_at`, `updated_at` | 1절 알림 |
+| `content_reports` | `id`, `reporter_id`, `target_type`, `target_id`, `target_owner_id`, `reason`, `detail`, `status`, `created_at`, `resolved_at`, `resolved_by`, `reported_text` | 1절 모임, 3절 신고된 응원 |
+| `moderation_actions` | `id`, `admin_email`, `action`, `target_type`, `target_id`, `reason`, `created_at` | 3절 조치한 기록 |
+| `outbox_events` | `id`, `aggregate_type`, `aggregate_id`, `event_type`, `payload`, `correlation_id`, `status`, `retry_count`, `next_retry_at`, `locked_by`, `lock_expires_at`, `sent_at`, `created_at`, `last_error`, `requeue_count`, `last_requeued_at`, `last_requeued_by` | 3절 운영 기록 |
+
+## 4. 외부 주소
+
+앱, 서버, 관리자 웹의 코드에 나오는 바깥 주소 전부입니다.
+
+| 주소 | 접속 | 쓰는 곳 | 처리방침 |
+|---|---|---|---|
+| `generativelanguage.googleapis.com` | 함 | 주간 리포트 문장 | 5절 |
+| `exp.host` | 함 | 푸시 알림 | 5절 |
+| `u.expo.dev` | 함 | 앱 업데이트 확인 | 5절 |
+| `storage.googleapis.com` | 함 | 관절 모델 파일 내려받기 | 5절 |
+| `cdn.jsdelivr.net` | 함(웹만) | 웹 분석 파일 내려받기 | 5절 |
+| `www.youtube.com` | 안 함 | 입력 예시. 앱은 열지 않음 | — |
+| `youtu.be` | 안 함 | 관리자 웹의 입력 예시 | — |
+| `docs.expo.io` | 안 함 | 주석 | — |
+| `lucide.dev` | 안 함 | 주석 | — |
+| `pacompendium.com` | 안 함 | 주석 | — |
+| `github.com` | 안 함 | 주석 | — |
+
+코드에 주소가 없는 연결: Sentry(DSN), 메일(`MAIL_HOST`), S3(AWS SDK). 5절에 있습니다.
+
+## 5. 휴대폰과 로그
+
+| 어디에 | 무엇이 | 처리방침 |
+|---|---|---|
+| 휴대폰 보안 저장소 | 로그인 토큰, 이메일, 온보딩을 마친 회원 정보 | 서버로 보내는 것이 아니라 적지 않음 `[법률 확인]` |
+| 휴대폰 일반 저장소 | 카메라 확인·건강 안내·공지를 본 표시, 끝내지 못한 운동 번호, 고른 관절 모델 | 같음 |
+| 서버 로그 | 접속 주소, 요청 경로, 회원 번호. 이메일·토큰은 `log_pii_check.py` 가 시험 로그에서 막음 | 1절 자동 수집, 3절 |
+| 관리자 조회 기록 | 운동 시간표를 연 관리자 번호와 세션 번호(#1508) | 로그와 같이 14일 |
+
+일부 API 는 경로에 이메일이 들어가(`/member/{email}`) 앞단 접속 로그에 남을 수 있습니다. 앞단 로그를 직접 보지는 않았습니다 `[확인 필요]`.
+
+## 6. PR 에서 알리는 방법
+
+`privacy-check.yml` 이 다음 경우에 실패합니다. 실패하면 **처리방침, 이 표, 스토어 자료**를 함께 확인하고 3·4절에 한 줄을 더합니다.
+
+- 등급이 «개인»·«민감» 인 표에 컬럼이 생겼는데 3절에 없음. 지운 컬럼이 3절에 남아도 실패합니다.
+- 코드에 새 바깥 주소가 생겼는데 4절에 없음.
+
+못 잡는 것: 표의 등급을 «내부» 로 잘못 적은 경우, 새 라이브러리가 스스로 만드는 연결, 이미 있는 연결에 값을 더 싣는 경우(Gemini·Expo 는 `OutboundPayloadTest` 가 잡음), 로그에 새로 찍는 값.

@@ -55,11 +55,12 @@
 | `U004` `USERNAME_DUPLICATION` | 400 | 이미 사용 중인 닉네임입니다. |  |
 | `U005` `CONSENT_REQUIRED` | 400 | 필수 약관에 동의해야 이용할 수 있습니다. |  |
 | `U006` `CONSENT_VERSION_MISMATCH` | 409 | 약관이 개정되었습니다. 최신 버전에 동의해 주세요. | `GET /member/consents`의 현재 버전으로 다시 동의 |
-| `U007` `CONSENT_HEALTH_REQUIRED` | 400 | 키·몸무게를 저장하려면 건강정보 수집·이용에 동의해야 합니다. |  |
+| `U007` `CONSENT_HEALTH_REQUIRED` | 400 | 키·몸무게를 저장하려면 건강정보 수집·이용에 동의해야 합니다. | 동의를 거둔 회원은 `consent.enforce`와 상관없이, 운동 수준도 거절 |
 | `U008` `ADMIN_DELETE_CONFIRM_MISMATCH` | 400 | 확인용 이메일이 회원 이메일과 다릅니다. |  |
 | `U009` `ADMIN_DELETE_ADMIN_FORBIDDEN` | 409 | 관리자 계정은 이 화면에서 삭제할 수 없습니다. |  |
 | `U010` `CONSENT_COMMUNITY_REQUIRED` | 403 | 모임을 이용하려면 커뮤니티 이용 규칙에 동의해야 합니다. | `consent.enforce`를 켰을 때만. 모임 만들기·가입·공유·응원 |
 | `U011` `ADMIN_SUSPEND_ADMIN_FORBIDDEN` | 409 | 관리자 계정은 정지할 수 없습니다. |  |
+| `U012` `SIGNUP_AGE_RESTRICTED` | 400 | 만 14세 이상만 가입할 수 있습니다. | 생년월일은 확인만 하고 저장하지 않음 |
 
 ### 운동과 세션
 

@@ -5,7 +5,7 @@ import type { components } from './api.gen';
 type S = components['schemas'];
 
 // 백엔드 enum 그대로 (com.shadowfit.model.member.WorkoutLevel, SelectedPersona)
-export type WorkoutLevel = OnboardingResponse['workoutLevel'];
+export type WorkoutLevel = NonNullable<OnboardingResponse['workoutLevel']>;
 
 export type SelectedPersona = OnboardingResponse['selectedPersona'];
 

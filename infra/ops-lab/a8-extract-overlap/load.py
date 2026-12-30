@@ -22,7 +22,7 @@ def user(i):
     try:
         mail, pw = f"a8-{i}@lab.invalid", "Rig-only-1234"
         with one:  # 가입·시작은 한 명씩 — 준비 단계가 서로 밀리지 않게
-            api("POST", "/member/signup", {"username": f"aeight{i}", "email": mail, "password": pw, "sex": "MALE"})
+            api("POST", "/member/signup", {"username": f"aeight{i}", "email": mail, "password": pw, "sex": "MALE", "birthDate": "2000-01-01"})
             tok = api("POST", "/member/login", {"email": mail, "password": pw})["accessToken"]
             api("PATCH", f"/member/onboarding/{mail}", {"selectedPersona": "BEGINNER", "workoutLevel": "BEGINNER", "height": 175.0, "weight": 70.0,
                                                         "preferredUrl": "https://example.com/squat"}, tok)

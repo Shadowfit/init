@@ -32,7 +32,7 @@ def timed(kind, sid, *a):
 
 def member(i):
     mail, pw = f"u{i}@lab.invalid", "Rig-only-1234"
-    call("POST", "/member/signup", {"username": f"lab{i}", "email": mail, "password": pw, "sex": "MALE"})
+    call("POST", "/member/signup", {"username": f"lab{i}", "email": mail, "password": pw, "sex": "MALE", "birthDate": "2000-01-01"})
     tok = call("POST", "/member/login", {"email": mail, "password": pw})[1]["accessToken"]
     call("PATCH", f"/member/onboarding/{mail}", {"selectedPersona": "BEGINNER", "workoutLevel": "BEGINNER", "height": 175.0, "weight": 70.0,
                                                  "preferredUrl": "https://example.com/squat"}, tok)

@@ -15,5 +15,5 @@ i=1; for n in stable canary; do docker run -d --name c3-$n --network c3 --memory
   for _ in $(seq 240); do curl -fs -m 3 http://127.0.0.1:909$i/actuator/health >/dev/null 2>&1 && break; sleep 1; done; curl -fsS -m 3 http://127.0.0.1:909$i/actuator/health; i=$((i+1)); done
 python3 $HERE/probe.py config stable
 docker run -d --name c3-edge --network c3 -p 127.0.0.1:8080:80 -v $W/edge:/etc/caddy:ro $IMG >/dev/null; sleep 3
-curl -fsS -H 'Content-Type: application/json' -d '{"username":"rigadmin","email":"rig@lab.invalid","password":"Rig-only-1234","sex":"MALE"}' http://127.0.0.1:8080/member/signup >/dev/null
+curl -fsS -H 'Content-Type: application/json' -d '{"username":"rigadmin","email":"rig@lab.invalid","password":"Rig-only-1234","sex":"MALE","birthDate":"2000-01-01"}' http://127.0.0.1:8080/member/signup >/dev/null
 { git -C $REPO rev-parse HEAD; docker exec c3-edge caddy version; free -m | sed -n 2p; } > $OUT/manifest.txt
