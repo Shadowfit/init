@@ -18,6 +18,8 @@ export type Inquiry = S['AdminInquiryDto'];
 export type InquiryCause = NonNullable<Inquiry['cause']>;
 /** 한 달 문의의 원인별 수 — GET /admin/inquiries/causes (#1472). */
 export type InquiryCauseStats = S['InquiryCauseStatsDto'];
+/** 판정 설정을 바꾼 기록 — GET /admin/changes (#1474). */
+export type AdminChange = S['AdminChangeDto'];
 /** 판정 오류 신고 — GET /admin/verdict-reports (docs/decisions/verdict-report.md). */
 export type VerdictReport = S['AdminVerdictReportDto'];
 export type VerdictLabelExport = S['VerdictLabelExportDto'];

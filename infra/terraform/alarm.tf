@@ -17,8 +17,14 @@ resource "aws_sns_topic" "alerts" {
 
 # ── 웹훅 전달 Lambda ───────────────────────────────────────────────────────────
 data "archive_file" "alert_forwarder" {
-  type        = "zip"
-  source_file = "${path.module}/lambda/alert_forwarder.py"
+  type = "zip"
+  dynamic "source" {
+    for_each = ["alert_forwarder.py", "recent_changes.py"]
+    content {
+      filename = source.value
+      content  = replace(file("${path.module}/lambda/${source.value}"), "\r\n", "\n") # Windows 와 CI 의 해시가 같게
+    }
+  }
   output_path = "${path.module}/.build/alert_forwarder.zip"
 
   # zip 에는 파일 권한도 들어간다. 고정하지 않으면 Windows(0666)와 리눅스 CI(0644)의 해시가 달라, 코드가 같아도
@@ -52,6 +58,17 @@ data "aws_iam_policy_document" "alert_forwarder" {
     actions   = ["ssm:GetParameter"]
     resources = ["arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter${local.alert_webhook_param}"]
   }
+  # 알람에 «최근 24시간에 바뀐 것» 을 붙인다(#1474, lambda/recent_changes.py). 둘 다 읽기만 한다.
+  statement {
+    sid       = "ReadChangeEvents"
+    actions   = ["cloudtrail:LookupEvents"]
+    resources = ["*"] # 이 API 는 리소스를 좁힐 수 없다
+  }
+  statement {
+    sid       = "ReadAdminChangeLog"
+    actions   = ["logs:FilterLogEvents"]
+    resources = [aws_cloudwatch_log_group.containers.arn, "${aws_cloudwatch_log_group.containers.arn}:*"]
+  }
 }
 
 resource "aws_iam_role_policy" "alert_forwarder" {
@@ -67,13 +84,14 @@ resource "aws_lambda_function" "alert_forwarder" {
   handler          = "alert_forwarder.handler"
   filename         = data.archive_file.alert_forwarder.output_path
   source_code_hash = data.archive_file.alert_forwarder.output_base64sha256
-  timeout          = 15
+  timeout          = 30 # 점검 확인 3초 + 최근 변경 읽기 9초 + 웹훅 10초
   memory_size      = 128
 
   environment {
     variables = {
       WEBHOOK_PARAM      = local.alert_webhook_param
       SERVICE_STATUS_URL = "https://api.${local.site_domain}/service-status.json"
+      LOG_GROUP          = aws_cloudwatch_log_group.containers.name
     }
   }
 }
