@@ -7,6 +7,7 @@ import { motionRecorder } from '@/lib/motion/recorder';
 import { beepKindForResponse, type BeepKind } from '@/utils/beep';
 import type { speechForResponse } from '@/utils/speech';
 import { FrameBatcher } from '@/lib/devicePose/batcher';
+import { frameCounts } from '@/lib/devicePose/frameCounts';
 import { sendWithResend } from '@/lib/devicePose/resend';
 import { cueForEvent, toDeviceFrame } from '@/lib/devicePose/events';
 import { POSE_MODELS, type PoseModelVariant } from '@/lib/devicePose/model';
@@ -129,6 +130,7 @@ export function usePoseFrameStream({
     const stillWanted = () => generation === ctx.current.generation && ctx.current.running;
     // 실패하면 이 묶음부터 다시 보낸다(#643, lib/devicePose/resend.ts) — 한 번에 한 묶음씩 보내므로 다음 묶음은 아직 안 나갔고,
     // 이미 처리된 묶음이면 서버가 촬영 시각으로 전부 건너뛴다(두 번 세지 않는다).
+    frameCounts.sending(c.sessionId, batch.frames.length);
     const result = await sendWithResend(
       () => aiService.detectPoseFrames(
         {
@@ -143,7 +145,9 @@ export function usePoseFrameStream({
       ),
       { now: Date.now, sleep: (ms) => new Promise((r) => setTimeout(r, ms)), stillWanted },
     );
+    frameCounts.settled(c.sessionId, batch.frames.length, !result.ok && !stillWanted());
     if (result.ok) {
+      if (!result.value.data.success) frameCounts.discarded(c.sessionId, batch.frames.length);
       // 그새 세션이 끝났거나 바뀌었으면 옛 응답은 버린다.
       if (stillWanted()) apply(result.value.data);
       return;
@@ -179,6 +183,7 @@ export function usePoseFrameStream({
   useEffect(() => {
     if (running) return;
     ctx.current.generation += 1;
+    frameCounts.discarded(sessionId, batcher.current.size);
     batcher.current.clear();
     lostFrames.current = 0;
     target.current = null;
@@ -212,6 +217,7 @@ export function usePoseFrameStream({
     const frame = toDeviceFrame(tMs, picked?.pose ?? null);
     lastLandmarks.current = frame.lm;
     batcher.current.push(frame, aspect, Date.now());
+    frameCounts.made(c.sessionId);
     live.setCameraFailed(false);
     // 3D 동작 비교 — 사진 경로와 같이 좌표 없는 프레임도 시간 간격을 남긴다.
     motionRecorder.push(c.sessionId, {

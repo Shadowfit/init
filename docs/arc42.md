@@ -2,7 +2,7 @@
 
 arc42의 12개 항목에 맞춰 관련 문서를 모았습니다. 내용은 여러 곳에 복사하지 않고 각 문서로 연결합니다. 백엔드와 AI 서버의 연결 구조는 [아키텍처 문서](./architecture/README.md)에서 더 자세히 다룹니다.
 
-작성일: 2026-09-01, 갱신일: 2026-12-23
+작성일: 2026-09-01, 갱신일: 2026-12-30
 
 ## 1. 소개 및 목표
 
@@ -30,7 +30,7 @@ ShadowFit은 휴대폰 카메라로 운동 자세를 분석하는 앱입니다. 
 |---|---|
 | 관절은 앱에서 찾고 판정은 서버에서 처리 | [ADR-0014](./adr/0014-detect-pose-on-device-keep-analysis-on-server.md) |
 | 앱이 관절 좌표를 AI 서버에 직접 전송 | [C4 Level 2](./c4/README.md) |
-| 백엔드와 AI 서버는 gRPC로 통신 | [gRPC와 WebClient 비교](./decisions/grpc-vs-webclient.md) — 아직 확정하지 않은 분석 문서. 지금은 gRPC를 씀 |
+| 백엔드와 AI 서버는 HTTP로 통신(본문은 protobuf) | [ADR-0015](./adr/0015-replace-grpc-with-restclient.md) |
 | 세션 종료 알림은 아웃박스로 전송 | [ADR-0001](./adr/0001-use-transactional-outbox-for-session-end-notification.md) |
 | AI 서버는 프로세스 3개로 실행 | [ADR-0002](./adr/0002-split-ai-server-into-3-processes.md), [원인 분석](./decisions/per-process-ceiling-cause.md) |
 | DB는 MySQL 하나만 사용 | [ADR-0008](./adr/0008-defer-redis-introduction.md), [Redis 재검토](./decisions/redis-adoption.md), [PostgreSQL 비교](./decisions/mysql-vs-postgresql.md) |
@@ -67,11 +67,13 @@ ShadowFit은 휴대폰 카메라로 운동 자세를 분석하는 앱입니다. 
 
 ## 9. 아키텍처 결정
 
-- 확정한 결정: [ADR](./adr/README.md)
+- 확정한 결정: [ADR](./adr/README.md), [전제 점검](./adr/premise-review-2026-12-30.md)
 - 비교한 방법, 실험, 아직 정하지 않은 내용: [`decisions/`](./decisions/)
 
 ## 10. 품질 요구사항
 
+- 중요한 상황 8개와 판정: [상황별 평가](./50-architecture-scenarios.md)
+- 하나가 멈췄을 때 남는 기능: [영향 표](./49-dependency-outage.md)
 - 응답 시간 기준: [SLO 기준](./decisions/slo-baseline.md)
 - 부하 테스트 방법: [부하 테스트 전략](./decisions/load-test-strategy.md)
 - 운영 준비 점검: [운영 점검 목록](./decisions/production-signal-checklist.md)

@@ -17,10 +17,13 @@
 #   InquiryPending·InquiryPendingNew·InquiryOldestMinutes  답변을 기다리는 1:1 문의 — 문서 42, InquiryMetrics
 #   ReferenceUnfinished·ReferenceUnfinishedNew  기준 영상 처리 실패·멈춤 — §3-2, ReferenceExtractionMetrics
 #   OrphanFiles·OrphanFilesNew               행 없는 사진·영상 파일 — §2-2, OrphanFileMonitor(하루 1회)
+#   JudgementDrift·JudgementDriftNew         최근 7일의 스쿼트 판정이 그 앞 28일과 크게 달라진 신호 수 — #1429, JudgementDriftMonitor(하루 1회)
 #   HttpRequests·Http5xx                     백엔드가 받은 요청 수와 5xx 응답 수(둘 다 증가분) — §1-10
 # 느려짐 (2026-12-26, loadtest/results/ops-lab-d1-alarm-lag-2026-12-26). 5xx 없이 느려지기만 하는 장애를 잡는다:
 #   SlowestUriMs   직전 실행 뒤 5번 이상 불린 주소 가운데 평균 응답 시간이 가장 긴 것(ms). 그런 주소가 없으면 올리지 않는다.
 #                  어느 주소인지는 이 스크립트의 로그에 남는다. 실시간 연결과 파일 올리기는 오래 걸리는 것이 정상이라 뺀다.
+#   AiSlowRequests  직전 실행 뒤 AI 가 답하는 데 1초 넘게 걸린 좌표 요청(/pose/frames) 수. 앱이 AI 로 바로 보내 백엔드 지표에는 안 보인다(#1661).
+#                  ai-nginx 가 느린 요청을 적는 로그(nginx-ai/default.conf)에서 센다. 한 명만 운동해도 초당 3번 오가서 이용자가 적어도 잡힌다.
 #   CircuitOpen    열렸거나 시험 중(half_open)인 AI 서킷 수. 10초 만에 half_open 으로 넘어가므로 open 만 세면 놓친다.
 #
 # 여유가 줄고 있는지 (2026-12-27, §1-9·§2-3). ⚠️ Claude 선택(사용자 미확정): 알람은 없다 — 평소 값을 본 적이 없어 대시보드에만 둔다:
@@ -120,6 +123,7 @@ oldest="$(sum_of shadowfit_inquiry_oldest_pending_minutes)"
 [[ -n "$oldest" ]] && extra+=("MetricName=InquiryOldestMinutes,Value=$oldest,Unit=Count")
 level ReferenceUnfinished "$(sum_of shadowfit_reference_unfinished)"
 level OrphanFiles "$(sum_of shadowfit_files_orphan)"
+level JudgementDrift "$(sum_of shadowfit_judgement_drift)"
 counter HttpRequests "$(sum_of http_server_requests_seconds_count)"
 counter Http5xx "$(sum_of http_server_requests_seconds_count 'status="5')"
 
@@ -151,6 +155,18 @@ if [[ -n "$uri_times" ]]; then
     fi
   fi
   remember UriTimes "$uri_times"
+fi
+# 줄의 앞에서부터 칸을 맞춰 읽는다 — 뒤의 User-Agent 는 바깥에서 아무 글자나(«urt=9») 넣을 수 있다.
+# urt 는 nginx 가 요청을 다 받은 뒤 AI 가 답할 때까지다 — 휴대폰 통신이 느린 것은 들어가지 않는다.
+now="$(date +%s)"
+since="$(last_of AiSlowAt)"
+if [[ -z "$since" ]] || (( since > now || now - since > 600 )); then since=$(( now - 60 )); fi   # 처음이거나 오래 멈췄으면 지난 1분만
+if ai_log="$(timeout 20 docker logs --since "$since" --until "$now" "${AI_NGINX_CONTAINER:-shadowfit-ai-nginx}" 2>/dev/null)"; then
+  slow_frames="$(grep -cE '^[^"]*"POST [^" ?]*/pose/frames(\?[^" ]*)? HTTP[^"]*" [0-9]+ [0-9]+ rt=[0-9.]+ urt=[1-9]' <<< "$ai_log" || true)"
+  extra+=("MetricName=AiSlowRequests,Value=$slow_frames,Unit=Count"); summary+=" AiSlowRequests=$slow_frames"
+  remember AiSlowAt "$now"
+else
+  log "ai-nginx 의 로그를 읽지 못했다 — AiSlowRequests 는 건너뛴다" >&2
 fi
 circuits="$(sum_of resilience4j_circuitbreaker_state 'name="aiServer[^"]*".*state="(open|half_open|forced_open)"')"
 if [[ -n "$circuits" ]]; then

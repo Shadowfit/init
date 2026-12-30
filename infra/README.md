@@ -257,7 +257,9 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 | `*-moderation-pending` · `*-moderation-overdue` | 검토 대기 신고(outbox 지표와 같은 스크립트, 1분) | 새 건이 생김 · 12시간 넘게 대기 |
 | `*-inquiry-pending` · `*-inquiry-overdue` | 답변을 기다리는 1:1 문의(같은 스크립트, 1분) | 새 문의가 옴 · 24시간 넘게 대기 |
 | `*-reference-unfinished` · `*-orphan-files` | 기준 영상 처리 실패·멈춤 · 행 없는 사진·영상 파일 | 새로 늘어남 |
+| `*-judgement-drift` | 최근 7일의 스쿼트 판정이 그 앞 28일과 크게 달라진 신호 수(하루 1회 계산, 같은 스크립트가 1분마다 올림) | 새로 늘어남 |
 | `*-http-5xx` | 백엔드가 돌려준 5xx 수 | 5분에 5건 이상 |
+| `*-ai-slow-requests` | AI 가 답하는 데 1초 넘게 걸린 좌표 요청 수. 앱이 AI 로 바로 보내는 요청이라 ai-nginx 로그에서 센다(같은 스크립트, 1분) | 1분에 5건 이상 2분 연속 |
 | `*-slow-response` | 1분에 5번 이상 불린 주소 중 평균 응답이 가장 긴 것(같은 스크립트, 1분) | 1초 초과 2분 연속 |
 | `*-ai-circuit-open` | 열렸거나 시험 중인 AI 서킷 수(같은 스크립트, 1분) | 1개 이상 2분 연속 |
 
@@ -328,6 +330,13 @@ python test_rules.py -v   # terraform test 가 못 보는 것 — .tf 파일을 
 | 8 | 서버는 백업 버킷에 쓰기만 | 둘 다 |
 | 9 | GitHub 역할은 main 브랜치만 | 둘 다 |
 | 10 | AI 메모리 한도 식 | terraform test |
+
+기성 보안 검사 도구(checkov)의 규칙 18개도 같은 잡에서 돈다. 목록과 고른 기준은 `terraform/.checkov.yaml`.
+
+```bash
+pip install checkov==3.4.20
+cd infra/terraform && checkov -d . --config-file .checkov.yaml   # «Parsing errors» 가 나오면 그 파일은 검사되지 않은 것이다
+```
 
 규칙을 일부러 바꾸는 PR 은 시험도 같이 고친다. 이 시험은 **코드**를 본다 — 콘솔에서 손으로 바꾼 것은
 어긋남 확인(`terraform-drift.yml`)이 본다.

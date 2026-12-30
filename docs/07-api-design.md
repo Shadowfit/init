@@ -46,6 +46,8 @@ access 토큰은 30분, refresh 토큰은 7일 동안 유효합니다. 로그인
 | `GET /member/consents` | 약관 동의 현황 |
 | `POST /member/consents` | 약관 동의 저장 |
 | `DELETE /member/consents/health-info` | 건강정보 동의 거두기. 키·몸무게·운동 수준과 지난 칼로리를 지움 |
+| `DELETE /member/consents/usage-analytics` | 이용 기록 수집 동의 거두기. 모은 기록을 바로 지움 |
+| `POST /app-events` | 모아 둔 앱 이벤트 보내기. 한 번에 50개, 같은 `eventId`는 한 번만 저장. 동의하지 않은 회원의 것은 버리고 204 ([설계](./decisions/app-usage-events.md)) |
 | `DELETE /member/{email}` | 회원 탈퇴 |
 
 ```json
@@ -140,6 +142,8 @@ AI 서버가 다시 시작되면 메모리에 있던 분석 상태가 사라집�
 AI 서버에 상태가 남아 있으면 `alreadyActive`가 `true`이고 남아 있던 상태를 그대로 씁니다. AI 서버에 연결하지 못하면 503을 돌려주고 세션은 그대로 둡니다. 설계 과정은 [세션 이어하기](./decisions/session-resume-and-ai-state.md)에 있습니다.
 
 ### PATCH /sessions/{sessionId}/end
+
+요청 본문은 생략할 수 있습니다. 앱은 `framesMade`, `framesDiscarded`, `framesUncertain`을 보내고, 서버는 프레임이 빠졌는지 비교할 때만 씁니다. 숫자가 맞지 않으면 버리고 종료는 그대로 합니다.
 
 본문 없이 200을 돌려줍니다. 이미 끝난 세션을 다시 종료해도 200이고, 다른 사람의 세션이면 403입니다.
 
@@ -361,11 +365,13 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 | `GET·DELETE /admin/members/{memberId}` | 회원 상세·삭제 |
 | `POST /admin/members/{memberId}/suspend` | 회원 정지. `{ "period": "DAYS_7", "reason": "" }`, 기간은 `DAYS_7`·`DAYS_30`·`PERMANENT` |
 | `POST /admin/members/{memberId}/unsuspend` | 정지 해제 |
+| `GET /admin/sessions/delivery?days=7` | 전달 중 빠진 세션의 수와 구간 |
 | `GET /admin/sessions` | 세션 목록. 상태·종목·기간·회원으로 검색 |
 | `GET /admin/sessions/{sessionId}/timeline` | 세션 시간표. 시작, 회차, 끝난 이유를 시간순으로 |
 | `GET /admin/stats/overview` | 오늘 세션, 상태별 세션, 평균 싱크로율, 신규·활성 회원 |
 | `GET /admin/stats/daily?days=` | 날짜별 추이. 최대 90일 |
 | `GET /admin/stats/activation?weeks=` | 가입한 주별로 첫 운동 시작·완료·7일 안 재방문 인원. 최대 26주 |
+| `GET /admin/stats/exercise-funnel?days=` | 운동 화면을 연 뒤 가장 멀리 간 단계별 횟수. 최대 365일 |
 | `GET /admin/stats/community` | 모임·공유·응원·재촉 수 |
 
 목록은 `page`, `size`(최대 100), `sort`, `asc`로 넘깁니다. 전체 건수도 함께 세기 때문에 조건에 따라 테이블 전체를 읽을 수 있습니다. 측정 결과는 [관리자 화면 범위](./decisions/admin-page-scope.md)에 있습니다.
@@ -381,7 +387,11 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 | `POST /admin/reports/targets/{targetType}/{targetId}/restore` | 신고 기각·복구 |
 | `GET /admin/moderation-actions` | 조치 기록 |
 | `GET /admin/inquiries?status=` | 1:1 문의 목록. `OPEN`(기본) 또는 `ANSWERED` |
-| `PUT /admin/inquiries/{id}/answer` | 답변. 다시 쓰면 덮어씀 |
+| `PUT /admin/inquiries/{id}/answer` | 답변. 다시 쓰면 덮어씀. 원인(`triage`)을 함께 보낼 수 있음 |
+| `PUT /admin/inquiries/{id}/triage` | 답변은 그대로 두고 원인, 이슈 번호, 해결 여부만 저장 |
+| `GET /admin/inquiries/causes?month=` | 그달에 받은 문의의 원인별 수와 걸린 시간. `yyyy-MM` |
+| `GET /admin/changes` | 판정 설정을 바꾼 기록. 최근 것부터 |
+| `PUT /admin/changes/{id}/reason` | 바꾼 이유 적기. 다시 쓰면 덮어씀 |
 | `GET·POST /admin/notices` / `PUT·DELETE /admin/notices/{id}` | 공지 목록·쓰기 / 고치기(게시·내리기 포함)·지우기 |
 | `GET /admin/outbox/failed` / `POST /admin/outbox/{id}/requeue` | 전송에 실패한 메시지 목록 / 다시 보내기 |
 

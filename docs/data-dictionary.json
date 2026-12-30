@@ -21,6 +21,7 @@
         "height": "키(cm). NULL = 입력 안 함",
         "weight": "몸무게(kg). NULL = 입력 안 함",
         "workout_level": "운동 숙련도: STARTER, BEGINNER, INTERMEDIATE, ADVANCED, EXPERT. NULL = 온보딩 전",
+        "workout_level_changed_at": "운동 수준을 마지막으로 바꾸거나 지운 시각. 추천은 이보다 먼저 시작한 세션의 난이도를 잇지 않음. NULL = 바꾼 적 없음",
         "selected_persona": "안내 말투: BEGINNER, ADVANCED, DIET, REHAB. 자세 판정 기준과는 무관",
         "preferred_url": "회원이 고른 참고 영상 주소. 세션 시작 조건이 아니고 AI 는 읽지 않는다",
         "onboarding_completed": "1 = 온보딩을 마침",
@@ -93,6 +94,27 @@
       "keep": "다시 동의하거나 탈퇴할 때까지",
       "erase": "다시 동의하면 삭제. 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE)"
     },
+    "app_events": {
+      "group": "회원",
+      "description": "운동 화면에서 어느 단계까지 했는지. 이용 기록 수집에 동의한 회원의 것만 있다.",
+      "columns": {
+        "id": "기본 키",
+        "member_id": "회원",
+        "event_id": "앱이 만든 무작위 번호. 회원 안에서 유일해 다시 보내도 한 번만 저장",
+        "attempt_id": "운동 화면을 열 때마다 새로 만드는 무작위 번호",
+        "name": "이벤트 이름. api/app-events.json 에 있는 것만",
+        "choice": "정해진 낱말. 예: denied",
+        "detail": "카메라 위치 확인의 마지막 안내. 예: OUT_OF_FRAME",
+        "ref_id": "종목 번호나 세션 번호. 외래 키 없음",
+        "occurred_at": "휴대폰 시각. 받은 시각보다 5분 넘게 앞서면 받은 시각",
+        "received_at": "서버가 받은 시각",
+        "app_version": "앱 버전"
+      },
+      "grade": "개인",
+      "owner": "appevent",
+      "keep": "90일",
+      "erase": "90일 뒤 삭제(AppFunnelService). 동의를 거두면 바로, 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE)"
+    },
     "member_blocks": {
       "group": "회원",
       "description": "회원 차단. 저장은 한 방향이고 가림은 양방향이다.",
@@ -133,6 +155,10 @@
         "answered_at": "답한 시각",
         "answered_by": "답한 관리자 이메일. 회원에게 보내지 않는다",
         "answer_read_at": "회원이 답변을 읽은 시각. NULL = 안 읽음",
+        "cause": "관리자가 고른 원인(InquiryCause). NULL = 아직 안 고름",
+        "issue_number": "이어진 GitHub 이슈 번호",
+        "first_answered_at": "처음 답한 시각. NULL = 답변 전이거나 V62 전에 답함",
+        "resolved_at": "원인이 해결된 시각. NULL = 아직",
         "diag_app_version": "앱 버전. 회원이 화면에서 보고 함께 보낸 기기 정보(이하 diag_). NULL = 보내지 않음",
         "diag_os": "운영체제와 버전",
         "diag_device": "기기 모델 이름",
@@ -280,6 +306,30 @@
         "avg_sync_rate": "rep 가중 평균. NULL = 채점된 rep 없음(횟수만 세는 종목)",
         "started_sec": "세트 첫 프레임의 timestamp_sec(초)",
         "ended_sec": "세트 마지막 프레임의 timestamp_sec(초)"
+      },
+      "grade": "민감",
+      "owner": "exercise",
+      "keep": "세션 삭제·탈퇴까지",
+      "erase": "세션 삭제·탈퇴 때 FK CASCADE"
+    },
+    "session_delivery": {
+      "group": "운동",
+      "description": "세션의 프레임과 회차가 휴대폰에서 DB 까지 오며 빠진 구간. 완료될 때 한 번 비교한다(#1454).",
+      "columns": {
+        "session_id": "세션",
+        "app_frames_made": "앱이 보내려고 만든 프레임 수. NULL = 옛 앱이거나 앱을 껐다 켠 세션",
+        "app_frames_discarded": "그중 앱이 일부러 버린 수(일시정지·종료 때 남은 것, AI 배정 전)",
+        "app_frames_uncertain": "멈추거나 끝낼 때 보내던 중이라 닿았는지 모르는 수",
+        "ai_frames_received": "AI 가 받은 프레임 수. 다시 보낸 것은 한 번만 센다",
+        "ai_frames_judged": "그중 판정에 쓴 수",
+        "reps_counted": "AI 가 센 총 횟수",
+        "reps_saved": "완료 순간 pose_data 에 있던 회차 수",
+        "frames_lost": "휴대폰→AI 에서 잃은 프레임 수. NULL = 모름",
+        "reps_lost_to_backend": "AI→백엔드에서 잃은 회차 수. NULL = 모름",
+        "reps_lost_to_db": "백엔드→DB 에서 잃은 회차 수. NULL = 모름",
+        "lost_reps": "빠진 회차와 구간. 예: 3:AI_TO_BACKEND",
+        "result": "OK / LOST / UNKNOWN. NULL = 아직 비교 전",
+        "compared_at": "비교한 시각"
       },
       "grade": "민감",
       "owner": "exercise",
@@ -653,6 +703,22 @@
       "keep": "기한 없음. 관리자 조치 감사 기록",
       "erase": "지우는 작업 없음"
     },
+    "admin_changes": {
+      "group": "서버 운영",
+      "description": "관리자 웹에서 바꾼 판정 설정의 이력. 이유만 나중에 고칠 수 있다.",
+      "columns": {
+        "id": "기본 키",
+        "changed_at": "바꾼 시각",
+        "changed_by": "바꾼 관리자 이메일. NULL = 관리자 요청 밖에서 바뀜",
+        "exercise_id": "대상 종목. 종목을 지워도 남도록 외래 키 없음",
+        "summary": "무엇을 무엇으로 바꿨나",
+        "reason": "이유. NULL = 아직 안 적음"
+      },
+      "grade": "개인",
+      "owner": "admin",
+      "keep": "기한 없음. 설정 변경 기록",
+      "erase": "지우는 작업 없음"
+    },
     "outbox_events": {
       "group": "서버 운영",
       "description": "다른 서버로 보낼 메시지. 도메인 변경과 같은 트랜잭션에 넣고 발행기가 보낸다.",
@@ -710,6 +776,20 @@
       "grade": "내부",
       "owner": "jobs",
       "keep": "계속(1년 약 2천 행)",
+      "erase": "지우는 작업 없음"
+    },
+    "app_funnel_daily": {
+      "group": "서버 운영",
+      "description": "운동 화면에서 멈춘 단계의 하루 개수. 회원 번호가 없다.",
+      "columns": {
+        "id": "기본 키",
+        "counted_on": "운동 화면을 연 날(서울 날짜)",
+        "stage": "가장 멀리 간 단계(AppFunnelStage)",
+        "attempts": "그날 이 단계까지 간 횟수"
+      },
+      "grade": "내부",
+      "owner": "appevent",
+      "keep": "계속(하루 최대 11행)",
       "erase": "지우는 작업 없음"
     }
   },

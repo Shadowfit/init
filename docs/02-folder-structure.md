@@ -10,7 +10,7 @@
 | `backend/` | Spring Boot API 서버 |
 | `ai-server/` | FastAPI 자세 분석 서버 |
 | `admin-web/` | 관리자 웹(React · Vite) |
-| `proto/` | 백엔드와 AI 서버가 함께 쓰는 gRPC 명세. 원본은 `exercise.proto` 하나 |
+| `proto/` | 백엔드와 AI 서버가 함께 쓰는 메시지 명세(protobuf). 원본은 `exercise.proto` 하나 |
 | `api/` | REST API 명세. 백엔드는 `openapi.json`, 앱이 부르는 AI 서버 API는 `ai-openapi.json`. 앱과 관리자 웹의 타입을 만드는 데 사용 |
 | `mysql/` | MySQL 설정과 개발용 데이터. 스키마는 백엔드의 Flyway가 관리 |
 | `nginx-ai/` | 세션별로 AI 워커를 나누는 nginx 설정 |
@@ -49,12 +49,12 @@ frontend/
 backend/src/main/
 ├── java/com/shadowfit/
 │   ├── controller/       # REST API. 관리자용은 Admin*Controller
-│   ├── service/          # 비즈니스 로직, gRPC 호출과 수신, 스케줄러
+│   ├── service/          # 비즈니스 로직, AI 서버 호출과 수신, 스케줄러
 │   ├── repository/       # JPA·QueryDSL
 │   ├── model/            # JPA 엔티티
 │   ├── dto/              # 요청·응답
 │   └── global/
-│       ├── config/          # gRPC 인증, 비동기, 스케줄러 설정
+│       ├── config/          # 비동기, 스케줄러 설정
 │       ├── security/        # JWT와 Spring Security
 │       ├── observability/   # 요청 ID, 지표, 로그
 │       └── error/  util/  validation/
@@ -72,7 +72,7 @@ backend/src/main/
 ```
 ai-server/
 ├── app/
-│   ├── main.py           # FastAPI와 gRPC 서버 시작
+│   ├── main.py           # FastAPI 서버 시작
 │   ├── config.py         # 환경 설정
 │   ├── api/endpoints/    # 관절 좌표 수신(pose_frames.py) 등 HTTP API
 │   ├── grpc/             # 백엔드 요청 처리, 결과 전송, 세션 상태
