@@ -125,7 +125,10 @@ it('세션을 시작하면 세션 번호가 남고, 운동이 끝난 뒤에 보�
 
 it('이벤트 주소가 500 을 주고 저장소가 고장 나도 운동은 시작하고 끝난다', async () => {
   mockSend.mockRejectedValue({ response: { status: 500 } });
-  const spy = jest.spyOn(AsyncStorage, 'setItem').mockRejectedValue(new Error('disk'));
+  // 저장소 mock 은 이미 jest.fn 이라 mockRestore 로는 원래 동작이 돌아오지 않는다 — 다음 시험의 저장이 사라진다
+  const setItem = AsyncStorage.setItem as jest.Mock;
+  const original = setItem.getMockImplementation();
+  setItem.mockRejectedValue(new Error('disk'));
   await render(<ExerciseScreen />);
   await fireEvent.press(screen.getByLabelText('운동 시작'));
   await waitFor(() => expect(screen.getByLabelText('운동 종료')).toBeTruthy());
@@ -133,14 +136,14 @@ it('이벤트 주소가 500 을 주고 저장소가 고장 나도 운동은 시�
   await waitFor(() => expect(svc.endSession).toHaveBeenCalledWith(7));
   await waitFor(() => expect(screen.getByLabelText('운동 시작')).toBeTruthy());
   expect(mockAlert).not.toHaveBeenCalled();
-  spy.mockRestore();
+  setItem.mockImplementation(original);
 });
 
 it('연결이 끊겨 시작하지 못하면 offline 으로 남는다', async () => {
   svc.startSession.mockRejectedValue(Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK', request: {} }));
   await render(<ExerciseScreen />);
   await fireEvent.press(screen.getByLabelText('운동 시작'));
-  await waitFor(() => expect(screen.getByText('운동을 시작하지 못했어요')).toBeTruthy(), { timeout: 15000 });
+  await waitFor(() => expect(screen.getByText('운동을 시작하지 못했어요')).toBeTruthy());
   expect(await recorded()).toEqual(['exercise_opened:1', 'start_pressed:1', 'session_start_failed:offline']);
 });
 
