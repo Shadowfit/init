@@ -354,3 +354,8 @@ AI 서버에 세션이 남아 있는 채로 웹을 새로고침하거나 기기�
 
 - 사람이나 두 다리를 0.5초까지 놓쳐도 진행 중인 스쿼트 회차를 버리지 않습니다. 완료 결과의 판정 규칙이 `r1`에서 `r2`로 바뀝니다([#1643](https://github.com/Shadowfit/init/issues/1643)).
 - 요청과 응답 형식은 그대로입니다. 놓친 프레임은 지금처럼 `NO_POSE`로 돌아갑니다.
+
+## 2026-12-30 — 종료 요청이 푸시를 기다리지 않게 함
+
+- 푸시(`PUSH_NOTIFICATION`)를 `PushOutboxPublisher`로 옮겼습니다. Expo가 답하지 않으면 `StopAnalysis`가 최대 25초 기다리던 문제입니다([#1664](https://github.com/Shadowfit/init/issues/1664)).
+- AI 서버와 주고받는 형식은 그대로입니다.
