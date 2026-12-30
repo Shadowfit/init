@@ -49,7 +49,7 @@
 | A5 | ✅ | 카메라 권한 문구 + 영구 거부 시 `Linking.openSettings`(`exercise.tsx:545`) |
 | A6 | 🔶 | 빌드 때 `EXPO_PUBLIC_API_BASE_URL` 주입·릴리스 http 차단(#877), 가짜 `api.shadowfit.com` 제거. **운영 도메인은 `shadowpose.com`(2026-12-31), 서버 연결 전** |
 | A7 | ✅ | 가짜 재설정 화면·진입 링크 제거(`reset-password.tsx` 없음). 12-11: 마이페이지 «문의하기»(`utils/support.ts`, 메일 주소는 `EXPO_PUBLIC_SUPPORT_EMAIL` — **주소 미정**). 2026-12-24 앱 안 1:1 문의([문서 42](42-inquiry.md)) |
-| A8 | 🔶 | **#960(12-02)**: `@sentry/react-native`·`expo-updates` 도입(`frontend/lib/sentry.ts`). 익명 에러만(`sendDefaultPii: false`, 세션 추적·화면 캡처 끔, `utils/sentryScrub`가 본문·토큰·이메일·사진 제거). **`EXPO_PUBLIC_SENTRY_DSN`이 없으면 꺼진 채 빌드됩니다. 계정·DSN이 아직 없어 실제로는 켜져 있지 않습니다.** 처리방침 위탁·국외이전 항목에 Sentry 추가 필요(39 D-7) (12-04) |
+| A8 | 🔶 | **#960(12-02)**: `@sentry/react-native`·`expo-updates` 도입(`frontend/lib/sentry.ts`). 익명 에러만(`sendDefaultPii: false`, 세션 추적·화면 캡처 끔, `utils/sentryScrub`가 본문·토큰·이메일·사진 제거). **`EXPO_PUBLIC_SENTRY_DSN`이 없으면 꺼진 채 빌드됩니다. 계정·DSN은 2026-12-31에 만들었지만 그 값으로 빌드한 적이 없어 실제로는 켜져 있지 않습니다.** 처리방침 위탁·국외이전 항목에 Sentry 추가 필요(39 D-7) (12-04) |
 | B1 | ✅ | `JwtUtil` `typ` claim, `JwtAuthFilter`가 refresh를 거부 |
 | B2 | ✅ | 계정 없음·비밀번호 불일치를 같은 코드로, 더미 해시로 응답 시간도 맞춤(`MemberService`) |
 | B3 | ✅ | `JwtUtil`에 이메일 로그 없음 |
