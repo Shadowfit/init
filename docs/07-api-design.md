@@ -46,6 +46,8 @@ access 토큰은 30분, refresh 토큰은 7일 동안 유효합니다. 로그인
 | `GET /member/consents` | 약관 동의 현황 |
 | `POST /member/consents` | 약관 동의 저장 |
 | `DELETE /member/consents/health-info` | 건강정보 동의 거두기. 키·몸무게·운동 수준과 지난 칼로리를 지움 |
+| `DELETE /member/consents/usage-analytics` | 이용 기록 수집 동의 거두기. 모은 기록을 바로 지움 |
+| `POST /app-events` | 모아 둔 앱 이벤트 보내기. 한 번에 50개, 같은 `eventId`는 한 번만 저장. 동의하지 않은 회원의 것은 버리고 204 ([설계](./decisions/app-usage-events.md)) |
 | `DELETE /member/{email}` | 회원 탈퇴 |
 
 ```json
@@ -369,6 +371,7 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 | `GET /admin/stats/overview` | 오늘 세션, 상태별 세션, 평균 싱크로율, 신규·활성 회원 |
 | `GET /admin/stats/daily?days=` | 날짜별 추이. 최대 90일 |
 | `GET /admin/stats/activation?weeks=` | 가입한 주별로 첫 운동 시작·완료·7일 안 재방문 인원. 최대 26주 |
+| `GET /admin/stats/exercise-funnel?days=` | 운동 화면을 연 뒤 가장 멀리 간 단계별 횟수. 최대 365일 |
 | `GET /admin/stats/community` | 모임·공유·응원·재촉 수 |
 
 목록은 `page`, `size`(최대 100), `sort`, `asc`로 넘깁니다. 전체 건수도 함께 세기 때문에 조건에 따라 테이블 전체를 읽을 수 있습니다. 측정 결과는 [관리자 화면 범위](./decisions/admin-page-scope.md)에 있습니다.

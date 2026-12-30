@@ -12,4 +12,7 @@ export const consentService = {
 
   /** 건강정보 동의만 거둔다 — 서버가 키·몸무게·운동 수준과 지난 칼로리를 지운다(#1512). 멱등. */
   withdrawHealthInfo: () => api.delete<ConsentStatus>('/member/consents/health-info'),
+
+  /** 이용 기록 수집 동의를 거둔다 — 서버가 모아 둔 이용 기록을 지운다(#1452). 멱등. */
+  withdrawUsage: () => api.delete<ConsentStatus>('/member/consents/usage-analytics'),
 };

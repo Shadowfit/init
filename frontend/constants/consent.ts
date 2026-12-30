@@ -13,6 +13,7 @@ export const CONSENT_VERSION: Record<ConsentType, string> = {
   PRIVACY: 'v1',
   HEALTH_INFO: 'v1',
   COMMUNITY: 'v1',
+  USAGE_ANALYTICS: 'v1',
 };
 
 export type LegalDocument = 'terms' | 'privacy';
