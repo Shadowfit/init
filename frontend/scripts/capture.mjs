@@ -235,7 +235,7 @@ try {
     if (!session) throw new Error('보고서를 열 세션이 없다 — bash scripts/demo-seed/run.sh 로 시드를 다시 넣을 것');
     await go(`/report/${session.sessionId}`);
   }
-  await waitText('종목별 싱크로율', { timeout: 40000 });
+  await waitText('이 운동 기록 삭제', { timeout: 40000 });
   await tallShot('report');
   await clickText('모임 피드에 공유하기', { exact: true });
   await waitText('공유할 모임');

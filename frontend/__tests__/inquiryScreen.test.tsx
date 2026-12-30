@@ -125,3 +125,17 @@ it('기기 정보를 보여 준 대로 보내고, 체크를 풀면 보내지 않
   await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(2));
   expect(mockCreate).toHaveBeenLastCalledWith({ category: 'BUG', content: '안 돼요' });
 });
+
+it('«운동·자세 분석» 을 고르면 스스로 풀 방법을 먼저 보여 주고, 그대로 보낼 수도 있다 (#1472)', async () => {
+  mockList.mockResolvedValue({ data: [] });
+  mockCreate.mockResolvedValue({ data: inquiry({ category: 'WORKOUT' }) });
+  await render(<InquiryScreen />);
+  await waitFor(() => expect(screen.getByTestId('inquiry-content')).toBeTruthy());
+  await fireEvent.press(screen.getByRole('radio', { name: '오류 신고' }));
+  expect(screen.queryByTestId('inquiry-tips')).toBeNull();
+  await fireEvent.press(screen.getByRole('radio', { name: '운동·자세 분석' }));
+  expect(screen.getByText(/런지는 완전한 옆에서/)).toBeTruthy();
+  await fireEvent.changeText(screen.getByTestId('inquiry-content'), '그래도 안 세져요');
+  await fireEvent.press(screen.getByTestId('inquiry-send'));
+  await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+});

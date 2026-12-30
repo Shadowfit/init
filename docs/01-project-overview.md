@@ -36,12 +36,12 @@ ShadowFit은 스마트폰 카메라로 운동 자세를 분석해 기준 동작�
 [앱]                        [AI 서버]                  [백엔드]
 카메라 → 관절 좌표 추출  →   횟수 계산                  회원·세션·리포트 API
 화면·음성 안내         ←   싱크로율 계산         →   분석 결과 저장
-                                              gRPC    주간 총평 생성(Gemini)
+                                              HTTP    주간 총평 생성(Gemini)
 ```
 
 - 앱이 MediaPipe로 관절 좌표를 찾아 AI 서버로 보냅니다. 카메라 영상은 서버로 보내지 않습니다([ADR-0014](./adr/0014-detect-pose-on-device-keep-analysis-on-server.md)).
 - AI 서버는 횟수를 세고, 관리자가 등록한 기준 동작과 비교해 싱크로율을 계산합니다.
-- 백엔드는 AI 서버와 gRPC로 통신하며 결과를 저장하고 리포트를 만듭니다.
+- 백엔드는 AI 서버와 HTTP로 통신하며 결과를 저장하고 리포트를 만듭니다.
 
 ## 기술 스택
 
@@ -52,8 +52,8 @@ ShadowFit은 스마트폰 카메라로 운동 자세를 분석해 기준 동작�
 | AI 서버 | Python 3.12 · FastAPI · DTW |
 | 관리자 웹 | React · Vite · TypeScript |
 | 데이터베이스 | MySQL 8.4 · Flyway |
-| 서비스 간 통신 | gRPC (백엔드 ↔ AI 서버) |
-| 안정성 | Transactional Outbox · gRPC deadline · Resilience4j 서킷 브레이커 |
+| 서비스 간 통신 | HTTP + protobuf (백엔드 ↔ AI 서버) |
+| 안정성 | Transactional Outbox · 호출 제한 시간 · Resilience4j 서킷 브레이커 |
 | 모니터링 | Spring Boot Actuator · Micrometer · Prometheus · Grafana |
 | 음성 안내 | `expo-speech` (기기에 내장된 음성 사용) |
 | 주간 총평 | Gemini API |

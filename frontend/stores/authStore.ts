@@ -6,6 +6,7 @@ import { consentService } from '@/services/consentService';
 import type { ConsentStatus, ConsentType } from '@/types/consent';
 import { bumpSessionVersion } from '@/services/sessionVersion';
 import { devWarn } from '@/utils/devLog';
+import { clearAppEvents, setUsageAgreed } from '@/lib/appEvents';
 import type {
   AuthUser,
   LoginRequest,
@@ -30,6 +31,8 @@ interface AuthState {
   // 커뮤니티 이용 규칙(현재 버전)에 동의했나 — 모임 화면의 문(CommunityConsentGate)이 본다. null = 모름(조회 전·실패).
   // consentMissing 과 달리 실패를 «동의함» 으로 치지 않는다: 모임만 막히고 운동 기능은 그대로라 갇히는 사람이 없다.
   communityAgreed: boolean | null;
+  // 이용 기록 수집(선택, #1452)에 동의했나. null = 모름(조회 전·실패) 또는 이 동의를 모르는 옛 서버 — 마이페이지가 스위치를 숨긴다.
+  usageAgreed: boolean | null;
 
   login: (data: LoginRequest) => Promise<void>;
   signup: (data: SignupRequest) => Promise<void>;
@@ -45,6 +48,8 @@ interface AuthState {
   restoreSession: () => Promise<void>;
   // 동의 현황을 서버에서 다시 읽어 consentMissing 을 갱신한다(로그인·세션 복원·재동의 직후).
   refreshConsentStatus: () => Promise<void>;
+  // 이용 기록 수집을 켜고 끈다. 서버가 거절하면 그대로 던지고 값은 바꾸지 않는다.
+  setUsageConsent: (agree: boolean) => Promise<void>;
   // 온보딩 완료 화면에서 PATCH 후 호출
   markOnboardingCompleted: () => void;
   // 마이페이지에서 수동 갱신용 (서버 데이터 다시 가져옴)
@@ -57,6 +62,11 @@ interface AuthState {
 function hasCommunityConsent(status: ConsentStatus): boolean {
   const current = status.current?.COMMUNITY;
   return current == null || status.agreed.some((a) => a.type === 'COMMUNITY' && a.version === current);
+}
+
+function hasUsageConsent(status: ConsentStatus): boolean | null {
+  const current = status.current?.USAGE_ANALYTICS;
+  return current == null ? null : status.agreed.some((a) => a.type === 'USAGE_ANALYTICS' && a.version === current);
 }
 
 // 서버가 «마친 적이 있다» 고 하면 그대로 믿는다 — 건강정보 동의를 거두면 키·몸무게가 비지만 온보딩을 다시 시키지 않는다(#1512).
@@ -137,6 +147,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   onboardingCompleted: null,
   consentMissing: null,
   communityAgreed: null,
+  usageAgreed: null,
 
   login: async (data) => {
     const res = await authService.login(data);
@@ -148,6 +159,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // 위치가 응답 **뒤**인 것이 요점이다. 앞에서 올리면 로그인이 실패했을 때 세션은 그대로인데
     // 버전만 어긋나, 살아 있는 세션의 401 이 전부 «죽은 세션» 으로 판정되어 재발급이 멈춘다.
     bumpSessionVersion();
+    clearAppEvents();
 
     await SecureStore.setItemAsync('accessToken', accessToken);
     await SecureStore.setItemAsync('refreshToken', refreshToken);
@@ -163,6 +175,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       onboardingCompleted: null, // 조회 직전엔 null
       consentMissing: null,
       communityAgreed: null,
+      usageAgreed: null,
     });
 
     // 온보딩 상태 조회 (실패해도 로그인 자체는 유지)
@@ -195,6 +208,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // 정리하므로(아래 catch), 이 시점에 세션은 이미 끝난 것으로 본다. 늦게 올리면 서버 왕복
     // 동안 완료된 재발급이 토큰을 다시 써넣어 «로그아웃했는데 로그인 상태» 가 된다.
     bumpSessionVersion();
+    clearAppEvents();
 
     try {
       // 본문 없이 부른다 (#137). Authorization 헤더는 요청 인터셉터가 붙인다 —
@@ -217,6 +231,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       onboardingCompleted: null,
       consentMissing: null,
       communityAgreed: null,
+      usageAgreed: null,
     });
   },
 
@@ -236,6 +251,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           onboardingCompleted: null,
           consentMissing: null,
           communityAgreed: null,
+          usageAgreed: null,
         });
 
         // 마친 것을 기억하고 있으면 조회를 기다리지 않는다 — 약한 망에서는 조회 재시도가 30초 넘게 걸린다(10초 × 3).
@@ -287,6 +303,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         onboardingCompleted: null,
         consentMissing: null,
         communityAgreed: null,
+        usageAgreed: null,
         isLoading: false,
       });
     }
@@ -306,6 +323,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   // 서버에 logout API 를 호출하지 않고 로컬만 정리 (토큰 만료 케이스용)
   forceLogout: async () => {
     bumpSessionVersion();   // 이슈 #170 — logout 과 같은 이유
+    clearAppEvents();
     await SecureStore.deleteItemAsync('accessToken');
     await SecureStore.deleteItemAsync('refreshToken');
     await SecureStore.deleteItemAsync('userEmail');
@@ -319,6 +337,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       onboardingCompleted: null,
       consentMissing: null,
       communityAgreed: null,
+      usageAgreed: null,
       isLoading: false,
     });
   },
@@ -342,11 +361,25 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   refreshConsentStatus: async () => {
     try {
       const res = await consentService.getStatus();
-      set({ consentMissing: res.data.missing, communityAgreed: hasCommunityConsent(res.data) });
+      const usageAgreed = hasUsageConsent(res.data);
+      set({ consentMissing: res.data.missing, communityAgreed: hasCommunityConsent(res.data), usageAgreed });
+      setUsageAgreed(usageAgreed === true);
     } catch {
       // 조회 실패는 «막지 않음» 으로 둔다(필드 주석 참고).
       set({ consentMissing: [] });
     }
+  },
+
+  setUsageConsent: async (agree) => {
+    // 버전은 앱 상수가 아니라 서버의 현재 값 — 재동의 화면(app/consent.tsx)과 같은 규칙
+    const res = agree
+      ? await consentService.record([
+          { type: 'USAGE_ANALYTICS', version: (await consentService.getStatus()).data.current.USAGE_ANALYTICS },
+        ])
+      : await consentService.withdrawUsage();
+    const usageAgreed = hasUsageConsent(res.data);
+    set({ usageAgreed });
+    setUsageAgreed(usageAgreed === true);
   },
 
   refreshOnboardingStatus: async () => {

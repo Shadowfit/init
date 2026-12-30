@@ -1,0 +1,27 @@
+## crash
+강제 종료 1회차: 넣은 것 600 · 빠짐 0 · 두 번 온 것 7 · 다시 띄우고 첫 전달까지 1.1초
+강제 종료 2회차: 넣은 것 600 · 빠짐 0 · 두 번 온 것 15 · 다시 띄우고 첫 전달까지 1.3초
+강제 종료 3회차: 넣은 것 600 · 빠짐 0 · 두 번 온 것 13 · 다시 띄우고 첫 전달까지 1.0초
+## purge
+binlog 지워짐 1회차: 다시 띄운 결과 «1» ["pymysql.err.OperationalError: (1236, 'Could not find first log file name in binary log index file')"] · 못 받은 것 100 → 다시 맞춘 뒤 빠짐 0 · 두 번 20
+binlog 지워짐 2회차: 다시 띄운 결과 «1» ["pymysql.err.OperationalError: (1236, 'Could not find first log file name in binary log index file')"] · 못 받은 것 100 → 다시 맞춘 뒤 빠짐 0 · 두 번 20
+binlog 지워짐 3회차: 다시 띄운 결과 «1» ["pymysql.err.OperationalError: (1236, 'Could not find first log file name in binary log index file')"] · 못 받은 것 100 → 다시 맞춘 뒤 빠짐 0 · 두 번 20
+## ddl
+컬럼 바꾸기 1회차: 넣은 것 250 · 빠짐 0 · 없는 번호 0 · 두 번 10 · 살아 있음 True
+컬럼 바꾸기 2회차: 넣은 것 250 · 빠짐 0 · 없는 번호 0 · 두 번 10 · 살아 있음 True
+컬럼 바꾸기 3회차: 넣은 것 250 · 빠짐 0 · 없는 번호 0 · 두 번 10 · 살아 있음 True
+## snapshot
+## speed
+초당   1 poller 전달 p50 166 (42~986)ms · p95 192 (71~987)ms · 끝날 때 밀림 1 (0~1) · 전달기 쿼리/초 6.2 · 읽은 줄/초 3 · fsync/초 12 · 전달기 메모리 6MB · 끝까지 안 온 것 0 · 중복 0
+초당   1 cdc    전달 p50 1 (0~1)ms · p95 1 (1~1)ms · 끝날 때 밀림 0 (0~0) · 전달기 쿼리/초 0.1 · 읽은 줄/초 0 · fsync/초 6 · 전달기 메모리 6MB · 끝까지 안 온 것 0 · 중복 0
+초당  20 poller 전달 p50 527 (503~535)ms · p95 968 (946~1019)ms · 끝날 때 밀림 18 (1~20) · 전달기 쿼리/초 7.1 · 읽은 줄/초 61 · fsync/초 64 · 전달기 메모리 6MB · 끝까지 안 온 것 0 · 중복 0
+초당  20 cdc    전달 p50 1 (0~1)ms · p95 2 (2~3)ms · 끝날 때 밀림 0 (0~0) · 전달기 쿼리/초 0.1 · 읽은 줄/초 0 · fsync/초 55 · 전달기 메모리 6MB · 끝까지 안 온 것 0 · 중복 0
+초당 100 poller 전달 p50 9554 (8918~10000)ms · p95 18167 (17422~20352)ms · 끝날 때 밀림 626 (585~659) · 전달기 쿼리/초 7.9 · 읽은 줄/초 150 · fsync/초 243 · 전달기 메모리 6MB · 끝까지 안 온 것 1815 · 중복 0
+초당 100 cdc    전달 p50 1 (1~1)ms · p95 2 (2~3)ms · 끝날 때 밀림 0 (0~0) · 전달기 쿼리/초 0.1 · 읽은 줄/초 0 · fsync/초 233 · 전달기 메모리 6MB · 끝까지 안 온 것 0 · 중복 0
+## 이벤트 1건의 binlog 와 버전
+8.4.13
+binlog_row_event_max_size	8192
+binlog_row_image	FULL
+binlog_row_metadata	FULL
+binlog_row_value_options	
+binlog_rows_query_log_events	OFF
