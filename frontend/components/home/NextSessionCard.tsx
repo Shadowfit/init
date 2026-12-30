@@ -43,7 +43,7 @@ export default function NextSessionCard({ enabled }: Props) {
         ) : (
           <>
             <Heading />
-            <Text style={styles.reason}>추천을 불러오는 중...</Text>
+            <Text style={styles.reason}>추천을 불러오는 중…</Text>
           </>
         )}
       </View>

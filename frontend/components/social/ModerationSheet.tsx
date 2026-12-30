@@ -165,7 +165,7 @@ export default function ModerationSheet({
               )}
               <MenuRow Icon={ShieldAlert} label={REPORT_LABEL[target.type]} onPress={() => go('report')} />
               {isBlocked ? (
-                <MenuRow Icon={Ban} label={busy ? '차단 푸는 중...' : '차단 해제'} disabled={busy} onPress={submitUnblock} />
+                <MenuRow Icon={Ban} label={busy ? '차단 푸는 중…' : '차단 해제'} disabled={busy} onPress={submitUnblock} />
               ) : (
                 <MenuRow Icon={Ban} label="이 사용자 차단하기" onPress={() => go('block')} />
               )}

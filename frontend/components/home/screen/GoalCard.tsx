@@ -88,7 +88,7 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
         <Text style={styles.goalEyebrow}>나의 운동 약속</Text>
       </View>
       {goalLoading ? (
-        <Text style={styles.goalDescription}>목표를 불러오는 중...</Text>
+        <Text style={styles.goalDescription}>목표를 불러오는 중…</Text>
       ) : goal ? (
         <>
           <Text style={styles.goalTitle}>최근 7일 {goal.currentValue} / {goal.targetValue}회 완료</Text>
@@ -152,7 +152,7 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
             onPress={() => { void deleteGoal(); }}
             style={styles.goalEditButton}
           >
-            <Text style={styles.goalDeleteText}>{goalDeleting ? '삭제하는 중...' : '목표 삭제'}</Text>
+            <Text style={styles.goalDeleteText}>{goalDeleting ? '삭제하는 중…' : '목표 삭제'}</Text>
           </TouchableOpacity>
         </View>
       ) : (
