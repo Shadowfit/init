@@ -29,7 +29,7 @@ def call(method, url, body=None, tok=None, hdr=None, timeout=20):
 
 def prepare(i):
     mail, pw = f"c4-{ARM}-{K}-{i}@lab.invalid", "Rig-only-1234"
-    call("POST", f"{SPRING}/member/signup", {"username": f"c4{ARM[:4]}{K}x{i}", "email": mail, "password": pw, "sex": "MALE"})
+    call("POST", f"{SPRING}/member/signup", {"username": f"c4{ARM[:4]}{K}x{i}", "email": mail, "password": pw, "sex": "MALE", "birthDate": "2000-01-01"})
     tok = call("POST", f"{SPRING}/member/login", {"email": mail, "password": pw})["accessToken"]
     call("PATCH", f"{SPRING}/member/onboarding/{mail}", {"selectedPersona": "BEGINNER", "workoutLevel": "BEGINNER", "height": 175.0, "weight": 70.0, "preferredUrl": "https://example.com/squat"}, tok)
     ex = next(e["id"] for e in call("GET", f"{SPRING}/exercises", tok=tok) if e.get("analysisSupported") and "squat" in (e.get("code") or "").lower())

@@ -11,6 +11,7 @@
 #   mysql-restore.sh <dump.sql.gz> --into <db> --force 이미 있는 DB 의 테이블을 덮어쓴다(덤프에 있는 테이블은 DROP 후 재생성)
 #   ... --erasures <tsv>                                부은 뒤 파기 기록(S3 의 member_erasures.tsv)을 다시 붓는다 — 아래
 #   mysql-restore.sh --erasures <tsv> --into <db>      덤프 없이 파기 기록만 붓는다(덤프가 V44 전이라 표가 없었을 때, 백엔드 기동 뒤)
+#   ... --health-withdrawals <tsv>                      건강정보 동의를 거둔 회원(S3 의 health_withdrawals.tsv)도 같은 방법으로 붓는다
 #   ... --binlogs <dir> [--until '<YYYY-MM-DD HH:MM:SS>' | --until-pos <binlog 파일>:<위치>]
 #                                                       덤프를 부은 뒤 binlog 를 재생해 덤프 뒤의 변경까지 되살린다(PITR) — 아래
 #
@@ -24,6 +25,9 @@
 # 파기 기록(docs/decisions/erasure-survives-restore.md): 덤프 뒤에 탈퇴한 회원은 덤프에 살아 있다. 복원할 때 **반드시**
 # S3 의 <BACKUP_S3_URI>/erasures/member_erasures.tsv 를 받아 --erasures 로 함께 붓는다. 백엔드가 기동하며 되살아난 회원을
 # 탈퇴와 같은 길로 다시 지운다(ErasureReplayService). 확인 모드에서도 붓고 «되살아난 회원 N명» 을 보여 준다.
+#
+# 건강정보 동의 철회(#1512): 덤프 뒤에 동의를 거둔 회원의 키·몸무게도 덤프에 살아 있다. erasures/health_withdrawals.tsv 를 받아
+# --health-withdrawals 로 함께 붓는다. 백엔드가 기동하며 다시 지운다(HealthWithdrawalReplayService).
 #
 # 호스트를 잃은 뒤의 실제 복구 순서는 docs/21-backup-and-restore.md 에 있다. 운영 DB(shadowfit)에 --into 로 부을 때는
 # **백엔드를 먼저 멈출 것** — 붓는 동안 쓰기가 들어오면 덤프 시점과 섞인다.
@@ -46,6 +50,7 @@ INTO=""
 FORCE=0
 KEEP=0
 ERASURES=""
+HEALTH=""
 BINLOGS=""
 UNTIL=""
 UNTIL_POS=""
@@ -55,6 +60,7 @@ while [ $# -gt 0 ]; do
     --force) FORCE=1; shift;;
     --keep) KEEP=1; shift;;
     --erasures) [ $# -ge 2 ] || usage; ERASURES="$2"; shift 2;;
+    --health-withdrawals) [ $# -ge 2 ] || usage; HEALTH="$2"; shift 2;;
     --binlogs) [ $# -ge 2 ] || usage; BINLOGS="$2"; shift 2;;
     --until) [ $# -ge 2 ] || usage; UNTIL="$2"; shift 2;;
     --until-pos) [ $# -ge 2 ] || usage; UNTIL_POS="$2"; shift 2;;
@@ -64,19 +70,20 @@ while [ $# -gt 0 ]; do
   esac
 done
 ERASURES_ONLY=0
-if [ -z "$DUMP" ] && [ -n "$ERASURES" ]; then
+if [ -z "$DUMP" ] && [ -n "$ERASURES$HEALTH" ]; then
   [ -n "$INTO" ] || die "덤프 없이 파기 기록만 부을 때는 --into <db> 가 필요하다"
   ERASURES_ONLY=1
 fi
 [ -n "$DUMP" ] || [ "$ERASURES_ONLY" -eq 1 ] || usage
 [ "$ERASURES_ONLY" -eq 1 ] || [ -f "$DUMP" ] || die "덤프 파일이 없다: $DUMP"
-if [ -n "$ERASURES" ]; then
-  [ -f "$ERASURES" ] || die "파기 기록 파일이 없다: $ERASURES"
-  # 한 줄 = 회원id<TAB>가입시각|NULL<TAB>파기시각 (UTC, export-erasures.sh). 형식이 하나라도 어긋나면 붓지 않는다.
+for tsv in "$ERASURES" "$HEALTH"; do
+  [ -n "$tsv" ] || continue
+  [ -f "$tsv" ] || die "파기 기록 파일이 없다: $tsv"
+  # 한 줄 = 회원id<TAB>가입시각|NULL<TAB>파기(철회)시각 (UTC, export-erasures.sh). 형식이 하나라도 어긋나면 붓지 않는다.
   ts='[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?'
-  bad="$(grep -c -v -E "^[0-9]+	(NULL|$ts)	$ts$" "$ERASURES" || true)"
-  [ "$bad" = "0" ] || die "파기 기록 파일에 형식이 어긋난 줄이 ${bad}개 있다: $ERASURES"
-fi
+  bad="$(grep -c -v -E "^[0-9]+	(NULL|$ts)	$ts$" "$tsv" || true)"
+  [ "$bad" = "0" ] || die "파기 기록 파일에 형식이 어긋난 줄이 ${bad}개 있다: $tsv"
+done
 if [ -n "$UNTIL" ]; then
   [ -n "$BINLOGS" ] || die "--until 은 --binlogs 와 함께 쓴다"
   [[ "$UNTIL" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}\ [0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || die "--until 은 'YYYY-MM-DD HH:MM:SS' 형식(=$UNTIL)"
@@ -145,8 +152,25 @@ load_erasures() {
   log "되살아난 탈퇴 회원: ${n}명 — 백엔드가 기동하며 다시 지운다(ErasureReplayService). 기동 로그의 «재삭제» 줄로 확인할 것"
 }
 
+# 건강정보 동의를 거둔 회원을 대상 DB 에 붓는다. id 와 가입 시각이 모두 같은 회원만 — 복원 뒤 같은 id 를 받은 다른 사람을 지우지 않게.
+load_health() {
+  local db="$1" n
+  n="$(sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$db' AND table_name='health_consent_withdrawals'")"
+  if [ "$n" != "1" ]; then
+    log "⚠️ '$db' 에 health_consent_withdrawals 가 없다(V59 전의 덤프). 백엔드를 기동해 Flyway 가 표를 만든 뒤 다시: $0 --health-withdrawals $HEALTH --into $db (그다음 백엔드를 다시 시작)"
+    return 0
+  fi
+  awk -F'\t' 'BEGIN { print "SET time_zone = '\''+00:00'\'';" }
+       { c = ($2 == "NULL") ? "NULL" : "'\''" $2 "'\''";
+         printf "INSERT INTO health_consent_withdrawals (member_id, withdrawn_at) SELECT id, '\''%s'\'' FROM users WHERE id = %s AND created_at <=> %s ON DUPLICATE KEY UPDATE withdrawn_at = VALUES(withdrawn_at);\n", $3, $1, c }' \
+    "$HEALTH" | mysql_exec "$db" || die "건강정보 동의 철회 기록을 붓지 못했다"
+  n="$(sql "SELECT COUNT(*) FROM \`$db\`.health_consent_withdrawals")"
+  log "건강정보 동의를 거둔 회원: ${n}명(파일 $(wc -l < "$HEALTH" | tr -d ' ')건) — 백엔드가 기동하며 되살아난 키·몸무게·칼로리를 다시 지운다"
+}
+
 if [ "$ERASURES_ONLY" -eq 1 ]; then
-  load_erasures "$INTO"
+  [ -z "$ERASURES" ] || load_erasures "$INTO"
+  [ -z "$HEALTH" ] || load_health "$INTO"
   exit 0
 fi
 
@@ -262,6 +286,11 @@ if [ -n "$ERASURES" ]; then
   load_erasures "$TARGET"
 elif printf '%s\n' "$tables" | grep -qx 'member_erasures'; then
   log "⚠️ 파기 기록(--erasures)을 붓지 않았다 — 덤프 뒤에 탈퇴한 회원이 되살아난 채다. S3 의 erasures/member_erasures.tsv 를 받아 다시 할 것"
+fi
+if [ -n "$HEALTH" ]; then
+  load_health "$TARGET"
+elif printf '%s\n' "$tables" | grep -qx 'health_consent_withdrawals'; then
+  log "⚠️ 건강정보 동의 철회 기록(--health-withdrawals)을 붓지 않았다 — 덤프 뒤에 거둔 회원의 키·몸무게가 되살아난 채다. S3 의 erasures/health_withdrawals.tsv 를 받아 다시 할 것"
 fi
 
 if [ -n "$INTO" ]; then

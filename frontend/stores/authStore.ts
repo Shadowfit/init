@@ -59,14 +59,12 @@ function hasCommunityConsent(status: ConsentStatus): boolean {
   return current == null || status.agreed.some((a) => a.type === 'COMMUNITY' && a.version === current);
 }
 
-// 백엔드 OnboardingService.completeOnboarding 조건과 동일
+// 서버가 «마친 적이 있다» 고 하면 그대로 믿는다 — 건강정보 동의를 거두면 키·몸무게가 비지만 온보딩을 다시 시키지 않는다(#1512).
+// 뒤의 조건은 그 필드가 없는 옛 서버용이다. 백엔드 OnboardingService.completeOnboarding 조건과 동일
 // (selectedPersona 는 Member 기본값이 BEGINNER 라 항상 not-null → 제외. preferredUrl 은 #802 로 조건에서 빠졌다)
 function isOnboardingCompleted(data: OnboardingResponse): boolean {
-  return (
-    data.workoutLevel != null &&
-    data.height != null &&
-    data.weight != null
-  );
+  return data.onboardingCompleted === true
+    || (data.workoutLevel != null && data.height != null && data.weight != null);
 }
 
 /**

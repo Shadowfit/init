@@ -16,7 +16,7 @@ sleep 3
 
 E="$RUN-u@lab.local"
 curl -s -o /dev/null -H 'Content-Type: application/json' \
-  -d "{\"username\":\"${RUN}u\",\"email\":\"$E\",\"password\":\"$PW\",\"sex\":\"MALE\",\"role\":\"USER\"}" $API/member/signup
+  -d "{\"username\":\"${RUN}u\",\"email\":\"$E\",\"password\":\"$PW\",\"sex\":\"MALE\",\"birthDate\":\"2000-01-01\",\"role\":\"USER\"}" $API/member/signup
 TOKEN=$(curl -s -H 'Content-Type: application/json' -d "{\"email\":\"$E\",\"password\":\"$PW\"}" $API/member/login \
         | python -c "import sys,json;print(json.load(sys.stdin).get('accessToken',''))")
 curl -s -o /dev/null -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \

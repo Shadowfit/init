@@ -131,7 +131,7 @@ def main() -> int:
     email, password = f"kill-{stamp}@test.local", "Kill0passw0rd!"
     http = httpx.Client(timeout=30.0)
     r = http.post(f"{args.spring}/member/signup",
-                  json={"username": f"kill{stamp}", "email": email, "password": password, "sex": "MALE"})
+                  json={"username": f"kill{stamp}", "email": email, "password": password, "sex": "MALE", "birthDate": "2000-01-01"})
     assert r.status_code == 200, r.text[:200]
     r = http.post(f"{args.spring}/member/login", json={"email": email, "password": password})
     assert r.status_code == 200, r.text[:200]

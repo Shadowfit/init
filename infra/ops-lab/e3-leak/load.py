@@ -24,7 +24,7 @@ def call(method, path, body=None, token=None, port=8080):
 def login():
     t, pw = secrets.token_hex(5), secrets.token_urlsafe(18)
     mail = f"e3-{t}@smoke.shadowfit.invalid"
-    s1, d1 = call("POST", "/member/signup", {"username": "e" + t, "email": mail, "password": pw, "sex": "MALE"})
+    s1, d1 = call("POST", "/member/signup", {"username": "e" + t, "email": mail, "password": pw, "sex": "MALE", "birthDate": "2000-01-01"})
     s2, d2 = call("POST", "/member/login", {"email": mail, "password": pw})
     j = json.loads(d2)
     token = j.get("data", j).get("accessToken")

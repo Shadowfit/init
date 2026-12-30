@@ -25,7 +25,7 @@ def call(method, path, body=None, tok=None):
 def member(i):
     mail, pw = f"a6-{i}@lab.invalid", "Rig-only-1234"
     try:
-        call("POST", "/member/signup", {"username": f"asix{i}", "email": mail, "password": pw, "sex": "MALE"})
+        call("POST", "/member/signup", {"username": f"asix{i}", "email": mail, "password": pw, "sex": "MALE", "birthDate": "2000-01-01"})
     except urllib.error.HTTPError:
         pass
     return call("POST", "/member/login", {"email": mail, "password": pw})[1]["accessToken"]

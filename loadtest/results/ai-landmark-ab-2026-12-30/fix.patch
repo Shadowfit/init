@@ -1,0 +1,36 @@
+diff --git a/ai-server/app/models/pose.py b/ai-server/app/models/pose.py
+index 5399bfb4..fbf030a1 100644
+--- a/ai-server/app/models/pose.py
++++ b/ai-server/app/models/pose.py
+@@ -3,7 +3,7 @@
+ from enum import StrEnum
+ from typing import Literal
+ 
+-from pydantic import BaseModel, Field
++from pydantic import BaseModel, Field, TypeAdapter
+ 
+ 
+ class PoseSkipReason(StrEnum):
+@@ -46,6 +46,11 @@ class Landmark(BaseModel):
+     visibility: float = Field(description="감지 신뢰도 (0~1)")
+ 
+ 
++# 한 프레임의 관절 33개를 한 번에 만든다 — 하나씩 `Landmark(...)` 를 부르면 이 변환이 AI CPU 의 14% 였다
++# (2026-12-30 프로파일, loadtest/results/ai-cpu-profile-2026-12-30). 타입과 값 검사는 같다.
++_LANDMARK_LIST = TypeAdapter(list[Landmark])
++
++
+ class LungeProgress(BaseModel):
+     phase: Literal["calibrating", "ready", "descending", "returning"]
+     lead_leg: Literal["left", "right"] | None = None
+@@ -103,7 +108,9 @@ class DeviceFrame(BaseModel):
+     def landmarks(self) -> list["Landmark"] | None:
+         if self.lm is None:
+             return None
+-        return [Landmark(index=i, x=x, y=y, z=z, visibility=v) for i, (x, y, z, v) in enumerate(self.lm)]
++        return _LANDMARK_LIST.validate_python(
++            [{"index": i, "x": x, "y": y, "z": z, "visibility": v} for i, (x, y, z, v) in enumerate(self.lm)]
++        )
+ 
+ 
+ class PoseFramesRequest(BaseModel):

@@ -53,6 +53,8 @@ export type MemberListItem = S['AdminMemberListItemDto'];
 export type MemberDetail = S['AdminMemberDetailDto'];
 
 export type SessionListItem = S['AdminSessionListItemDto'];
+/** 운동 한 건의 시간표 — GET /admin/sessions/{id}/timeline (#1508). */
+export type SessionTimeline = S['AdminSessionTimelineDto'];
 
 export type Category = S['CategoryResponseDto'];
 

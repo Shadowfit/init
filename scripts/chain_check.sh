@@ -87,7 +87,7 @@ fi
 link "회원 — 가입 · 로그인 · 온보딩"
 SIGNUP=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/member/signup" \
   -H 'Content-Type: application/json' \
-  -d "{\"username\":\"chain_$(date +%s)\",\"email\":\"$EMAIL\",\"password\":\"$PW\",\"sex\":\"MALE\",\"role\":\"USER\"}")
+  -d "{\"username\":\"chain_$(date +%s)\",\"email\":\"$EMAIL\",\"password\":\"$PW\",\"sex\":\"MALE\",\"birthDate\":\"2000-01-01\",\"role\":\"USER\"}")
 [ "$SIGNUP" = "200" ] || [ "$SIGNUP" = "201" ] && ok "signup $SIGNUP" || broke "signup 이 $SIGNUP 이다"
 
 LOGIN_BODY=$(curl -s -X POST "$BASE/member/login" -H 'Content-Type: application/json' \

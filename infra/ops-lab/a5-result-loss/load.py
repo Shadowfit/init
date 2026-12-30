@@ -28,7 +28,7 @@ start_one = threading.Lock()
 
 def one(i):
     mail, pw = f"a5-{i}@lab.invalid", "Rig-only-1234"
-    call("POST", f"{SPRING}/member/signup", {"username": f"afive{i}", "email": mail, "password": pw, "sex": "MALE"})
+    call("POST", f"{SPRING}/member/signup", {"username": f"afive{i}", "email": mail, "password": pw, "sex": "MALE", "birthDate": "2000-01-01"})
     tok = call("POST", f"{SPRING}/member/login", {"email": mail, "password": pw})["accessToken"]
     call("PATCH", f"{SPRING}/member/onboarding/{mail}", {"selectedPersona": "BEGINNER", "workoutLevel": "BEGINNER", "height": 175.0, "weight": 70.0,
                                                          "preferredUrl": "https://example.com/squat"}, tok)
