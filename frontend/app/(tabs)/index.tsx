@@ -1,15 +1,17 @@
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Calendar, type DateData } from 'react-native-calendars';
 import { useCallback, useState } from 'react';
-import { Flame, Target, Trophy, ChevronRight } from '@/components/ui/icons';
+import { Flame, Target, Trophy, ChevronRight, Play } from '@/components/ui/icons';
 import { COLORS } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
 import { useAuthStore } from '@/stores/authStore';
 import NextSessionCard from '@/components/home/NextSessionCard';
-import { syncColor } from '@/constants/sync';
+import SyncScore from '@/components/ui/SyncScore';
 import { styles } from '@/components/home/screen/styles';
 import GoalCard from '@/components/home/screen/GoalCard';
 import { FriendsSection, HomeHeader, ShootingGuide, StatCard } from '@/components/home/screen/sections';
@@ -21,9 +23,6 @@ import { queryClient, queryKeys } from '@/lib/queryClient';
 import { buildDailyLogRequest, canWriteLog, type DailyLogDraft } from '@/utils/dailyLog';
 import type { DailyActivityResponse } from '@/types/report';
 import { COMMUNITY_ENABLED } from '@/constants/features';
-
-// 목록·달력은 여러 종목이 섞여 종목별 기준을 알 수 없어 기본 판정 기준(80 / 60)으로 색을 낸다 — constants/sync.ts
-const getSyncColor = (rate: number) => syncColor(rate);
 
 /**
  * 홈 — 이번 달 통계, 운동 약속, 다음 운동 추천, 모임 친구 현황, 달력과 그날의 운동 목록.
@@ -47,12 +46,12 @@ export default function HomeScreen() {
   const [viewMonth, setViewMonth] = useState(initialDate.getMonth() + 1);
 
   const { data, calendarError, reloadCalendar } = useCalendarMonth(viewYear, viewMonth);
-  const { daily, dailyLoading, dailyError, reloadDaily, patchDaily } = useDailyActivity(selectedDate, today);
+  const { daily, dailyLoading, dailyError, reloadDaily } = useDailyActivity(selectedDate, today);
 
   // 운동 일지(메모·기분) 입력 모달
   const [logOpen, setLogOpen] = useState(false);
-  // 운동 일지 저장 — 성공하면 «그 날짜» 의 캐시와 화면 상태만 새 값으로 바꾼다.
-  // 기록 전체 무효화(bumpRecordsVersion)는 쓰지 않는다: 캘린더·다른 날짜까지 다시 받아 깜빡이고, 일지는 세션 기록이 아니다.
+  // 운동 일지 저장 — 성공하면 «그 날짜» 의 캐시만 새 값으로 바꾼다(화면은 캐시를 따라간다).
+  // 기록 전체 무효화(invalidateRecords)는 쓰지 않는다: 캘린더·다른 날짜까지 다시 받아 깜빡이고, 일지는 세션 기록이 아니다.
   // 지난 날짜는 일별 응답을 30분 캐시하므로(useDailyActivity) 캐시를 안 고치면 방금 쓴 메모가 다음 진입에 옛 값으로 보인다.
   const logDate = selectedDate || today;
   const handleSaveLog = useCallback(
@@ -63,9 +62,8 @@ export default function HomeScreen() {
       queryClient.setQueryData<DailyActivityResponse>(queryKeys.daily(logDate), (old) =>
         old ? { ...old, ...patch } : old,
       );
-      patchDaily(logDate, patch);
     },
-    [logDate, patchDaily],
+    [logDate],
   );
 
   const baseMarked = data ? buildMarkedDates(data.records) : {};
@@ -77,13 +75,14 @@ export default function HomeScreen() {
             ...baseMarked[selectedDate],
             selected: true,
             selectedColor: COLORS.selected,
+            accessibilityLabel: `선택함, ${baseMarked[selectedDate]?.accessibilityLabel ?? '운동 기록 없음'}`,
           },
         }
       : {}),
   };
 
   // 날짜 클릭 시 selectedDate 만 갱신.
-  // 실제 일별 조회는 위쪽 useEffect 가 selectedDate 변화로 트리거.
+  // 실제 일별 조회는 useDailyActivity 가 날짜별 키로 한다.
   const handleDayPress = useCallback(
     (day: DateData) => setSelectedDate(day.dateString),
     [],
@@ -103,7 +102,8 @@ export default function HomeScreen() {
           />
           <StatCard
             Icon={Target}
-            value={data ? `${data.totalAvgSyncRate ?? 0}%` : '-'}
+            // 서버는 잰 점수가 없으면 0 을 준다 — 못했다는 뜻으로 읽히지 않게 '-' 로 보인다
+            value={data?.totalAvgSyncRate ? `${data.totalAvgSyncRate}%` : '-'}
             label="평균 싱크로율"
             highlight
           />
@@ -113,6 +113,14 @@ export default function HomeScreen() {
             label="연속 기록"
           />
         </View>
+
+        {/* 운동 시작 버튼 — 홈에서 가장 먼저 할 일이라 통계 바로 아래 둔다(docs/31 기준 4) */}
+        <Button
+          title="운동 시작하기"
+          icon={<Play size={18} color={COLORS.onAction} strokeWidth={2} />}
+          onPress={() => router.push('/(tabs)/exercise')}
+          style={styles.startBtn}
+        />
 
         {/* 나의 운동 약속 — 최근 7일 완료 세션 수 목표 */}
         <GoalCard isAuthenticated={isAuthenticated} />
@@ -165,11 +173,14 @@ export default function HomeScreen() {
               : `${new Date().getMonth() + 1}월 ${new Date().getDate()}일 ${['일', '월', '화', '수', '목', '금', '토'][new Date().getDay()]}요일`}
           </Text>
           {dailyLoading ? (
-            <Text style={styles.noRecordText}>불러오는 중...</Text>
-          ) : dailyError ? (
+            <Loading style={styles.dailyLoading} />
+          ) : dailyError && !daily ? (
             <LoadError message="운동 기록을 불러오지 못했어요." onRetry={reloadDaily} />
           ) : (daily?.totalWorkouts ?? 0) === 0 ? (
-            <Text style={styles.noRecordText}>운동 기록이 없어요</Text>
+            // 다음 행동(운동 시작하기)은 이 화면 아래 버튼이다
+            <Text style={styles.noRecordText}>
+              운동 기록이 없어요{logDate === today ? '. 운동을 마치면 여기에 보여요' : ''}
+            </Text>
           ) : (
             <Text style={styles.dailyCountText}>
               총 {daily?.totalWorkouts ?? 0}개의 운동
@@ -177,9 +188,11 @@ export default function HomeScreen() {
           )}
         </View>
 
+        {dailyError && daily && (
+          <LoadError message="새로 불러오지 못해 전에 받은 기록을 보여드려요." onRetry={reloadDaily} />
+        )}
         {(daily?.sessions ?? []).map((s) => (
-          <TouchableOpacity
-            accessibilityRole="button"
+          <Card
             key={s.sessionId}
             style={styles.dailyCard}
             activeOpacity={0.7}
@@ -197,13 +210,12 @@ export default function HomeScreen() {
               ) : s.scoreAvailable === false ? (
                 <Text style={styles.dailyCardCountOnly}>횟수 기록</Text>
               ) : (
-                <Text style={[styles.dailyCardSync, { color: getSyncColor(s.syncRate) }]}>
-                  {Math.round(s.syncRate)}%
-                </Text>
+                // 목록은 여러 종목이 섞여 종목별 기준을 모른다 — 기본 판정 기준(80 / 60)을 쓴다(constants/sync.ts)
+                <SyncScore rate={s.syncRate} style={styles.dailyCardSync} />
               )}
               <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
             </View>
-          </TouchableOpacity>
+          </Card>
         ))}
 
         {/* 운동 일지(메모·기분) — 오늘까지만. 불러오는 중·실패 때는 숨긴다: 값을 모르는 채 «작성» 을 열면 저장이 서버 값을 덮어쓴다. */}
@@ -221,15 +233,6 @@ export default function HomeScreen() {
 
         {/* 촬영 가이드 */}
         <ShootingGuide />
-
-        {/* 운동 시작 버튼 */}
-        <Button
-          title="▷  운동 시작하기"
-          onPress={() => router.push('/(tabs)/exercise')}
-          style={styles.startBtn}
-        />
-
-        <View style={{ height: 80 }} />
       </ScrollView>
     </SafeAreaView>
   );

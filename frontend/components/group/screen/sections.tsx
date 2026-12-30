@@ -4,6 +4,7 @@ import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { Calendar, type CalendarProps, type DateData } from 'react-native-calendars';
 import { Share2, RefreshCw, Crown, UserPlus } from '@/components/ui/icons';
 import { COLORS } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import type { GroupAttendanceCalendar, GroupDetail } from '@/types/social';
 import { attendanceStyle } from './groupText';
 import { styles } from './styles';
@@ -15,7 +16,7 @@ export function GroupInfoCard({ detail, memberCount, isOwner, onShare, onRegener
   detail: GroupDetail; memberCount: number; isOwner: boolean; onShare: () => void; onRegenerate: () => void;
 }) {
   return (
-    <View style={styles.infoCard}>
+    <Card style={styles.infoCard}>
       <Text style={styles.groupName}>{detail.name}</Text>
       {!!detail.description && <Text style={styles.groupDesc}>{detail.description}</Text>}
       <View style={styles.badges}>
@@ -43,7 +44,7 @@ export function GroupInfoCard({ detail, memberCount, isOwner, onShare, onRegener
           </TouchableOpacity>
         )}
       </View>
-    </View>
+    </Card>
   );
 }
 
@@ -103,7 +104,7 @@ export function AttendanceCalendar({ attendance, viewYear, viewMonth, fallbackMe
   if (attendance && attendance.activeMemberCount > 0) {
     for (const d of attendance.days) {
       const st = attendanceStyle(d.attendedCount / attendance.activeMemberCount);
-      if (st) markedDates[d.date] = st;
+      if (st) markedDates[d.date] = { ...st, accessibilityLabel: `${d.attendedCount}명 운동함` };
     }
   }
   return (

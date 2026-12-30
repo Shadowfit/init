@@ -64,7 +64,7 @@ import ExerciseScreen from '@/app/(tabs)/exercise';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuthStore } from '@/stores/authStore';
 import { exercisesService } from '@/services/exercisesService';
-import { currentRecordsVersion } from '@/utils/recordsVersion';
+import { queryClient, queryKeys } from '@/lib/queryClient';
 import { emitFrame, framesLost, framesOk, resetHarness } from '@/testing/poseCameraHarness';
 
 const svc = exercisesService as unknown as Record<string, jest.Mock>;
@@ -118,6 +118,8 @@ async function advance(ms: number) {
 
 /** 운동 중에는 «종료», 아니면 «시작» 버튼이 보인다. */
 const started = () => screen.queryByLabelText('운동 종료') != null;
+/** 화면 안 안내(#1494) */
+const notice = () => screen.queryByTestId('workout-notice');
 
 describe('종료를 눌렀는데 연결이 끊겼을 때', () => {
   it('답이 없으면 오류로 끝내지 않고 다시 보내, 닿으면 리포트로 간다', async () => {
@@ -129,6 +131,7 @@ describe('종료를 눌렀는데 연결이 끊겼을 때', () => {
 
     expect(svc.endSession).toHaveBeenCalledTimes(2);
     expect(mockAlert).not.toHaveBeenCalled();
+    expect(notice()).toBeNull();
     expect(mockReplace).toHaveBeenCalledWith('/report/7');
   });
 
@@ -180,7 +183,9 @@ describe('종료를 눌렀는데 연결이 끊겼을 때', () => {
     await fireEvent.press(screen.getByLabelText('운동 종료'));
     await advance(30_000);
     expect(svc.endSession).toHaveBeenCalledTimes(1);
-    expect(mockAlert).toHaveBeenCalledWith('운동 세션 오류', '진행 중인 운동 세션을 찾을 수 없습니다.');
+    expect(mockAlert).not.toHaveBeenCalled(); // 닫아야 하는 알림창이 아니라 화면 안에 알린다(#1494)
+    expect(screen.getByText('운동 세션 오류')).toBeTruthy();
+    expect(screen.getByText('진행 중인 운동 세션을 찾을 수 없습니다.')).toBeTruthy();
   });
 });
 
@@ -194,6 +199,7 @@ describe('종료를 기다리는 사이 토큰이 만료됐을 때', () => {
     await fireEvent.press(screen.getByLabelText('운동 종료'));
     await run(6000);
     expect(mockAlert).not.toHaveBeenCalled();
+    expect(notice()).toBeNull();
     expect(mockReplace).toHaveBeenCalledWith('/report/7');
   });
 });
@@ -208,6 +214,7 @@ describe('시작할 때 연결이 끊겼을 때', () => {
     await advance(100);
     expect(started()).toBe(true);
     expect(mockAlert).not.toHaveBeenCalled();
+    expect(notice()).toBeNull();
   });
 
   it('정말 못 만들었으면 연결 문제라고 알린다', async () => {
@@ -217,8 +224,10 @@ describe('시작할 때 연결이 끊겼을 때', () => {
     await fireEvent.press(screen.getByLabelText('운동 시작'));
     await advance(100);
     expect(started()).toBe(false);
-    expect(mockAlert).toHaveBeenCalledTimes(1);
-    expect(mockAlert.mock.calls[0][0]).toBe('운동을 시작하지 못했어요');
+    expect(mockAlert).not.toHaveBeenCalled();
+    expect(screen.getByText('운동을 시작하지 못했어요')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('안내 닫기'));
+    expect(notice()).toBeNull();
   });
 
   it('끊긴 채 화면을 열었으면, 연결이 돌아올 때 진행 중이던 운동을 찾아 잇는다', async () => {
@@ -254,6 +263,7 @@ describe('«연결 끊김» 으로 멈춘 뒤', () => {
     await advance(100);
     expect(started()).toBe(true);
     expect(mockAlert).not.toHaveBeenCalled();
+    expect(notice()).toBeNull();
   });
 
   it('방금 끝낸 운동을 정리하는 중이라 막힌 것이면 그렇게 알린다', async () => {
@@ -263,8 +273,8 @@ describe('«연결 끊김» 으로 멈춘 뒤', () => {
     svc.getActiveSession.mockResolvedValue({ status: 200, data: { ...ACTIVE.data, endTime: '2026-12-25T10:00:00' } });
     await fireEvent.press(screen.getByLabelText('운동 시작'));
     await advance(100);
-    expect(mockAlert).toHaveBeenCalledTimes(1);
-    expect(mockAlert.mock.calls[0][0]).toBe('방금 끝낸 운동을 정리하고 있어요');
+    expect(mockAlert).not.toHaveBeenCalled();
+    expect(screen.getByText('방금 끝낸 운동을 정리하고 있어요')).toBeTruthy();
   });
 });
 
@@ -293,13 +303,15 @@ describe('이어하는 중에 «운동 시작» 을 눌렀을 때', () => {
 });
 
 describe('못 알린 종료가 뒤에서 닿았을 때', () => {
-  it('홈이 오늘 목록을 다시 받게 기록 버전을 올린다', async () => {
+  it('홈이 오늘 목록을 다시 받게 기록 조회를 무효화한다', async () => {
     jest.useFakeTimers();
     await startWorkout();
     svc.endSession.mockRejectedValueOnce(noAnswer()).mockResolvedValue({});
     await fireEvent.press(screen.getByLabelText('운동 종료'));
-    const before = currentRecordsVersion();
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
     await run(5000);
-    expect(currentRecordsVersion()).toBe(before + 1);
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.reportAll });
+    invalidate.mockRestore();
   });
 });

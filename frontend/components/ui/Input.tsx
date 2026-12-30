@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.cardBorder,
     paddingHorizontal: SPACING.lg,
-    height: 52,
+    minHeight: 52,
   },
   inputFocused: {
     borderColor: COLORS.selected,

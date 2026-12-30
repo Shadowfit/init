@@ -3,9 +3,8 @@ import { useCallback, useRef, useState } from 'react';
 import {
   View,
   Text,
-  ScrollView,
+  FlatList,
   TouchableOpacity,
-  ActivityIndicator,
   Share,
 } from 'react-native';
 import { Alert } from '@/utils/alert';
@@ -19,6 +18,7 @@ import ModerationSheet, { type ModerationTarget } from '@/components/social/Mode
 import { moderationService } from '@/services/moderationService';
 import { groupService } from '@/services/groupService';
 import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
 import { useReloadOnReconnect } from '@/utils/network';
 import { useAuthStore } from '@/stores/authStore';
 import { queryClient, queryKeys, STALE } from '@/lib/queryClient';
@@ -31,7 +31,8 @@ import {
 import { styles } from '@/components/group/screen/styles';
 import { errorText } from '@/components/group/screen/groupText';
 import { useGroupFeed } from '@/components/group/screen/useGroupFeed';
-import GroupFeedSection from '@/components/group/screen/GroupFeedSection';
+import { FeedEmpty, FeedFooter, FeedRow } from '@/components/group/screen/GroupFeedSection';
+import { REACTION_KINDS } from '@/utils/reactions';
 import { AttendanceCalendar, GroupInfoCard, MemberRow } from '@/components/group/screen/sections';
 import CommunityRoute from '@/components/ui/CommunityRoute';
 import { errorShape } from '@/utils/apiError';
@@ -42,7 +43,7 @@ import { errorShape } from '@/utils/apiError';
  * 2026-12-09 에 600줄이 넘던 이 파일을 나눴다. 동작은 그대로다. 이 파일에는 상세 불러오기와
  * 그룹장·탈퇴 동작, 화면 조립만 남는다.
  * - components/group/screen/useGroupFeed.ts       — 피드 페이지, 응원 보내기·지우기, 리액션, 응원 펼치기
- * - components/group/screen/GroupFeedSection.tsx  — 피드 목록 그리기
+ * - components/group/screen/GroupFeedSection.tsx  — 피드 글 한 줄, 빈 목록, 목록 끝
  * - components/group/screen/sections.tsx          — 모임 카드, 멤버 줄, 출석 캘린더
  * - components/group/screen/groupText.ts          — 출석 칸 색, 피드 시각, 서버 오류 문구
  * - components/group/screen/styles.ts             — 스타일
@@ -241,11 +242,65 @@ function GroupDetailScreen() {
         {detailError && !detail && !loading ? (
           <LoadError message="모임을 불러오지 못했어요. 네트워크를 확인해주세요." onRetry={loadAll} />
         ) : (
-          <ActivityIndicator color={COLORS.progress} style={{ marginTop: SPACING.xxxl }} />
+          <Loading style={{ marginTop: SPACING.lg }} />
         )}
       </SafeAreaView>
     );
   }
+
+  const header = (
+    <>
+      {/* 모임 카드 */}
+      <GroupInfoCard
+        detail={detail}
+        memberCount={activeMembers.length}
+        isOwner={isOwner}
+        onShare={shareCode}
+        onRegenerate={regenerateCode}
+      />
+
+      {/* 모임 멤버 */}
+      <Text style={styles.sectionTitle}>모임 멤버</Text>
+      <MemberRow members={activeMembers} meId={me?.memberId} blockedIds={blockedIds}
+        onPressMember={(memberId, username) => setModerating({ type: 'MEMBER', targetId: memberId, memberId, username })}
+        onInvite={shareCode} />
+
+      {/* 출석 캘린더 */}
+      <Text style={styles.sectionTitle}>출석 캘린더</Text>
+      {attendanceError && (
+        <LoadError
+          message="출석 기록을 불러오지 못했어요. 네트워크를 확인해주세요."
+          onRetry={() => loadAttendance(viewYear, viewMonth)}
+        />
+      )}
+      <AttendanceCalendar
+        attendance={attendance}
+        viewYear={viewYear}
+        viewMonth={viewMonth}
+        fallbackMemberCount={activeMembers.length}
+        onMonthChange={(year, month) => {
+          viewRef.current = { year, month };
+          setViewYear(year);
+          setViewMonth(month);
+          loadAttendance(year, month);
+        }}
+      />
+
+      {/* 구성원 운동 현황 */}
+      <Text style={styles.sectionTitle}>구성원 운동 현황</Text>
+      <Text style={styles.sectionSub}>오늘 아직 운동 안 한 친구를 재촉해봐요</Text>
+      <View style={styles.sectionBody}>
+        <FriendStatusList
+          statuses={statuses}
+          meId={me?.memberId}
+          emptyText="아직 멤버가 없어요. 초대 코드를 공유해보세요"
+        />
+      </View>
+
+      {/* 모임 피드 */}
+      <Text style={styles.sectionTitle}>모임 피드</Text>
+    </>
+  );
 
   return (
     <SafeAreaView style={styles.container}>
@@ -259,60 +314,34 @@ function GroupDetailScreen() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        {/* 모임 카드 */}
-        <GroupInfoCard
-          detail={detail}
-          memberCount={activeMembers.length}
-          isOwner={isOwner}
-          onShare={shareCode}
-          onRegenerate={regenerateCode}
-        />
-
-        {/* 모임 멤버 */}
-        <Text style={styles.sectionTitle}>모임 멤버</Text>
-        <MemberRow members={activeMembers} meId={me?.memberId} blockedIds={blockedIds}
-          onPressMember={(memberId, username) => setModerating({ type: 'MEMBER', targetId: memberId, memberId, username })}
-          onInvite={shareCode} />
-
-        {/* 출석 캘린더 */}
-        <Text style={styles.sectionTitle}>출석 캘린더</Text>
-        {attendanceError && (
-          <LoadError
-            message="출석 기록을 불러오지 못했어요. 네트워크를 확인해주세요."
-            onRetry={() => loadAttendance(viewYear, viewMonth)}
-          />
+      {/* 화면 전체가 피드 목록 하나다. 글이 쌓여도 보이는 근처만 그린다(#1419). 위쪽 내용은 목록의 머리로 넣는다 —
+          ScrollView 안에 FlatList 를 넣으면 전부 그려져 소용이 없다. */}
+      <FlatList
+        testID="group-scroll"
+        data={feedState.feed}
+        keyExtractor={(item) => String(item.seq)}
+        extraData={feedState}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scroll}
+        ListHeaderComponent={header}
+        ListEmptyComponent={<FeedEmpty state={feedState} />}
+        ListFooterComponent={<FeedFooter state={feedState} />}
+        renderItem={({ item }) => (
+          <View style={styles.feedRow}>
+            <FeedRow
+              item={item}
+              meId={me?.memberId}
+              open={feedState.expanded.has(item.seq)}
+              busyKinds={REACTION_KINDS.filter((k) => feedState.reactionBusy.has(`${item.seq}:${k}`)).join()}
+              onCheer={feedState.setCheerTarget}
+              onRemoveCheer={feedState.removeMyCheer}
+              onReact={feedState.toggleReaction}
+              onToggleExpanded={feedState.toggleExpanded}
+              onModerate={setModerating}
+            />
+          </View>
         )}
-        <AttendanceCalendar
-          attendance={attendance}
-          viewYear={viewYear}
-          viewMonth={viewMonth}
-          fallbackMemberCount={activeMembers.length}
-          onMonthChange={(year, month) => {
-            viewRef.current = { year, month };
-            setViewYear(year);
-            setViewMonth(month);
-            loadAttendance(year, month);
-          }}
-        />
-
-        {/* 구성원 운동 현황 */}
-        <Text style={styles.sectionTitle}>구성원 운동 현황</Text>
-        <Text style={styles.sectionSub}>오늘 아직 운동 안 한 친구를 재촉해봐요</Text>
-        <View style={styles.sectionBody}>
-          <FriendStatusList
-            statuses={statuses}
-            meId={me?.memberId}
-            emptyText="아직 멤버가 없어요. 초대 코드를 공유해보세요"
-          />
-        </View>
-
-        {/* 모임 피드 */}
-        <Text style={styles.sectionTitle}>모임 피드</Text>
-        <GroupFeedSection state={feedState} meId={me?.memberId} onModerate={setModerating} />
-
-        <View style={{ height: 60 }} />
-      </ScrollView>
+      />
 
       <CheerModal
         visible={!!feedState.cheerTarget}

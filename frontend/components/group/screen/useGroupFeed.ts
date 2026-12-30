@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { devWarn } from '@/utils/devLog';
 import { Alert } from '@/utils/alert';
 import { useReloadOnReconnect } from '@/utils/network';
@@ -68,10 +68,13 @@ export function useGroupFeed(groupId: number) {
   // 실패하면 이 종류만 다시 뒤집어 누르기 전으로 돌린다 — 같은 글의 다른 종류 요청은 건드리지 않는다.
   // 같은 (글, 종류) 요청이 가는 중에는 다시 못 누르게 잠근다(연타로 PUT/DELETE 가 엇갈리는 것을 막는다).
   const [reactionBusy, setReactionBusy] = useState<Set<string>>(new Set());
+  // 잠금은 ref 로 본다 — state 를 읽으면 누를 때마다 함수가 새로 만들어져 모든 글이 다시 그려진다(#1419).
+  const busyRef = useRef(new Set<string>());
 
-  const toggleReaction = async (item: GroupFeedItem, kind: ReactionKind) => {
+  const toggleReaction = useCallback(async (item: GroupFeedItem, kind: ReactionKind) => {
     const key = `${item.seq}:${kind}`;
-    if (reactionBusy.has(key)) return;
+    if (busyRef.current.has(key)) return;
+    busyRef.current.add(key);
     const wasOn = hasReacted(normalizeSummary(item.reactionSummary), kind);
     const patch = (fn: (s: GroupFeedItem['reactionSummary']) => GroupFeedItem['reactionSummary']) =>
       setFeed((prev) => prev.map((f) => (f.seq === item.seq ? { ...f, reactionSummary: fn(f.reactionSummary) } : f)));
@@ -88,15 +91,16 @@ export function useGroupFeed(groupId: number) {
       patch((s) => withToggled(s, kind));
       Alert.alert('리액션을 남기지 못했어요', errorText(e, '리액션을 남기지 못했어요. 잠시 후 다시 시도해주세요.'));
     } finally {
+      busyRef.current.delete(key);
       setReactionBusy((prev) => {
         const next = new Set(prev);
         next.delete(key);
         return next;
       });
     }
-  };
+  }, [groupId]);
 
-  const removeMyCheer = (item: GroupFeedItem) => {
+  const removeMyCheer = useCallback((item: GroupFeedItem) => {
     Alert.alert('응원 지우기', '내 응원을 지울까요?', [
       { text: '취소', style: 'cancel' },
       {
@@ -113,7 +117,7 @@ export function useGroupFeed(groupId: number) {
         },
       },
     ]);
-  };
+  }, [groupId]);
 
   // 신고·차단 뒤 화면에서 바로 뺀다. 서버도 다음 조회부터 같은 것을 빼 준다(문서 40 R2·R3) — 첫 페이지로 다시 받으면
   // «더 보기» 로 펼친 글이 사라져서 여기서 거른다.
@@ -125,11 +129,11 @@ export function useGroupFeed(groupId: number) {
       .filter((f) => f.senderId !== memberId)
       .map((f) => ({ ...f, cheers: f.cheers.filter((c) => c.memberId !== memberId) })));
 
-  const toggleExpanded = (seq: number) => setExpanded((prev) => {
+  const toggleExpanded = useCallback((seq: number) => setExpanded((prev) => {
     const next = new Set(prev);
     if (next.has(seq)) next.delete(seq); else next.add(seq);
     return next;
-  });
+  }), []);
 
   return {
     feed, nextBeforeSeq, feedLoading, feedError, loadFeed, retryFeed,

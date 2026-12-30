@@ -134,7 +134,7 @@ describe('안내 고르기', () => {
 describe('숫자판', () => {
   const base = {
     repCount: 12, rejectedCount: 0, justCounted: false, isLunge: false, lunge: null,
-    syncRate: 0, syncColor: '#fff', busy: false, onStop: jest.fn(),
+    syncRate: 0, busy: false, onStop: jest.fn(),
   };
 
   it('점수가 아직 없으면 0% 가 아니라 «측정 전», 있으면 퍼센트', async () => {

@@ -116,7 +116,7 @@ describe('세션 도중 워커 재시작', () => {
     expect(mockReattach).toHaveBeenCalledTimes(1);
     expect(mockReattach).toHaveBeenCalledWith(7);
     await run(3000);
-    expect(mockAlert).not.toHaveBeenCalledWith('운동 세션 연결 끊김', expect.anything());
+    expect(screen.queryByText('운동 세션 연결 끊김')).toBeNull();
     expect(screen.getByLabelText('운동 종료')).toBeTruthy();
   });
 
@@ -138,7 +138,8 @@ describe('세션 도중 워커 재시작', () => {
     await run(25_000);
 
     expect(mockReattach).toHaveBeenCalledTimes(3);
-    expect(mockAlert).toHaveBeenCalledWith('운동 세션 연결 끊김', expect.anything());
+    expect(mockAlert).not.toHaveBeenCalled(); // 멀리 있는 사용자가 닫아야 하는 알림창은 띄우지 않는다(#1494)
+    expect(screen.getByText('운동 세션 연결 끊김')).toBeTruthy();
     expect(screen.getByLabelText('운동 시작')).toBeTruthy();
   });
 });

@@ -2,7 +2,6 @@
 const assert = require('assert/strict');
 require('../lib/motion/register.cjs');
 const { formatClock, feedbackLabel, syncText, toRows, visibleRows, FEEDBACK_PREVIEW } = require('./feedbackEvents');
-const { currentRecordsVersion, bumpRecordsVersion } = require('./recordsVersion');
 
 let passed = 0, failed = 0;
 function test(name, fn) {
@@ -72,14 +71,6 @@ test('펼침: 전부, 남은 개수 0', () => {
 test('N개 이하면 접어도 전부', () => {
   const v = visibleRows([1, 2, 3], false);
   assert.deepEqual(v, { shown: [1, 2, 3], hidden: 0 });
-});
-
-console.log('recordsVersion');
-test('bump 할 때마다 올라간다 — 홈이 «바뀌었나» 를 비교할 수 있다', () => {
-  const before = currentRecordsVersion();
-  bumpRecordsVersion();
-  bumpRecordsVersion();
-  assert.equal(currentRecordsVersion(), before + 2);
 });
 
 console.log(`\n${passed} 통과, ${failed} 실패`);

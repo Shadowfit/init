@@ -26,13 +26,13 @@ import {
   type LucideIcon,
 } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import { useAuthStore } from '@/stores/authStore';
 import { queryClient, queryKeys, STALE } from '@/lib/queryClient';
+import { useFocusQuery } from '@/lib/useFocusQuery';
 import LoadError from '@/components/ui/LoadError';
-import { useReloadOnReconnect } from '@/utils/network';
 import { memberService } from '@/services/memberService';
 import { preferenceService } from '@/services/preferenceService';
-import type { OnboardingResponse } from '@/types/user';
 import type { TtsPreference } from '@/types/preference';
 import { COMMUNITY_ENABLED } from '@/constants/features';
 import { inquiryService } from '@/services/inquiryService';
@@ -65,90 +65,61 @@ export default function MyPageScreen() {
   const deleteAccount = useAuthStore((s) => s.deleteAccount);
   const user = useAuthStore((s) => s.user);
 
-  const [profile, setProfile] = useState<OnboardingResponse | null>(null);
-  const [tts, setTts] = useState<TtsPreference | null>(null);
-  // 내 정보(온보딩 값) 조회 실패. 표시할 값이 아직 없을 때만 안내한다 — 캐시로 이미 보이고 있으면 그대로 둔다(F2).
-  const [profileError, setProfileError] = useState(false);
-  const [profileReload, setProfileReload] = useState(0);
+  const email = user?.email ?? '';
+  const enabled = email !== '';
+  // 내 정보와 소리 설정은 5분 안에는 캐시를 쓴다 — 이 앱 안에서 고칠 때만 바뀐다. 고치는 곳이 캐시를 갱신·무효화한다
+  // (소리는 아래 핸들러, 온보딩 저장은 `(onboarding)/index.tsx`) 라서 수정하고 돌아오면 바로 새 값이다.
+  const profileQuery = useFocusQuery({
+    queryKey: queryKeys.onboarding(email),
+    queryFn: () => memberService.getOnboarding(email).then((res) => res.data),
+    staleTime: STALE.profile,
+    enabled,
+  });
+  const ttsQuery = useFocusQuery({
+    queryKey: queryKeys.tts(email),
+    queryFn: () => preferenceService.getTts().then((res) => res.data),
+    staleTime: STALE.profile,
+    enabled,
+  });
+  const profile = profileQuery.data;
+  const tts = ttsQuery.data;
+  // 받지 못한 값을 «미설정» 이라고 하면 저장한 설정이 지워진 줄 안다.
+  const unset = profile ? '미설정' : profileQuery.loading ? '불러오는 중' : '-';
 
   // 문의 답변이 왔는지, 안 본 공지가 있는지. 답변은 들어올 때마다 새로 본다(읽고 돌아오면 바로 사라져야 한다). 실패하면 표시만 안 한다.
-  const [unreadAnswers, setUnreadAnswers] = useState(0);
+  const unreadAnswers = useFocusQuery({
+    queryKey: queryKeys.unreadAnswers,
+    queryFn: () => inquiryService.unreadCount().then((res) => res.data.count),
+    enabled,
+  }).data ?? 0;
+  const { data: notices } = useFocusQuery({ queryKey: queryKeys.notices, queryFn: noticeService.list, staleTime: STALE.profile, enabled });
   const [newNotice, setNewNotice] = useState(false);
+  // «봤다» 는 폰에 적힌다 — 공지를 읽고 돌아오면 목록은 그대로여도 표시는 사라져야 하므로 포커스마다 다시 본다.
   useFocusEffect(
     useCallback(() => {
-      if (!user?.email) return;
-      inquiryService.unreadCount().then((res) => setUnreadAnswers(res.data.count)).catch(() => {});
-      queryClient
-        .fetchQuery({ queryKey: queryKeys.notices, queryFn: noticeService.list, staleTime: STALE.profile })
-        .then(hasNewNotice)
-        .then(setNewNotice)
-        .catch(() => {});
-    }, [user?.email]),
+      if (notices) void hasNewNotice(notices).then(setNewNotice).catch(() => {});
+    }, [notices]),
   );
 
-  // 화면 진입 / 재포커스 마다 조회하되 **5분 안에는 캐시를 쓴다** — 이 두 값은 이 앱 안에서 고칠 때만
-  // 바뀐다. 고치는 곳이 캐시를 갱신·무효화한다(TTS 는 아래 핸들러가 setQueryData, 온보딩 저장은
-  // `(onboarding)/index.tsx` 가 invalidate) 라서 «수정 후 돌아오면 갱신» 은 그대로 지켜진다.
-  useFocusEffect(
-    useCallback(() => {
-      if (!user?.email) return;
-      const email = user.email;
-      setProfileError(false);
-      queryClient
-        .fetchQuery({
-          queryKey: queryKeys.onboarding(email),
-          queryFn: () => memberService.getOnboarding(email).then((res) => res.data),
-          staleTime: STALE.profile,
-        })
-        .then(setProfile)
-        .catch(() => {
-          // 조회 실패 시 기존 표시 유지 — 아직 아무것도 못 받았으면 아래에서 안내한다
-          setProfileError(true);
-        });
-      queryClient
-        .fetchQuery({
-          queryKey: queryKeys.tts(email),
-          queryFn: () => preferenceService.getTts().then((res) => res.data),
-          staleTime: STALE.profile,
-        })
-        .then(setTts)
-        .catch(() => {
-          // 미설정 시 기본값 (백엔드가 ttsEnabled=true, ttsSpeed=1.0 으로 줄 것)
-        });
-    }, [user?.email, profileReload]),
-  );
-  useReloadOnReconnect(profileError && !profile, () => setProfileReload((n) => n + 1));
-
-  // 소리 안내 토글: 즉시 서버 반영, 실패 시 롤백. 성공하면 캐시를 갱신해 운동 화면이 바로 이 값을 읽는다.
-  const handleTtsToggle = async (next: boolean) => {
-    const prev = tts;
-    setTts((cur) => (cur ? { ...cur, ttsEnabled: next } : { ttsEnabled: next, ttsSpeed: 1.0 }));
+  // 소리 설정: 화면을 먼저 바꾸고 서버에 보낸다. 실패하면 되돌린다. 캐시 하나만 고치므로 운동 화면도 같은 값을 읽는다.
+  const saveTts = async (patch: Partial<TtsPreference>, failTitle: string) => {
+    if (!tts) return;
+    const key = queryKeys.tts(email);
+    await queryClient.cancelQueries({ queryKey: key }); // 받는 중이던 옛 값이 뒤늦게 덮지 않게
+    queryClient.setQueryData<TtsPreference>(key, { ...tts, ...patch });
     try {
-      const res = await preferenceService.updateTts({ ttsEnabled: next });
-      setTts(res.data);
-      if (user?.email) queryClient.setQueryData(queryKeys.tts(user.email), res.data);
+      const res = await preferenceService.updateTts(patch);
+      queryClient.setQueryData(key, res.data);
     } catch (caught) {
-      const e = errorShape(caught);
-      setTts(prev);
-      Alert.alert('소리 안내를 바꾸지 못했어요', e?.response?.data?.message ?? '잠시 후 다시 시도해주세요');
+      queryClient.setQueryData(key, tts);
+      Alert.alert(failTitle, errorShape(caught)?.response?.data?.message ?? '잠시 후 다시 시도해주세요');
     }
   };
+  const handleTtsToggle = (next: boolean) => saveTts({ ttsEnabled: next }, '소리 안내를 바꾸지 못했어요');
 
   // 음성 속도: 슬라이드를 놓을 때만 서버 반영(0.1 단위). 운동 화면은 다음 포커스 때 캐시에서 읽는다.
-  const handleTtsSpeedCommit = async (speed: number) => {
-    const rounded = Math.round(speed * 10) / 10;
-    const prev = tts;
-    setTts((cur) => (cur ? { ...cur, ttsSpeed: rounded } : { ttsEnabled: true, ttsSpeed: rounded }));
-    try {
-      const res = await preferenceService.updateTts({ ttsSpeed: rounded });
-      setTts(res.data);
-      if (user?.email) queryClient.setQueryData(queryKeys.tts(user.email), res.data);
-    } catch (caught) {
-      const e = errorShape(caught);
-      setTts(prev);
-      Alert.alert('음성 속도를 바꾸지 못했어요', e?.response?.data?.message ?? '잠시 후 다시 시도해주세요');
-    }
-  };
+  const handleTtsSpeedCommit = (speed: number) =>
+    saveTts({ ttsSpeed: Math.round(speed * 10) / 10 }, '음성 속도를 바꾸지 못했어요');
 
   const level = profile?.workoutLevel ? LEVEL_MAP[profile.workoutLevel] : null;
   const persona = profile?.selectedPersona ? PERSONA_MAP[profile.selectedPersona] : null;
@@ -208,7 +179,7 @@ export default function MyPageScreen() {
         </View>
 
         {/* 프로필 카드 */}
-        <View style={styles.profileCard}>
+        <Card style={styles.profileCard}>
           <View style={styles.avatar}>
             <Dumbbell size={26} color={COLORS.decor} strokeWidth={2} />
           </View>
@@ -216,11 +187,11 @@ export default function MyPageScreen() {
             <Text style={styles.email}>{profile?.username || user?.email || ''}</Text>
             <Text style={styles.memberLabel}>{user?.email || 'ShadowFit 회원'}</Text>
           </View>
-        </View>
-        {profileError && !profile && (
+        </Card>
+        {profileQuery.failed && !profile && (
           <LoadError
             message="내 운동 설정을 불러오지 못했어요. 네트워크를 확인해주세요."
-            onRetry={() => setProfileReload((n) => n + 1)}
+            onRetry={profileQuery.reload}
           />
         )}
 
@@ -241,23 +212,23 @@ export default function MyPageScreen() {
         <InfoCard
           Icon={Dumbbell}
           label="운동 수준"
-          title={level?.label ?? '미설정'}
+          title={level?.label ?? unset}
           desc={level?.desc}
         />
         <InfoCard
           Icon={Ruler}
           label="키"
-          title={profile?.height != null ? `${profile.height}cm` : '미설정'}
+          title={profile?.height != null ? `${profile.height}cm` : unset}
         />
         <InfoCard
           Icon={Weight}
           label="현재 몸무게"
-          title={profile?.weight != null ? `${profile.weight}kg` : '미설정'}
+          title={profile?.weight != null ? `${profile.weight}kg` : unset}
         />
         <InfoCard
           Icon={persona?.Icon ?? UserCog}
           label="트레이너 페르소나"
-          title={persona ? persona.label : '미설정'}
+          title={persona ? persona.label : unset}
           desc={persona?.desc}
         />
 
@@ -268,7 +239,8 @@ export default function MyPageScreen() {
           <View />
         </View>
 
-        <View style={styles.ttsCard}>
+        {ttsQuery.failed && !tts && <LoadError message="소리 설정을 불러오지 못했어요." onRetry={ttsQuery.reload} />}
+        <Card style={styles.ttsCard}>
           <View style={styles.ttsRow}>
             <View style={styles.ttsLabelRow}>
               <Volume2 size={18} color={COLORS.decor} strokeWidth={2} />
@@ -277,20 +249,23 @@ export default function MyPageScreen() {
                 <Text style={styles.ttsDesc}>운동 중 횟수와 자세 교정을 소리와 음성으로 알려요</Text>
               </View>
             </View>
-            <Switch
-              accessibilityLabel="음성 · 효과음 안내"
-              value={tts?.ttsEnabled ?? true}
-              onValueChange={handleTtsToggle}
-              trackColor={{ false: COLORS.surfaceLight, true: COLORS.selected }}
-              thumbColor={COLORS.text}
-            />
+            {/* 값을 모르는 채 켜짐·꺼짐 중 하나로 보이지 않게, 받은 뒤에만 그린다 */}
+            {tts && (
+              <Switch
+                accessibilityLabel="음성 · 효과음 안내"
+                value={tts.ttsEnabled}
+                onValueChange={handleTtsToggle}
+                trackColor={{ false: COLORS.surfaceLight, true: COLORS.selected }}
+                thumbColor={COLORS.text}
+              />
+            )}
           </View>
 
-          {(tts?.ttsEnabled ?? true) && (
+          {tts?.ttsEnabled && (
             <View style={styles.ttsSpeedRow}>
               <View style={styles.ttsSpeedLabelRow}>
                 <Text style={styles.ttsSpeedLabel}>음성 속도</Text>
-                <Text style={styles.ttsSpeedValue}>{(tts?.ttsSpeed ?? 1.0).toFixed(1)}x</Text>
+                <Text style={styles.ttsSpeedValue}>{tts.ttsSpeed.toFixed(1)}x</Text>
               </View>
               <Slider
                 style={styles.ttsSlider}
@@ -298,7 +273,7 @@ export default function MyPageScreen() {
                 minimumValue={0.5}
                 maximumValue={2.0}
                 step={0.1}
-                value={tts?.ttsSpeed ?? 1.0}
+                value={tts.ttsSpeed}
                 onSlidingComplete={handleTtsSpeedCommit}
                 minimumTrackTintColor={COLORS.progress}
                 maximumTrackTintColor={COLORS.surfaceLight}
@@ -310,7 +285,7 @@ export default function MyPageScreen() {
               </View>
             </View>
           )}
-        </View>
+        </Card>
 
         {/* 고객 지원 — 공지·문의·건강 안내·약관. 스토어 심사와 처리방침이 앱 안에서 찾을 수 있기를 요구한다. */}
         <View style={styles.sectionHeader}>
@@ -326,12 +301,11 @@ export default function MyPageScreen() {
           { Icon: FileText, label: '이용약관', onPress: () => { void openLegalDocument('terms'); } },
           { Icon: FileText, label: '개인정보 처리방침', onPress: () => { void openLegalDocument('privacy'); } },
         ] as { Icon: LucideIcon; label: string; badge?: string; onPress: () => void }[]).map(({ Icon, label, badge, onPress }) => (
-          <TouchableOpacity
+          <Card
             key={label}
             style={styles.menuItem}
             activeOpacity={0.7}
             onPress={onPress}
-            accessibilityRole="button"
             accessibilityLabel={badge ? `${label}, ${badge}` : label}
           >
             <View style={styles.menuLeft}>
@@ -340,7 +314,7 @@ export default function MyPageScreen() {
               {badge && <Text style={styles.menuBadge}>{badge}</Text>}
             </View>
             <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
-          </TouchableOpacity>
+          </Card>
         ))}
 
         {/* 로그아웃 */}
@@ -368,7 +342,7 @@ function InfoCard({ Icon, emoji, label, title, desc }: {
   desc?: string;
 }) {
   return (
-    <View style={styles.infoCard}>
+    <Card style={styles.infoCard}>
       {Icon ? (
         <Icon size={18} color={COLORS.decor} strokeWidth={2} />
       ) : emoji ? (
@@ -377,7 +351,7 @@ function InfoCard({ Icon, emoji, label, title, desc }: {
       <Text style={styles.infoLabel}>{label}</Text>
       <Text style={styles.infoTitle}>{title}</Text>
       {desc && <Text style={styles.infoDesc}>{desc}</Text>}
-    </View>
+    </Card>
   );
 }
 
@@ -390,20 +364,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xxl,
     paddingVertical: SPACING.md,
   },
-  title: { fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.text },
+  title: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text },
 
-  profileCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.lg,
-    backgroundColor: COLORS.card,
-    marginHorizontal: SPACING.xxl,
-    marginTop: SPACING.md,
-    padding: SPACING.xl,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-  },
+  profileCard: { flexDirection: 'row', alignItems: 'center', gap: SPACING.lg, marginHorizontal: SPACING.xxl, marginTop: SPACING.md, padding: SPACING.xl, borderRadius: RADIUS.lg },
   avatar: {
     width: 56,
     height: 56,
@@ -421,15 +384,7 @@ const styles = StyleSheet.create({
   infoEmoji: { fontSize: 18 },
 
   // TTS 카드
-  ttsCard: {
-    backgroundColor: COLORS.card,
-    marginHorizontal: SPACING.xxl,
-    marginBottom: SPACING.md,
-    padding: SPACING.lg,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-  },
+  ttsCard: { marginHorizontal: SPACING.xxl, marginBottom: SPACING.md },
   ttsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -455,7 +410,7 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   ttsSpeedLabel: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, fontWeight: '600' },
-  ttsSpeedValue: { fontSize: FONT_SIZE.sm, color: COLORS.emphasis, fontWeight: '800' },
+  ttsSpeedValue: { fontSize: FONT_SIZE.sm, color: COLORS.emphasis, fontWeight: '700' },
   ttsSlider: { width: '100%', height: 32 },
   ttsSpeedScale: { flexDirection: 'row', justifyContent: 'space-between' },
   ttsSpeedScaleText: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted },
@@ -473,32 +428,13 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.textSecondary },
   editBtn: { fontSize: FONT_SIZE.sm, color: COLORS.action },
 
-  infoCard: {
-    backgroundColor: COLORS.card,
-    marginHorizontal: SPACING.xxl,
-    marginBottom: SPACING.md,
-    padding: SPACING.lg,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-  },
+  infoCard: { marginHorizontal: SPACING.xxl, marginBottom: SPACING.md },
   infoIcon: { marginBottom: 4 },
   infoLabel: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted, marginBottom: 4 },
   infoTitle: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   infoDesc: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, marginTop: 2 },
 
-  menuItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: COLORS.card,
-    marginHorizontal: SPACING.xxl,
-    marginBottom: SPACING.md,
-    padding: SPACING.lg,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-  },
+  menuItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: SPACING.xxl, marginBottom: SPACING.md },
   menuLeft: {
     flexDirection: 'row',
     alignItems: 'center',

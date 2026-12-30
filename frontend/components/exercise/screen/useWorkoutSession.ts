@@ -3,7 +3,7 @@ import { AppState, BackHandler, type AppStateStatus } from 'react-native';
 import { useFocusEffect, type useRouter } from 'expo-router';
 import { Alert } from '@/utils/alert';
 import { devError } from '@/utils/devLog';
-import { bumpRecordsVersion } from '@/utils/recordsVersion';
+import { invalidateRecords } from '@/utils/recordsVersion';
 import { WORKOUT_OFFLINE_PROMPT_MS } from '@/utils/offline';
 import { exercisesService } from '@/services/exercisesService';
 import { aiConfigError } from '@/services/aiService';
@@ -13,6 +13,7 @@ import { setPlanFrom, type SetPlan } from '@/utils/workoutSets';
 import type { FeedbackTemplate } from '@/types/feedback';
 import { exerciseTypeOf } from './exerciseType';
 import type { LiveAnalysisActions } from './useLiveAnalysis';
+import type { WorkoutNotice } from '@/components/exercise/WorkoutNoticeCard';
 import { ensureHealthNoticeAcknowledged } from '@/lib/healthNotice';
 import { clearPendingEnd, endRetryDelay, loadPendingEnd, savePendingEnd } from '@/lib/pendingEnd';
 import { isTransientFailure } from '@/services/transientFailure';
@@ -44,6 +45,9 @@ const canResendEnd = (e: unknown): boolean =>
 /**
  * 운동 세션의 수명 — 시작·종료, 이어하기(#59), 뒤로가기 확인, 앱 전경/배경·화면 포커스, 운동 중 연결 끊김 안내.
  *
+ * 저절로 뜨는 안내는 알림창이 아니라 notice 로 화면 안에 보인다(#1494) — 폰에서 떨어져 있으면 알림창을 닫을 수 없다.
+ * 알림창은 사용자가 방금 누른 것에 답을 받아야 할 때만 쓴다.
+ *
  * 백엔드 세션 (POST /exercises/sessions → PATCH /sessions/{id}/end). 세션 비밀값(sessionNonce)과
  * AI 워커 인덱스는 화면 상태로만 들고 저장소에 남기지 않는다(아래 주석).
  */
@@ -72,6 +76,8 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
   // 워커로 고정 전달한다. 안 실으면 커널이 무작위 분산시켜 세션 상태가 없는 워커로 갈 수 있다.
   const [aiWorkerIndex, setAiWorkerIndex] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  // 화면 안에 보이는 안내. 새로 시작하거나 이어 받으면 지운다.
+  const [notice, setNotice] = useState<WorkoutNotice | null>(null);
   // 페르소나 멘트 프리로드 — 자세 결함 cue 를 음성으로 말할 문장(utils/speech.ts). 폴링 콜백이 읽으므로 ref 로 든다.
   const feedbackTemplatesRef = useRef<FeedbackTemplate[]>([]);
 
@@ -103,7 +109,7 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
     // 시작 실패는 «알릴 때» 읽는다 — 이 조회가 도는 사이에 시작이 실패했을 수도 있다.
     const tellStartFailed = () => {
       if (!startFailureRef.current) return;
-      Alert.alert('운동을 시작하지 못했어요', '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해주세요.');
+      setNotice({ kind: 'error', title: '운동을 시작하지 못했어요', message: '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해주세요.' });
     };
     try {
       const active = await exercisesService.getActiveSession();
@@ -116,7 +122,7 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
       if (active.data.endTime != null) { // 이미 종료 요청됨 — 이어하기 권하면 안 됨
         if (pendingEnd != null) void clearPendingEnd();
         if (startFailureRef.current) {
-          Alert.alert('방금 끝낸 운동을 정리하고 있어요', '잠시 후 다시 시작해주세요.');
+          setNotice({ kind: 'error', title: '방금 끝낸 운동을 정리하고 있어요', message: '잠시 후 다시 시작해주세요.' });
         }
         return;
       }
@@ -142,7 +148,7 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
               onPress: () => {
                 exercisesService
                   .endSession(staleId)
-                  .catch(() => Alert.alert('종료하지 못했어요', '잠시 후 다시 시도해주세요.'));
+                  .catch(() => setNotice({ kind: 'error', title: '종료하지 못했어요', message: '잠시 후 다시 시도해주세요.' }));
               },
             },
           ],
@@ -162,21 +168,16 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
         live.setRepCount(r.restoredRepCount);
         live.setRejectedCount(r.restoredRejectedCount ?? 0);
         setIsRecording(true);
-        if (r.analyzerStateReset) {
-          // 감수하기로 확정된 손실(session-resume-and-ai-state.md §4-0) — 그대로 노출해도
-          // 되게 쓰인 문구다.
-          Alert.alert('운동을 이어서 해요', r.message);
-        }
+        // 감수하기로 확정된 손실(session-resume-and-ai-state.md §4-0) — r.message 는 그대로 노출해도
+        // 되게 쓰인 문구다.
+        setNotice(r.analyzerStateReset ? { kind: 'info', title: '운동을 이어서 해요', message: r.message } : null);
       } catch (caught) {
         const e = errorShape(caught);
         const status = e?.response?.status;
         if (status === 410) {
-          Alert.alert('이어하기 시간 초과', '너무 오래 지나 이어서 할 수 없어요. 새로 시작해주세요.');
+          setNotice({ kind: 'error', title: '이어하기 시간 초과', message: '너무 오래 지나 이어서 할 수 없어요. 새로 시작해주세요.' });
         } else if (status === 503) {
-          Alert.alert(
-            'AI 서버에 연결하지 못했어요',
-            '잠시 후 다시 시도해주세요. 진행 중이던 운동 기록은 그대로 남아 있어요.',
-          );
+          setNotice({ kind: 'error', title: 'AI 서버에 연결하지 못했어요', message: '잠시 후 다시 시도해주세요. 진행 중이던 운동 기록은 그대로 남아 있어요.' });
         } else {
           tellStartFailed();
         }
@@ -247,8 +248,8 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
     setSessionNonce(null);
     setAiWorkerIndex(null);
     setSessionId(null);
-    // 홈의 오늘 목록은 날짜를 바꿀 때만 다시 받는다 — 뒤에서 늦게 닿은 종료는 이 신호가 없으면 목록에 안 나타났다.
-    bumpRecordsVersion();
+    // 홈·활동 탭의 기록 조회를 낡은 것으로 만든다 — 뒤에서 늦게 닿은 종료도 다음에 열 때 목록에 나온다.
+    invalidateRecords();
     // 스쿼트·런지 모두 리포트로 이동한다 — 런지도 깊이·체간·보폭 점수가 리포트에 나온다.
     if (openReport) router.replace(`/report/${id}`);
   }, [router]);
@@ -276,7 +277,7 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
         devError('[session end] status=', e?.response?.status);
         void clearPendingEnd();
         finishSession(endingId, false);
-        Alert.alert('운동 세션 오류', e?.response?.data?.message ?? '운동을 종료하지 못했어요. 기록에서 확인해주세요.');
+        setNotice({ kind: 'error', title: '운동 세션 오류', message: e?.response?.data?.message ?? '운동을 종료하지 못했어요. 기록에서 확인해주세요.' });
         return;
       }
       void clearPendingEnd();
@@ -307,6 +308,7 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
     if (!isRecording && !(await prepareStart())) return;
 
     setBusy(true);
+    setNotice(null);
     try {
       if (!isRecording) {
         live.setLunge(null);
@@ -376,10 +378,7 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
         setAiWorkerIndex(null);
         return;
       }
-      Alert.alert(
-        '운동 세션 오류',
-        e?.response?.data?.message ?? '운동을 처리하지 못했어요. 기록에서 확인해주세요.',
-      );
+      setNotice({ kind: 'error', title: '운동 세션 오류', message: e?.response?.data?.message ?? '운동을 처리하지 못했어요. 기록에서 확인해주세요.' });
       // 시작 실패면 운동 상태 유지 안 함 / 종료 실패면 일단 화면은 종료 처리됨
       if (!isRecording) setIsRecording(false);
     } finally {
@@ -427,21 +426,18 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
   // 연결이 돌아오면 루프가 다시 돌아 이어서 센다. 세션은 서버·AI 에 그대로 살아 있다 —
   // AI 는 유입이 1시간 없을 때까지 세션을 들고 있고(SESSION_IDLE_TTL_SEC), 백엔드는 마지막 활동 뒤
   // 10분(exercise.session.timeout.idle-minutes 기본값)이 지나야 세션을 끝낸다.
+  // 30초가 지나면 안내 카드에 «나가기» 가 붙는다. 예전에는 알림창으로 물었는데, 폰까지 와서 닫아야 했다(#1494).
+  const [offlineLong, setOfflineLong] = useState(false);
   useEffect(() => {
     if (!offline || !isRecording || endingId != null) return;
-    const t = setTimeout(() => {
-      Alert.alert(
-        '인터넷 연결이 30초째 끊겨 있어요',
-        '연결되면 자동으로 이어서 셀게요.\n지금 나가도 운동은 끝나지 않아요 — 10분 안에 이 화면으로 돌아오면 이어서 할 수 있어요.',
-        [
-          { text: '계속 기다리기', style: 'cancel' },
-          // 끊긴 상태라 서버에 종료를 알릴 수 없다. 세션은 그대로 두고 화면만 나간다 — 돌아오면 tryResume 이 되찾는다.
-          { text: '나가기', onPress: () => router.back() },
-        ],
-      );
-    }, WORKOUT_OFFLINE_PROMPT_MS);
-    return () => clearTimeout(t);
-  }, [offline, isRecording, router, endingId]);
+    const t = setTimeout(() => setOfflineLong(true), WORKOUT_OFFLINE_PROMPT_MS);
+    return () => {
+      clearTimeout(t);
+      setOfflineLong(false);
+    };
+  }, [offline, isRecording, endingId]);
+  // 끊긴 상태라 서버에 종료를 알릴 수 없다. 세션은 그대로 두고 화면만 나간다 — 돌아오면 tryResume 이 되찾는다.
+  const leaveOffline = useCallback(() => router.back(), [router]);
 
   return {
     takeStartedInput,
@@ -451,5 +447,6 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
     isForeground, isScreenFocused,
     feedbackTemplatesRef,
     prepareStart, handleToggleRecord, handleBack, relink,
+    notice, setNotice, offlineLong, leaveOffline,
   };
 }

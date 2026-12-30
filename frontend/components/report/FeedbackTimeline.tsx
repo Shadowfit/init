@@ -1,8 +1,11 @@
 import { useCallback, useState } from 'react';
-import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { ChevronDown, ChevronUp } from '@/components/ui/icons';
-import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
+import { COLORS, FONT_SIZE, SPACING } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
+import EmptyState from '@/components/ui/EmptyState';
 import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
 import { exercisesService } from '@/services/exercisesService';
 import { toRows, visibleRows, type FeedbackRow } from '@/utils/feedbackEvents';
 import { devWarn } from '@/utils/devLog';
@@ -69,15 +72,15 @@ export default function FeedbackTimeline({ sessionId, totalCount, hasScore }: Pr
         )}
       </TouchableOpacity>
 
-      {open && status === 'loading' && <ActivityIndicator color={COLORS.progress} style={styles.loading} />}
+      {open && status === 'loading' && <Loading />}
       {open && status === 'error' && (
         <LoadError message="자세 교정 알림 목록을 불러오지 못했어요." onRetry={load} />
       )}
       {open && status === 'ready' && rows.length === 0 && (
-        <Text style={styles.empty}>기록된 알림이 없어요.</Text>
+        <EmptyState card={false} title="기록된 알림이 없어요." />
       )}
       {open && status === 'ready' && rows.length > 0 && (
-        <View style={styles.list}>
+        <Card style={styles.list}>
           {shown.map((r, i) => (
             <View key={r.key} style={[styles.row, i < shown.length - 1 && styles.rowDivider]}>
               <Text style={styles.time}>{r.time}</Text>
@@ -90,7 +93,7 @@ export default function FeedbackTimeline({ sessionId, totalCount, hasScore }: Pr
               <Text style={styles.moreText}>나머지 {hidden}개 더 보기</Text>
             </TouchableOpacity>
           )}
-        </View>
+        </Card>
       )}
     </View>
   );
@@ -100,16 +103,7 @@ const styles = StyleSheet.create({
   wrap: { marginTop: SPACING.md },
   toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: SPACING.sm },
   toggleText: { color: COLORS.action, fontSize: FONT_SIZE.sm, fontWeight: '700' },
-  loading: { marginVertical: SPACING.md },
-  empty: { color: COLORS.textMuted, fontSize: FONT_SIZE.sm, textAlign: 'center', paddingVertical: SPACING.md },
-  list: {
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    paddingHorizontal: SPACING.lg,
-    marginTop: SPACING.xs,
-  },
+  list: { paddingHorizontal: SPACING.lg, marginTop: SPACING.xs, padding: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, paddingVertical: SPACING.sm },
   rowDivider: { borderBottomWidth: 1, borderBottomColor: COLORS.divider },
   time: { color: COLORS.textSecondary, fontSize: FONT_SIZE.xs, fontVariant: ['tabular-nums'], width: 62 },

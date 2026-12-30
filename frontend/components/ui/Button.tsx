@@ -84,21 +84,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: SPACING.sm,
+    paddingVertical: SPACING.xs, // 큰 글씨로 두 줄이 되면 버튼이 늘어난다(#1422)
   },
 
   // Sizes
   size_sm: {
-    height: 40,
+    minHeight: 40,
     paddingHorizontal: SPACING.lg,
     borderRadius: RADIUS.sm,
   },
   size_md: {
-    height: 48,
+    minHeight: 48,
     paddingHorizontal: SPACING.xl,
     borderRadius: RADIUS.md,
   },
   size_lg: {
-    height: 56,
+    minHeight: 56,
     paddingHorizontal: SPACING.xxl,
     borderRadius: RADIUS.md,
   },
@@ -122,6 +123,8 @@ const styles = StyleSheet.create({
 
   // Text
   text: {
+    flexShrink: 1,
+    textAlign: 'center',
     fontWeight: '700',
   },
   text_primary: {

@@ -145,25 +145,39 @@ describe('운동 중 연결 끊김', () => {
     await advance(20_000);
 
     expect(mockAlert).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('workout-offline-long')).toBeNull();
   });
 
-  it('30초 넘게 끊기면 묻고, «나가기» 는 세션을 끝내지 않고 화면만 나간다', async () => {
+  it('30초 넘게 끊기면 알림창 없이 «나가기» 를 보이고, 누르면 세션을 끝내지 않고 화면만 나간다', async () => {
     jest.useFakeTimers();
     const view = await startWorkout();
     mockOffline = true;
     await view.rerender(<ExerciseScreen />);
-    await advance(30_000);
+    await advance(29_000);
+    expect(screen.queryByTestId('workout-offline-long')).toBeNull();
+    await advance(1_000);
 
-    expect(mockAlert).toHaveBeenCalledTimes(1);
-    expect(mockAlert.mock.calls[0][0]).toBe('인터넷 연결이 30초째 끊겨 있어요');
-    const buttons = mockAlert.mock.calls[0][2] as { text: string; style?: string; onPress?: () => void }[];
-    expect(buttons.find((b) => b.text === '계속 기다리기')?.style).toBe('cancel');
-
-    await act(async () => {
-      buttons.find((b) => b.text === '나가기')?.onPress?.();
-    });
+    expect(mockAlert).not.toHaveBeenCalled();
+    expect(screen.getByText('인터넷 연결이 30초 넘게 끊겨 있어요')).toBeTruthy();
+    await fireEvent.press(screen.getByText('나가기'));
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(exercisesService.endSession).not.toHaveBeenCalled();
+  });
+
+  it('30초 넘게 끊겼다 돌아오면, 아무것도 누르지 않아도 안내가 사라지고 이어서 보낸다', async () => {
+    jest.useFakeTimers();
+    const view = await startWorkout();
+    mockOffline = true;
+    await view.rerender(<ExerciseScreen />);
+    await advance(40_000);
+    expect(screen.getByTestId('workout-offline-long')).toBeTruthy();
+
+    mockDetectFrames.mockClear();
+    mockOffline = false;
+    await view.rerender(<ExerciseScreen />);
+    await run(1000);
+    expect(screen.queryByTestId('workout-offline-long')).toBeNull();
+    expect(mockDetectFrames).toHaveBeenCalled();
   });
 
   it('운동 전에는 끊겨도 묻지 않는다', async () => {
@@ -173,5 +187,6 @@ describe('운동 중 연결 끊김', () => {
     await advance(40_000);
 
     expect(mockAlert).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('workout-offline-long')).toBeNull();
   });
 });

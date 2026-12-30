@@ -1,18 +1,9 @@
 import { useEffect, useState } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  TouchableOpacity,
-  TextInput,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-} from 'react-native';
-import { Ban, ChevronRight, Crown, ShieldAlert, X } from '@/components/ui/icons';
+import { View, Text, TouchableOpacity, TextInput, StyleSheet } from 'react-native';
+import { Ban, ChevronRight, Crown, ShieldAlert } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import Button from '@/components/ui/Button';
+import Dialog from '@/components/ui/Dialog';
 import { queryClient, queryKeys } from '@/lib/queryClient';
 import { moderationService } from '@/services/moderationService';
 import { errorText } from '@/components/group/screen/groupText';
@@ -86,8 +77,6 @@ export default function ModerationSheet({
   if (!target) return null;
 
   const go = (next: Step) => { setError(null); setStep(next); };
-  // 보내는 중에는 닫지 않는다 — 닫고 다른 글을 열면 앞 요청의 결과가 그 창에 뜬다.
-  const close = () => { if (!busy) onClose(); };
 
   const run = async (request: () => Promise<unknown>, fallback: string, done: () => void) => {
     if (busy) return;
@@ -142,92 +131,15 @@ export default function ModerationSheet({
           : `${target.username}님`;
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={close}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
-        <View style={styles.sheet}>
-          <View style={styles.header}>
-            <Text style={styles.title} accessibilityRole="header">{title}</Text>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel="닫기"
-              accessibilityState={{ disabled: busy }}
-              onPress={close}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            >
-              <X size={22} color={COLORS.textSecondary} strokeWidth={2} />
-            </TouchableOpacity>
-          </View>
-
-          {step === 'menu' && (
-            <View style={styles.menu}>
-              {onTransfer && (
-                <MenuRow Icon={Crown} label="그룹장 넘기기" onPress={() => go('transfer')} />
-              )}
-              <MenuRow Icon={ShieldAlert} label={REPORT_LABEL[target.type]} onPress={() => go('report')} />
-              {isBlocked ? (
-                <MenuRow Icon={Ban} label={busy ? '차단 푸는 중...' : '차단 해제'} disabled={busy} onPress={submitUnblock} />
-              ) : (
-                <MenuRow Icon={Ban} label="이 사용자 차단하기" onPress={() => go('block')} />
-              )}
-            </View>
-          )}
-
-          {step === 'report' && (
-            <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll}>
-              <Text style={styles.body}>이유를 골라주세요. 누가 신고했는지는 상대에게 알리지 않아요.</Text>
-              {REASONS.map((r) => {
-                const on = reason === r.key;
-                return (
-                  <TouchableOpacity
-                    key={r.key}
-                    style={[styles.reason, on && styles.reasonOn]}
-                    onPress={() => setReason(r.key)}
-                    activeOpacity={0.8}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: on }}
-                  >
-                    <View style={[styles.radio, on && styles.radioOn]} />
-                    <Text style={styles.reasonText}>{r.label}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-              <TextInput
-                accessibilityLabel="자세한 내용(선택)"
-                style={styles.input}
-                placeholder="자세한 내용(선택)"
-                placeholderTextColor={COLORS.textPlaceholder}
-                selectionColor={COLORS.action}
-                value={detail}
-                onChangeText={setDetail}
-                maxLength={DETAIL_MAX}
-                multiline
-                textAlignVertical="top"
-              />
-            </ScrollView>
-          )}
-
-          {step === 'transfer' && (
-            <Text style={styles.body}>{target.username}님에게 그룹장을 넘길까요? 나는 일반 멤버가 돼요.</Text>
-          )}
-          {step === 'block' && (
-            <Text style={styles.body}>
-              서로의 글과 응원이 안 보이고 재촉·응원 알림도 오가지 않아요. 모임에는 둘 다 그대로 남아요.
-              {'\n'}마이페이지 «차단한 사용자» 에서 언제든 풀 수 있어요.
-            </Text>
-          )}
-          {step === 'reported' && (
-            <Text style={styles.body} accessibilityLiveRegion="polite">
-              {target.type === 'MEMBER'
-                ? '검토 후 조치할게요. 이 사용자의 글을 보고 싶지 않다면 차단할 수 있어요.'
-                : '검토 후 조치할게요. 신고한 내용은 이제 나에게 보이지 않아요.'}
-            </Text>
-          )}
-          {step === 'blocked' && (
-            <Text style={styles.body} accessibilityLiveRegion="polite">이제 {target.username}님의 글과 응원이 보이지 않아요.</Text>
-          )}
-
+    // 보내는 중에는 닫히지 않는다 — 닫고 다른 글을 열면 앞 요청의 결과가 그 창에 뜬다.
+    <Dialog
+      visible
+      title={title}
+      onClose={onClose}
+      busy={busy}
+      footer={(error || step !== 'menu') && (
+        <>
           {error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
-
           {step === 'transfer' && (
             <View style={styles.actions}>
               <Button title="뒤로" variant="ghost" size="md" disabled={busy} onPress={() => go('menu')} style={styles.sub} />
@@ -259,9 +171,75 @@ export default function ModerationSheet({
               <Button title="닫기" size="md" onPress={onClose} style={styles.main} />
             </View>
           )}
+        </>
+      )}
+    >
+      {step === 'menu' && (
+        <View>
+          {onTransfer && (
+            <MenuRow Icon={Crown} label="그룹장 넘기기" onPress={() => go('transfer')} />
+          )}
+          <MenuRow Icon={ShieldAlert} label={REPORT_LABEL[target.type]} onPress={() => go('report')} />
+          {isBlocked ? (
+            <MenuRow Icon={Ban} label={busy ? '차단 푸는 중...' : '차단 해제'} disabled={busy} onPress={submitUnblock} />
+          ) : (
+            <MenuRow Icon={Ban} label="이 사용자 차단하기" onPress={() => go('block')} />
+          )}
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+      )}
+      {step === 'report' && (
+        <>
+          <Text style={styles.body}>이유를 골라주세요. 누가 신고했는지는 상대에게 알리지 않아요.</Text>
+          {REASONS.map((r) => {
+            const on = reason === r.key;
+            return (
+              <TouchableOpacity
+                key={r.key}
+                style={[styles.reason, on && styles.reasonOn]}
+                onPress={() => setReason(r.key)}
+                activeOpacity={0.8}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+              >
+                <View style={[styles.radio, on && styles.radioOn]} />
+                <Text style={styles.reasonText}>{r.label}</Text>
+              </TouchableOpacity>
+            );
+          })}
+          <TextInput
+            accessibilityLabel="자세한 내용(선택)"
+            style={styles.input}
+            placeholder="자세한 내용(선택)"
+            placeholderTextColor={COLORS.textPlaceholder}
+            selectionColor={COLORS.action}
+            value={detail}
+            onChangeText={setDetail}
+            maxLength={DETAIL_MAX}
+            multiline
+            textAlignVertical="top"
+          />
+        </>
+      )}
+      {step === 'transfer' && (
+        <Text style={styles.body}>{target.username}님에게 그룹장을 넘길까요? 나는 일반 멤버가 돼요.</Text>
+      )}
+      {step === 'block' && (
+        <Text style={styles.body}>
+          서로의 글과 응원이 안 보이고 재촉·응원 알림도 오가지 않아요. 모임에는 둘 다 그대로 남아요.
+          {'\n'}마이페이지 «차단한 사용자» 에서 언제든 풀 수 있어요.
+        </Text>
+      )}
+      {step === 'reported' && (
+        <Text style={styles.body} accessibilityLiveRegion="polite">
+          {target.type === 'MEMBER'
+            ? '검토 후 조치할게요. 이 사용자의 글을 보고 싶지 않다면 차단할 수 있어요.'
+            : '검토 후 조치할게요. 신고한 내용은 이제 나에게 보이지 않아요.'}
+        </Text>
+      )}
+      {step === 'blocked' && (
+        <Text style={styles.body} accessibilityLiveRegion="polite">이제 {target.username}님의 글과 응원이 보이지 않아요.</Text>
+      )}
+    </Dialog>
   );
 }
 
@@ -285,22 +263,9 @@ function MenuRow({ Icon, label, disabled, onPress }: {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: COLORS.overlay, justifyContent: 'center', paddingHorizontal: SPACING.xl },
-  sheet: {
-    maxHeight: '85%',
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.xl,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    padding: SPACING.xl,
-  },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: SPACING.md },
-  title: { flex: 1, fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.text },
-  body: { fontSize: FONT_SIZE.sm, lineHeight: 20, color: COLORS.textSecondary, marginTop: SPACING.sm, marginBottom: SPACING.md },
-  menu: { marginTop: SPACING.md },
+  body: { fontSize: FONT_SIZE.sm, lineHeight: 20, color: COLORS.textSecondary, marginBottom: SPACING.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, minHeight: 48 },
   rowText: { flex: 1, fontSize: FONT_SIZE.md, color: COLORS.text },
-  scroll: { flexGrow: 0, flexShrink: 1 },
   reason: {
     flexDirection: 'row', alignItems: 'center', gap: SPACING.md, minHeight: 44,
     paddingHorizontal: SPACING.md, marginBottom: SPACING.xs,
@@ -315,8 +280,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.cardBorder, borderRadius: RADIUS.md,
     color: COLORS.text, fontSize: FONT_SIZE.sm,
   },
-  error: { fontSize: FONT_SIZE.sm, color: COLORS.error, marginTop: SPACING.sm },
-  actions: { flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.lg },
+  error: { fontSize: FONT_SIZE.sm, color: COLORS.error },
+  actions: { flexDirection: 'row', gap: SPACING.sm },
   sub: { flex: 1 },
   main: { flex: 2 },
 });
