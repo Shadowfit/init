@@ -1,6 +1,6 @@
 # Decision: 외부 통합 후보 비교: OAuth2 / S3 / 푸시 / 결제 / 검색
 
-상태: **분석/추천 — 미확정** (✅ 결정은 사용자 확인 후). 2026-12-25에 코드를 확인하니 **S3는 피드 사진 저장(2026-12-24), 푸시는 디바이스 토큰 등록(2026-09-14, #740)에 쓰이고 있고 OAuth2는 없습니다.** 아래 비교는 2026-08-01 기록입니다
+상태: **닫음 — S3·푸시 채택, OAuth2·결제·검색 보류(2026-12-30 사용자 확정).** 2026-12-25에 코드를 확인하니 **S3는 피드 사진 저장(2026-12-24), 푸시는 디바이스 토큰 등록(2026-09-14, #740)에 쓰이고 있고 OAuth2는 없습니다.** 아래 비교는 2026-08-01 기록입니다
 작성: 2026-08-01
 배경: 사용자 질문 **"oauth는 왜 해야함"** (2026-08-01). [`../tasks/28-remaining-work-plan.md`](../tasks/28-remaining-work-plan.md) §2-5에서 OAuth2를 *"서류 통과율에 가장 크게 기여"*한다고 단정했는데 **근거가 없어서**, OAuth2만이 아니라 후보 전체를 다시 비교했습니다.
 관련 문서: [`../tasks/25-portfolio-strategy.md`](../tasks/25-portfolio-strategy.md)(§"외부 통합 0개"라고 진단한 문서) · [`../tasks/27-implementation-gaps.md`](../tasks/27-implementation-gaps.md) §3 · [`./redis-introduction.md`](./redis-introduction.md)(CLOSED) · [`./db-portfolio-roadmap.md`](./db-portfolio-roadmap.md) · [`./portfolio-benchmark.md`](./portfolio-benchmark.md)
@@ -167,4 +167,5 @@
 
 ## 결정 로그
 
+- 2026-12-30: **S3와 푸시를 채택하고 OAuth2·결제·검색은 보류합니다(사용자 확정).** S3는 피드 사진, 푸시는 알림에 이미 쓰고 있습니다. 보류한 것은 필요해지면 새로 검토합니다([#1478](https://github.com/Shadowfit/init/issues/1478)).
 - 2026-08-01: 작성. 사용자 질문 "oauth는 왜 해야함"에서 시작해 후보 전체를 비교했습니다. [`28-remaining-work-plan.md`](../tasks/28-remaining-work-plan.md) §2-5의 **"서류 통과율에 가장 크게 기여"는 근거가 없어 철회했습니다**. 조사하며 확인한 것은 3건입니다. ① `S3_UPLOAD_ERROR`(W004)와 `members.profile_image_url`이 **구현 없이 선언만** 남아 있음 ② `members.password NOT NULL` 때문에 소셜 전용 계정을 만들 수 없어 OAuth2를 하려면 마이그레이션이 필요함 ③ `pose_data` S3 아카이빙은 **개인정보보호법을 근거로 이미 제외**해 "대용량을 S3 로"라는 내용은 쓸 수 없음. S3를 1순위, OAuth2를 조건부로 추천하며 **확정은 아닙니다.**

@@ -49,9 +49,9 @@ ADR 15개가 기댄 전제가 지금도 맞는지 `main`(`cbef3f85`)의 코드·
 | [`grpc-webclient-empirical-comparison.md`](../decisions/grpc-webclient-empirical-comparison.md) | 채택 미결정 | ADR-0015로 결정됨 | 이번에 결정으로 연결함 |
 | [`redis-adoption.md`](../decisions/redis-adoption.md) | 결정 미확정 | Redis를 쓰지 않음. 1순위 용도는 없어짐 | **닫음(사용자 확정).** ADR-0008 유지 |
 | [`feedback-type-detector.md`](../decisions/feedback-type-detector.md) | 미결정 | 결함 3종을 판정하는 코드가 돌고 있음(`form_checks.py`) | **«임시 기준» 으로 적음(사용자 확정)** |
-| [`external-integration-candidates.md`](../decisions/external-integration-candidates.md) | 추천, 미확정 | S3(피드 사진)와 푸시는 이미 쓰고, OAuth는 없음 | S3·푸시는 채택, 나머지는 보류로 닫기 |
+| [`external-integration-candidates.md`](../decisions/external-integration-candidates.md) | 추천, 미확정 | S3(피드 사진)와 푸시는 이미 쓰고, OAuth는 없음 | **닫음(사용자 확정).** S3·푸시 채택, 나머지 보류 |
 
-마지막 줄은 사용자가 정해야 닫을 수 있습니다.
+네 문서 모두 2026-12-30에 정리했습니다.
 
 ## 새 ADR에 더한 칸
 
