@@ -20,7 +20,7 @@
 | 1-1 | 이메일, 닉네임, 비밀번호(암호화), 성별을 가입할 때 받음 | 맞음(시험) | `MemberRequestDto`, `SignupInputValidationTest`, `MemberServiceTest` |
 | 1-2 | 생년월일은 확인만 하고 저장하지 않음 | 맞음(시험) | `SignupAgePolicyTest`. `users` 에 날짜 컬럼이 없음(3절) |
 | 1-3 | 키, 몸무게, 운동 수준, 목표를 온보딩에서 별도 동의로 받음 | **다름** | 동의 화면은 있으나 `consent.enforce` 가 꺼져 있어 동의 없는 저장을 서버가 거절하지 않음. 켜면 거절하는 것은 `ConsentEnforcementIntegrationTest` |
-| 1-4 | 운동 시간, 횟수, 싱크로율, 칼로리, 자세 좌표, 메모, 기분 | 맞음(코드) | `exercise_sessions`, `session_delivery`, `pose_data`, `daily_logs` |
+| 1-4 | 운동 시간, 횟수, 싱크로율, 칼로리, 자세 좌표, 메모, 기분, 자세 인식 모델과 판정 규칙의 종류 | 맞음(코드) | `exercise_sessions`, `session_delivery`, `pose_data`, `daily_logs` |
 | 1-5 | 모임 글·사진·신고·차단. 첫 출시에서는 제공하지 않음 | **다름** | 앱은 가리지만(`communityRoute`) 서버 API 는 열려 있음([서비스 정책](../26-service-policy.md) C-6) |
 | 1-6 | 푸시 토큰은 첫 출시에서 등록하지 않음 | 맞음(시험) | `push.test.tsx`, `app/_layout.tsx` |
 | 1-7 | 판정 오류 신고에 자세 좌표는 포함하지 않음 | 맞음(코드) | `verdict_reports` 에 좌표 컬럼이 없음 |
@@ -74,7 +74,7 @@
 
 ## 2. 스토어 등록 정보와 비교
 
-[스토어 자료](../launch/store-listing.md) 4·5절과 맞춰 봤습니다. 생년월일과 문의의 기기 정보가 빠져 있어 추가했습니다. 주간 목표는 «피트니스 정보(목표)» 에 들어 있습니다. IP 를 «대략적인 위치» 로 신고할지는 스토어 자료의 `[확인 필요]` 로 남아 있습니다.
+[스토어 자료](../launch/store-listing.md) 4·5절과 맞춰 봤습니다. 생년월일과 문의의 기기 정보가 빠져 있어 추가했습니다. 2026-12-31에 판정 오류 신고와 운동마다 저장하는 자세 인식 모델도 추가했습니다. 주간 목표는 «피트니스 정보(목표)» 에 들어 있습니다. IP 를 «대략적인 위치» 로 신고할지는 스토어 자료의 `[확인 필요]` 로 남아 있습니다.
 
 ## 3. 회원 정보 컬럼
 
