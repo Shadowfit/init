@@ -12,6 +12,7 @@
 """
 import argparse
 import json
+import re
 import subprocess
 import sys
 
@@ -24,6 +25,7 @@ SNAPSHOTS = ("ebs", "L-309BACF6")  # 리전의 스냅숏 수
 EXTRA_SERVERS = 2                  # 복구용 1 + 시험 환경 1
 EXTRA_EIPS = 1                     # 시험 환경. 복구용 서버는 지금 주소를 옮겨 받는다
 EXTRA_SNAPSHOTS = 7                # 데이터 디스크 매일 스냅숏 7개(infra/terraform/storage.tf)
+STANDARD_FAMILIES = {"a", "c", "d", "h", "i", "im", "is", "m", "r", "t", "z"}
 PROD_NAME = "shadowfit-prod"      # infra/terraform/variables.tf 의 name
 USAGE_STATES = "pending,running,stopping,stopped"  # 멈춘 서버도 복구 중에 켤 수 있어 넣는다
 
@@ -62,18 +64,27 @@ def quota(run, code):
 
 
 def servers(run):
-    """(전체 서버 [크기, id, 이름], 그중 운영 서버)"""
+    """(전체 서버 [크기, id, 이름, 구매 방식], 그중 운영 서버)"""
     rows = run("ec2", "describe-instances", "--filters",
                f"Name=instance-state-name,Values={USAGE_STATES}",
-               "--query", "Reservations[].Instances[].[InstanceType,InstanceId,Tags[?Key=='Name']|[0].Value]")
+               "--query", "Reservations[].Instances[].[InstanceType,InstanceId,Tags[?Key=='Name']|[0].Value,InstanceLifecycle]")
     prod = [r for r in rows if r[2] == PROD_NAME]
     if len(prod) != 1:
         raise Unknown(f"운영 서버({PROD_NAME})가 1대가 아님 — 추가할 서버 크기를 알 수 없음")
     return rows, prod[0]
 
 
+def standard_on_demand(row):
+    """표준 온디맨드 한도를 쓰는 서버인가. Spot, G·P·inf·trn·dl 등은 한도가 따로다."""
+    family = re.match(r"[a-z]*", row[0]).group()
+    return row[3] != "spot" and family in STANDARD_FAMILIES
+
+
 def vcpu_need(run):
     rows, prod = servers(run)
+    rows = [r for r in rows if standard_on_demand(r)]
+    if prod not in rows:
+        raise Unknown("운영 서버가 표준 온디맨드가 아님")
     info = run("ec2", "describe-instance-types", "--instance-types", *sorted({r[0] for r in rows}),
                "--query", "InstanceTypes[].[InstanceType,VCpuInfo.DefaultVCpus]")
     per_type = dict(info)

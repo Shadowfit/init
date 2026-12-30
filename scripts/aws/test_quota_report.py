@@ -17,7 +17,9 @@ def fake(answers):
 
 USAGE = {
     # 측정용 큰 서버가 함께 있어도 추가 서버는 운영 서버 크기로 센다
-    "describe-instances": [["t3.large", "i-prod", "shadowfit-prod"], ["c7i.2xlarge", "i-m", "measure"]],
+    "describe-instances": [["t3.large", "i-prod", "shadowfit-prod", None], ["c7i.2xlarge", "i-m", "measure", None],
+                           # 한도가 따로라 vCPU 합계에 안 들어간다
+                           ["g4dn.xlarge", "i-g", "gpu", None], ["c7i.2xlarge", "i-s", "spot", "spot"]],
     "describe-instance-types": [["t3.large", 2], ["c7i.2xlarge", 8]],
     "describe-addresses": ["x"],
     "describe-volumes": [[30, "i-prod"], [20, "i-prod"], [20, "i-m"]],

@@ -48,5 +48,5 @@ python scripts/aws/quota_report.py --profile <읽기 권한이 있는 프로필>
 ## 남은 일
 
 - 읽기 권한이 있는 프로필로 돌려 `모름` 을 없애기
-- 매달 점검 자동화. GitHub 의 읽기 역할에 `servicequotas:GetServiceQuota` 를 더해야 해서 Terraform 적용이 필요함
+- 매달 점검 자동화. GitHub 의 읽기 역할(`terraform/drift.tf`)에는 `ReadOnlyAccess` 가 붙어 있어 권한은 있고, 워크플로 단계만 만들면 됨. 결과의 한도값이 공개 로그에 남지 않게 해야 함
 - 백업은 성공했는데 «성공» 지표 올리기(`ExecStartPost`)만 막히면, 유닛 설정상 백업 전체가 다시 돌 것으로 보임. systemd 에서 확인하지 않음
