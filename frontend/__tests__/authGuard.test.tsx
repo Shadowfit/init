@@ -47,3 +47,8 @@ it('비로그인이면 로그인으로 — 단 개발 둘러보기(requireLogin=
   expect(decideAuthRoute({ ...ready, isAuthenticated: false, firstSegment: '(auth)' })).toBeNull();
   expect(decideAuthRoute({ ...ready, isAuthenticated: false, requireLogin: false })).toBeNull();
 });
+
+it('약관 초안은 로그인 전에도, 재동의 전에도 열린다', () => {
+  expect(decideAuthRoute({ ...ready, isAuthenticated: false, firstSegment: 'legal' })).toBeNull();
+  expect(decideAuthRoute({ ...ready, consentMissing: ['TERMS'], firstSegment: 'legal' })).toBeNull();
+});

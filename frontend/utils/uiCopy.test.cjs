@@ -7,8 +7,8 @@ const parser = require('@babel/parser');
 
 const ROOT = path.join(__dirname, '..');
 const DIRS = ['app', 'components', 'services', 'stores', 'utils', 'lib', 'constants'];
-/** 약관·동의·건강 고지는 따로 확인한 뒤 바꾼다(#1495 «주의»). */
-const EXCLUDED_FILES = new Set(['lib/healthNotice.ts']);
+/** 약관·동의·건강 고지는 따로 확인한 뒤 바꾼다(#1495 «주의»). legalDocs 는 docs/legal 원문에서 만든 것이라 거기서 고친다. */
+const EXCLUDED_FILES = new Set(['lib/healthNotice.ts', 'constants/legalDocs.ts']);
 const CONSENT = /동의합니다$/;
 
 const RULES = [
