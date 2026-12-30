@@ -22,8 +22,8 @@ docker run -d --name c1-mysql --network ops-lab-c1 -e MYSQL_ROOT_PASSWORD=$PW -e
 for _ in $(seq 180); do echo 'select 1' | sql >/dev/null 2>&1 && break; sleep 1; done
 img=a1-backend:rig; [[ $arm = redis* ]] && { img=c1-redis-backend:rig; docker run -d --name c1-redis --network ops-lab-c1 redis:8-alpine >/dev/null; }
 be a 8081 9091 $img; ok 9091 c1-a; [ $arm = one ] || { be b 8082 9092 $img; ok 9092 c1-b; }
-curl -fsS -H 'Content-Type: application/json' -d '{"username":"rigadmin","email":"m0@lab.invalid","password":"Rig-only-1234","sex":"MALE"}' http://127.0.0.1:8081/member/signup >/dev/null
-for i in $(seq 40); do curl -fsS -H 'Content-Type: application/json' -d "{\"username\":\"member$i\",\"email\":\"m$i@lab.invalid\",\"password\":\"Rig-only-1234\",\"sex\":\"MALE\"}" http://127.0.0.1:8081/member/signup >/dev/null; done
+curl -fsS -H 'Content-Type: application/json' -d '{"username":"rigadmin","email":"m0@lab.invalid","password":"Rig-only-1234","sex":"MALE","birthDate":"2000-01-01"}' http://127.0.0.1:8081/member/signup >/dev/null
+for i in $(seq 40); do curl -fsS -H 'Content-Type: application/json' -d "{\"username\":\"member$i\",\"email\":\"m$i@lab.invalid\",\"password\":\"Rig-only-1234\",\"sex\":\"MALE\",\"birthDate\":\"2000-01-01\"}" http://127.0.0.1:8081/member/signup >/dev/null; done
 sql -e "UPDATE users SET role='ADMIN' WHERE email='m0@lab.invalid'; INSERT INTO workout_groups (id,name,invite_code,created_by) WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<10) SELECT i, CONCAT('g',i), CONCAT('LAB',i), (SELECT id FROM users WHERE email='m0@lab.invalid') FROM n;
   INSERT INTO group_members (group_id,member_id,role,status) SELECT 1+(SUBSTRING_INDEX(SUBSTRING(email,2),'@',1)-1) DIV 4, id, 'MEMBER','ACTIVE' FROM users WHERE email LIKE 'm%@lab.invalid' AND email<>'m0@lab.invalid'"
 sql -e "SELECT id FROM users WHERE email='m4@lab.invalid'" > $D/suspend-id.txt

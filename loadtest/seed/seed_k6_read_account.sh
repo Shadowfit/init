@@ -39,7 +39,7 @@ echo "## [1] 계정 준비 — $K6_EMAIL"
 #    지금은 ignoreUnknown 이라 보내도 버려지지만, 스크립트가 그 모양을 퍼뜨리지 않게 뺀다.
 http_code=$(curl -s -o /tmp/_k6signup.txt -w '%{http_code}' \
   -X POST "$BASE/member/signup" -H 'Content-Type: application/json' \
-  -d "{\"username\":\"$K6_USERNAME\",\"email\":\"$K6_EMAIL\",\"password\":\"$K6_PASSWORD\",\"sex\":\"MALE\"}" || true)
+  -d "{\"username\":\"$K6_USERNAME\",\"email\":\"$K6_EMAIL\",\"password\":\"$K6_PASSWORD\",\"sex\":\"MALE\",\"birthDate\":\"2000-01-01\"}" || true)
 echo "  signup HTTP $http_code — $(head -c 200 /tmp/_k6signup.txt)"
 
 MEMBER_ID=$(DB -e "SELECT id FROM users WHERE email='$K6_EMAIL' LIMIT 1;" | tr -d '[:space:]')

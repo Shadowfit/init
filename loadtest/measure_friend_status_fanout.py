@@ -125,7 +125,7 @@ def login(email):
 
 def signup_and_login(username, email):
     status, body = http_json("POST", "/member/signup",
-                             {"username": username, "email": email, "password": PASSWORD, "sex": "MALE"})
+                             {"username": username, "email": email, "password": PASSWORD, "sex": "MALE", "birthDate": "2000-01-01"})
     # 멱등 — 이미 있으면(«이미 가입된 사용자», 400) 그대로 로그인한다.
     if status != 200 and not (status == 400 and "이미 가입" in str(body)):
         raise AssertionError(f"signup({email}) 실패: {status} {body}")

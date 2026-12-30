@@ -9,4 +9,7 @@ export const consentService = {
   /** 동의를 기록한다(멱등). 현재 버전이 아니면 서버가 409 로 거절한다. */
   record: (consents: ConsentItem[]) =>
     api.post<ConsentStatus>('/member/consents', { consents }),
+
+  /** 건강정보 동의만 거둔다 — 서버가 키·몸무게·운동 수준과 지난 칼로리를 지운다(#1512). 멱등. */
+  withdrawHealthInfo: () => api.delete<ConsentStatus>('/member/consents/health-info'),
 };

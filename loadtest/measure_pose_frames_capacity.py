@@ -96,7 +96,7 @@ def ai_active_sessions(container: str, workers: int = 3) -> int | None:
 async def open_session(http: httpx.AsyncClient, spring: str, tag: str) -> dict:
     email, password = f"cap-{tag}@test.local", "Capass0rd!"
     r = await http.post(f"{spring}/member/signup", json={"username": f"cap{tag}"[:20], "email": email,
-                                                          "password": password, "sex": "MALE"})
+                                                          "password": password, "sex": "MALE", "birthDate": "2000-01-01"})
     r.raise_for_status()
     r = await http.post(f"{spring}/member/login", json={"email": email, "password": password})
     r.raise_for_status()

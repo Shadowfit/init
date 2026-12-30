@@ -78,7 +78,7 @@ def mysql_query(sql):
 
 def signup_and_login(username, email, password="Passw0rd!1"):
     status, body = http_json("POST", "/member/signup",
-                              {"username": username, "email": email, "password": password, "sex": "MALE"})
+                              {"username": username, "email": email, "password": password, "sex": "MALE", "birthDate": "2000-01-01"})
     assert status == 200, f"signup({email}) 실패: {status} {body}"
     status, body = http_json("POST", "/member/login", {"email": email, "password": password})
     assert status == 200, f"login({email}) 실패: {status} {body}"

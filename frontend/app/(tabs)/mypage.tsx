@@ -32,6 +32,7 @@ import { queryClient, queryKeys, STALE } from '@/lib/queryClient';
 import { useFocusQuery } from '@/lib/useFocusQuery';
 import LoadError from '@/components/ui/LoadError';
 import { memberService } from '@/services/memberService';
+import { consentService } from '@/services/consentService';
 import { preferenceService } from '@/services/preferenceService';
 import type { TtsPreference } from '@/types/preference';
 import { COMMUNITY_ENABLED } from '@/constants/features';
@@ -136,6 +137,36 @@ export default function MyPageScreen() {
         },
       },
     ]);
+  };
+
+  const hasHealthInfo = profile != null && (profile.height != null || profile.weight != null || profile.workoutLevel != null);
+
+  const [healthWithdrawn, setHealthWithdrawn] = useState(false);
+  const handleWithdrawHealth = () => {
+    Alert.alert(
+      '건강정보 동의 거두기',
+      '키, 몸무게, 운동 수준과 지난 운동의 칼로리를 지워요. 지운 값은 되돌릴 수 없어요.\n\n'
+        + '운동 횟수와 싱크로율 기록은 남고, 운동도 계속할 수 있어요. 앞으로 칼로리는 계산하지 않아요.',
+      [
+        { text: '취소', style: 'cancel' },
+        {
+          text: '동의 거두기',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await consentService.withdrawHealthInfo();
+              queryClient.setQueryData<typeof profile>(queryKeys.onboarding(email), (p) => (p ? { ...p, height: null, weight: null, workoutLevel: null } : p));
+              setHealthWithdrawn(true);
+              // 리포트·활동의 칼로리와 추천도 바뀌었다 — 받아 둔 것을 모두 낡은 것으로 표시한다.
+              void queryClient.invalidateQueries();
+            } catch (caught) {
+              const e = errorShape(caught);
+              Alert.alert('동의를 거두지 못했어요', e?.response?.data?.message ?? '잠시 후 다시 시도해주세요');
+            }
+          },
+        },
+      ],
+    );
   };
 
   const handleDeleteAccount = () => {
@@ -300,6 +331,7 @@ export default function MyPageScreen() {
           ...(COMMUNITY_ENABLED ? [{ Icon: Ban, label: '차단한 사용자', onPress: () => router.push('/blocked') }] : []),
           { Icon: FileText, label: '이용약관', onPress: () => { void openLegalDocument('terms'); } },
           { Icon: FileText, label: '개인정보 처리방침', onPress: () => { void openLegalDocument('privacy'); } },
+          ...(hasHealthInfo ? [{ Icon: HeartPulse, label: '건강정보 동의 거두기', onPress: handleWithdrawHealth }] : []),
         ] as { Icon: LucideIcon; label: string; badge?: string; onPress: () => void }[]).map(({ Icon, label, badge, onPress }) => (
           <Card
             key={label}
@@ -316,6 +348,11 @@ export default function MyPageScreen() {
             <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
           </Card>
         ))}
+        {healthWithdrawn && !hasHealthInfo && (
+          <Text style={styles.withdrawn} accessibilityLiveRegion="polite">
+            건강정보 동의를 거뒀어요. 다시 입력하려면 위의 «수정»에서 동의해주세요.
+          </Text>
+        )}
 
         {/* 로그아웃 */}
         <TouchableOpacity accessibilityRole="button" style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.7}>
@@ -440,6 +477,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING.md,
   },
+  withdrawn: { marginHorizontal: SPACING.xxl, marginBottom: SPACING.md, fontSize: FONT_SIZE.sm, color: COLORS.textSecondary },
   menuBadge: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.highlight },
   menuText: {
     fontSize: FONT_SIZE.md,

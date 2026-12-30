@@ -27,7 +27,7 @@ token() { curl -s -H 'Content-Type: application/json' -d "{\"email\":\"$1\",\"pa
 mkuser() {   # mkuser <이름> → 가입·온보딩, 토큰 출력
   local e="$RUN-$1@lab.local"
   curl -s -o /dev/null -H 'Content-Type: application/json' \
-    -d "{\"username\":\"$RUN$1\",\"email\":\"$e\",\"password\":\"$PW\",\"sex\":\"MALE\",\"role\":\"USER\"}" $A/member/signup
+    -d "{\"username\":\"$RUN$1\",\"email\":\"$e\",\"password\":\"$PW\",\"sex\":\"MALE\",\"birthDate\":\"2000-01-01\",\"role\":\"USER\"}" $A/member/signup
   local t; t=$(token "$e")
   curl -s -o /dev/null -X PATCH -H "Authorization: Bearer $t" -H 'Content-Type: application/json' \
     -d '{"preferredUrl":"https://www.youtube.com/watch?v=k8slab"}' $A/member/onboarding/$e

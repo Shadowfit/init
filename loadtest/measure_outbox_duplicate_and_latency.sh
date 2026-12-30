@@ -49,7 +49,7 @@ log
 EMAIL="${PREFIX}1@loadtest.local"
 signup_body=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/member/signup" \
   -H 'Content-Type: application/json' \
-  -d "{\"username\":\"${PREFIX}1\",\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\",\"sex\":\"MALE\",\"role\":\"USER\"}")
+  -d "{\"username\":\"${PREFIX}1\",\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\",\"sex\":\"MALE\",\"birthDate\":\"2000-01-01\",\"role\":\"USER\"}")
 log "signup: $signup_body (409/400 이면 이미 존재 — 무시하고 로그인)"
 
 login_resp=$(curl -s -X POST "$BASE/member/login" \

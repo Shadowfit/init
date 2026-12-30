@@ -2,7 +2,7 @@
 
 <!-- 손으로 고치지 않는다. 설명은 data-dictionary.json 에서 고치고 `python .github/scripts/data_dictionary.py` 로 다시 만든다. -->
 
-`V58` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 37개, 컬럼 311개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
+`V60` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 38개, 컬럼 322개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
 
 ## 관계도
 
@@ -32,6 +32,7 @@ erDiagram
     users ||--o{ group_invitations : "inviter_id"
     workout_groups ||--o{ group_members : "group_id"
     users ||--o{ group_members : "member_id"
+    users ||--o{ health_consent_withdrawals : "member_id"
     users ||--o{ inquiries : "member_id"
     users ||--o{ member_blocks : "blocked_id"
     users ||--o{ member_blocks : "blocker_id"
@@ -74,11 +75,12 @@ erDiagram
 | `group_events` | 개인 | group | 모임이 있는 동안. 탈퇴한 회원의 글은 지움 | 탈퇴(GroupDetachment)·모임 해산 |
 | `group_invitations` | 개인 | group | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `group_members` | 개인 | group | 탈퇴까지(처리방침 3절). 나간 뒤에도 LEFT 행이 남음 | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
+| `health_consent_withdrawals` | 개인 | member | 다시 동의하거나 탈퇴할 때까지 | 다시 동의하면 삭제. 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `inquiries` | 개인 | inquiry | 탈퇴까지(처리방침 3절). 기간은 [법률 확인] | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `job_runs` | 내부 | jobs | 계속(1년 약 2천 행) | 지우는 작업 없음 |
 | `member_blocks` | 개인 | moderation | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `member_consents` | 개인 | member | 탈퇴까지(처리방침 3절). 동의를 증명하려고 고치지 않음. 법정 보관 의무는 [법률 확인] | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
-| `member_erasures` | 개인 | member | 기한 없음. 백업 복원 뒤 다시 지우려고 남김. 기간은 [법률 확인] | 지우는 작업 없음 |
+| `member_erasures` | 개인 | member | 40일(2026-12-17 사용자 확정). 백업 복원 뒤 다시 지우려고 남김. 기간은 [법률 확인] | ErasureReplayService(매일 04:40) |
 | `moderation_actions` | 개인 | moderation | 기한 없음. 관리자 조치 감사 기록 | 지우는 작업 없음 |
 | `notices` | 공개 | notice | 기한 없음 — 서비스 설정 값 | 관리자가 지울 때 |
 | `notifications` | 개인 | notification | 받는 회원이 탈퇴할 때까지. 보낸 회원이 탈퇴해도 문구는 남음 | 받는 회원 탈퇴 |
@@ -99,6 +101,15 @@ erDiagram
 
 ## 회원
 
+### health_consent_withdrawals
+
+건강정보 동의를 거둔 상태인 회원. 백업을 복원한 뒤 건강정보를 다시 지우는 데 쓴다.
+
+| 컬럼 | 타입 | NULL | 기본값 | 키·참조 | 설명 |
+|---|---|---|---|---|---|
+| `member_id` | bigint |  |  | PK, FK → users.id | 동의를 거둔 회원(기본 키) |
+| `withdrawn_at` | timestamp |  |  |  | 거둔 시각 |
+
 ### inquiries
 
 1:1 문의와 답변. 본인과 관리자만 본다.
@@ -114,6 +125,13 @@ erDiagram
 | `answered_at` | datetime | O |  | 인덱스 | 답한 시각 |
 | `answered_by` | varchar(100) | O |  |  | 답한 관리자 이메일. 회원에게 보내지 않는다 |
 | `answer_read_at` | datetime | O |  |  | 회원이 답변을 읽은 시각. NULL = 안 읽음 |
+| `diag_app_version` | varchar(20) | O |  |  | 앱 버전. 회원이 화면에서 보고 함께 보낸 기기 정보(이하 diag_). NULL = 보내지 않음 |
+| `diag_os` | varchar(40) | O |  |  | 운영체제와 버전 |
+| `diag_device` | varchar(60) | O |  |  | 기기 모델 이름 |
+| `diag_pose_model` | varchar(20) | O |  |  | 관절 모델(full, lite, unsupported) |
+| `diag_fps` | decimal(5,1) | O |  |  | 모델을 고를 때 잰 초당 처리 장수 |
+| `diag_network` | varchar(20) | O |  |  | 연결 종류(wifi, cellular, none, other) |
+| `diag_error_id` | varchar(64) | O |  |  | 마지막 서버 오류의 문의 번호(X-Request-Id) |
 
 ### member_blocks
 
@@ -137,6 +155,8 @@ erDiagram
 | `consent_type` | varchar(30) |  |  |  | 동의 종류: TERMS, PRIVACY, HEALTH_INFO, COMMUNITY |
 | `version` | varchar(20) |  |  |  | 동의한 문서 버전 |
 | `agreed_at` | datetime |  |  |  | 동의한 시각 |
+| `withdrawn_at` | datetime | O |  |  | 동의를 거둔 시각. NULL = 거두지 않음 |
+| `active` | tinyint(1) | O | `1` |  | 1 = 살아 있는 동의, NULL = 거둔 동의. 같은 버전에 다시 동의한 행이 UNIQUE 에 걸리지 않게 한다 |
 
 ### member_erasures
 
