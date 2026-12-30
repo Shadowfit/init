@@ -2,7 +2,7 @@
 
 ADR 15개가 기댄 전제가 지금도 맞는지 `main`(`cbef3f85`)의 코드·설정과 대조했습니다([#1478](https://github.com/Shadowfit/init/issues/1478)). 새로 측정하지는 않았습니다. 원래 ADR은 고치지 않습니다.
 
-**«다음 행동» 은 제안이고 사용자 미확정입니다.**
+**«다음 행동» 은 제안이고 사용자 미확정입니다.** 0008만 2026-12-30에 유지로 확정했습니다.
 
 ## 결과
 
@@ -47,10 +47,10 @@ ADR 15개가 기댄 전제가 지금도 맞는지 `main`(`cbef3f85`)의 코드·
 | 문서 | 적힌 상태 | 실제 | 제안 |
 |---|---|---|---|
 | [`grpc-webclient-empirical-comparison.md`](../decisions/grpc-webclient-empirical-comparison.md) | 채택 미결정 | ADR-0015로 결정됨 | 이번에 결정으로 연결함 |
-| [`redis-adoption.md`](../decisions/redis-adoption.md) | 결정 미확정 | Redis를 쓰지 않음. 1순위 용도는 없어짐 | ADR-0008 유지로 닫기 |
+| [`redis-adoption.md`](../decisions/redis-adoption.md) | 결정 미확정 | Redis를 쓰지 않음. 1순위 용도는 없어짐 | **닫음(사용자 확정).** ADR-0008 유지 |
 | [`feedback-type-detector.md`](../decisions/feedback-type-detector.md) | 미결정 | 결함 3종을 판정하는 코드가 돌고 있음(`form_checks.py`) | 지금 기준을 확정하거나 «임시» 로 적기 |
 
-아래 두 줄은 사용자가 정해야 닫을 수 있습니다.
+마지막 줄은 사용자가 정해야 닫을 수 있습니다.
 
 ## 새 ADR에 더한 칸
 

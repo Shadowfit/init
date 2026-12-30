@@ -131,7 +131,7 @@
 - [pose-batch-midflight-cancellation.md](./pose-batch-midflight-cancellation.md) — SavePoseDataBatch mid-flight 취소(#206 B-2)가 필요한지 판단 (보류 — 재측정은 끝났고 채택 여부 미결정)
 - [production-signal-checklist.md](./production-signal-checklist.md) — 백엔드 운영 준비 체크리스트(8개 기법) (진행중 — 관찰 기록 위주, mid-flight 취소는 미결정)
 - [r276-retry-followup.md](./r276-retry-followup.md) — #276 재시도 후속: 남은 실험 목록에 적힌 것보다 남은 일이 적음 (진행중 — 백오프도 이미 측정돼 있음, 남은 실험은 할지 미결정)
-- [redis-adoption.md](./redis-adoption.md) — Redis를 도입할지, 도입한다면 어디에 쓸지 (반증 — 1순위로 추천한 JWT 블랙리스트가 필요 없어진 것 확인)
+- [redis-adoption.md](./redis-adoption.md) — Redis를 도입할지, 도입한다면 어디에 쓸지 (닫음 — 도입하지 않음, ADR-0008 유지)
 - [redis-introduction.md](./redis-introduction.md) — Redis 도입: MySQL로 부족한지 확인 (확정 — 쓰지 않기로 결론, 면접 자료로 활용)
 
 ## 인증·계정·보안
