@@ -15,7 +15,7 @@ Spring 과 AI 서버는 gRPC 로 통신하고, 워커 고정 라우팅을 위해
 ## Consequences
 
 - 좋아지는 점: 라우팅 방식이 하나가 되고, 백엔드의 gRPC 채널 풀이 필요 없어진다.
-- 감수하는 점: `proto` 의 `service` 정의(경로와 호출 형태의 계약)가 없어지고 두 서버가 손으로 맞춘다. 메시지 형식은 남는다. 백엔드와 AI 를 함께 배포해야 한다. 지연 측정에서는 gRPC 가 WebClient 보다 빨랐다(RestClient 는 재지 않았다). 내부 경로를 HTTP 로 열게 되어 앞단 차단이 필요하다.
+- 감수하는 점: `proto` 의 `service` 정의(경로와 호출 형태의 계약)가 없어지고 두 서버가 손으로 맞춘다. 메시지 형식은 남는다. 백엔드와 AI 를 함께 배포해야 한다. 전환 전후 [부하 비교](../../loadtest/results/rest-transition-load-2026-12-30/README.md)(2026-12-30)에서 REST 는 포화 전 CPU 를 8~13% 더 썼고, 168세션 프레임 p95 가 427ms 에서 471ms 로 길었다. 내부 경로를 HTTP 로 열게 되어 앞단 차단이 필요하다.
 - 영향을 받는 결정: [ADR-0001](0001-use-transactional-outbox-for-session-end-notification.md)(아웃박스는 유지, 보내는 방식만 바뀜), [ADR-0003](0003-split-circuit-breaker-per-ai-worker.md)(워커별 서킷의 연결 지점이 바뀜).
 
 ## Alternatives considered
