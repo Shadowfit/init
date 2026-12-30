@@ -121,7 +121,7 @@
         "answer_read_at": "회원이 답변을 읽은 시각. NULL = 안 읽음",
         "cause": "관리자가 고른 원인(InquiryCause). NULL = 아직 안 고름",
         "issue_number": "이어진 GitHub 이슈 번호",
-        "first_answered_at": "처음 답한 시각. NULL = 답변 전이거나 V61 전에 답함",
+        "first_answered_at": "처음 답한 시각. NULL = 답변 전이거나 V62 전에 답함",
         "resolved_at": "원인이 해결된 시각. NULL = 아직"
       },
       "grade": "개인",
