@@ -2,6 +2,7 @@
 # 호스트에서 도는 배포 스크립트. GitHub Actions 가 SSM Run Command 로 부른다.
 #
 #   deploy.sh <번들 S3 키> [backend 태그] [ai 태그] [admin-web 태그]
+#     태그는 sha-<커밋> 또는 sha-<커밋>@sha256:<다이제스트>(#1390, 자동 배포는 뒤 모양). state.env 에도 그대로 남아 롤백이 같은 이미지를 쓴다.
 #   deploy.sh --mysql-only <번들 S3 키>      # 복구 전용 — MySQL 만 올리고 멈춘다 (docs/21 «실제 복구»)
 #
 # 새 호스트(호스트 통째 유실 뒤)에서 사람이 넣을 것이 없게 한다 (2026-12-05 복구 훈련에서 드러난 것):
@@ -57,7 +58,7 @@ STATE_S3="s3://$DEPLOY_BUCKET/state/state.env"
 if [ ! -f "$STATE" ]; then
   if aws s3 cp "$STATE_S3" "$STATE.s3" --only-show-errors 2>/dev/null; then
     # 사본은 «KEY=값» 줄만 받는다 — 다른 것이 섞여 있으면 source 하지 않는다.
-    if grep -qvE '^(CUR|PREV)_(BACKEND|AI|ADMIN)_TAG=[A-Za-z0-9._-]*$' "$STATE.s3"; then
+    if grep -qvE '^(CUR|PREV)_(BACKEND|AI|ADMIN)_TAG=[A-Za-z0-9._-]*(@sha256:[0-9a-f]{64})?$' "$STATE.s3"; then
       log "⚠️ 버킷의 state 사본 형식이 이상하다 — 쓰지 않는다"
     else
       mv "$STATE.s3" "$STATE"
@@ -277,10 +278,29 @@ watch_downtime() { # 결과 파일
     echo "backend ${b}초 · ai ${a}초" > "$1"
   done
 }
+# 다이제스트로 받은 이미지에는 로컬 태그가 안 붙는다(<none>) — 그대로 두면 prune-images.sh 가 세지 못하고 `docker image prune` 몫이 된다.
+# 태그를 다시 붙인다. 못 붙여도 배포는 계속한다.
+tag_pulled() { # backend 태그, ai 태그, admin-web 태그
+  local pair name tag
+  for pair in "backend:$1" "ai-server:$2" "admin-web:${3:-}"; do
+    name="${pair%%:*}" tag="${pair#*:}"
+    case "$tag" in
+      *@sha256:*) docker tag "$IMAGE_REPO/$name@${tag#*@}" "$IMAGE_REPO/$name:${tag%@*}" || log "⚠️ 이미지 태그를 못 붙였다: $name:${tag%@*}" ;;
+    esac
+  done
+}
+
 rollout() {
   ADMIN_ENABLED="${3:-}"
-  write_override "$1" "$2" "${3:-}" && dc pull && backend_surge_up || return 1
+  write_override "$1" "$2" "${3:-}" && dc pull || return 1
+  tag_pulled "$1" "$2" "${3:-}"
+  backend_surge_up || return 1
   local rc=0 out watcher
+  # 바꾸지 않은 MySQL·ai-nginx·edge 가 다시 만들어지면 알린다(#1594). 새 버전이 뜨는 데는 지장이 없어 배포를 실패로 보지 않는다
+  # (⚠️ Claude 선택, 사용자 미확정, 2026-12-30). 확인하다 실패해도 배포는 이어 간다.
+  local recreated="$REL/infra/host/rollout/recreated.py" before
+  before="$(mktemp)"
+  python3 "$recreated" save "$before" || log "⚠️ 컨테이너 상태를 적어 두지 못했다 — 이유 없이 다시 만들어져도 모른다"
   out="$(mktemp)"
   watch_downtime "$out" 9>&- &
   watcher=$!
@@ -288,7 +308,9 @@ rollout() {
   kill "$watcher" 2>/dev/null || true
   wait "$watcher" 2>/dev/null || true
   log "중단 시간: $(cat "$out")"
-  rm -f "$out"
+  python3 "$recreated" compare "$before" | while IFS= read -r line; do log "$line"; done \
+    || log "⚠️ 다시 만들어진 컨테이너가 있는지 확인하지 못했다"
+  rm -f "$out" "$before"
   [ $rc = 0 ] && smoke
 }
 
@@ -328,6 +350,20 @@ if [ -f "$REL/scripts/find_request.sh" ]; then
   mkdir -p "$ROOT/bin" && install -m 0755 "$REL/scripts/find_request.sh" "$ROOT/bin/find_request.sh" \
     || log "⚠️ find_request.sh 설치 실패"
 fi
+# 재부팅 전에 서버 상태를 모으는 명령(#1438). 런북이 이 경로를 적는다.
+if [ -f "$REL/infra/host/diag/capture-state.sh" ]; then
+  mkdir -p "$ROOT/bin" && install -m 0755 "$REL/infra/host/diag/capture-state.sh" "$ROOT/bin/capture-state.sh" \
+    || log "⚠️ capture-state.sh 설치 실패"
+fi
+
+# ── 정기 작업 실패 알림 — 아래 유닛들의 OnFailure= 가 부르므로 먼저 깐다 (docs/19-deployment.md §5-2) ──
+install_job_failed() {
+  mkdir -p "$ROOT/alarm" \
+    && install -m 0755 "$REL/infra/host/alarm/notify-job-failed.sh" "$ROOT/alarm/notify-job-failed.sh" \
+    && install -m 0644 "$REL/infra/host/systemd/shadowfit-job-failed@.service" /etc/systemd/system/ \
+    && systemctl daemon-reload
+}
+install_job_failed || log "⚠️ 정기 작업 실패 알림 설치 실패 — 작업이 실패해도 Discord 로 오지 않는다"
 
 # ── 백업 스크립트·타이머 설치 ──────────────────────────────────────────────
 # 앱 배포의 성패와 무관하게 멱등으로 갱신한다. 실패해도 배포를 막지 않는다 — 대신 크게 알린다.

@@ -364,7 +364,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xxl,
     paddingVertical: SPACING.md,
   },
-  title: { fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.text },
+  title: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text },
 
   profileCard: { flexDirection: 'row', alignItems: 'center', gap: SPACING.lg, marginHorizontal: SPACING.xxl, marginTop: SPACING.md, padding: SPACING.xl, borderRadius: RADIUS.lg },
   avatar: {
@@ -410,7 +410,7 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   ttsSpeedLabel: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, fontWeight: '600' },
-  ttsSpeedValue: { fontSize: FONT_SIZE.sm, color: COLORS.emphasis, fontWeight: '800' },
+  ttsSpeedValue: { fontSize: FONT_SIZE.sm, color: COLORS.emphasis, fontWeight: '700' },
   ttsSlider: { width: '100%', height: 32 },
   ttsSpeedScale: { flexDirection: 'row', justifyContent: 'space-between' },
   ttsSpeedScaleText: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted },

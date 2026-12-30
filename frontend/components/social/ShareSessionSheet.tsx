@@ -129,7 +129,7 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
     if (failed.length) {
       Alert.alert('일부를 공유하지 못했어요', failed.join('\n'));
     } else {
-      Alert.alert('공유 완료', '모임 피드에 운동 기록을 올렸어요 💪');
+      Alert.alert('공유 완료', '모임 피드에 운동 기록을 올렸어요');
       onShared?.(ok);
       onClose();
     }

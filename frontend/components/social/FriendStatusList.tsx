@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontSize: FONT_SIZE.md, fontWeight: '800', color: COLORS.text },
+  avatarText: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   info: { flex: 1 },
   name: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   status: { fontSize: FONT_SIZE.xs, marginTop: 2 },
@@ -145,6 +145,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.action,
   },
   nudgeBtnDone: { backgroundColor: COLORS.surfaceLight },
-  nudgeText: { fontSize: FONT_SIZE.xs, fontWeight: '800', color: COLORS.onAction },
+  nudgeText: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.onAction },
   nudgeTextDone: { color: COLORS.textMuted },
 });

@@ -3,7 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Calendar, type DateData } from 'react-native-calendars';
 import { useCallback, useState } from 'react';
-import { Flame, Target, Trophy, ChevronRight } from '@/components/ui/icons';
+import { Flame, Target, Trophy, ChevronRight, Play } from '@/components/ui/icons';
 import { COLORS } from '@/constants/Colors';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
@@ -113,6 +113,14 @@ export default function HomeScreen() {
             label="연속 기록"
           />
         </View>
+
+        {/* 운동 시작 버튼 — 홈에서 가장 먼저 할 일이라 통계 바로 아래 둔다(docs/31 기준 4) */}
+        <Button
+          title="운동 시작하기"
+          icon={<Play size={18} color={COLORS.onAction} strokeWidth={2} />}
+          onPress={() => router.push('/(tabs)/exercise')}
+          style={styles.startBtn}
+        />
 
         {/* 나의 운동 약속 — 최근 7일 완료 세션 수 목표 */}
         <GoalCard isAuthenticated={isAuthenticated} />
@@ -225,15 +233,6 @@ export default function HomeScreen() {
 
         {/* 촬영 가이드 */}
         <ShootingGuide />
-
-        {/* 운동 시작 버튼 */}
-        <Button
-          title="▷  운동 시작하기"
-          onPress={() => router.push('/(tabs)/exercise')}
-          style={styles.startBtn}
-        />
-
-        <View style={{ height: 80 }} />
       </ScrollView>
     </SafeAreaView>
   );

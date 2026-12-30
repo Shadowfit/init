@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     gap: SPACING.xs,
   },
   step: { color: COLORS.textSecondary, fontSize: FONT_SIZE.sm, fontWeight: '600' },
-  title: { fontSize: FONT_SIZE.title, fontWeight: '800' },
+  title: { fontSize: FONT_SIZE.title, fontWeight: '700' },
   detail: { color: COLORS.text, fontSize: FONT_SIZE.md, lineHeight: 22 },
   figure: { flex: 1, marginVertical: SPACING.md },
   bottom: {

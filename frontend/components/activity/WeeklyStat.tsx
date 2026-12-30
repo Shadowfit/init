@@ -16,6 +16,6 @@ export default function WeeklyStat({ Icon, value, label }: { Icon: LucideIcon; v
 
 const styles = StyleSheet.create({
   statCard: { flex: 1, padding: SPACING.md, alignItems: 'center' },
-  statValue: { fontSize: FONT_SIZE.xxl, fontWeight: '800', color: COLORS.text, marginTop: 4 },
+  statValue: { fontSize: FONT_SIZE.xxl, fontWeight: '700', color: COLORS.text, marginTop: 4 },
   statLabel: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginTop: 2 },
 });

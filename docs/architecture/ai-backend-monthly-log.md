@@ -729,3 +729,7 @@ Spring과 proto는 바꾸지 않았습니다.
 **공통** — `SaveRejectedAttempt` RPC, `ReattachRequest.initial_rejected_count`(14) 추가
 
 이전 버전의 Spring은 모르는 RPC를 거절합니다. AI 서버는 경고를 남기고 해당 시도를 버리므로 배포 순서와 관계없이 동작합니다.
+
+## 2026-12 — gRPC를 HTTP로 교체
+
+- **12-30** gRPC를 없애고 양방향 HTTP(protobuf 본문)로 바꿨습니다. Spring → AI도 `ai-nginx`를 거칩니다. 두 서버를 함께 배포해야 합니다.

@@ -1,6 +1,7 @@
 [Unit]
 Description=Restore the latest ShadowFit dump into a throwaway MySQL and check it
-After=docker.service
+# 백업이 아직 돌면 끝난 뒤에 시작한다 — 어제 덤프를 확인하고, 둘이 디스크를 다투는 일을 막는다.
+After=docker.service shadowfit-backup.service
 Requires=docker.service
 
 [Service]

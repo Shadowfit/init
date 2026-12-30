@@ -98,7 +98,7 @@ ai-server(Python)는 범위 밖입니다 ([[feedback_minimize_python_changes]]).
 
 ### 3-④ gRPC 에러 처리: 4개 메서드 중 1개만 다른 패턴 — ✅ 해결(`85d6bff`)
 
-`ExerciseGrpcService`의 `savePoseDataBatch`·`extractReferenceData`·`reportFeedbackBatch`는 예외를 `io.grpc.Status.XXX.asRuntimeException()`으로 감싸는데, `completeAnalysis`([`ExerciseGrpcService.java:98-101`](../../backend/src/main/java/com/shadowfit/service/exercise/ExerciseGrpcService.java))만 `responseObserver.onError(e)`로 원본 예외를 그대로 전달 — AI 서버 쪽에 내부 예외 클래스/메시지가 그대로 드러납니다. `InternalAuthInterceptor`로 보호되는 서버-서버 통신이라 위험도는 낮지만, 네 개 중 하나만 방식이 달라 리뷰에서 지적받을 수 있습니다.
+`ExerciseGrpcService`의 `savePoseDataBatch`·`extractReferenceData`·`reportFeedbackBatch`는 예외를 `io.grpc.Status.XXX.asRuntimeException()`으로 감싸는데, `completeAnalysis`(`ExerciseGrpcService.java:98-101`, ADR-0015 전환으로 없어진 파일)만 `responseObserver.onError(e)`로 원본 예외를 그대로 전달 — AI 서버 쪽에 내부 예외 클래스/메시지가 그대로 드러납니다. `InternalAuthInterceptor`로 보호되는 서버-서버 통신이라 위험도는 낮지만, 네 개 중 하나만 방식이 달라 리뷰에서 지적받을 수 있습니다.
 
 ---
 
