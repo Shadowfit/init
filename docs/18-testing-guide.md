@@ -27,6 +27,16 @@ cd ai-server
 pip install -r requirements-dev.txt
 ```
 
+카메라 코드의 규칙(프레임 거르기, 시각 늘리기, GPU 에서 CPU 로 바꾸기, 같은 오류 한 번만 보내기)은 Expo 없이 시험합니다. 두 언어가 `frontend/modules/pose-camera/tests/fixtures/frame-rules.json` 의 같은 기대값을 읽으므로, 규칙을 바꾸면 이 파일과 `PoseFrameRules.kt`·`PoseFrameRules.swift` 를 함께 고칩니다. Swift 시험에는 Swift 도구가 필요합니다. 방향 돌리기와 카메라·모델 동작은 기기가 있어야 해서 여기에 없습니다.
+
+```bash
+./backend/gradlew -p frontend/modules/pose-camera/tests/kotlin test
+```
+
+```bash
+swift test --package-path frontend/modules/pose-camera
+```
+
 ## 2. 백엔드 테스트 환경
 
 ### 2.1 두 가지 DB
@@ -163,15 +173,17 @@ PR을 올리면 변경한 영역의 검사만 실행합니다. `merge-gate`가 �
 | `ai-server-test.yml` | AI 서버 테스트, 생성된 gRPC 코드가 `proto/`와 같은지 |
 | `frontend-test.yml` | 앱 타입 검사, 테스트, lint |
 | `app-e2e.yml` | Android 에뮬레이터에서 가입부터 운동 화면까지 이동 |
+| `native-camera-test.yml` | 카메라 코드(Kotlin·Swift)의 규칙 시험과 Android·iOS 모듈 빌드. 네이티브 코드나 앱 의존성이 바뀔 때만 |
 | `api-breaking-change.yml` | 예전 앱이 쓸 수 없게 되는 API 변경을 PR 댓글로 안내 |
 | `migration-risk-check.yml` | 이미 적용한 마이그레이션 수정은 막고, 위험한 변경은 경고 |
 | `backup-scripts-test.yml` | 백업 파일을 실제로 만들고 복구 |
 | `prod-compose-check.yml` · `infra-validate.yml` | 운영 compose와 Terraform 설정 |
 | `host-firewall-test.yml` | 백엔드 말고는 EC2 메타데이터(서버의 AWS 권한)에 닿지 못하는지 |
-| `host-units-test.yml` | 서버의 정기 작업(백업, 지표, 보고)이 권한을 줄인 상태에서 실제로 도는지 |
+| `host-units-test.yml` | 서버의 정기 작업(백업, 지표, 보고)이 권한을 줄인 상태에서 실제로 도는지, 실패하면 알림을 보내는지 |
 | `secret-scan.yml` · `codeql.yml` | 비밀번호·토큰 노출과 보안 취약점 |
 | `docs-check.yml` · `shell-syntax-check.yml` | 문서 링크와 셸 스크립트 문법 |
 | `backend-opt-in-weekly.yml` | 오래 걸려 평소에 건너뛰는 테스트를 매주 실행 |
+| `session-sequences-daily.yml` | 세션 요청을 무작위로 섞은 순서를 매일 5,000개 실행. 실패하면 이슈를 엶 |
 
 `main`에 병합하면 `cd-*.yml`이 이미지를 만들고 `deploy.yml`이 배포합니다([배포 가이드](./19-deployment.md)).
 

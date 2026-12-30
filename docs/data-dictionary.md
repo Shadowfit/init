@@ -2,7 +2,7 @@
 
 <!-- 손으로 고치지 않는다. 설명은 data-dictionary.json 에서 고치고 `python .github/scripts/data_dictionary.py` 로 다시 만든다. -->
 
-`V57` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 36개, 컬럼 303개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
+`V63` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 40개, 컬럼 346개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
 
 ## 관계도
 
@@ -32,6 +32,7 @@ erDiagram
     users ||--o{ group_invitations : "inviter_id"
     workout_groups ||--o{ group_members : "group_id"
     users ||--o{ group_members : "member_id"
+    users ||--o{ health_consent_withdrawals : "member_id"
     users ||--o{ inquiries : "member_id"
     users ||--o{ member_blocks : "blocked_id"
     users ||--o{ member_blocks : "blocker_id"
@@ -42,6 +43,7 @@ erDiagram
     exercise_sessions ||..o{ pose_data : "session_id"
     users ||--o{ push_tokens : "member_id"
     users ||--o{ refresh_token : "member_id"
+    exercise_sessions ||--o{ session_delivery : "session_id"
     exercise_sessions ||--o{ session_feedback_logs : "session_id"
     session_reports ||--o{ session_report_poses : "report_id"
     users ||--o{ session_reports : "member_id"
@@ -59,6 +61,7 @@ erDiagram
 
 | 테이블 | 등급 | 책임지는 기능 | 보존 기간과 이유 | 지우는 작업 |
 |---|---|---|---|---|
+| `admin_changes` | 개인 | admin | 기한 없음. 설정 변경 기록 | 지우는 작업 없음 |
 | `categories` | 공개 | exercise | 기한 없음 — 서비스 설정 값 | 관리자가 지울 때 |
 | `content_reports` | 개인 | moderation | 탈퇴까지(처리방침 3절). 기간은 [법률 확인] | 신고자나 피신고자 탈퇴 |
 | `daily_logs` | 민감 | report | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
@@ -74,10 +77,12 @@ erDiagram
 | `group_events` | 개인 | group | 모임이 있는 동안. 탈퇴한 회원의 글은 지움 | 탈퇴(GroupDetachment)·모임 해산 |
 | `group_invitations` | 개인 | group | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `group_members` | 개인 | group | 탈퇴까지(처리방침 3절). 나간 뒤에도 LEFT 행이 남음 | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
+| `health_consent_withdrawals` | 개인 | member | 다시 동의하거나 탈퇴할 때까지 | 다시 동의하면 삭제. 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `inquiries` | 개인 | inquiry | 탈퇴까지(처리방침 3절). 기간은 [법률 확인] | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
+| `job_runs` | 내부 | jobs | 계속(1년 약 2천 행) | 지우는 작업 없음 |
 | `member_blocks` | 개인 | moderation | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `member_consents` | 개인 | member | 탈퇴까지(처리방침 3절). 동의를 증명하려고 고치지 않음. 법정 보관 의무는 [법률 확인] | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
-| `member_erasures` | 개인 | member | 기한 없음. 백업 복원 뒤 다시 지우려고 남김. 기간은 [법률 확인] | 지우는 작업 없음 |
+| `member_erasures` | 개인 | member | 40일(2026-12-17 사용자 확정). 백업 복원 뒤 다시 지우려고 남김. 기간은 [법률 확인] | ErasureReplayService(매일 04:40) |
 | `moderation_actions` | 개인 | moderation | 기한 없음. 관리자 조치 감사 기록 | 지우는 작업 없음 |
 | `notices` | 공개 | notice | 기한 없음 — 서비스 설정 값 | 관리자가 지울 때 |
 | `notifications` | 개인 | notification | 받는 회원이 탈퇴할 때까지. 보낸 회원이 탈퇴해도 문구는 남음 | 받는 회원 탈퇴 |
@@ -86,6 +91,7 @@ erDiagram
 | `pose_data` | 민감 | exercise | 이번 달과 지난달(파티션). 원본 좌표는 오래 두지 않음 | 매일 04:00 파티션 DROP, 탈퇴 때 비동기 삭제 |
 | `push_tokens` | 개인 | notification | 로그아웃·탈퇴까지 | 로그아웃·탈퇴 |
 | `refresh_token` | 개인 | member | 토큰 만료 7일. 행은 다음 로그인·탈퇴까지 남음(해시) | 로그아웃·탈퇴 |
+| `session_delivery` | 민감 | exercise | 세션 삭제·탈퇴까지 | 세션 삭제·탈퇴 때 FK CASCADE |
 | `session_feedback_logs` | 민감 | exercise | 세션 삭제·탈퇴까지 | 세션 삭제·탈퇴 때 FK CASCADE |
 | `session_report_poses` | 민감 | report | 세션 삭제·탈퇴까지. pose_data 만료 뒤에도 그림을 보여주려고 둠 | 세션 삭제·탈퇴 때 FK CASCADE |
 | `session_reports` | 민감 | report | 세션 삭제·탈퇴까지 | 세션 삭제·탈퇴 때 FK CASCADE |
@@ -98,6 +104,15 @@ erDiagram
 
 ## 회원
 
+### health_consent_withdrawals
+
+건강정보 동의를 거둔 상태인 회원. 백업을 복원한 뒤 건강정보를 다시 지우는 데 쓴다.
+
+| 컬럼 | 타입 | NULL | 기본값 | 키·참조 | 설명 |
+|---|---|---|---|---|---|
+| `member_id` | bigint |  |  | PK, FK → users.id | 동의를 거둔 회원(기본 키) |
+| `withdrawn_at` | timestamp |  |  |  | 거둔 시각 |
+
 ### inquiries
 
 1:1 문의와 답변. 본인과 관리자만 본다.
@@ -108,11 +123,22 @@ erDiagram
 | `member_id` | bigint |  |  | 인덱스, FK → users.id | 문의한 회원 |
 | `category` | varchar(20) |  |  |  | 문의 분류(InquiryCategory) |
 | `content` | varchar(1000) |  |  |  | 문의 내용 |
-| `created_at` | datetime |  |  |  | 문의한 시각 |
+| `created_at` | datetime |  |  | 인덱스 | 문의한 시각 |
 | `answer` | varchar(1000) | O |  |  | 답변. NULL = 답변 대기. 다시 답하면 덮어쓴다 |
 | `answered_at` | datetime | O |  | 인덱스 | 답한 시각 |
 | `answered_by` | varchar(100) | O |  |  | 답한 관리자 이메일. 회원에게 보내지 않는다 |
 | `answer_read_at` | datetime | O |  |  | 회원이 답변을 읽은 시각. NULL = 안 읽음 |
+| `diag_app_version` | varchar(20) | O |  |  | 앱 버전. 회원이 화면에서 보고 함께 보낸 기기 정보(이하 diag_). NULL = 보내지 않음 |
+| `diag_os` | varchar(40) | O |  |  | 운영체제와 버전 |
+| `diag_device` | varchar(60) | O |  |  | 기기 모델 이름 |
+| `diag_pose_model` | varchar(20) | O |  |  | 관절 모델(full, lite, unsupported) |
+| `diag_fps` | decimal(5,1) | O |  |  | 모델을 고를 때 잰 초당 처리 장수 |
+| `diag_network` | varchar(20) | O |  |  | 연결 종류(wifi, cellular, none, other) |
+| `diag_error_id` | varchar(64) | O |  |  | 마지막 서버 오류의 문의 번호(X-Request-Id) |
+| `cause` | varchar(20) | O |  |  | 관리자가 고른 원인(InquiryCause). NULL = 아직 안 고름 |
+| `issue_number` | int | O |  |  | 이어진 GitHub 이슈 번호 |
+| `first_answered_at` | datetime | O |  |  | 처음 답한 시각. NULL = 답변 전이거나 V62 전에 답함 |
+| `resolved_at` | datetime | O |  |  | 원인이 해결된 시각. NULL = 아직 |
 
 ### member_blocks
 
@@ -136,6 +162,8 @@ erDiagram
 | `consent_type` | varchar(30) |  |  |  | 동의 종류: TERMS, PRIVACY, HEALTH_INFO, COMMUNITY |
 | `version` | varchar(20) |  |  |  | 동의한 문서 버전 |
 | `agreed_at` | datetime |  |  |  | 동의한 시각 |
+| `withdrawn_at` | datetime | O |  |  | 동의를 거둔 시각. NULL = 거두지 않음 |
+| `active` | tinyint(1) | O | `1` |  | 1 = 살아 있는 동의, NULL = 거둔 동의. 같은 버전에 다시 동의한 행이 UNIQUE 에 걸리지 않게 한다 |
 
 ### member_erasures
 
@@ -366,6 +394,27 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 | `lead_leg` | varchar(5) | O |  |  | 런지의 앞다리: left, right. 그 밖은 NULL |
 | `torso_tilt_deg` | double | O |  |  | 몸통이 수직에서 기운 각도(도). 0 = 직립. NULL = 도입 전 행 |
 | `stagger_ratio` | double | O |  |  | 런지 보폭: 발목 거리 / 어깨-엉덩이 길이. 그 밖은 NULL |
+
+### session_delivery
+
+세션의 프레임과 회차가 휴대폰에서 DB 까지 오며 빠진 구간. 완료될 때 한 번 비교한다(#1454).
+
+| 컬럼 | 타입 | NULL | 기본값 | 키·참조 | 설명 |
+|---|---|---|---|---|---|
+| `session_id` | bigint |  |  | PK, FK → exercise_sessions.id | 세션 |
+| `app_frames_made` | int | O |  |  | 앱이 보내려고 만든 프레임 수. NULL = 옛 앱이거나 앱을 껐다 켠 세션 |
+| `app_frames_discarded` | int | O |  |  | 그중 앱이 일부러 버린 수(일시정지·종료 때 남은 것, AI 배정 전) |
+| `app_frames_uncertain` | int | O |  |  | 멈추거나 끝낼 때 보내던 중이라 닿았는지 모르는 수 |
+| `ai_frames_received` | int | O |  |  | AI 가 받은 프레임 수. 다시 보낸 것은 한 번만 센다 |
+| `ai_frames_judged` | int | O |  |  | 그중 판정에 쓴 수 |
+| `reps_counted` | int | O |  |  | AI 가 센 총 횟수 |
+| `reps_saved` | int | O |  |  | 완료 순간 pose_data 에 있던 회차 수 |
+| `frames_lost` | int | O |  |  | 휴대폰→AI 에서 잃은 프레임 수. NULL = 모름 |
+| `reps_lost_to_backend` | int | O |  |  | AI→백엔드에서 잃은 회차 수. NULL = 모름 |
+| `reps_lost_to_db` | int | O |  |  | 백엔드→DB 에서 잃은 회차 수. NULL = 모름 |
+| `lost_reps` | varchar(255) | O |  |  | 빠진 회차와 구간. 예: 3:AI_TO_BACKEND |
+| `result` | varchar(10) | O |  |  | OK / LOST / UNKNOWN. NULL = 아직 비교 전 |
+| `compared_at` | datetime(6) | O |  | 인덱스 | 비교한 시각 |
 
 ### session_feedback_logs
 
@@ -625,6 +674,34 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 | `invite_code` | char(8) |  |  | UNIQUE | 참여 코드 8자리. 모임당 하나, 그룹장이 새로 만들 수 있다 |
 
 ## 서버 운영
+
+### admin_changes
+
+관리자 웹에서 바꾼 판정 설정의 이력. 이유만 나중에 고칠 수 있다.
+
+| 컬럼 | 타입 | NULL | 기본값 | 키·참조 | 설명 |
+|---|---|---|---|---|---|
+| `id` | bigint |  | 자동 증가 | PK | 기본 키 |
+| `changed_at` | datetime |  |  | 인덱스 | 바꾼 시각 |
+| `changed_by` | varchar(100) | O |  |  | 바꾼 관리자 이메일. NULL = 관리자 요청 밖에서 바뀜 |
+| `exercise_id` | bigint |  |  |  | 대상 종목. 종목을 지워도 남도록 외래 키 없음 |
+| `summary` | varchar(300) |  |  |  | 무엇을 무엇으로 바꿨나 |
+| `reason` | varchar(300) | O |  |  | 이유. NULL = 아직 안 적음 |
+
+### job_runs
+
+하루 한 번 도는 작업의 실행 기록. 같은 날짜를 다시 돌리면 한 줄 더 생긴다.
+
+| 컬럼 | 타입 | NULL | 기본값 | 키·참조 | 설명 |
+|---|---|---|---|---|---|
+| `id` | bigint |  | 자동 증가 | PK | 기본 키 |
+| `job_name` | varchar(64) |  |  | 인덱스 | 작업 이름(DailyJob) |
+| `target_date` | date |  |  |  | 어느 날 치인가(서울 날짜) |
+| `status` | varchar(20) |  |  |  | RUNNING, SUCCESS, FAILED, ABANDONED(시작만 있고 끝이 없다) |
+| `started_at` | datetime(6) |  |  |  | 시작 시각 |
+| `finished_at` | datetime(6) | O |  |  | 끝난 시각. 도중에 죽으면 NULL |
+| `affected_count` | bigint | O |  |  | 처리하거나 찾은 건수. 실패하면 NULL |
+| `error` | varchar(100) | O |  |  | 예외 종류만. 메시지는 남기지 않는다 |
 
 ### outbox_events
 

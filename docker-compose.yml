@@ -82,7 +82,6 @@ services:
     restart: unless-stopped
     ports:
       - "8080:8080"
-      - "6565:6565"
       # 관리 포트(9090) — **dev 에서만** 호스트에 연다.
       # docker-compose.prod.yml 에는 이 매핑이 없다. 그게 포트를 분리한 이유 자체다
       # (외부에 지표를 안 내보낸다, application.yml [6]).
@@ -129,7 +128,6 @@ services:
       # 필수 여부는 AI 서비스 쪽 같은 키에 걸어 뒀다 (#430 주석 참고).
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN}
       AI_SERVER_HOST: shadowfit-ai
-      AI_SERVER_GRPC_PORT: 8585
       # AI 채널 풀 크기 — shadowfit-ai 의 AI_WORKER_COUNT 와 같은 값이어야 한다(ai-channel-pool-hardening.md).
       # 소스는 여기 하나(${AI_WORKER_COUNT}) 뿐이고, 아래 shadowfit-ai 서비스도 같은 변수를 읽는다.
       AI_CHANNEL_POOL_SIZE: ${AI_WORKER_COUNT:-3}
@@ -185,6 +183,8 @@ services:
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      # 정지 안내 문구의 계정 삭제 요청 주소(선택). edge 의 SUPPORT_EMAIL 과 같은 값.
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
       # 관리자 mp4 업로드가 파일을 쓰는 곳 — 아래 volumes 의 컨테이너 쪽 경로와 같아야 한다.
       # AI 가 같은 볼륨을 같은 경로로 보므로 REFERENCE_VIDEO_AI_DIR 은 안 넘긴다(비면 DIR 과 같음).
       # 호스트 bootRun + AI 컨테이너 조합에서만 REFERENCE_VIDEO_AI_DIR=/data/reference-videos 를 준다.
@@ -218,9 +218,6 @@ services:
       - "8000"
       - "8001"
       - "8002"
-      - "8585"
-      - "8586"
-      - "8587"
     # 메모리 한도 — 옆 컨테이너를 굶기지 않는 상한(#212).
     #
     # 한도가 없으면 AI 가 무한정 커질 수 있고, 호스트가 바닥나면 커널 OOM killer 가

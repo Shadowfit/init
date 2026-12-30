@@ -6,7 +6,8 @@ import EmptyState from '@/components/ui/EmptyState';
 import LoadError from '@/components/ui/LoadError';
 import Loading from '@/components/ui/Loading';
 import { ChevronLeft } from '@/components/ui/icons';
-import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
+import { COLORS, FONT_SIZE, SPACING } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import { markNoticesSeen } from '@/lib/noticeSeen';
 import { queryKeys } from '@/lib/queryClient';
 import { useFocusQuery } from '@/lib/useFocusQuery';
@@ -41,7 +42,7 @@ export default function NoticesScreen() {
           {data?.map((n) => {
             const open = openId === n.id;
             return (
-              <View key={n.id} style={styles.card}>
+              <Card key={n.id} style={styles.card}>
                 <TouchableOpacity
                   style={styles.cardHead}
                   onPress={() => setOpenId(open ? null : n.id)}
@@ -57,7 +58,7 @@ export default function NoticesScreen() {
                   </Text>
                 </TouchableOpacity>
                 {open && <Text style={styles.body} selectable>{n.content}</Text>}
-              </View>
+              </Card>
             );
           })}
         </ScrollView>
@@ -72,12 +73,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: SPACING.xl, paddingVertical: SPACING.md,
   },
-  title: { fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.text },
+  title: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text },
   list: { paddingHorizontal: SPACING.xxl, paddingTop: SPACING.sm, paddingBottom: SPACING.xxxl },
-  card: {
-    marginBottom: SPACING.md, backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder,
-  },
+  card: { marginBottom: SPACING.md, padding: 0 },
   cardHead: { padding: SPACING.lg, gap: SPACING.xs },
   cardTitle: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   meta: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary },

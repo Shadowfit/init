@@ -10,7 +10,8 @@ import {
   Timer,
   Flame,
 } from '@/components/ui/icons';
-import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
+import { COLORS, FONT_SIZE, SPACING } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import { reportService } from '@/services/reportService';
 import { queryKeys, STALE } from '@/lib/queryClient';
 import { useFocusQuery } from '@/lib/useFocusQuery';
@@ -82,12 +83,12 @@ export default function ActivityScreen() {
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>운동일지</Text>
 
-              <View style={styles.summaryCard}>
+              <Card style={styles.summaryCard}>
                 <Text style={styles.summaryText}>
                   {data?.totalWorkouts ?? 0}회 완료 · {data?.totalMinutes ?? 0}분 운동
                 </Text>
                 <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
-              </View>
+              </Card>
 
               {/* 바 차트 - dailyLogs 기준 */}
               <View style={styles.chartContainer}>
@@ -95,7 +96,7 @@ export default function ActivityScreen() {
                   <EmptyState card={false} style={styles.chartEmpty} title="이번 주 운동 기록이 없어요" message="운동을 마치면 요일별 시간이 여기에 보여요" />
                 ) : (
                   dailyLogs.map((d, i) => (
-                    <View key={i} style={styles.chartCol}>
+                    <View key={i} style={styles.chartCol} accessible accessibilityLabel={`${d.today ? '오늘 ' : ''}${d.dayOfWeek}요일 ${d.workoutMinutes > 0 ? `${d.workoutMinutes}분 운동` : '운동 없음'}`}>
                       <View style={styles.barWrapper}>
                         <View
                           style={[
@@ -109,7 +110,7 @@ export default function ActivityScreen() {
                           ]}
                         />
                       </View>
-                      <Text style={[styles.chartLabel, d.today && styles.chartLabelToday]}>
+                      <Text maxFontSizeMultiplier={1.5} style={[styles.chartLabel, d.today && styles.chartLabelToday]}>
                         {d.dayOfWeek}
                       </Text>
                     </View>
@@ -131,8 +132,7 @@ export default function ActivityScreen() {
                 />
               ) : (
                 data!.todayDetails.map((ex) => (
-                  <TouchableOpacity
-                    accessibilityRole="button"
+                  <Card
                     key={ex.sessionId}
                     style={styles.exerciseCard}
                     activeOpacity={0.7}
@@ -150,7 +150,7 @@ export default function ActivityScreen() {
                       <Text style={styles.detailText}>{ex.measured === false ? '측정 안 됨' : ex.scoreAvailable === false ? '횟수 기록' : '기록 보기'}</Text>
                       <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
                     </View>
-                  </TouchableOpacity>
+                  </Card>
                 ))
               )}
             </View>
@@ -181,7 +181,7 @@ function WeekButton({ label, disabled, onPress, Icon }: { label: string; disable
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   header: { paddingHorizontal: SPACING.xxl, paddingTop: SPACING.md },
-  title: { fontSize: FONT_SIZE.title, fontWeight: '800', color: COLORS.text },
+  title: { fontSize: FONT_SIZE.title, fontWeight: '700', color: COLORS.text },
 
   weekNav: {
     flexDirection: 'row',
@@ -202,17 +202,7 @@ const styles = StyleSheet.create({
   section: { paddingHorizontal: SPACING.xxl, marginTop: SPACING.xxl },
   sectionTitle: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text, marginBottom: SPACING.md },
 
-  summaryCard: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    padding: SPACING.lg,
-    marginBottom: SPACING.lg,
-  },
+  summaryCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.lg },
   summaryText: { fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.text },
 
   chartContainer: {
@@ -229,20 +219,10 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.progress,
     borderRadius: 4,
   },
-  chartLabel: { fontSize: 11, color: COLORS.textMuted, marginTop: 4 },
+  chartLabel: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted, marginTop: 4 },
   chartLabelToday: { color: COLORS.warning, fontWeight: '700' },
 
-  exerciseCard: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    padding: SPACING.lg,
-    marginBottom: SPACING.sm,
-  },
+  exerciseCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.sm },
   exerciseInfo: { flex: 1 },
   exerciseName: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   exerciseSets: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, marginTop: 2 },

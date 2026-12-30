@@ -19,7 +19,7 @@ services:
     environment:
       SITE_DOMAIN: check.internal   # .internal — Caddy 내부 CA 인증서
       ADMIN_ALLOWED_IPS: "${ADMIN_ALLOWED_IPS:-0.0.0.0/0 ::/0}"
-    volumes: ["${EDGE_CADDYFILE:-../Caddyfile}:/etc/caddy/Caddyfile:ro"]
+    volumes: ["${EDGE_CADDYFILE:-../Caddyfile}:/etc/caddy/Caddyfile:ro", "./status:/srv/status:ro"]
     networks:
       back: {}
       front: { ipv4_address: 203.0.113.2, aliases: [api.check.internal, admin.check.internal, ai.check.internal, check.internal] }

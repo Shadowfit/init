@@ -132,7 +132,7 @@ export default function ReportScreen() {
   };
 
   const main = report?.syncRateDetails[0];
-  const defaultCaption = report && main ? `오늘 ${main.name} ${report.totalReps}회 완료! 💪` : '';
+  const defaultCaption = report && main ? `오늘 ${main.name} ${report.totalReps}회 완료` : '';
   // 횟수만 재는 종목(scoreAvailable=false)은 싱크로율을 보여주지 않는다
   const hasScore = report?.scoreAvailable !== false;
   // 3D 동작 비교 — 운동 중에 모은 관절 좌표가 이 기기 메모리에 남아 있을 때만(앱을 껐다 켜면 사라진다)

@@ -54,7 +54,7 @@ sql('SET FOREIGN_KEY_CHECKS = 0;');
 for (const t of ['event_cheers', 'event_reactions', 'group_events', 'group_invitations', 'group_members', 'workout_groups',
   'notifications', 'push_tokens', 'refresh_token', 'outbox_events', 'trainer_assignments',
   'session_feedback_logs', 'exercise_session_sets', 'session_reports', 'pose_data', 'exercise_sessions',
-  'daily_logs', 'goals', 'body_records', 'weekly_reports', 'users']) {
+  'daily_logs', 'goals', 'weekly_reports', 'users']) {
   sql(`TRUNCATE TABLE ${t};`);
 }
 sql('SET FOREIGN_KEY_CHECKS = 1;');
@@ -337,18 +337,13 @@ insert('notifications', ['sender_id', 'recipient_id', 'type', 'target_date', 'me
   nt(18, 19, 'NUDGE', 2, 9, 30, null, true),
 ]);
 
-/* ───────── 8. 목표 · 체성분 · 주간 리포트 ───────── */
+/* ───────── 8. 목표 · 주간 리포트 ───────── */
 insert('goals', ['member_id', 'goal_type', 'target_value', 'created_at', 'updated_at'], [
   [2, 'WEEKLY_SESSIONS', 5, fmt(daysAgo(30, 21)), fmt(daysAgo(30, 21))],
   [2, 'WEEKLY_MINUTES', 100, fmt(daysAgo(30, 21)), fmt(daysAgo(30, 21))],
   [3, 'WEEKLY_SESSIONS', 4, fmt(daysAgo(25, 7)), fmt(daysAgo(25, 7))],
   [10, 'WEEKLY_MINUTES', 60, fmt(daysAgo(20, 10)), fmt(daysAgo(20, 10))],
 ]);
-insert('body_records', ['member_id', 'record_date', 'weight', 'body_fat_percentage', 'muscle_mass', 'created_at'],
-  [0, 1, 2, 3, 4, 5].map((i) => {
-    const k = 35 - i * 7;
-    return [2, fmtDate(daysAgo(k)), r1(70.4 - i * 0.4), r1(21.8 - i * 0.35), r1(30.1 + i * 0.12), fmt(daysAgo(k, 8))];
-  }));
 const monday = (d) => { const x = startOfDay(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 const lastMon = monday(addMin(monday(NOW), -60 * 24 * 3));
 const lastSun = addMin(lastMon, 60 * 24 * 6);

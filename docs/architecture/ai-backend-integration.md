@@ -2,7 +2,7 @@
 
 Spring 백엔드와 FastAPI AI 서버가 지금 어떻게 통신하는지 정리했습니다. 바뀐 과정은 [변경 이력](./ai-backend-changelog.md)에, 다른 방식과 비교한 내용은 [연동 방식 검토](../decisions/ai-backend-coupling.md)에 있습니다.
 
-> 2026-12-27 갱신. 이 문서는 현재 상태만 적습니다. 코드가 바뀌면 예전 설명을 지우고 새로 씁니다.
+> 2026-12-30 갱신. 이 문서는 현재 상태만 적습니다. 코드가 바뀌면 예전 설명을 지우고 새로 씁니다.
 
 ---
 
@@ -10,15 +10,15 @@ Spring 백엔드와 FastAPI AI 서버가 지금 어떻게 통신하는지 정리
 
 | 항목 | 현재 방식 |
 |---|---|
-| 통신 | 양방향 gRPC. 요청 한 번에 응답 한 번을 받는 unary RPC |
+| 통신 | 양방향 HTTP. 본문은 protobuf(`application/x-protobuf`). [ADR-0015](../adr/0015-replace-grpc-with-restclient.md) |
 | 메시지 정의 | 루트의 `proto/exercise.proto` 하나를 두 서버가 함께 사용 |
-| 인증 | gRPC 메타데이터에 내부 토큰(`INTERNAL_API_TOKEN`)을 넣어 확인 |
+| 인증 | `Authorization: Bearer` 헤더의 내부 토큰(`INTERNAL_API_TOKEN`)을 확인 |
 | 앱 → AI 서버 | HTTP `POST /api/v1/pose/frames`로 관절 좌표를 전송 |
 | 세션 배정 | 세션을 시작할 때 AI 워커를 정하고 DB에 기록 |
 | Spring → AI 종료 요청 | 아웃박스에 저장한 뒤 전송. 실패하면 최대 10번 재시도 |
 | AI → Spring 완료 결과 | 바로 3번 보내고, 실패하면 30초 간격으로 최대 10분 동안 재시도 |
-| 호출 제한 | gRPC 데드라인 5초, 워커별 서킷브레이커 |
-| 로그 추적 | 요청 ID를 HTTP, gRPC, 두 서버의 로그에 함께 기록 |
+| 호출 제한 | 응답 대기 5초, 워커별 서킷브레이커 |
+| 로그 추적 | 요청 ID(`X-Request-Id`)를 두 서버의 로그에 함께 기록 |
 | 상태 저장 | AI는 진행 중인 세션을 메모리에, Spring은 MySQL에 저장 |
 | 동시 수정 | 세션의 `@Version`으로 충돌을 확인하고 최대 3번 다시 저장 |
 | 종목 동시 수정 | 관리자 수정과 기준 좌표 등록이 종목 행을 잠그고 차례로 저장 |
@@ -28,44 +28,47 @@ Spring 백엔드와 FastAPI AI 서버가 지금 어떻게 통신하는지 정리
 ## 2. 서버 구성
 
 ```
-앱 ── REST ────────────────► Spring 백엔드 (8080)
- │                              │  gRPC 서버 6565
- │                              │  관리 포트 9090
- │                              ├── JDBC ──► MySQL 8.4 (outbox_events 포함)
- │                              │
- │                              │  gRPC: 분석 시작, 종료, 이어하기, 기준 영상 추출
- │                              ▼
- └─ HTTP (관절 좌표) ─► ai-nginx (8000) ─► AI 서버 워커 3개
-                                            HTTP 8000~8002, gRPC 8585~8587
-                                            │
-                                            └─ gRPC: 회차, 미인정 시도, 피드백, 완료 결과 ─► Spring (6565)
+앱 ── REST ────────────────► Spring 백엔드 (8080) ◄──────────────┐
+ │                              │  관리 포트 9090               │
+ │                              ├── JDBC ──► MySQL 8.4          │
+ │                              │                               │ HTTP /internal/ai/*
+ │                              │  HTTP /internal/analysis/*    │ 회차, 미인정 시도, 피드백,
+ │                              ▼                               │ 완료 결과, 기준 좌표
+ └─ HTTP (관절 좌표) ─► ai-nginx (8000) ─► AI 서버 워커 3개 ────┘
+                                            HTTP 8000~8002
 ```
 
-- 앱은 세션을 시작할 때 받은 워커 번호를 `X-AI-Worker` 헤더에 넣습니다. `ai-nginx`는 이 번호를 보고 같은 워커로 요청을 보냅니다.
+- 앱은 세션을 시작할 때 받은 워커 번호를 `X-AI-Worker` 헤더에 넣습니다. `ai-nginx`는 이 번호를 보고 같은 워커로 요청을 보냅니다. Spring의 요청도 같은 헤더로 워커를 고릅니다.
+- `/internal/*` 은 서버끼리만 씁니다. 내부 토큰을 확인하고, 외부 도메인에서는 Caddy가 404로 막습니다.
 - 종료 요청은 `outbox_events`에 저장한 뒤 `OutboxPublisher`가 보냅니다. 나머지 요청은 바로 보냅니다.
 - 관리 포트 9090은 개발용 compose에서 `127.0.0.1`에만 열려 있습니다. 운영에서는 Caddy가 외부 요청을 받습니다.
 
 ---
 
-## 3. gRPC 인터페이스
+## 3. 내부 HTTP 인터페이스
 
-`proto/exercise.proto`를 바꾸면 양쪽 코드를 다시 생성합니다.
+`proto/exercise.proto`에는 본문으로 쓰는 메시지만 있습니다. 바꾸면 양쪽 코드를 다시 생성합니다.
 
 - **Spring**: 빌드할 때 Gradle이 `../proto`를 읽어 생성합니다.
 - **AI 서버**: 이미지를 빌드할 때 생성합니다. 로컬과 테스트에서는 저장소의 `ai-server/exercise_pb2*.py`를 씁니다. proto를 바꾸면 `ai-server/scripts/gen_proto.sh`를 실행하고 결과도 함께 커밋합니다. CI가 proto와 생성된 코드가 같은지 검사합니다.
 
-### RPC 8개
+### 요청 9개
 
-| RPC | 방향 | 호출하는 곳 | 하는 일 |
-|---|---|---|---|
-| `StartAnalysis` | Spring → AI | `ExerciseAnalysisService` | 세션을 시작하고 기준 좌표를 전달 |
-| `ReattachAnalysis` | Spring → AI | `ExerciseAnalysisService.reattachSession` | AI 메모리에서 사라진 세션을 DB 값으로 복구 |
-| `StopAnalysis` | Spring → AI | `OutboxPublisher` | 세션 종료 |
-| `ExtractReferenceData` | 양방향 | `ReferenceVideoService`, AI 서버 | 기준 영상 추출을 요청하고 결과를 받음 |
-| `SavePoseDataBatch` | AI → Spring | `report_pose_data_batch` | 완료한 회차의 좌표와 점수 저장 |
-| `SaveRejectedAttempt` | AI → Spring | `send_rejected_attempt` | 횟수로 인정하지 않은 시도 저장 |
-| `ReportFeedbackBatch` | AI → Spring | `report_feedback_batch` | 자세 피드백 저장 |
-| `CompleteAnalysis` | AI → Spring | `report_complete_analysis` | 세션의 최종 결과 전달 |
+모두 `POST` 입니다. 표의 이름은 메시지와 코드에서 부르는 이름입니다.
+
+| 이름 | 경로 | 방향 | 호출하는 곳 | 하는 일 |
+|---|---|---|---|---|
+| `StartAnalysis` | `/internal/analysis/start` | Spring → AI | `AnalysisRequestSender` | 세션을 시작하고 기준 좌표를 전달 |
+| `ReattachAnalysis` | `/internal/analysis/reattach` | Spring → AI | `SessionReattachService` | AI 메모리에서 사라진 세션을 DB 값으로 복구 |
+| `StopAnalysis` | `/internal/analysis/stop` | Spring → AI | `OutboxPublisher` | 세션 종료 |
+| `ExtractReferenceData` | `/internal/analysis/extract-reference` | Spring → AI | `ReferencePoseExtractor` | 기준 영상 추출을 요청 |
+| `ExtractReferenceData` | `/internal/ai/reference-poses` | AI → Spring | AI 서버 | 추출한 좌표나 실패 이유를 전달 |
+| `SavePoseDataBatch` | `/internal/ai/pose-batch` | AI → Spring | `report_pose_data_batch` | 완료한 회차의 좌표와 점수 저장 |
+| `SaveRejectedAttempt` | `/internal/ai/rejected-attempt` | AI → Spring | `send_rejected_attempt` | 횟수로 인정하지 않은 시도 저장 |
+| `ReportFeedbackBatch` | `/internal/ai/feedback-batch` | AI → Spring | `report_feedback_batch` | 자세 피드백 저장 |
+| `CompleteAnalysis` | `/internal/ai/complete` | AI → Spring | `report_complete_analysis` | 세션의 최종 결과 전달 |
+
+실패는 HTTP 상태와 `X-Rpc-Status` 헤더로 알립니다. 헤더 값은 gRPC 때와 같은 이름이라 재시도·버림 판단이 그대로입니다. 헤더가 없는 404·502·503(앞단이 낸 오류)은 `UNAVAILABLE`로 읽습니다. `X-Rpc-Deadline-Ms`는 호출자가 기다리는 시간이며, Spring은 이 시간이 지난 요청을 시작하지 않습니다.
 
 `SaveRejectedAttempt`는 `exercise_rejected_attempts`에 저장합니다. 세션과 시도 번호가 같으면 다시 받아도 한 번만 남습니다. 횟수에는 넣지 않고 리포트 점수와 회차 그래프에만 씁니다.
 
@@ -75,9 +78,9 @@ Spring 백엔드와 FastAPI AI 서버가 지금 어떻게 통신하는지 정리
 
 ### 3-2. 응답을 기다리는 방식
 
-| RPC | 응답 대기 | 이유 |
+| 요청 | 응답 대기 | 이유 |
 |---|---|---|
-| `StartAnalysis` | 기다리지 않음 | 세션을 만들었다고 먼저 응답합니다. 전송에 실패하면 세션을 바로 `FAILED`로 바꿉니다 |
+| `StartAnalysis` | 사용자 요청은 기다리지 않음 | 세션을 만들었다고 먼저 응답합니다. 전송에 실패하면 세션을 바로 `FAILED`로 바꿉니다 |
 | `ReattachAnalysis` | 기다림 | 복구 결과에 따라 앱이 운동을 이어 갈지 정합니다 |
 | `StopAnalysis` | 기다림 | 발행기가 성공, 재시도, 실패를 나눠 기록합니다. 별도 스레드에서 실행해 사용자의 요청은 기다리지 않습니다 |
 
@@ -87,15 +90,15 @@ Spring 백엔드와 FastAPI AI 서버가 지금 어떻게 통신하는지 정리
 
 **① 두 서버가 같은 폴더를 씁니다.** Spring이 `/data/reference-videos/{exerciseId}/{uuid}.mp4`에 저장하고, 파일 경로를 `youtube_url` 필드에 넣어 보냅니다. 필드 이름은 예전 메시지와 호환하려고 남겼으며 AI 서버는 웹 주소를 받지 않습니다. 백엔드는 읽고 쓸 수 있고 AI 서버는 읽기만 합니다. 백엔드만 컨테이너 밖에서 실행할 때는 `REFERENCE_VIDEO_AI_DIR=/data/reference-videos`를 설정합니다.
 
-**② 첫 응답은 접수 결과입니다.** AI 서버는 파일이 있는지만 확인하고 바로 응답합니다. 추출은 별도 스레드에서 한 건씩 처리합니다. 끝나면 같은 이름의 RPC로 좌표를 Spring에 보냅니다. 예전에는 추출이 끝난 뒤 응답해 5초 데드라인을 넘었고, 성공한 추출도 서킷브레이커에 실패로 기록됐습니다.
+**② 첫 응답은 접수 결과입니다.** AI 서버는 파일이 있는지만 확인하고 바로 응답합니다. 추출은 별도 스레드에서 한 건씩 처리합니다. 끝나면 `/internal/ai/reference-poses`로 좌표를 Spring에 보냅니다. 예전에는 추출이 끝난 뒤 응답해 5초 데드라인을 넘었고, 성공한 추출도 서킷브레이커에 실패로 기록됐습니다.
 
-**③ 실패도 같은 RPC로 알립니다.** `error_message`에 관리자에게 보여 줄 이유를 넣고 좌표는 비웁니다. 실패하면 기존 기준 좌표를 그대로 둡니다.
+**③ 실패도 같은 경로로 알립니다.** `error_message`에 관리자에게 보여 줄 이유를 넣고 좌표는 비웁니다. 실패하면 기존 기준 좌표를 그대로 둡니다.
 
 | 상태 | 의미 |
 |---|---|
 | `EXTRACTING` | 추출 중. 10분이 지나면 화면에 실패로 표시 |
 | `READY` | 추출 완료. 3D 마네킹으로 등록하면 바로 이 상태 |
-| `FAILED` | 접수 거부, gRPC 오류, 서킷 열림, 추출 실패 |
+| `FAILED` | 접수 거부, 통신 오류, 서킷 열림, 추출 실패 |
 
 - 기준 영상은 화면 중앙 여부, 몸 너비, 벌린 다리를 검사하지 않습니다. 관리자가 고른 시범 영상이라 반복 동작을 찾는 것을 우선했습니다.
 - Spring은 저장된 좌표로 가장 깊은 무릎 각도를 계산합니다. 60° 미만이면 `STRICT`, 95°를 넘으면 `LENIENT`로 관리자에게 알립니다. 3D 마네킹을 45°에서 찍은 영상은 107.6°(`LENIENT`), 마네킹의 관절을 직접 넣은 기준은 71.3°(`OK`)였습니다.
@@ -120,6 +123,7 @@ Spring 백엔드와 FastAPI AI 서버가 지금 어떻게 통신하는지 정리
 - 새 필드를 모르는 서버는 해당 값을 무시합니다. 빈 문자열과 0은 «없음»으로 처리해 한쪽만 먼저 배포해도 동작합니다.
 - 완료 결과의 `calories_burned`는 쓰지 않습니다. Spring이 체중과 운동 시간으로 계산합니다. 싱크로율 통계도 저장된 회차로 다시 계산합니다.
 - 완료 결과의 `judgement_rule`(11번)은 판정에 쓴 규칙입니다(예: `r1-80-60`). AI 서버가 만들고 Spring은 세션을 처음 완료할 때만 저장합니다. 빈 문자열이나 형식이 다른 값은 `NULL`(모름)로 저장합니다. 구버전 AI와, 회차를 센 뒤 상태를 잃었다가 이어한 세션은 빈 문자열입니다. [판정 규칙 버전](../decisions/judgement-rule-version.md) 참고.
+- 완료 결과의 `delivery`(12번)는 AI 서버가 받은 프레임 수와 저장 답을 못 받은 회차 번호입니다. Spring은 처음 완료할 때 앱이 보낸 수, DB의 회차와 비교해 빠진 구간을 남깁니다. 구버전 AI는 이 필드를 보내지 않고, Spring은 «모름»으로 둡니다. [전달 수 비교](../decisions/session-delivery-counts.md) 참고.
 - 런지는 횟수만 셉니다. 점수는 DB에 NULL로 저장하고 리포트에서는 `scoreAvailable`로 구분합니다.
 
 ---
@@ -133,7 +137,7 @@ Spring 백엔드와 FastAPI AI 서버가 지금 어떻게 통신하는지 정리
 3. DB 커밋이 끝나면 `StartAnalysis`를 보냅니다.
 4. AI 서버가 메모리에 `SessionState`를 만듭니다.
 
-서킷이 열려 있거나 gRPC 요청에 실패하면 Spring이 세션을 바로 `FAILED`로 바꿉니다.
+서킷이 열려 있거나 요청에 실패하면 Spring이 세션을 바로 `FAILED`로 바꿉니다.
 
 ### 운동 중
 
@@ -162,7 +166,7 @@ AI 서버가 다시 시작되면 메모리에 있던 세션이 사라집니다. 
 2. DB 트랜잭션을 끝낸 뒤 `ReattachAnalysis`를 보냅니다.
 3. AI 서버에 세션이 있으면 그대로 두고, 없으면 DB 값으로 만듭니다. 아직 보내지 못한 회차가 파일에 있으면 그 횟수와 DB 값 중 큰 쪽부터 셉니다.
 
-`StartAnalysis`는 세션을 새로 만들고 `ReattachAnalysis`는 있는 세션을 유지합니다. 처리 방식이 반대라 RPC를 나눴습니다. 런지의 왼발·오른발 횟수는 저장하지 않아 이어하면 이전 횟수의 좌우를 알 수 없습니다.
+`StartAnalysis`는 세션을 새로 만들고 `ReattachAnalysis`는 있는 세션을 유지합니다. 처리 방식이 반대라 요청을 나눴습니다. 런지의 왼발·오른발 횟수는 저장하지 않아 이어하면 이전 횟수의 좌우를 알 수 없습니다.
 
 AI 서버에 세션이 남아 있으면 상태를 그대로 쓰고, 다음 좌표 묶음의 촬영 시각만 확인합니다. 웹 새로고침이나 기기 교체로 촬영 시계가 바뀌었으면(10초 넘게 어긋남) 시각 기준을 새로 잡습니다. 횟수와 경과 시간은 이어지고 하던 동작 하나만 버립니다.
 
@@ -186,8 +190,8 @@ AI 서버에 세션이 남아 있으면 상태를 그대로 쓰고, 다음 좌�
 ## 5. 인증
 
 - 두 서버에 같은 `INTERNAL_API_TOKEN`을 설정합니다.
-- gRPC 메타데이터의 `authorization: Bearer {token}`이 다르면 `UNAUTHENTICATED`로 거절합니다.
-- Spring은 `InternalAuthInterceptor`, AI 서버는 `app/grpc/server.py`의 `AuthInterceptor`에서 확인합니다.
+- `Authorization: Bearer {token}`이 다르면 401로 거절합니다.
+- Spring은 `InternalAuthFilter`, AI 서버는 HTTP 인증 미들웨어에서 확인합니다.
 - 사용자 인증에 쓰는 JWT와는 별개입니다. 앱이 AI 서버에 좌표를 보낼 때는 세션을 시작하며 받은 값으로 확인합니다.
 
 ---
@@ -196,7 +200,7 @@ AI 서버에 세션이 남아 있으면 상태를 그대로 쓰고, 다음 좌�
 
 | 방법 | 위치 | 동작 |
 |---|---|---|
-| gRPC 데드라인 | `ExerciseAnalysisService`, `spring_client.py` | 5초 안에 응답이 없으면 실패로 처리 |
+| 응답 대기 시간 | `AiChannelPool`, `spring_client.py` | 5초 안에 응답이 없으면 실패로 처리 |
 | 서킷브레이커 | Resilience4j, 워커별 | 최근 10번 중 최소 5번을 보고 절반 이상 실패하면 요청을 잠시 막음 |
 | 아웃박스 | `OutboxPublisher` | 종료 요청을 DB에 저장하고 최대 10번 재시도. 이후 `FAILED`로 남기며 관리자가 다시 보낼 수 있음 |
 | 완료 결과 재시도 | `spring_client.py` | 1초, 3초 간격으로 3번 시도한 뒤 30초 간격으로 최대 10분 |
@@ -225,9 +229,9 @@ AI 서버에 세션이 남아 있으면 상태를 그대로 쓰고, 다음 좌�
 
 | 서비스 | 포트 | 확인 방법 |
 |---|---|---|
-| `shadowfit-backend` | REST 8080, gRPC 6565, 관리 9090 | 9090의 `/actuator/health` |
-| `shadowfit-ai` | HTTP 8000~8002, gRPC 8585~8587 | `/health` |
-| `ai-nginx` | 8000 | 앱의 좌표 요청을 워커로 전달 |
+| `shadowfit-backend` | HTTP 8080, 관리 9090 | 9090의 `/actuator/health` |
+| `shadowfit-ai` | HTTP 8000~8002 | `/health` |
+| `ai-nginx` | 8000 | 앱의 좌표 요청과 Spring의 분석 요청을 워커로 전달 |
 | `mysql` | 내부 3306 | `mysqladmin ping` |
 
 - 컨테이너는 `shadowfit-net`에서 이름으로 통신합니다.
@@ -237,7 +241,6 @@ AI 서버에 세션이 남아 있으면 상태를 그대로 쓰고, 다음 좌�
 
 | 라이브러리 | Spring | AI 서버 |
 |---|---|---|
-| gRPC | `io.grpc` 1.86.0 | `grpcio` 1.86.1 |
 | Protobuf | `protobuf-java` 4.36.2 | `protobuf` 4.25.9 |
 | 관절 인식·비교 | — | `mediapipe` 0.10.21, `dtaidistance` 2.5.1 |
 
@@ -249,9 +252,9 @@ AI 서버에 세션이 남아 있으면 상태를 그대로 쓰고, 다음 좌�
 |---|:-:|:-:|:-:|:-:|---|
 | proto 필드 추가 | O | O | O | — | 한쪽만 먼저 배포해도 됨 |
 | proto 필드 삭제, 타입 변경 | O | O | O | 확인 | 함께 배포 |
-| 새 RPC 추가 | O | O | O | 확인 | 받는 쪽부터 권장 |
+| 새 내부 요청 추가 | O | O | O | 확인 | 받는 쪽부터 권장 |
 | `ExerciseReference` 컬럼 추가 | O | 필요하면 | — | O | Spring부터 |
-| 내부 토큰, gRPC 포트 변경 | 설정 | 설정 | — | — | 함께 배포 |
+| 내부 토큰, 내부 주소 변경 | 설정 | 설정 | — | — | 함께 배포 |
 | 타임아웃 변경 | O | — | — | — | Spring만 |
 | 완료 결과 재시도 변경 | — | O | — | — | AI만 |
 | 새 종목 추가 | 마이그레이션 | 분석기 | — | O | AI부터 |

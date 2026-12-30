@@ -26,11 +26,13 @@ import {
   type LucideIcon,
 } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import { useAuthStore } from '@/stores/authStore';
 import { queryClient, queryKeys, STALE } from '@/lib/queryClient';
 import { useFocusQuery } from '@/lib/useFocusQuery';
 import LoadError from '@/components/ui/LoadError';
 import { memberService } from '@/services/memberService';
+import { consentService } from '@/services/consentService';
 import { preferenceService } from '@/services/preferenceService';
 import type { TtsPreference } from '@/types/preference';
 import { COMMUNITY_ENABLED } from '@/constants/features';
@@ -137,6 +139,36 @@ export default function MyPageScreen() {
     ]);
   };
 
+  const hasHealthInfo = profile != null && (profile.height != null || profile.weight != null || profile.workoutLevel != null);
+
+  const [healthWithdrawn, setHealthWithdrawn] = useState(false);
+  const handleWithdrawHealth = () => {
+    Alert.alert(
+      '건강정보 동의 거두기',
+      '키, 몸무게, 운동 수준과 지난 운동의 칼로리를 지워요. 지운 값은 되돌릴 수 없어요.\n\n'
+        + '운동 횟수와 싱크로율 기록은 남고, 운동도 계속할 수 있어요. 앞으로 칼로리는 계산하지 않아요.',
+      [
+        { text: '취소', style: 'cancel' },
+        {
+          text: '동의 거두기',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await consentService.withdrawHealthInfo();
+              queryClient.setQueryData<typeof profile>(queryKeys.onboarding(email), (p) => (p ? { ...p, height: null, weight: null, workoutLevel: null } : p));
+              setHealthWithdrawn(true);
+              // 리포트·활동의 칼로리와 추천도 바뀌었다 — 받아 둔 것을 모두 낡은 것으로 표시한다.
+              void queryClient.invalidateQueries();
+            } catch (caught) {
+              const e = errorShape(caught);
+              Alert.alert('동의를 거두지 못했어요', e?.response?.data?.message ?? '잠시 후 다시 시도해주세요');
+            }
+          },
+        },
+      ],
+    );
+  };
+
   const handleDeleteAccount = () => {
     Alert.alert(
       '회원 탈퇴',
@@ -178,7 +210,7 @@ export default function MyPageScreen() {
         </View>
 
         {/* 프로필 카드 */}
-        <View style={styles.profileCard}>
+        <Card style={styles.profileCard}>
           <View style={styles.avatar}>
             <Dumbbell size={26} color={COLORS.decor} strokeWidth={2} />
           </View>
@@ -186,7 +218,7 @@ export default function MyPageScreen() {
             <Text style={styles.email}>{profile?.username || user?.email || ''}</Text>
             <Text style={styles.memberLabel}>{user?.email || 'ShadowFit 회원'}</Text>
           </View>
-        </View>
+        </Card>
         {profileQuery.failed && !profile && (
           <LoadError
             message="내 운동 설정을 불러오지 못했어요. 네트워크를 확인해주세요."
@@ -239,7 +271,7 @@ export default function MyPageScreen() {
         </View>
 
         {ttsQuery.failed && !tts && <LoadError message="소리 설정을 불러오지 못했어요." onRetry={ttsQuery.reload} />}
-        <View style={styles.ttsCard}>
+        <Card style={styles.ttsCard}>
           <View style={styles.ttsRow}>
             <View style={styles.ttsLabelRow}>
               <Volume2 size={18} color={COLORS.decor} strokeWidth={2} />
@@ -284,7 +316,7 @@ export default function MyPageScreen() {
               </View>
             </View>
           )}
-        </View>
+        </Card>
 
         {/* 고객 지원 — 공지·문의·건강 안내·약관. 스토어 심사와 처리방침이 앱 안에서 찾을 수 있기를 요구한다. */}
         <View style={styles.sectionHeader}>
@@ -299,13 +331,13 @@ export default function MyPageScreen() {
           ...(COMMUNITY_ENABLED ? [{ Icon: Ban, label: '차단한 사용자', onPress: () => router.push('/blocked') }] : []),
           { Icon: FileText, label: '이용약관', onPress: () => { void openLegalDocument('terms'); } },
           { Icon: FileText, label: '개인정보 처리방침', onPress: () => { void openLegalDocument('privacy'); } },
+          ...(hasHealthInfo ? [{ Icon: HeartPulse, label: '건강정보 동의 거두기', onPress: handleWithdrawHealth }] : []),
         ] as { Icon: LucideIcon; label: string; badge?: string; onPress: () => void }[]).map(({ Icon, label, badge, onPress }) => (
-          <TouchableOpacity
+          <Card
             key={label}
             style={styles.menuItem}
             activeOpacity={0.7}
             onPress={onPress}
-            accessibilityRole="button"
             accessibilityLabel={badge ? `${label}, ${badge}` : label}
           >
             <View style={styles.menuLeft}>
@@ -314,8 +346,13 @@ export default function MyPageScreen() {
               {badge && <Text style={styles.menuBadge}>{badge}</Text>}
             </View>
             <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
-          </TouchableOpacity>
+          </Card>
         ))}
+        {healthWithdrawn && !hasHealthInfo && (
+          <Text style={styles.withdrawn} accessibilityLiveRegion="polite">
+            건강정보 동의를 거뒀어요. 다시 입력하려면 위의 «수정»에서 동의해주세요.
+          </Text>
+        )}
 
         {/* 로그아웃 */}
         <TouchableOpacity accessibilityRole="button" style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.7}>
@@ -342,7 +379,7 @@ function InfoCard({ Icon, emoji, label, title, desc }: {
   desc?: string;
 }) {
   return (
-    <View style={styles.infoCard}>
+    <Card style={styles.infoCard}>
       {Icon ? (
         <Icon size={18} color={COLORS.decor} strokeWidth={2} />
       ) : emoji ? (
@@ -351,7 +388,7 @@ function InfoCard({ Icon, emoji, label, title, desc }: {
       <Text style={styles.infoLabel}>{label}</Text>
       <Text style={styles.infoTitle}>{title}</Text>
       {desc && <Text style={styles.infoDesc}>{desc}</Text>}
-    </View>
+    </Card>
   );
 }
 
@@ -364,20 +401,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xxl,
     paddingVertical: SPACING.md,
   },
-  title: { fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.text },
+  title: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text },
 
-  profileCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.lg,
-    backgroundColor: COLORS.card,
-    marginHorizontal: SPACING.xxl,
-    marginTop: SPACING.md,
-    padding: SPACING.xl,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-  },
+  profileCard: { flexDirection: 'row', alignItems: 'center', gap: SPACING.lg, marginHorizontal: SPACING.xxl, marginTop: SPACING.md, padding: SPACING.xl, borderRadius: RADIUS.lg },
   avatar: {
     width: 56,
     height: 56,
@@ -395,15 +421,7 @@ const styles = StyleSheet.create({
   infoEmoji: { fontSize: 18 },
 
   // TTS 카드
-  ttsCard: {
-    backgroundColor: COLORS.card,
-    marginHorizontal: SPACING.xxl,
-    marginBottom: SPACING.md,
-    padding: SPACING.lg,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-  },
+  ttsCard: { marginHorizontal: SPACING.xxl, marginBottom: SPACING.md },
   ttsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -429,7 +447,7 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   ttsSpeedLabel: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, fontWeight: '600' },
-  ttsSpeedValue: { fontSize: FONT_SIZE.sm, color: COLORS.emphasis, fontWeight: '800' },
+  ttsSpeedValue: { fontSize: FONT_SIZE.sm, color: COLORS.emphasis, fontWeight: '700' },
   ttsSlider: { width: '100%', height: 32 },
   ttsSpeedScale: { flexDirection: 'row', justifyContent: 'space-between' },
   ttsSpeedScaleText: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted },
@@ -447,37 +465,19 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.textSecondary },
   editBtn: { fontSize: FONT_SIZE.sm, color: COLORS.action },
 
-  infoCard: {
-    backgroundColor: COLORS.card,
-    marginHorizontal: SPACING.xxl,
-    marginBottom: SPACING.md,
-    padding: SPACING.lg,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-  },
+  infoCard: { marginHorizontal: SPACING.xxl, marginBottom: SPACING.md },
   infoIcon: { marginBottom: 4 },
   infoLabel: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted, marginBottom: 4 },
   infoTitle: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   infoDesc: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, marginTop: 2 },
 
-  menuItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: COLORS.card,
-    marginHorizontal: SPACING.xxl,
-    marginBottom: SPACING.md,
-    padding: SPACING.lg,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-  },
+  menuItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: SPACING.xxl, marginBottom: SPACING.md },
   menuLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.md,
   },
+  withdrawn: { marginHorizontal: SPACING.xxl, marginBottom: SPACING.md, fontSize: FONT_SIZE.sm, color: COLORS.textSecondary },
   menuBadge: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.highlight },
   menuText: {
     fontSize: FONT_SIZE.md,

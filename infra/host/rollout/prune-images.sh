@@ -26,7 +26,7 @@ for name in backend ai-server admin-web; do
     n=$((n + 1))
     [ "$n" -le "$KEEP" ] && continue
     for p in "$@"; do
-      if [ "$ref" = "$REPO/$p" ]; then continue 2; fi
+      if [ "$ref" = "$REPO/${p%@*}" ]; then continue 2; fi   # 지키는 태그에는 @sha256:… 가 붙어 올 수 있다(#1390)
     done
     if docker rmi "$ref" >/dev/null 2>&1; then removed=$((removed + 1)); else failed=$((failed + 1)); fi
   done <<< "$refs"

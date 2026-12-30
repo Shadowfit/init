@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronLeft, Pause, Play } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import MotionCompareView from '@/components/compare/MotionCompareView';
 import TimelineBar, { SEGMENT_COLOR } from '@/components/compare/TimelineBar';
 import type { CompareMode, CompareViewHandle, PositionEvent } from '@/components/compare/types';
@@ -114,7 +115,7 @@ export default function CompareScreen() {
         {/* 상단: 운동 이름 · 점수 · 요약 */}
         <Text style={styles.exerciseName}>{EXERCISE_NAME[recording.exercise]} · 내 동작 3D 비교</Text>
         {comparison && comparison.similarity != null ? (
-          <View style={styles.card}>
+          <Card style={styles.card}>
             <View style={styles.scoreRow}>
               {/* 싱크로율이 아니다 — 앱이 기준 시범과 견준 유사도라 싱크로율의 색·말을 쓰지 않는다(#1549) */}
               <Text style={styles.score}>{comparison.similarity}점</Text>
@@ -127,16 +128,16 @@ export default function CompareScreen() {
               <Text key={f.id} style={styles.body}>• {f.text}</Text>
             )) : <Text style={styles.body}>기준 시범과 전반적으로 비슷하게 움직였어요.</Text>}
             <Text style={styles.footnote}>{comparison.scoring.formula}. {comparison.scoring.note} 기준과 다르다는 것이 곧 위험한 자세라는 뜻은 아니에요.</Text>
-          </View>
+          </Card>
         ) : (
-          <View style={styles.card}>
+          <Card style={styles.card}>
             <Text style={styles.cardTitle}>{comparison ? '비교할 반복이 없어요' : '기준 시범을 불러오는 중…'}</Text>
             <Text style={styles.muted}>
               {comparison
                 ? '횟수가 세어진 반복에서 관절이 충분히 보이는 프레임이 있어야 비교할 수 있어요. 전신이 보이게 서서 다시 해보세요.'
                 : '3D 시범 장면에서 기준 동작을 읽고 있어요.'}
             </Text>
-          </View>
+          </Card>
         )}
         {recording.truncated && (
           <Text style={styles.footnote}>
@@ -153,7 +154,7 @@ export default function CompareScreen() {
 
         {/* 재생 제어 */}
         {payload && (
-          <View style={styles.card}>
+          <Card style={styles.card}>
             <View style={styles.controlRow}>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={playing ? '일시정지' : '재생'} onPress={togglePlay} style={styles.playBtn}>
                 {playing ? <Pause size={20} color={COLORS.onAction} /> : <Play size={20} color={COLORS.onAction} />}
@@ -183,12 +184,12 @@ export default function CompareScreen() {
               <Chip label="1×" active={speed === 1} onPress={() => changeSpeed(1)} />
             </View>
             <Text style={styles.footnote}>빨간 후광은 그 관절의 기준 대비 차이가 큰 곳이에요. 화면을 끌어 돌리고, 두 손가락으로 확대·축소할 수 있어요.</Text>
-          </View>
+          </Card>
         )}
 
         {/* 반복 선택 */}
         {analyzedReps.length > 0 && (
-          <View style={styles.card}>
+          <Card style={styles.card}>
             <Text style={styles.cardTitle}>반복별 보기</Text>
             <View style={styles.chipRow}>
               {analyzedReps.map((r, i) => (
@@ -198,13 +199,13 @@ export default function CompareScreen() {
             {comparison && comparison.reps.filter((r) => r.status === 'skipped').map((r) => (
               <Text key={r.repNumber} style={styles.footnote}>{r.repNumber}회는 제외했어요 — {r.status === 'skipped' ? r.reason : ''}</Text>
             ))}
-          </View>
+          </Card>
         )}
 
         {/* 하단: 관절별 · 구간별 · 문장 피드백 */}
         {rep && (
           <>
-            <View style={styles.card}>
+            <Card style={styles.card}>
               <Text style={styles.cardTitle}>{rep.repNumber}회 · 관절별 차이</Text>
               {rep.metrics.map((m) => (
                 <View key={m.key} style={styles.row}>
@@ -216,9 +217,9 @@ export default function CompareScreen() {
                 </View>
               ))}
               <Text style={styles.footnote}>평균은 DTW 로 정렬한 프레임 쌍의 차이(절댓값)이고, 각도는 카메라 화면 평면에서 잰 값이에요.</Text>
-            </View>
+            </Card>
 
-            <View style={styles.card}>
+            <Card style={styles.card}>
               <Text style={styles.cardTitle}>{rep.repNumber}회 · 동작 구간별</Text>
               <View style={[styles.row, { paddingBottom: 4 }]}>
                 <Text style={[styles.rowLabel, styles.head]}>구간</Text>
@@ -240,9 +241,9 @@ export default function CompareScreen() {
                 );
               })}
               <Text style={styles.footnote}>걸린 시간은 «내 동작 / 시범» 이에요. 시범 속도는 기준 템포일 뿐 정답이 아니에요. 무릎·상체는 기준과의 평균 각도 차이예요.</Text>
-            </View>
+            </Card>
 
-            <View style={styles.card}>
+            <Card style={styles.card}>
               <Text style={styles.cardTitle}>{rep.repNumber}회 · 피드백</Text>
               {repFeedback.map((f) => (
                 <Text key={f.id} style={[styles.body, f.severity === 'info' && { color: COLORS.textSecondary }]}>
@@ -252,7 +253,7 @@ export default function CompareScreen() {
               <Text style={styles.footnote}>
                 사용 프레임 {rep.frames}개 · 보간 {rep.interpolatedFrames}개. 3fps 로 찍은 짧은 동작이라 구간 시간은 ±0.3초 정도 흔들릴 수 있어요.
               </Text>
-            </View>
+            </Card>
           </>
         )}
 
@@ -293,11 +294,11 @@ const styles = StyleSheet.create({
   backButton: { padding: 6 },
   title: { color: COLORS.text, fontSize: FONT_SIZE.xl, fontWeight: '700' },
   center: { flex: 1, padding: SPACING.xl, gap: SPACING.md },
-  exerciseName: { color: COLORS.text, fontSize: FONT_SIZE.xxl, fontWeight: '800', marginBottom: SPACING.sm },
-  card: { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.cardBorder, borderRadius: RADIUS.md, padding: SPACING.lg, marginTop: SPACING.md, gap: 6 },
+  exerciseName: { color: COLORS.text, fontSize: FONT_SIZE.xxl, fontWeight: '700', marginBottom: SPACING.sm },
+  card: { marginTop: SPACING.md, gap: 6 },
   cardTitle: { color: COLORS.text, fontSize: FONT_SIZE.md, fontWeight: '700' },
   scoreRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.lg },
-  score: { fontSize: 44, fontWeight: '800', color: COLORS.text },
+  score: { fontSize: 44, fontWeight: '700', color: COLORS.text },
   body: { color: COLORS.text, fontSize: FONT_SIZE.sm, lineHeight: 21 },
   muted: { color: COLORS.textSecondary, fontSize: FONT_SIZE.sm, lineHeight: 20 },
   footnote: { color: COLORS.textMuted, fontSize: FONT_SIZE.xs, lineHeight: 17, marginTop: 4 },

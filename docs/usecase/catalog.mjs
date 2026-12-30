@@ -60,7 +60,7 @@ export const UC = [
     pre: '없음',
     main: [
       '회원이 로그인 화면에서 «회원가입» 탭을 누릅니다.',
-      '아이디, 이메일, 비밀번호, 성별을 입력하고 이용약관과 개인정보 수집에 동의합니다.',
+      '아이디, 이메일, 비밀번호, 생년월일, 성별을 입력하고 이용약관과 개인정보 수집에 동의합니다.',
       '앱이 가입을 요청합니다. 가입 응답에는 토큰이 없습니다.',
       '앱이 같은 이메일과 비밀번호로 바로 로그인합니다(A-02).',
       '온보딩을 하지 않은 회원이므로 온보딩 화면(A-03)으로 이동합니다.',
@@ -786,13 +786,14 @@ export const UC = [
   {
     id: 'S-05', name: '데이터 점검 · 정리', status: 'backend', actors: ['스케줄러'],
     screen: '(서버 내부)',
-    api: ['ReportPoseRecovery, 매일 03:30', 'DataRuleMonitor · ErasureReplayService, 매일 04:40', 'OrphanFileMonitor, 매일 04:50', 'OutboxRetentionCleaner, 1시간마다'],
+    api: ['ReportPoseRecovery, 매일 03:30', 'DataRuleMonitor · ErasureReplayService, 매일 04:40', 'OrphanFileMonitor, 매일 04:50', 'JudgementDriftMonitor, 매일 04:55', 'OutboxRetentionCleaner, 1시간마다'],
     pre: '없음',
     main: [
       '리포트에 빠진 대표 자세를 원본이 지워지기 전에 채웁니다.',
       '있으면 안 되는 상태의 데이터를 셉니다. 하나라도 있으면 알림을 보냅니다.',
       '백업을 복원해 다시 생긴 탈퇴 회원을 지웁니다.',
       '사진과 영상 파일이 DB 기록과 맞는지 비교합니다.',
+      '최근 7일의 스쿼트 판정이 그 앞 28일과 크게 달라졌으면 알림을 보냅니다.',
       '보낸 지 7일, 실패한 지 90일이 지난 아웃박스 메시지를 지웁니다.',
     ],
     alt: ['데이터 규칙과 파일을 점검할 때는 개수만 세고 지우지 않습니다.'],

@@ -26,7 +26,7 @@
             "url": { "raw": "{{baseUrl}}/member/signup", "host": ["{{baseUrl}}"], "path": ["member", "signup"] },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"shadow_fit_01\",\n  \"email\": \"test@shadowfit.local\",\n  \"password\": \"P@ssw0rd!\",\n  \"sex\": \"MALE\",\n  \"role\": \"USER\"\n}"
+              "raw": "{\n  \"username\": \"shadow_fit_01\",\n  \"email\": \"test@shadowfit.local\",\n  \"password\": \"P@ssw0rd!\",\n  \"sex\": \"MALE\", \"birthDate\": \"2000-01-01\",\n  \"role\": \"USER\"\n}"
             }
           }
         },

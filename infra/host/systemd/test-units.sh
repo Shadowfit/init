@@ -103,12 +103,15 @@ done
 sql <<'SQL' || exit 1
 CREATE TABLE users (id BIGINT PRIMARY KEY, created_at DATETIME, note VARCHAR(2000));
 CREATE TABLE member_erasures (member_id BIGINT PRIMARY KEY, member_created_at DATETIME, erased_at DATETIME);
+CREATE TABLE health_consent_withdrawals (member_id BIGINT PRIMARY KEY, withdrawn_at DATETIME);
 CREATE TABLE flyway_schema_history (installed_rank INT PRIMARY KEY, version VARCHAR(50), success TINYINT);
 CREATE TABLE outbox_events (aggregate_id BIGINT, event_type VARCHAR(50), status VARCHAR(20), created_at DATETIME);
 CREATE TABLE exercise_sessions (member_id BIGINT, start_time DATETIME, status VARCHAR(20));
 CREATE TABLE content_reports (created_at DATETIME, status VARCHAR(20));
+CREATE TABLE job_runs (job_name VARCHAR(64), target_date DATE, status VARCHAR(20));
 INSERT INTO users VALUES (1, '2026-01-01', REPEAT(SHA2('a', 512), 10)), (2, '2026-01-02', REPEAT(SHA2('b', 512), 10));
 INSERT INTO member_erasures VALUES (9, '2026-01-01', '2026-02-01');
+INSERT INTO health_consent_withdrawals VALUES (1, '2026-02-01');
 INSERT INTO flyway_schema_history VALUES (1, '54', 1);
 SELECT SLEEP(0.7);
 SQL
@@ -136,6 +139,7 @@ check "덤프는 root 만 읽는다" "$(stat -c '%a %U' /var/backups/shadowfit/*
 run backup            'BackupSucceeded'
 run binlog-ship       'PUT /test-backup/mysql/binlog/'
 run erasure-export    'PUT /test-backup/mysql/erasures/member_erasures.tsv'
+check "건강정보 동의 철회도 보냈다" "$(sent 'PUT /test-backup/mysql/erasures/health_withdrawals.tsv')" 1
 run files-backup      'PUT /test-backup/mysql/files/feed-photos/a.jpg'
 check "기준 영상도 보냈다" "$(sent 'PUT /test-backup/mysql/files/reference-videos/a.jpg')" 1
 run files-backup      'FilesBackupSucceeded'
@@ -164,6 +168,47 @@ rm -f /var/lib/shadowfit/os-patched.at
 run os-patch          ''
 check "OS 패치 시각이 남는다" "$(grep -cE '^[0-9]+$' /var/lib/shadowfit/os-patched.at)" 1
 
+echo "── 실패하면 알린다"
+nap() { systemctl show -p NRestarts --value "shadowfit-$1.service"; }
+break_unit() { # 유닛 이름, [Service] 에 넣을 줄 — 실제 명령만 바꾸고 나머지 설정은 그대로 둔다
+  local d="/run/systemd/system/shadowfit-$1.service.d"; mkdir -p "$d"; chmod 755 "$d"
+  printf '[Service]\nExecStart=\nExecStartPost=\n%b\n' "$2" > "$d/break.conf"; chmod 644 "$d/break.conf"
+  systemctl daemon-reload; systemctl stop "shadowfit-$1.service"; systemctl reset-failed "shadowfit-$1.service" 2>/dev/null
+}
+notified() { sent 'Action=Publish'; }
+settle() { # 알림 유닛이 끝날 때까지
+  sleep 1
+  for _ in $(seq 30); do [ -n "$(systemctl list-units --state=activating --no-legend 'shadowfit-job-failed@*')" ] || return; sleep 1; done
+}
+rm -rf /var/lib/shadowfit/job-failed
+JOBS="$(cd $REL/infra/host/systemd && ls shadowfit-*.service | grep -v '@' | sed 's/^shadowfit-//; s/\.service$//')"
+for u in $JOBS; do
+  break_unit "$u" 'ExecStart=/bin/false\nRestartSec=100ms'
+  before="$(notified)"
+  # 5분마다 도는 작업은 세 번째부터 알린다
+  times=1; case "$u" in erasure-export|host-metric) times=3 ;; esac
+  for _ in $(seq $times); do systemctl start "shadowfit-$u.service" 2>/dev/null; settle; done
+  # 다시 하는 작업(Restart=on-failure)은 다섯 번을 다 쓴 뒤에 실패가 된다
+  for _ in $(seq 20); do [ "$(systemctl is-failed "shadowfit-$u.service")" = failed ] && break; sleep 0.5; done; settle
+  case "$u" in
+    backup|binlog-ship|files-backup|restore-verify|os-patch|outbox-metric) want=0 ;;   # CloudWatch 알람이 맡는다
+    *) want=1 ;;
+  esac
+  check "$u 실패 → 알림 $want 번 (다시 한 횟수 $(nap "$u"))" "$(( $(notified) - before ))" "$want"
+done
+break_unit weekly-ops-report 'ExecStart=/bin/sleep 60\nTimeoutStartSec=1\nRestart=no'
+rm -rf /var/lib/shadowfit/job-failed; before="$(notified)"
+systemctl start shadowfit-weekly-ops-report.service 2>/dev/null; settle
+check "멈춘 작업을 제한 시간에 끊고 알린다" "$(systemctl show -p Result --value shadowfit-weekly-ops-report.service) $(( $(notified) - before ))" "timeout 1"
+
+echo "── 백업이 도는 동안에는 복원 확인·OS 패치가 기다린다"
+break_unit backup 'ExecStart=/bin/sleep 4'
+for u in restore-verify os-patch; do break_unit "$u" 'ExecStart=/bin/sh -c "systemctl show -p ActiveState --value shadowfit-backup.service"'; done
+systemctl start --no-block shadowfit-backup.service; sleep 1
+systemctl start shadowfit-restore-verify.service shadowfit-os-patch.service
+for u in restore-verify os-patch; do check "$u" "$(journalctl -u "shadowfit-$u.service" -o cat --no-pager | grep -E '^(active|activating|inactive|failed)$' | tail -1)" inactive; done
+rm -f /run/systemd/system/shadowfit-*.service.d/break.conf; systemctl daemon-reload; systemctl reset-failed
+
 echo "── 격리 안에서 못 하는 것 (os-patch 는 격리하지 않아 뺀다)"
 mkdir -p /root/secret && echo x > /root/secret/key
 cat > /usr/local/bin/probe <<'PROBE'
@@ -172,12 +217,13 @@ r() { "$@" >/dev/null 2>&1 && echo 됨 || echo 안됨; }
 echo "PROBE uid0=$([ "$(id -u)" = 0 ] && echo 예 || echo 아니오) etc쓰기=$(r touch /etc/probe) 스크립트쓰기=$(r touch /opt/shadowfit/probe) 사진쓰기=$(r touch /mnt/shadowfit/feed-photos/probe) root폴더=$(r cat /root/secret/key) 비밀값=$(r cat /opt/shadowfit/host.env) 도커=$(r docker ps) cap=$(awk '/CapEff/{print $2}' /proc/self/status)"
 PROBE
 chmod 755 /usr/local/bin/probe
-for u in $(cd $REL/infra/host/systemd && ls shadowfit-*.service | grep -v os-patch | sed 's/^shadowfit-//; s/\.service$//'); do
+CONFINED="$(echo "$JOBS" | grep -v os-patch) job-failed@probe"   # 알림 유닛은 이름을 붙여야 뜬다
+for u in $CONFINED; do
   d="/run/systemd/system/shadowfit-$u.service.d"; mkdir -p "$d"; chmod 755 "$d"
   printf '[Service]\nExecStart=\nExecStartPost=\nExecStart=/usr/local/bin/probe\n' > "$d/probe.conf"; chmod 644 "$d/probe.conf"
 done
 systemctl daemon-reload
-for u in $(cd $REL/infra/host/systemd && ls shadowfit-*.service | grep -v os-patch | sed 's/^shadowfit-//; s/\.service$//'); do
+for u in $CONFINED; do
   systemctl restart "shadowfit-$u.service"; sleep 0.3
   got="$(journalctl -u "shadowfit-$u.service" -o cat --no-pager | sed -n 's/^PROBE //p' | tail -1)"
   case "$u" in

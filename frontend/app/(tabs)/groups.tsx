@@ -5,16 +5,15 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Modal,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { Alert } from '@/utils/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Users, Plus, KeyRound, ChevronRight, Mail, X } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
+import Dialog from '@/components/ui/Dialog';
 import EmptyState from '@/components/ui/EmptyState';
 import LoadError from '@/components/ui/LoadError';
 import Loading from '@/components/ui/Loading';
@@ -134,7 +133,7 @@ function GroupsScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>받은 초대</Text>
             {invitations.map((inv) => (
-              <View key={inv.id} style={styles.inviteCard}>
+              <Card key={inv.id} style={styles.inviteCard}>
                 <Mail size={18} color={COLORS.decor} strokeWidth={2} />
                 <Text style={styles.inviteText} numberOfLines={1}>
                   <Text style={styles.inviteGroup}>{inv.groupName}</Text> 모임에 초대받았어요
@@ -145,7 +144,7 @@ function GroupsScreen() {
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${inv.groupName} 초대 거절`} onPress={() => respondInvitation(inv, false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                   <X size={18} color={COLORS.textMuted} strokeWidth={2} />
                 </TouchableOpacity>
-              </View>
+              </Card>
             ))}
           </View>
         )}
@@ -165,11 +164,9 @@ function GroupsScreen() {
             <EmptyState Icon={Users} title="아직 참여한 모임이 없어요" message="모임을 만들거나 친구의 초대 코드로 참여해보세요" />
           ) : (
             groups?.map((g) => (
-              <TouchableOpacity
-                accessibilityRole="button"
+              <Card
                 key={g.id}
                 style={styles.groupCard}
-                activeOpacity={0.8}
                 onPress={() => router.push(`/group/${g.id}`)}
               >
                 <View style={styles.groupIcon}>
@@ -180,7 +177,7 @@ function GroupsScreen() {
                   {!!g.description && <Text style={styles.groupDesc} numberOfLines={1}>{g.description}</Text>}
                 </View>
                 <ChevronRight size={18} color={COLORS.textMuted} strokeWidth={2} />
-              </TouchableOpacity>
+              </Card>
             ))
           )}
         </View>
@@ -202,48 +199,42 @@ function GroupsScreen() {
       </ScrollView>
 
       {/* 만들기 / 코드 참여 시트 */}
-      <Modal visible={sheet !== null} transparent animationType="fade" onRequestClose={closeSheet}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
-          <View style={styles.sheet}>
-            <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>{sheet === 'create' ? '모임 만들기' : '초대 코드로 참여'}</Text>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기" onPress={closeSheet} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                <X size={22} color={COLORS.textSecondary} strokeWidth={2} />
-              </TouchableOpacity>
-            </View>
-
-            {sheet === 'create' ? (
-              <>
-                <Input label="모임 이름" placeholder="예: 우리 진짜 거북목 되지 말자" value={name} onChangeText={setName} error={formError} maxLength={50} containerStyle={styles.field} />
-                <Input label="한 줄 소개 (선택)" placeholder="모임을 소개해주세요" value={description} onChangeText={setDescription} maxLength={200} containerStyle={styles.field} />
-              </>
-            ) : (
-              <Input
-                label="초대 코드"
-                placeholder="8자리 코드"
-                value={code}
-                onChangeText={setCode}
-                error={formError}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                maxLength={12}
-                containerStyle={styles.field}
-              />
-            )}
-
-            {/* §3-G 가입 = 동의 고지 — 같은 모임 사람에게 출석 여부·연속일수가 보인다 */}
-            <Text style={styles.notice}>
-              참여하면 모임 사람들에게 내 출석 여부와 연속 운동일수가 보여요. 자세 점수·운동 상세는 공개되지 않아요.
-            </Text>
-
-            <Button
-              title={sheet === 'create' ? '만들기' : '참여하기'}
-              loading={submitting}
-              onPress={sheet === 'create' ? handleCreate : handleJoin}
-            />
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      <Dialog
+        visible={sheet !== null}
+        title={sheet === 'create' ? '모임 만들기' : '초대 코드로 참여'}
+        onClose={closeSheet}
+        busy={submitting}
+        footer={
+          <Button
+            title={sheet === 'create' ? '만들기' : '참여하기'}
+            loading={submitting}
+            onPress={sheet === 'create' ? handleCreate : handleJoin}
+          />
+        }
+      >
+        {sheet === 'create' ? (
+          <>
+            <Input label="모임 이름" placeholder="예: 우리 진짜 거북목 되지 말자" value={name} onChangeText={setName} error={formError} maxLength={50} containerStyle={styles.field} />
+            <Input label="한 줄 소개 (선택)" placeholder="모임을 소개해주세요" value={description} onChangeText={setDescription} maxLength={200} containerStyle={styles.field} />
+          </>
+        ) : (
+          <Input
+            label="초대 코드"
+            placeholder="8자리 코드"
+            value={code}
+            onChangeText={setCode}
+            error={formError}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            maxLength={12}
+            containerStyle={styles.field}
+          />
+        )}
+        {/* §3-G 가입 = 동의 고지 — 같은 모임 사람에게 출석 여부·연속일수가 보인다 */}
+        <Text style={styles.notice}>
+          참여하면 모임 사람들에게 내 출석 여부와 연속 운동일수가 보여요. 자세 점수·운동 상세는 공개되지 않아요.
+        </Text>
+      </Dialog>
     </SafeAreaView>
   );
 }
@@ -252,38 +243,18 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   scroll: { paddingBottom: SPACING.xxxl },
   header: { paddingHorizontal: SPACING.xxl, paddingVertical: SPACING.md },
-  title: { fontSize: FONT_SIZE.xl, fontWeight: '800', color: COLORS.text },
+  title: { fontSize: FONT_SIZE.xl, fontWeight: '700', color: COLORS.text },
   subtitle: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginTop: 2 },
   section: { paddingHorizontal: SPACING.xxl, marginTop: SPACING.lg },
   sectionTitle: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text, marginBottom: SPACING.sm },
 
-  inviteCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.highlight,
-    padding: SPACING.md,
-    marginBottom: SPACING.sm,
-  },
+  inviteCard: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, padding: SPACING.md, marginBottom: SPACING.sm },
   inviteText: { flex: 1, fontSize: FONT_SIZE.sm, color: COLORS.textSecondary },
   inviteGroup: { fontWeight: '700', color: COLORS.text },
   inviteBtn: { backgroundColor: COLORS.action, borderRadius: RADIUS.full, paddingHorizontal: SPACING.md, paddingVertical: 6 },
   inviteBtnText: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.onAction },
 
-  groupCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    padding: SPACING.lg,
-    marginBottom: SPACING.sm,
-  },
+  groupCard: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, marginBottom: SPACING.sm },
   groupIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.decorSurface, alignItems: 'center', justifyContent: 'center' },
   groupInfo: { flex: 1 },
   groupName: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
@@ -291,10 +262,6 @@ const styles = StyleSheet.create({
 
   actions: { paddingHorizontal: SPACING.xxl, marginTop: SPACING.xl, gap: SPACING.sm },
 
-  backdrop: { flex: 1, backgroundColor: COLORS.overlay, justifyContent: 'center', paddingHorizontal: SPACING.xl },
-  sheet: { backgroundColor: COLORS.surface, borderRadius: RADIUS.xl, borderWidth: 1, borderColor: COLORS.cardBorder, padding: SPACING.xl },
-  sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.lg },
-  sheetTitle: { fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.text },
   field: { marginBottom: SPACING.md },
-  notice: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted, lineHeight: 18, marginBottom: SPACING.lg },
+  notice: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted, lineHeight: 18 },
 });

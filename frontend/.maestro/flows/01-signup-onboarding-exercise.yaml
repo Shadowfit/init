@@ -43,6 +43,13 @@ tags:
     id: "signup-password-confirm"
 - inputText: ${E2E_PASSWORD}
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "signup-birth-date"
+- tapOn:
+    id: "signup-birth-date"
+- inputText: "20000131"
+- hideKeyboard
 
 - scrollUntilVisible:
     element:

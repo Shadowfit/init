@@ -16,11 +16,9 @@ import time
 
 from pydantic_core import from_json
 
-import grpc
 from google.protobuf.timestamp_pb2 import Timestamp
 
 import exercise_pb2
-import exercise_pb2_grpc
 from app.config import settings
 from app.core.rule_version import judgement_rule
 from app.core.analyzer_registry import get_rule, resolve_exercise_type, supported_exercise_types
@@ -28,6 +26,7 @@ from app.core.angle_calculator import extract_angles
 from app.core.dtw_calculator import resolve_sync_thresholds
 from app.grpc import spring_client
 from app.core.reference_extraction import REFERENCE_MSG_UNEXPECTED_PREFIX, ReferenceExtractionError
+from app.grpc import transport as grpc
 from app.grpc.callback_pool import CallbackPool
 from app.grpc.correlation import ensure_correlation_id
 from app.grpc.correlation import wrap as correlation_wrap
@@ -101,7 +100,7 @@ def _resolve_request_sync_thresholds(request, session_id: int, where: str) -> tu
     return good, warn
 
 
-class ExerciseServicer(exercise_pb2_grpc.ExerciseServiceServicer):
+class ExerciseServicer:
 
     def StartAnalysis(self, request, context):
         """[Spring → FastAPI] 운동 분석 세션 시작."""
@@ -290,6 +289,8 @@ class ExerciseServicer(exercise_pb2_grpc.ExerciseServiceServicer):
             initial_rejected_count=max(0, request.initial_rejected_count),
         )
 
+        with state.state_lock:
+            state.frames_whole = False
         if already_active:
             # 상태는 그대로 두되, 앱이 새로 떠 촬영 시계가 바뀌었을 수 있으니 다음 묶음에서 확인하게 한다.
             with state.state_lock:
@@ -308,6 +309,7 @@ class ExerciseServicer(exercise_pb2_grpc.ExerciseServiceServicer):
             # 중복 호출·재시도만으로 시각이 앞으로 튄다. create_if_absent 가 상태를 보존하는 이유와
             # 같은 이유다.
             state.elapsed_offset_sec = elapsed_sec
+            state.first_rep_number = initial_rep_count + 1
             # 앞 회차는 지금과 다른 코드나 기준으로 판정했을 수 있다. 한 규칙으로 적으면 틀리므로 모름으로 둔다.
             # 보관 파일로만 알게 된 회차도 앞 프로세스가 판정한 것이다.
             if initial_rep_count > 0 or request.initial_rejected_count > 0:
@@ -595,6 +597,7 @@ def _complete_kwargs(state) -> dict:
         measurement_status = state.measurement_status
         analysis_source = state.input_source
         pose_model = state.pose_model
+        frames = (state.received_frame_count, max(0, state.judged_frame_count), state.frames_whole)
 
     if not reps:
         avg = max_v = min_v = 0.0
@@ -622,6 +625,9 @@ def _complete_kwargs(state) -> dict:
         pose_model=pose_model,
         # 이 세션을 판정한 규칙. 기준값은 세션이 시작·재부착할 때 받은 것이라 도중에 관리자가 바꿔도 달라지지 않는다.
         judgement_rule=judgement_rule(state.sync_good_threshold, state.sync_warn_threshold) if state.judged_by_one_rule else "",
+        # 단계별 숫자(#1454)
+        frames=frames,
+        first_rep_number=state.first_rep_number,
     )
 
 

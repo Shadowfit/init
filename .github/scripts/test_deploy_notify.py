@@ -37,6 +37,10 @@ class BuildTest(unittest.TestCase):
         self.assertIn("중단 시간: backend 41초", dn.build({"OUTCOME": "success", "DOWNTIME": "backend 41초 · ai 9초"})["text"])
         self.assertNotIn("중단", dn.build({"OUTCOME": "success", "DOWNTIME": ""})["text"])
 
+    def test_recreated(self):
+        self.assertIn("다시 만들어진 컨테이너: shadowfit-mysql", dn.build({"OUTCOME": "success", "RECREATED": "shadowfit-mysql"})["text"])
+        self.assertNotIn("다시 만들어진", dn.build({"OUTCOME": "success", "RECREATED": ""})["text"])
+
     def test_success_lists_changed_images_short_and_prs(self):
         t = dn.build({"OUTCOME": "success", "BACKEND": SHA, "COMMITS": "#1052 feat(ops): 파티션 감시\n#1051 docs\n",
                       "RUN_URL": "https://github.com/x/y/actions/runs/1"})["text"]

@@ -20,6 +20,8 @@
   11. 백엔드·MySQL 의 stop_grace_period 가 Spring 의 웹 종료 대기(기본 30초)보다 길다 — 짧으면 종료 도중 SIGKILL 된다.
   12. 모든 서비스가 리눅스 권한을 전부 빼고(cap_drop: ALL) ALLOWED_CAPS 에 적은 것만 되돌린다. no-new-privileges 와 읽기 전용 파일 시스템도 본다.
   13. 서비스가 붙은 네트워크가 ALLOWED_NETWORKS 와 같고, INTERNAL_NETWORKS 는 바깥으로 못 나간다(internal: true).
+  16. deploy.sh 의 덮어쓰기 파일까지 합치면 릴리스 폴더 안의 파일을 마운트하는 서비스가 없다. 있으면 배포마다 경로가 바뀌어
+      그 컨테이너가 다시 만들어진다(#1595, docs/postmortem).
 
 허용 포트를 일부러 바꿀 때는 아래 ALLOWED_PUBLISHED 를 같이 고친다 — 그것이 이 점검의 목적이다(조용히 바뀌지 않게).
 
@@ -29,6 +31,7 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -97,6 +100,8 @@ ALLOWED_NETWORKS = {
     "shadowfit-backend-surge": _BACKEND_NETWORKS,
     "mysql": {"internal-db"},
 }
+DEPLOY_SCRIPT = "infra/host/deploy.sh"
+USER_DATA = "infra/terraform/user_data.sh.tftpl"   # 서버의 host.env 를 만든다
 HEAP_DUMP_CLEANUP = "infra/host/tmpfiles/shadowfit-heapdump.conf"
 INTERNAL_NETWORKS = {"internal-ai", "internal-db"}
 
@@ -147,14 +152,14 @@ def dummy(name):
 REFERENCED = set()
 
 
-def run_config(env_extra, empty_env_file):
+def run_config(env_extra, empty_env_file, *files):
     """docker compose config 를 호스트 환경·.env 에 영향받지 않게 돌린다. (returncode, stdout, stderr)"""
     # 호스트 환경은 그대로 두되(도커 플러그인·설정 경로가 거기 있다) compose 파일이 참조하는 변수만 지운다 —
     # 개발자 PC·러너에 우연히 설정된 값 때문에 «필수 가드» 가 통과로 보이는 것을 막는다.
     env = {k: v for k, v in os.environ.items() if k not in REFERENCED}
     env.update(env_extra)
     # --env-file 로 빈 파일을 주면 프로젝트 디렉터리의 .env 를 읽지 않는다.
-    cmd = ["docker", "compose", "--env-file", empty_env_file, "-f", COMPOSE, "config", "--format", "json"]
+    cmd = ["docker", "compose", "--env-file", empty_env_file, *(files or ("-f", COMPOSE)), "config", "--format", "json"]
     p = subprocess.run(cmd, env=env, capture_output=True, text=True)
     return p.returncode, p.stdout, p.stderr
 
@@ -304,6 +309,7 @@ def main():
                 ok(f"{name}={path} 는 볼륨 안")
         check_hardening(full, empty_env)
         check_networks(full, empty_env)
+        check_release_mounts(full, empty_env)
         check_db_accounts(full, empty_env)
         check_heap_dump(cfg)
         check_pinned_images()
@@ -414,6 +420,59 @@ def check_networks(full, empty_env):
         fail(f"shadowfit-backend-surge: {missing} 에 shadowfit-backend 별칭이 없다")
     else:
         ok("여벌 백엔드가 모든 네트워크에서 shadowfit-backend 로 불린다")
+
+
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def deploy_override(release, out_dir):
+    """deploy.sh 의 write_override 를 그대로 돌려 덮어쓰기 파일을 만든다. 손으로 베끼면 deploy.sh 와 어긋난다."""
+    script = read(DEPLOY_SCRIPT)
+    func = re.search(r"^write_override\(\) \{\n.*?^\}\n", script, re.M | re.S)
+    # pin_conf 를 거친 변수만 고정 경로를 받는다. 거치지 않은 변수는 비어서 아래 해석이 실패한다.
+    pinned = re.findall(r'^(\w+)="\$\(pin_conf ', script, re.M)
+    if not func or not pinned:
+        return None
+    env = {**os.environ, "ROOT": out_dir, "REL": release, "IMAGE_REPO": "example",
+           **{name: f"/opt/shadowfit/conf/{name}" for name in pinned}}
+    subprocess.run([shutil.which("bash") or "bash", "-c", func.group(0) + "write_override b a w"], env=env, check=True)
+    return os.path.join(out_dir, "override.yml")
+
+
+def check_release_mounts(full, empty_env):
+    """16. 릴리스 폴더(배포마다 새로 생긴다) 안의 파일을 마운트하는 서비스가 없다."""
+    print("\n16. 배포마다 바뀌는 릴리스 폴더를 마운트하지 않는다")
+    # 서버는 host.env 로 받는 폴더 경로. 안 주면 compose 의 상대 경로 기본값이 잡힌다.
+    host_dirs = dict(re.findall(r"^([A-Z_]+_DIR)=(/\S+)$", read(USER_DATA), re.M))
+    with tempfile.TemporaryDirectory() as tmp:
+        release = os.path.join(os.path.realpath(tmp), "release")
+        os.mkdir(release)
+        override = deploy_override(release.replace(os.sep, "/"), tmp.replace(os.sep, "/"))
+        if not override:
+            fail(f"{DEPLOY_SCRIPT} 에서 write_override 나 pin_conf 를 못 찾았다 — 이 점검을 같이 고칠 것")
+            return
+        rc, out, err = run_config({**full, **host_dirs, "COMPOSE_PROFILES": "admin,surge"}, empty_env,
+                                  "--project-directory", release, "-f", COMPOSE, "-f", override)
+    if rc != 0:
+        fail(f"덮어쓰기 파일과 합쳐 해석하지 못했다: {err.strip()[:300]}")
+        return
+    cfg = json.loads(out)
+    # configs·secrets 의 file 도 바인드 마운트로 들어간다.
+    mounts = [(svc, v["source"], v.get("target")) for svc, body in cfg["services"].items()
+              for v in body.get("volumes") or [] if v.get("type") == "bind"]
+    mounts += [(f"{kind}.{name}", c["file"], "-") for kind in ("configs", "secrets")
+               for name, c in (cfg.get(kind) or {}).items() if c.get("file")]
+    inside = [(svc, os.path.relpath(src, release), target) for svc, src, target in mounts
+              if os.path.normcase(os.path.normpath(src)).startswith(os.path.normcase(release))]
+    for svc, src, target in inside:
+        fail(f"{svc}: ./{src.replace(os.sep, '/')} → {target} — 배포마다 컨테이너가 다시 만들어진다. "
+             f"{DEPLOY_SCRIPT} 에서 pin_conf 를 거치고 write_override 에 넣을 것")
+    if not mounts:
+        fail("바인드 마운트를 하나도 못 읽었다 — compose 출력 모양이 바뀌었는지 볼 것")
+    elif not inside:
+        ok(f"바인드 마운트 {len(mounts)}개 모두 릴리스 폴더 밖")
 
 
 # 우리가 만든 이미지(CI 가 굽는 것)는 IMAGE_TAG 로 커밋에 묶이므로 9번 대상이 아니다.

@@ -9,6 +9,7 @@ import sys
 import types
 import unittest
 import urllib.error
+from datetime import datetime
 from email.message import Message
 from pathlib import Path
 from unittest import mock
@@ -45,6 +46,35 @@ class FormatTest(unittest.TestCase):
 
     def test_missing_fields_do_not_crash(self):
         self.assertIn("(이름 없음)", fw.format_message({}))
+
+
+class MaintenanceTest(unittest.TestCase):
+    ENV = {"SERVICE_STATUS_URL": "https://api.example.test/service-status.json"}
+    BODY = b'{"startsAt":"2027-01-05T02:00:00+09:00","endsAt":"2027-01-05T03:00:00+09:00"}'
+
+    def at(self, utc, body=BODY, error=None):
+        res = mock.MagicMock()
+        res.__enter__.return_value.read.return_value = body
+        with mock.patch.dict(os.environ, self.ENV), \
+                mock.patch.object(fw.urllib.request, "urlopen", return_value=res, side_effect=error):
+            return fw.in_maintenance(datetime.fromisoformat(utc))
+
+    def test_only_between_start_and_end(self):
+        self.assertFalse(self.at("2027-01-04T16:59:59+00:00"))
+        self.assertTrue(self.at("2027-01-04T17:00:00+00:00"))
+        self.assertFalse(self.at("2027-01-04T18:00:00+00:00"))
+
+    def test_unreadable_is_not_maintenance(self):
+        now = "2027-01-04T17:30:00+00:00"
+        self.assertFalse(self.at(now, body=b"<html>"))
+        self.assertFalse(self.at(now, body=b"{}"))
+        self.assertFalse(self.at(now, error=OSError("down")))
+        self.assertFalse(fw.in_maintenance(datetime.fromisoformat(now)))
+
+    def test_quiet_message_is_still_sent(self):
+        discord = "https://discord.com/api/webhooks/1/x"
+        self.assertEqual(fw.build_payload(discord, "x", True), {"content": "🔧 점검 중 — x", "flags": 4096})
+        self.assertEqual(fw.build_payload(discord, "x"), {"content": "x"})
 
 
 class RunbookLinkTest(unittest.TestCase):

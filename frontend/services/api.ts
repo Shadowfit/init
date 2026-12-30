@@ -6,8 +6,11 @@ import { router } from 'expo-router';
 import { currentSessionVersion } from './sessionVersion';
 import { metroProxyOrigin } from './devProxy';
 import { isTransientFailure } from './transientFailure';
+import { checkServiceStatus } from '@/lib/serviceStatus';
 import { suspendedMessage } from './accountSuspended';
+import { noteServerError } from './lastError';
 import { Alert } from '@/utils/alert';
+import { rememberRequestId } from '@/utils/sentryEvent';
 
 // Expo dev 모드에서는 Metro 가 알려주는 호스트(=PC LAN IP)를 자동으로 사용한다.
 // 안드로이드 에뮬레이터는 호스트 PC 를 10.0.2.2 로 봐야 하므로 별도 처리.
@@ -205,7 +208,9 @@ async function endSuspendedSession(message: string): Promise<void> {
 function attachRequestNumber(error: unknown): void {
   const response = (error as Partial<AxiosError<{ message?: unknown }>> | undefined)?.response;
   const id = response?.headers?.['x-request-id'];
-  if (!id || response.status < 500 || typeof response.data?.message !== 'string') return;
+  if (!id || response.status < 500) return;
+  noteServerError(String(id));
+  if (typeof response.data?.message !== 'string') return;
   response.data = { ...response.data, message: `${response.data.message}\n문의 번호: ${id}` };
 }
 
@@ -217,9 +222,15 @@ function attachRequestNumber(error: unknown): void {
 // 단, "로그인/회원가입 자체"의 401 은 잘못된 비번을 알려야 하니 처리하지 않음
 //   → Authorization 헤더가 실제로 첨부됐던 요청에서만 동작
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    rememberRequestId(response.headers);
+    return response;
+  },
   async (error) => {
+    rememberRequestId(error.response?.headers);
     attachRequestNumber(error);
+    // 서버 문제로 실패했으면 점검 중인지 본다. 안내는 화면 위 배너가 한다.
+    if (isTransientFailure(error)) void checkServiceStatus();
     const status = error.response?.status;
     const config = error.config;
     const hadAuthHeader = !!config?.headers?.Authorization;

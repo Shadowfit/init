@@ -20,6 +20,7 @@ import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 import Checkbox from '@/components/ui/Checkbox';
 import { CONSENT_VERSION } from '@/constants/consent';
+import { parseBirthDate } from '@/utils/birthDate';
 import { openLegalDocument } from '@/utils/legalLinks';
 import { useAuthStore } from '@/stores/authStore';
 import {
@@ -34,6 +35,7 @@ import {
   Rocket,
   ClipboardList,
   Megaphone,
+  CalendarDays,
   type LucideIcon,
 } from '@/components/ui/icons';
 import { errorShape } from '@/utils/apiError';
@@ -170,7 +172,7 @@ function LoginForm() {
         testID="login-password"
       />
       <Button
-        title="로그인  →"
+        title="로그인"
         onPress={handleLogin}
         testID="login-submit"
         loading={loading}
@@ -208,12 +210,14 @@ function SignupForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
+  const [birthDate, setBirthDate] = useState('');
   const [sex, setSex] = useState<SexOption>('NONE');
   const [errors, setErrors] = useState<{
     username?: string;
     email?: string;
     password?: string;
     passwordConfirm?: string;
+    birthDate?: string;
     consent?: string;
   }>({});
   const [loading, setLoading] = useState(false);
@@ -232,6 +236,7 @@ function SignupForm() {
     else if (password.length < 6) newErrors.password = '6자 이상 입력해주세요';
     if (password !== passwordConfirm)
       newErrors.passwordConfirm = '비밀번호가 서로 달라요';
+    if (!parseBirthDate(birthDate)) newErrors.birthDate = '생년월일 8자리를 입력해주세요 (예: 20000131)';
     if (!agreeTerms || !agreePrivacy)
       newErrors.consent = '필수 약관에 모두 동의해야 가입할 수 있어요';
     setErrors(newErrors);
@@ -247,6 +252,7 @@ function SignupForm() {
         email: email.trim(),
         password,
         sex,
+        birthDate: parseBirthDate(birthDate)!, // validate 를 지나야 여기 온다
         consents: [
           { type: 'TERMS', version: CONSENT_VERSION.TERMS },
           { type: 'PRIVACY', version: CONSENT_VERSION.PRIVACY },
@@ -259,6 +265,11 @@ function SignupForm() {
       if (e.response?.data?.code === 'M001') {
         const { message } = e.response.data;
         setErrors((prev) => ({ ...prev, username: message }));
+        return;
+      }
+      if (e.response?.data?.code === 'U012') {
+        const { message } = e.response.data;
+        setErrors((prev) => ({ ...prev, birthDate: message }));
         return;
       }
       const msg =
@@ -327,6 +338,20 @@ function SignupForm() {
         testID="signup-password-confirm"
       />
 
+      <Input
+        label="생년월일"
+        icon={CalendarDays}
+        placeholder="예: 20000131"
+        value={birthDate}
+        onChangeText={setBirthDate}
+        error={errors.birthDate}
+        keyboardType="number-pad"
+        maxLength={10}
+        containerStyle={styles.birthDateInput}
+        testID="signup-birth-date"
+      />
+      <Text style={styles.birthDateHint}>만 14세 이상인지 확인하는 데만 쓰고 저장하지 않아요.</Text>
+
       <Text style={styles.fieldLabel}>성별</Text>
       <View style={styles.sexRow}>
         {SEX_OPTIONS.map((opt) => (
@@ -380,11 +405,10 @@ function SignupForm() {
           error={!!errors.consent}
         />
         {errors.consent ? <Text style={styles.consentError}>{errors.consent}</Text> : null}
-        <Text style={styles.consentHint}>만 14세 이상만 가입할 수 있어요.</Text>
       </View>
 
       <Button
-        title="회원가입  →"
+        title="회원가입"
         onPress={handleSignup}
         testID="signup-submit"
         loading={loading}
@@ -419,7 +443,7 @@ const styles = StyleSheet.create({
   },
   logoTitle: {
     fontSize: FONT_SIZE.title,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.text,
     letterSpacing: 1,
   },
@@ -435,6 +459,14 @@ const styles = StyleSheet.create({
   },
   inputGap: {
     marginBottom: SPACING.lg,
+  },
+  birthDateInput: {
+    marginBottom: SPACING.xs,
+  },
+  birthDateHint: {
+    marginBottom: SPACING.lg,
+    fontSize: FONT_SIZE.xs,
+    color: COLORS.textMuted,
   },
   submitBtn: {
     marginTop: SPACING.lg,

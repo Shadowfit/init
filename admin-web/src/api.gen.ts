@@ -47,6 +47,66 @@ export interface paths {
         patch: operations["updateCategory"];
         trace?: never;
     };
+    "/admin/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 판정 설정 변경 이력
+         * @description 최근 것부터. 판정 기준, AI 분석 켜기·끄기, 기준 동작을 바꾼 것이 남는다.
+         */
+        get: operations["list_6"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/changes/{id}/reason": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 바꾼 이유 적기
+         * @description 급하게 바꾼 것은 나중에 적는다. 다시 적으면 덮어쓴다. 없는 기록 404(AC001).
+         */
+        put: operations["writeReason"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/daily-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 작업별 최근 결과
+         * @description 오늘부터 거꾸로 days 일(1~31). 실행이 없던 날은 MISSED 다.
+         */
+        get: operations["recent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/exercises": {
         parameters: {
             query?: never;
@@ -309,6 +369,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/inquiries/causes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 한 달 동안 온 문의의 원인별 수와 걸린 시간
+         * @description month 는 yyyy-MM. 없으면 이번 달.
+         */
+        get: operations["causes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/inquiries/{id}/answer": {
         parameters: {
             query?: never;
@@ -322,6 +402,26 @@ export interface paths {
          * @description 고친 답변도 회원에게 «답변 도착» 으로 다시 보인다. 없는 문의 404(IQ002).
          */
         put: operations["answer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inquiries/{id}/triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 원인·이슈 번호·해결 여부만 바꾸기
+         * @description 답변은 그대로라 회원에게 «답변 도착» 이 다시 뜨지 않는다. 없는 문의 404(IQ002).
+         */
+        put: operations["triage"];
         post?: never;
         delete?: never;
         options?: never;
@@ -365,7 +465,7 @@ export interface paths {
         post?: never;
         /**
          * 회원 삭제
-         * @description 메일로 받은 계정 삭제 요청을 처리한다. 사용자 탈퇴와 같은 삭제를 하고 되돌릴 수 없다. 본문 confirmEmail 이 회원 이메일과 다르면 400(U008), 관리자 계정이면 409(U009), 운동 중이면 409(W010), 멤버가 남은 그룹장이면 409(G010).
+         * @description 메일로 받은 계정 삭제 요청을 처리한다. 사용자 탈퇴와 같은 삭제를 하고 되돌릴 수 없다. 본문 confirmEmail 이 회원 이메일과 다르면 400(U008), 관리자 계정이면 409(U009), 운동 중이면 409(W010), 멤버가 남은 그룹장이면 409(G010). 단 정지 중인 회원은 그룹장을 다른 멤버에게 넘기고 삭제한다.
          */
         delete: operations["deleteMember"];
         options?: never;
@@ -593,6 +693,46 @@ export interface paths {
          * @description 필터 4종(상태·운동종목·기간·회원검색어)의 임의 조합으로 조회한다. 기본 정렬은 시작시각 최신순이며, 페이지 크기는 최대 100 으로 제한된다.
          */
         get: operations["searchSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/sessions/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 전달 중 빠진 세션 요약
+         * @description 최근 며칠 동안 완료된 세션을 휴대폰→AI→백엔드→DB 구간별로 맞춰 본 결과. days 는 1~90.
+         */
+        get: operations["getDelivery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/sessions/{sessionId}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 운동 한 건의 시간표
+         * @description 문의에 답할 때 본다(#1508). 관절 좌표와 몸 정보는 없다. 누가 열었는지 서버 로그에 남는다. 없는 세션 404(W003).
+         */
+        get: operations["timeline"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1513,6 +1653,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/member/consents/health-info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * 건강정보 동의 거두기
+         * @description 키·몸무게·운동 수준과 지난 운동의 칼로리를 지운다. 운동 횟수·싱크로율·시간은 남고 운동은 계속할 수 있다. 다시 동의하기 전에는 건강정보 저장을 400(U007)으로 거절한다. 여러 번 불러도 같다(멱등).
+         */
+        delete: operations["withdrawHealthInfo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/member/login": {
         parameters: {
             query?: never;
@@ -2097,7 +2257,7 @@ export interface paths {
         head?: never;
         /**
          * 세션 종료 (사용자 명시 / 목표 달성 자동)
-         * @description 클라가 운동 종료 시 호출 → endTime 기록 + AI gRPC 통보. 본인 세션 아니면 403, 이미 종료된 세션 재호출은 멱등 (200 OK).
+         * @description 클라가 운동 종료 시 호출 → endTime 기록 + AI gRPC 통보. 본인 세션 아니면 403, 이미 종료된 세션 재호출은 멱등 (200 OK). 본문은 앱이 센 프레임 수이고 없어도 된다.
          */
         patch: operations["endSession"];
         trace?: never;
@@ -2260,6 +2420,23 @@ export interface components {
              */
             weekStart: string;
         };
+        AdminChangeDto: {
+            /** Format: date-time */
+            changedAt: string;
+            /** @description 바꾼 관리자 */
+            changedBy: string | null;
+            /** Format: int64 */
+            exerciseId: number;
+            /** Format: int64 */
+            id: number;
+            /** @description 이유. null = 아직 안 적음 */
+            reason: string | null;
+            /** @description 무엇을 무엇으로 바꿨나 */
+            summary: string;
+        };
+        AdminChangeReasonDto: {
+            reason: string;
+        };
         /** @description 관리자 대시보드 — 커뮤니티 지표 */
         AdminCommunityStatsDto: {
             /**
@@ -2287,6 +2464,15 @@ export interface components {
              * @description 오늘 보낸 재촉 수
              */
             todayNudgeCount: number;
+        };
+        /** @description 하루 한 번 도는 작업 하나와 최근 날짜별 결과 (#1453) */
+        AdminDailyJobDto: {
+            /** @description 최근 날짜부터 */
+            days: components["schemas"]["JobDay"][];
+            /** @description 작업 이름 */
+            jobName: string;
+            /** @description 화면에 보일 이름 */
+            label: string;
         };
         /** @description 관리자 대시보드 — 하루치 추이 */
         AdminDailyStatDto: {
@@ -2496,14 +2682,28 @@ export interface components {
             answeredBy: string | null;
             /** @enum {string} */
             category: "ACCOUNT" | "WORKOUT" | "BUG" | "SUGGESTION" | "OTHER";
+            /**
+             * @description 관리자가 고른 원인. null = 아직 안 고름
+             * @enum {string|null}
+             */
+            cause: "USAGE" | "BUG" | "REQUEST" | "ACCOUNT" | "UNKNOWN" | null;
             content: string;
             /** Format: date-time */
             createdAt: string;
+            /** @description 회원이 함께 보낸 기기 정보 */
+            diagnostics: components["schemas"]["InquiryDiagnostics"];
             email: string;
             /** Format: int64 */
             id: number;
+            /**
+             * Format: int32
+             * @description 이어진 GitHub 이슈 번호
+             */
+            issueNumber: number | null;
             /** Format: int64 */
             memberId: number;
+            /** @description 원인까지 해결됐다 */
+            resolved: boolean;
             username: string;
         };
         AdminMemberDeleteRequestDto: {
@@ -2799,6 +2999,43 @@ export interface components {
             /** @description FEED_POST: 캡션, CHEER: 응원 문구, MEMBER: 닉네임 */
             text: string;
         };
+        /** @description 최근 세션이 휴대폰에서 DB 까지 오는 동안 빠진 구간별 세션 수 */
+        AdminSessionDeliveryDto: {
+            /**
+             * Format: int64
+             * @description AI→백엔드에서 빠진 세션
+             */
+            aiToBackend: number;
+            /**
+             * Format: int64
+             * @description 백엔드→DB 에서 빠진 세션
+             */
+            backendToDb: number;
+            /** Format: int32 */
+            days: number;
+            /**
+             * Format: int64
+             * @description 프레임이나 회차가 빠진 세션
+             */
+            lost: number;
+            /**
+             * Format: int64
+             * @description 빠진 것이 없는 세션
+             */
+            ok: number;
+            /**
+             * Format: int64
+             * @description 휴대폰→AI 에서 빠진 세션
+             */
+            phoneToAi: number;
+            /** @description 빠진 것이 있는 최근 세션 */
+            recent: components["schemas"]["LostSession"][];
+            /**
+             * Format: int64
+             * @description 비교할 숫자가 모자란 세션(옛 앱, 이어하기 등)
+             */
+            unknown: number;
+        };
         /** @description 관리자 세션 목록 항목 */
         AdminSessionListItemDto: {
             /**
@@ -2886,6 +3123,29 @@ export interface components {
              * @enum {string}
              */
             status?: "IN_PROGRESS" | "COMPLETED" | "CANCELLED" | "FAILED";
+        };
+        AdminSessionTimelineDto: {
+            /**
+             * @description 왜 끝났나. 근거가 남아 있지 않으면 UNKNOWN — 추측하지 않는다
+             * @enum {string}
+             */
+            endReason: "NOT_ENDED" | "USER" | "TIMEOUT" | "SERVER_ERROR" | "UNKNOWN";
+            events: components["schemas"]["Event"][];
+            exerciseName: string;
+            /**
+             * @description 측정된 것이 없는 이유
+             * @enum {string|null}
+             */
+            measurementStatus: "NO_POSE" | "NOT_FULLY_VISIBLE" | "NO_REP" | null;
+            /** @description 이 시간표로는 알 수 없는 것 */
+            notRecorded: string[];
+            /** Format: int64 */
+            sessionId: number;
+            /** @enum {string} */
+            status: "IN_PROGRESS" | "COMPLETED" | "CANCELLED" | "FAILED";
+            /** Format: int32 */
+            totalReps: number;
+            username: string;
         };
         /** @description 관리자 대시보드 통계 */
         AdminStatsOverviewDto: {
@@ -3042,6 +3302,30 @@ export interface components {
              */
             name: string;
         };
+        CauseRow: {
+            /**
+             * @description null = 아직 안 고름
+             * @enum {string|null}
+             */
+            cause: "USAGE" | "BUG" | "REQUEST" | "ACCOUNT" | "UNKNOWN" | null;
+            /** Format: int64 */
+            count: number;
+            /**
+             * Format: int64
+             * @description 첫 답변까지 걸린 분의 중앙값. 답한 것이 없으면 null
+             */
+            firstAnswerMinutes: number | null;
+            /**
+             * Format: int64
+             * @description 해결까지 걸린 분의 중앙값. 해결된 것이 없으면 null
+             */
+            resolveMinutes: number | null;
+            /**
+             * Format: int64
+             * @description 아직 해결되지 않은 수
+             */
+            unresolved: number;
+        };
         /** @description 응원 보내기 req dto */
         CheerRequestDto: {
             /**
@@ -3152,6 +3436,29 @@ export interface components {
             dayOfWeek: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
             /** Format: int64 */
             sessionCount: number;
+        };
+        EndSessionRequestDto: {
+            /**
+             * Format: int32
+             * @description 그중 일부러 버린 수(일시정지·종료 때 남은 것, AI 배정 전에 보낸 것)
+             */
+            framesDiscarded?: number;
+            /**
+             * Format: int32
+             * @description 보내려고 만든 프레임 수
+             */
+            framesMade?: number;
+            /**
+             * Format: int32
+             * @description 멈추거나 끝낼 때 보내던 중이라 닿았는지 모르는 수
+             */
+            framesUncertain?: number;
+        };
+        Event: {
+            /** Format: date-time */
+            at: string;
+            detail: string | null;
+            title: string;
         };
         /** @description 피드 글 응원 한 줄 */
         EventCheerDto: {
@@ -3559,6 +3866,18 @@ export interface components {
         InquiryAnswerRequestDto: {
             /** @description 답변(1000자). 이미 답했으면 덮어쓴다 */
             answer: string;
+            /** @description 원인과 처리 상태. 없으면 지금 값을 그대로 둔다 */
+            triage?: components["schemas"]["InquiryTriageDto"];
+        };
+        InquiryCauseStatsDto: {
+            /** @description 많은 순 */
+            causes: components["schemas"]["CauseRow"][];
+            /** @description 문의가 이어진 GitHub 이슈. 많은 순 */
+            issues: components["schemas"]["IssueRow"][];
+            /** @example 2026-12 */
+            month: string;
+            /** Format: int64 */
+            total: number;
         };
         InquiryCreateRequestDto: {
             /**
@@ -3568,6 +3887,23 @@ export interface components {
             category: "ACCOUNT" | "WORKOUT" | "BUG" | "SUGGESTION" | "OTHER";
             /** @description 문의 내용(1000자) */
             content: string;
+            /** @description 기기 정보(#1507). 회원이 뺐거나 옛 앱이면 없다 */
+            diagnostics?: components["schemas"]["InquiryDiagnostics"];
+        };
+        InquiryDiagnostics: {
+            /** @example 1.0.0 */
+            appVersion?: string | null;
+            /** @example SM-S918N */
+            device?: string | null;
+            /** @description 마지막 서버 오류의 문의 번호 */
+            errorId?: string | null;
+            /** @description 모델을 고를 때 잰 초당 처리 장수 */
+            fps?: number | null;
+            network?: string | null;
+            /** @example Android 14 */
+            os?: string | null;
+            /** @description 이 기기에 고른 관절 모델 */
+            poseModel?: string | null;
         };
         InquiryDto: {
             /** @description 답변. 없으면 null(답변 대기) */
@@ -3590,6 +3926,20 @@ export interface components {
              * @description 화면에 보인 답변 중 가장 늦은 answeredAt. 그 뒤에 달리거나 고쳐진 답변은 안 읽음으로 남는다
              */
             seenUntil: string;
+        };
+        InquiryTriageDto: {
+            /**
+             * @description USAGE · BUG · REQUEST · ACCOUNT · UNKNOWN
+             * @enum {string}
+             */
+            cause: "USAGE" | "BUG" | "REQUEST" | "ACCOUNT" | "UNKNOWN";
+            /**
+             * Format: int32
+             * @description 이어진 GitHub 이슈 번호
+             */
+            issueNumber?: number | null;
+            /** @description 원인까지 해결됐는가. 버그는 답한 뒤에도 고쳐질 때까지 false 로 둔다 */
+            resolved?: boolean;
         };
         IntensityTrendResponseDto: {
             sufficientData: boolean;
@@ -3630,6 +3980,12 @@ export interface components {
             /** @description 코드 참여용 초대 코드 (8자리) */
             inviteCode: string;
         };
+        IssueRow: {
+            /** Format: int64 */
+            count: number;
+            /** Format: int32 */
+            issueNumber: number;
+        };
         /** @description 피드 항목 */
         Item: {
             /** @description 응원 한마디 — 오래된 순, 회원당 하나 */
@@ -3666,6 +4022,29 @@ export interface components {
             /** @description 이벤트 타입 (SESSION_COMPLETED, MEMBER_JOINED, …) */
             type: string;
         };
+        /** @description 하루 치 결과. 여러 번 돌았으면 성공이 있으면 성공, 없으면 마지막 실행 */
+        JobDay: {
+            /**
+             * Format: int64
+             * @description 처리하거나 찾은 건수
+             */
+            affectedCount: number | null;
+            /**
+             * Format: int32
+             * @description 그날 치로 돌린 횟수
+             */
+            attempts: number;
+            /** Format: date */
+            date: string;
+            /** @description 실패한 예외 종류 */
+            error: string | null;
+            /** Format: date-time */
+            finishedAt: string | null;
+            /** Format: date-time */
+            startedAt: string | null;
+            /** @enum {string} */
+            status: "SUCCESS" | "FAILED" | "RUNNING" | "ABANDONED" | "MISSED" | "WAITING" | "UNKNOWN";
+        };
         /** @description 코드로 모임 참여 req dto */
         JoinGroupRequestDto: {
             /** @description 초대 코드 (8자리). 대소문자·앞뒤 공백은 서버가 정규화한다 */
@@ -3696,6 +4075,30 @@ export interface components {
              * @enum {string}
              */
             role: "USER" | "ADMIN" | "TRAINER";
+        };
+        LostRep: {
+            /** Format: int32 */
+            repNumber: number;
+            /** @enum {string} */
+            stage: "PHONE_TO_AI" | "AI_TO_BACKEND" | "BACKEND_TO_DB" | "UNKNOWN";
+        };
+        LostSession: {
+            /** Format: date-time */
+            comparedAt: string;
+            /**
+             * Format: int32
+             * @description 휴대폰→AI 에서 잃은 프레임. null = 모름
+             */
+            framesLost: number | null;
+            /** Format: int32 */
+            framesMade: number | null;
+            lostReps: components["schemas"]["LostRep"][];
+            /** Format: int32 */
+            repsCounted: number;
+            /** Format: int32 */
+            repsSaved: number;
+            /** Format: int64 */
+            sessionId: number;
         };
         LungeDepthAnalysisDto: {
             /** @enum {string} */
@@ -3760,6 +4163,12 @@ export interface components {
         };
         /** @description 회원가입 req dto */
         MemberRequestDto: {
+            /**
+             * Format: date
+             * @description 생년월일. 만 14세 이상인지 확인한 뒤 버린다(저장하지 않음)
+             * @example 2000-01-31
+             */
+            birthDate: string;
             /** @description 가입 시 동의한 문서들(이용약관·개인정보 필수 — 서버가 강제할 때) */
             consents?: components["schemas"]["ConsentItemDto"][];
             /**
@@ -3911,13 +4320,15 @@ export interface components {
              * @description 신장 (cm)
              * @example 178.5
              */
-            height: number;
+            height: number | null;
             /**
              * Format: int64
              * @description 시스템 고유 번호 (PK)
              * @example 1
              */
             id: number;
+            /** @description 온보딩을 마친 적이 있는가. 건강정보 동의를 거둬 키·몸무게가 비어도 true 다 */
+            onboardingCompleted: boolean;
             /**
              * @description 선택한 기준 영상 유튜브 URL
              * @example https://www.youtube.com/watch?v=q6hBSSis_60
@@ -3939,13 +4350,13 @@ export interface components {
              * @description 체중 (kg)
              * @example 72.3
              */
-            weight: number;
+            weight: number | null;
             /**
-             * @description 현재 운동 숙련도
+             * @description 현재 운동 숙련도. 온보딩 전이거나 건강정보 동의를 거뒀으면 null
              * @example BEGINNER
-             * @enum {string}
+             * @enum {string|null}
              */
-            workoutLevel: "STARTER" | "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXPERT";
+            workoutLevel: "STARTER" | "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXPERT" | null;
         };
         /** @description 온보딩 멤버 정보 수정 req dto */
         OnboardingRequestDto: {
@@ -3978,6 +4389,35 @@ export interface components {
              * @enum {string}
              */
             workoutLevel?: "STARTER" | "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXPERT";
+        };
+        /** @description 페이징 목록 응답 */
+        PageResponseAdminChangeDto: {
+            /** @description 현재 페이지 내용 */
+            content: components["schemas"]["AdminChangeDto"][];
+            /**
+             * Format: int32
+             * @description 현재 페이지 번호 (0부터)
+             * @example 0
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 페이지 크기
+             * @example 20
+             */
+            size: number;
+            /**
+             * Format: int64
+             * @description 조건에 맞는 전체 건수
+             * @example 1234
+             */
+            totalElements: number;
+            /**
+             * Format: int32
+             * @description 전체 페이지 수
+             * @example 62
+             */
+            totalPages: number;
         };
         /** @description 페이징 목록 응답 */
         PageResponseAdminExerciseListItemDto: {
@@ -4915,6 +5355,75 @@ export interface operations {
             };
         };
     };
+    list_6: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseAdminChangeDto"];
+                };
+            };
+        };
+    };
+    writeReason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminChangeReasonDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    recent: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminDailyJobDto"][];
+                };
+            };
+        };
+    };
     searchExercises: {
         parameters: {
             query: {
@@ -5304,6 +5813,28 @@ export interface operations {
             };
         };
     };
+    causes: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InquiryCauseStatsDto"];
+                };
+            };
+        };
+    };
     answer: {
         parameters: {
             query?: never;
@@ -5316,6 +5847,30 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["InquiryAnswerRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    triage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InquiryTriageDto"];
             };
         };
         responses: {
@@ -5715,6 +6270,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseAdminSessionListItemDto"];
+                };
+            };
+        };
+    };
+    getDelivery: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminSessionDeliveryDto"];
+                };
+            };
+        };
+    };
+    timeline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminSessionTimelineDto"];
                 };
             };
         };
@@ -6890,6 +7489,26 @@ export interface operations {
             };
         };
     };
+    withdrawHealthInfo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConsentStatusDto"];
+                };
+            };
+        };
+    };
     getMemberProfile: {
         parameters: {
             query?: never;
@@ -7579,7 +8198,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EndSessionRequestDto"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

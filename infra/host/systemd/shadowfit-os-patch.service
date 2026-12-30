@@ -1,6 +1,7 @@
 [Unit]
 Description=Install Amazon Linux security updates and reboot if anything changed
-After=network-online.target
+# 백업·복원 확인이 돌고 있으면 끝난 뒤에 시작한다 — 재부팅이 그것을 끊지 않게.
+After=network-online.target shadowfit-backup.service shadowfit-restore-verify.service
 Wants=network-online.target
 
 [Service]

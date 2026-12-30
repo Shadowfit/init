@@ -1,5 +1,6 @@
 package com.shadowfit.service.exercise;
 
+import com.shadowfit.support.JobRunRecorders;
 import com.shadowfit.support.MySqlContainerSupport;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,7 +40,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * <p>⚠️ 월 경계: 스케줄러는 실행 시점의 {@code YearMonth.now(Asia/Seoul)} 를 쓴다. 테스트가 정확히
  * 자정 월 넘김에 걸리면 기대값과 한 달 어긋날 수 있다(드물고, 재실행으로 사라진다).
  */
-@SpringBootTest(properties = {"scheduling.enabled=false", "spring.grpc.server.enabled=false"})
+@SpringBootTest(properties = {"scheduling.enabled=false"})
 @ActiveProfiles("race")
 @DisplayName("pose_data 파티션 유지보수 — DROP/REORGANIZE 실제 실행 (실 MySQL)")
 class PoseDataPartitionMaintenanceRaceTest extends MySqlContainerSupport {
@@ -147,7 +148,7 @@ class PoseDataPartitionMaintenanceRaceTest extends MySqlContainerSupport {
     }
 
     private PoseDataPartitionScheduler scheduler() {
-        return new PoseDataPartitionScheduler(scratch, RETENTION_BUFFER_MONTHS, LOOKAHEAD_MONTHS);
+        return new PoseDataPartitionScheduler(scratch, RETENTION_BUFFER_MONTHS, LOOKAHEAD_MONTHS, JobRunRecorders.NONE);
     }
 
     /** 그 달 1일 0시 행 — 파티션 경계 바로 위라 경계식이 틀리면 옆 파티션으로 간다. */

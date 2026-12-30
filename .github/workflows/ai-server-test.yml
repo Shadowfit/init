@@ -47,7 +47,10 @@ jobs:
     timeout-minutes: 20
 
     steps:
+      # 2 = 머지 커밋과 그 첫 부모(main). 횟수 정확도 표가 main 과 달라진 영상을 따로 보여 주는 데 쓴다.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
 
       # Dockerfile 의 베이스(python:3.12-slim)와 같은 마이너 버전으로 맞춘다 — 운영과 다른
       # 버전에서만 통과하는 테스트를 만들지 않기 위함.
@@ -109,11 +112,11 @@ jobs:
       # 커밋본을 import 한다 — 원본만 고치고 재생성을 빠뜨리면 «테스트는 옛 계약, 이미지는 새 계약»
       # 이 된다. 예전 proto-sync-check.yml(두 .proto 의 diff)이 하던 역할을 이 검사가 잇는다.
       # 생성 결과가 grpcio-tools 버전에 묶이므로 requirements.txt 가 그 버전을 고정한다.
-      - name: Check committed gRPC stubs match proto/
+      - name: Check committed protobuf stubs match proto/
         working-directory: ai-server
         run: |
           bash ./scripts/gen_proto.sh
-          if ! git diff --exit-code -- exercise_pb2.py exercise_pb2_grpc.py; then
+          if ! git diff --exit-code -- exercise_pb2.py; then
             echo "::error::ai-server/exercise_pb2*.py 가 proto/exercise.proto 와 다릅니다 — cd ai-server && ./scripts/gen_proto.sh 로 재생성해서 커밋하세요."
             exit 1
           fi
@@ -146,11 +149,11 @@ jobs:
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # 막는 것은 위 시험(test_rep_accuracy.py)이다. 여기는 영상별 표를 PR 의 실행 요약에 남기기만 한다.
+      # 막는 것은 위 시험(test_rep_accuracy.py)이다. 여기는 영상별 표와 main 과 달라진 영상을 PR 의 실행 요약에 남기기만 한다.
       - name: 스쿼트 횟수 정확도 표
         if: always()
         working-directory: ai-server
-        run: python -m tests.rep_accuracy >> "$GITHUB_STEP_SUMMARY" || true
+        run: python -m tests.rep_accuracy --against HEAD^1 >> "$GITHUB_STEP_SUMMARY" || true
 
       # 테스트가 «조용히» 빠지는 것을 잡는다(§6-7) — 실행 수가 기준보다 적거나 건너뜀이 기준보다 많으면 실패.
       # 기준: .github/test-count-baseline.json. 테스트를 지우거나 조건부 테스트를 더할 때만 같은 PR 에서 고친다.

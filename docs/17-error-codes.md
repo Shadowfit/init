@@ -30,6 +30,7 @@
 | `C007` `FILE_TOO_LARGE` | 413 | 파일 크기가 제한을 초과했습니다. |  |
 | `C008` `UNSUPPORTED_MEDIA_TYPE` | 415 | 지원하지 않는 Content-Type 입니다. |  |
 | `C009` `SERVICE_UNAVAILABLE` | 503 | 일시적으로 서비스를 이용할 수 없습니다. 잠시 후 다시 시도해 주세요. | 인증 중 DB에 연결하지 못했을 때 반환. `Retry-After` 포함 |
+| `C010` `MAINTENANCE` | 409 | 곧 서비스 점검이 있어 새 운동을 시작할 수 없어요. 점검이 끝난 뒤 다시 시도해 주세요. | 점검 시작 30분 전부터 끝나는 시각까지 새 운동 시작만 막음. 하던 운동은 계속 저장 |
 
 ### 인증과 권한
 
@@ -55,11 +56,12 @@
 | `U004` `USERNAME_DUPLICATION` | 400 | 이미 사용 중인 닉네임입니다. |  |
 | `U005` `CONSENT_REQUIRED` | 400 | 필수 약관에 동의해야 이용할 수 있습니다. |  |
 | `U006` `CONSENT_VERSION_MISMATCH` | 409 | 약관이 개정되었습니다. 최신 버전에 동의해 주세요. | `GET /member/consents`의 현재 버전으로 다시 동의 |
-| `U007` `CONSENT_HEALTH_REQUIRED` | 400 | 키·몸무게를 저장하려면 건강정보 수집·이용에 동의해야 합니다. |  |
+| `U007` `CONSENT_HEALTH_REQUIRED` | 400 | 키·몸무게를 저장하려면 건강정보 수집·이용에 동의해야 합니다. | 동의를 거둔 회원은 `consent.enforce`와 상관없이, 운동 수준도 거절 |
 | `U008` `ADMIN_DELETE_CONFIRM_MISMATCH` | 400 | 확인용 이메일이 회원 이메일과 다릅니다. |  |
 | `U009` `ADMIN_DELETE_ADMIN_FORBIDDEN` | 409 | 관리자 계정은 이 화면에서 삭제할 수 없습니다. |  |
 | `U010` `CONSENT_COMMUNITY_REQUIRED` | 403 | 모임을 이용하려면 커뮤니티 이용 규칙에 동의해야 합니다. | `consent.enforce`를 켰을 때만. 모임 만들기·가입·공유·응원 |
 | `U011` `ADMIN_SUSPEND_ADMIN_FORBIDDEN` | 409 | 관리자 계정은 정지할 수 없습니다. |  |
+| `U012` `SIGNUP_AGE_RESTRICTED` | 400 | 만 14세 이상만 가입할 수 있습니다. | 생년월일은 확인만 하고 저장하지 않음 |
 
 ### 운동과 세션
 
@@ -150,6 +152,12 @@
 | `IQ001` `INQUIRY_LIMIT_EXCEEDED` | 409 | 답변을 기다리는 문의가 많거나 오늘 보낼 수 있는 문의를 모두 보냈어요. 답변을 받은 뒤 다시 보내 주세요. | 답변 대기 5건 또는 24시간 10건 |
 | `IQ002` `INQUIRY_NOT_FOUND` | 404 | 문의를 찾을 수 없습니다. | 관리자 |
 
+### 관리자 설정 변경 이력
+
+| 코드 | HTTP | 메시지 | 참고 |
+|---|:---:|---|---|
+| `AC001` `ADMIN_CHANGE_NOT_FOUND` | 404 | 변경 기록을 찾을 수 없습니다. | 관리자 |
+
 ### 판정 오류 신고
 
 | 코드 | HTTP | 메시지 | 참고 |
@@ -205,11 +213,11 @@ Session session = sessionRepository.findByIdAndMemberId(sessionId, currentMember
 
 개인 데이터는 위 코드처럼 조회 조건에 회원 ID를 넣습니다. 먼저 조회하고 나중에 소유자를 비교하면 비교를 빠뜨렸을 때 다른 사람의 데이터가 노출됩니다. 자세한 내용은 [403과 404 구분 기준](./decisions/resource-ownership-403-vs-404.md)에 있습니다.
 
-## 4. gRPC 에러
+## 4. 백엔드·AI 내부 호출 에러
 
-백엔드와 AI 서버 사이에서는 gRPC 상태 코드를 사용합니다. AI 서버는 잠시 후 성공할 수 있는 상태 코드만 다시 시도합니다.
+백엔드와 AI 서버 사이의 HTTP 호출은 실패하면 `X-Rpc-Status` 헤더에 상태 이름을 싣습니다. 이름은 gRPC 상태 코드와 같습니다. AI 서버는 잠시 후 성공할 수 있는 상태 코드만 다시 시도합니다.
 
-| 상황 | gRPC 상태 | 재시도 |
+| 상황 | 상태 | 재시도 |
 |---|---|:---:|
 | 내부 토큰이 다름 | `UNAUTHENTICATED` | |
 | 입력값이 잘못되거나 좌표가 손상됨 | `INVALID_ARGUMENT` | |
@@ -221,7 +229,7 @@ Session session = sessionRepository.findByIdAndMemberId(sessionId, currentMember
 | 요청한 쪽이 이미 취소함 | `CANCELLED` | |
 | 그 밖의 서버 오류 | `INTERNAL` | |
 
-변환 규칙은 [`ExerciseGrpcService.java`](../backend/src/main/java/com/shadowfit/service/exercise/ExerciseGrpcService.java)에 있습니다.
+변환 규칙은 [`AiCallbackService.java`](../backend/src/main/java/com/shadowfit/service/exercise/AiCallbackService.java)에 있습니다.
 
 ## 5. 남은 일
 

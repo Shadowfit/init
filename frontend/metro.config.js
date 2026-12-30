@@ -10,7 +10,12 @@
 //
 // 앱 쪽은 EXPO_PUBLIC_API_VIA_METRO=1 일 때만 이 경로를 쓴다(services/devProxy.ts).
 // 릴리스 번들에는 Metro 가 없으므로 이 파일은 개발 서버에만 영향을 준다.
-const { getDefaultConfig } = require('expo/metro-config');
+// Sentry 를 켠 빌드(app.config.ts 와 같은 조건)는 번들과 소스맵에 같은 번호(Debug ID)를 심는다. 이게 없으면 소스맵을 올려도
+// 무선 업데이트에서 난 오류가 어느 소스맵 것인지 몰라 줄어든 코드 위치로 보인다(#1421).
+const SENTRY_ON = !!(process.env.SENTRY_ORG?.trim() && process.env.SENTRY_PROJECT?.trim());
+const getDefaultConfig = SENTRY_ON
+  ? require('@sentry/react-native/metro').getSentryExpoConfig
+  : require('expo/metro-config').getDefaultConfig;
 const http = require('http');
 
 const config = getDefaultConfig(__dirname);

@@ -1,10 +1,11 @@
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Calendar, type DateData } from 'react-native-calendars';
 import { useCallback, useState } from 'react';
-import { Flame, Target, Trophy, ChevronRight } from '@/components/ui/icons';
+import { Flame, Target, Trophy, ChevronRight, Play } from '@/components/ui/icons';
 import { COLORS } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import LoadError from '@/components/ui/LoadError';
 import Loading from '@/components/ui/Loading';
@@ -74,6 +75,7 @@ export default function HomeScreen() {
             ...baseMarked[selectedDate],
             selected: true,
             selectedColor: COLORS.selected,
+            accessibilityLabel: `선택함, ${baseMarked[selectedDate]?.accessibilityLabel ?? '운동 기록 없음'}`,
           },
         }
       : {}),
@@ -111,6 +113,14 @@ export default function HomeScreen() {
             label="연속 기록"
           />
         </View>
+
+        {/* 운동 시작 버튼 — 홈에서 가장 먼저 할 일이라 통계 바로 아래 둔다(docs/31 기준 4) */}
+        <Button
+          title="운동 시작하기"
+          icon={<Play size={18} color={COLORS.onAction} strokeWidth={2} />}
+          onPress={() => router.push('/(tabs)/exercise')}
+          style={styles.startBtn}
+        />
 
         {/* 나의 운동 약속 — 최근 7일 완료 세션 수 목표 */}
         <GoalCard isAuthenticated={isAuthenticated} />
@@ -182,8 +192,7 @@ export default function HomeScreen() {
           <LoadError message="새로 불러오지 못해 전에 받은 기록을 보여드려요." onRetry={reloadDaily} />
         )}
         {(daily?.sessions ?? []).map((s) => (
-          <TouchableOpacity
-            accessibilityRole="button"
+          <Card
             key={s.sessionId}
             style={styles.dailyCard}
             activeOpacity={0.7}
@@ -206,7 +215,7 @@ export default function HomeScreen() {
               )}
               <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
             </View>
-          </TouchableOpacity>
+          </Card>
         ))}
 
         {/* 운동 일지(메모·기분) — 오늘까지만. 불러오는 중·실패 때는 숨긴다: 값을 모르는 채 «작성» 을 열면 저장이 서버 값을 덮어쓴다. */}
@@ -224,15 +233,6 @@ export default function HomeScreen() {
 
         {/* 촬영 가이드 */}
         <ShootingGuide />
-
-        {/* 운동 시작 버튼 */}
-        <Button
-          title="▷  운동 시작하기"
-          onPress={() => router.push('/(tabs)/exercise')}
-          style={styles.startBtn}
-        />
-
-        <View style={{ height: 80 }} />
       </ScrollView>
     </SafeAreaView>
   );

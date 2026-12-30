@@ -22,7 +22,7 @@ def call(method, port, path, body=None, token=None):
 
 login = lambda p, i, pw=PW: call("POST", p, "/member/login", {"email": f"c{i}@lab.invalid", "password": pw})
 for i in range(70):
-    s = call("POST", A, "/member/signup", {"username": f"member{i}", "email": f"c{i}@lab.invalid", "password": PW, "sex": "MALE"})
+    s = call("POST", A, "/member/signup", {"username": f"member{i}", "email": f"c{i}@lab.invalid", "password": PW, "sex": "MALE", "birthDate": "2000-01-01"})
     assert s[0] in (200, 201), s
 subprocess.run(["docker", "exec", "c2-mysql", "mysql", "-uroot", "-prigonly", "shadowfit", "-e", "UPDATE users SET role='ADMIN' WHERE email='c0@lab.invalid'"], check=True, capture_output=True)
 tok = [json.loads(login(A, i)[1])["accessToken"] for i in range(50)]  # 50~69 는 로그인 제한 시험에만 쓴다

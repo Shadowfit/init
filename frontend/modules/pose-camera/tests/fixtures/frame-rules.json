@@ -1,0 +1,41 @@
+{
+  "frameGate": [
+    { "name": "30fps 카메라를 15fps 로 — 한 장 건너 하나", "fps": 15,
+      "tsNs": [1000500000, 1033800000, 1067100000, 1100500000, 1133800000],
+      "accepted": [true, false, true, false, true] },
+    { "name": "간격이 조금 흔들려도(목표의 80% 이상) 받는다", "fps": 15,
+      "tsNs": [1000500000, 1055500000, 1107500000, 1170500000],
+      "accepted": [true, true, false, true] },
+    { "name": "버린 프레임은 기준이 되지 않는다", "fps": 10,
+      "tsNs": [1000500000, 1050500000, 1079500000, 1081500000],
+      "accepted": [true, false, false, true] },
+    { "name": "fps 0 은 1 로 올린다", "fps": 0,
+      "tsNs": [1000500000, 1700500000, 1900500000],
+      "accepted": [true, false, true] },
+    { "name": "fps 100 은 30 으로 내린다", "fps": 100,
+      "tsNs": [1000500000, 1020500000, 1033500000],
+      "accepted": [true, false, true] }
+  ],
+  "frameClock": [
+    { "name": "ms 로 내림", "tsNs": [1000500000, 1066900000], "tMs": [1000, 1066] },
+    { "name": "같은 ms 는 1 늘린다", "tsNs": [1000200000, 1000700000, 1000900000], "tMs": [1000, 1001, 1002] },
+    { "name": "거꾸로 가면 직전 + 1", "tsNs": [2000500000, 1500500000, 2500500000], "tMs": [2000, 2001, 2500] }
+  ],
+  "errorOnce": [
+    { "name": "같은 코드는 한 번, 바뀌면 다시",
+      "steps": ["A", "A", "B", "B", "A"], "emitted": [true, false, true, false, true] },
+    { "name": "성공한 프레임(null) 뒤에는 같은 코드도 다시",
+      "steps": ["A", null, "A"], "emitted": [true, null, true] }
+  ],
+  "delegateFallback": [
+    { "name": "GPU 추론 실패 — 한 번만 CPU 로 다시 만들고 이후 GPU 는 후보에서 빠진다",
+      "failures": ["GPU", "GPU", "CPU"], "rebuild": [true, false, false], "candidatesAfter": ["CPU"] },
+    { "name": "처음부터 CPU 면 다시 만들지 않고, 다음 모델은 GPU 부터",
+      "failures": ["CPU"], "rebuild": [false], "candidatesAfter": ["GPU", "CPU"] }
+  ],
+  "props": {
+    "facing": [["back", "back"], ["front", "front"], ["", "front"], ["BACK", "front"]],
+    "modelPath": [["file:///data/a.task", "/data/a.task"], ["/data/a.task", "/data/a.task"], ["file://", null], ["", null], [null, null]],
+    "maxPoses": [[0, 1], [2, 2], [9, 4]]
+  }
+}

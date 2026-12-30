@@ -32,7 +32,7 @@ run4(){ local old new; D="$OUT/$ARM-$K"; [ -e "$D" ] && { echo "$D 가 이미 �
   new=$(openssl rand -hex 12); old=$new; param "$old" DB_PASSWORD MYSQL_PASSWORD; new=$(openssl rand -hex 12)
   reset; deploy good1 good1 > "$D/first.log" 2>&1 || { tail -40 "$D/first.log"; exit 1; }
   for _ in $(seq 60); do [ "$(hit api)" = 200 ] && break; sleep 1; done; [ "$(hit api)" = 200 ]
-  curl -fsS -H 'Content-Type: application/json' -d '{"username":"rigadmin","email":"rig@lab.invalid","password":"Rig-only-1234","sex":"MALE"}' http://127.0.0.1:8080/member/signup >/dev/null
+  curl -fsS -H 'Content-Type: application/json' -d '{"username":"rigadmin","email":"rig@lab.invalid","password":"Rig-only-1234","sex":"MALE","birthDate":"2000-01-01"}' http://127.0.0.1:8080/member/signup >/dev/null
   echo "UPDATE users SET role='ADMIN' WHERE email='rig@lab.invalid'" | root
   python3 "$B4/probe.py" "$D/requests.tsv" & local p=$!; watch4 & local s=$!; trap "kill $p $s 2>/dev/null || true" EXIT
   sleep 5; kill -0 $p || { echo "부하가 시작하지 못했다"; exit 1; }; ev normal; sleep 20

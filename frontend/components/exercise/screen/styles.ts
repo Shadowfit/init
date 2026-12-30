@@ -11,7 +11,7 @@ export const styles = StyleSheet.create({
   exerciseSelected: { borderColor: COLORS.selected },
   exerciseChoiceText: { color: COLORS.text, fontWeight: '700' },
   lungePanel: { margin: 20, padding: 16, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.75)', gap: 8 },
-  lungeTitle: { color: COLORS.emphasis, fontSize: 17, fontWeight: '700' },
+  lungeTitle: { color: COLORS.emphasis, fontSize: FONT_SIZE.lg, fontWeight: '700' },
   container: { flex: 1, backgroundColor: COLORS.black },
   center: {
     flex: 1,

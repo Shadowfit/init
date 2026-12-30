@@ -30,7 +30,9 @@ jest.mock('@/stores/authStore', () => ({
 const next = () => fireEvent.press(screen.getByTestId('onboarding-next'));
 
 test('현재 몸무게를 묻고, 고른 값을 weight 로 저장한다', async () => {
-  (memberService.getOnboarding as jest.Mock).mockRejectedValue(new Error('신규 회원'));
+  (memberService.getOnboarding as jest.Mock).mockResolvedValue({
+    data: { workoutLevel: null, height: null, weight: null, selectedPersona: null }, // 신규 회원에게 서버가 주는 답
+  });
   (memberService.updateOnboarding as jest.Mock).mockResolvedValue({});
   await render(<OnboardingScreen />);
 
@@ -41,6 +43,7 @@ test('현재 몸무게를 묻고, 고른 값을 weight 로 저장한다', async 
 
   expect(screen.getByText('현재 몸무게가 어떻게 되시나요?')).toBeTruthy();
   expect(screen.queryByText(/목표/)).toBeNull();
+  expect(screen.getByLabelText('현재 몸무게(kg)')).toBeTruthy();
   await fireEvent(screen.getByTestId('slider'), 'valueChange', 82);
   await next();
 

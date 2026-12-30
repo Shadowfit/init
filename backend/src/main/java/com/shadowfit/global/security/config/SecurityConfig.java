@@ -1,5 +1,6 @@
 package com.shadowfit.global.security.config;
 
+import com.shadowfit.global.rpc.InternalAuthFilter;
 import com.shadowfit.global.security.jwt.JwtAuthFilter;
 import com.shadowfit.global.security.jwt.JwtUtil;
 import com.shadowfit.service.member.CustomUserDetailsService;
@@ -34,6 +35,7 @@ public class SecurityConfig {
     private final SecurityPathConfig securityPathConfig;
     private final tools.jackson.databind.ObjectMapper objectMapper;
     private final java.time.Clock clock;
+    private final org.springframework.core.env.Environment environment;
 
     // 🔴 SecurityContextHolder 의 저장 전략을 건드리지 않는다 (이슈 #177, 2026-08-12).
     //
@@ -58,7 +60,8 @@ public class SecurityConfig {
             PathPatternRequestMatcher.withDefaults().matcher("/v3/api-docs/**"));
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http,
+                                           @org.springframework.beans.factory.annotation.Value("${support.email:}") String supportEmail) throws Exception {
         // CSRF 를 끄는 것은 의도다 — 인증이 Authorization Bearer 헤더(JWT)뿐이고 세션·쿠키가 없어(STATELESS),
         // 브라우저가 자동으로 실어 보내는 자격증명이 없다. CodeQL(java/spring-disabled-csrf-protection) 알림 #1 을
         // 이 이유로 오탐 처리했다(2026-12-04). 🔴 쿠키 기반 인증을 도입하면 다시 켤 것.
@@ -78,6 +81,7 @@ public class SecurityConfig {
 
                 // 관리자 컨트롤러는 @PreAuthorize 도 달지만, 새로 만들 때 빠뜨려도 일반 회원에게 안 열리게 경로로 한 번 더 막는다.
                 // /admin 밖의 관리자 기능(POST /exercises/{id}/reference)은 이 규칙이 못 막으므로 애너테이션이 꼭 필요하다.
+                .requestMatchers("/internal/**").hasRole("INTERNAL")
                 .requestMatchers("/admin/**").hasRole("ADMIN")
 
                 // 그 외 모든 요청 인증 필요
@@ -88,7 +92,7 @@ public class SecurityConfig {
 
 
         // JWT 필터 추가
-        http.addFilterBefore(new JwtAuthFilter(customUserDetailsService, jwtUtil, objectMapper, clock),
+        http.addFilterBefore(new JwtAuthFilter(customUserDetailsService, jwtUtil, objectMapper, clock, supportEmail),
                 UsernamePasswordAuthenticationFilter.class);
 
         // CSP (보안 점검 2026-12-02). 이 서버는 JSON·이미지만 돌려주므로 문서가 아무것도 불러오지 못하고
@@ -96,6 +100,7 @@ public class SecurityConfig {
         // X-Frame-Options·Cache-Control, HTTPS 면 HSTS)는 그대로 두고 이것만 더한다.
         // Swagger UI 는 스크립트·스타일을 불러와야 해서 뺀다 — base·prod 에서는 꺼져 있어(application.yml)
         // 그 경로에 응답할 핸들러가 없다.
+        http.addFilterBefore(new InternalAuthFilter(environment.getProperty("internal.api.token")), JwtAuthFilter.class);
         http.headers(headers -> headers.addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(
                 new NegatedRequestMatcher(SWAGGER_PATHS),
                 new StaticHeadersWriter(CONTENT_SECURITY_POLICY, API_CSP))));

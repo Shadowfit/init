@@ -6,9 +6,11 @@ const Module = require('module');
 require('../lib/motion/register.cjs');
 
 let netState = { isConnected: true, isInternetReachable: true };
+let maintenance = false; // 점검 중인가 (#1470)
 const origLoad = Module._load;
 Module._load = function (request, ...rest) {
   if (request === '@react-native-community/netinfo') return { useNetInfo: () => netState };
+  if (request === '@/lib/serviceStatus') return { useIsUnderMaintenance: () => maintenance };
   if (request === '@/utils/offline') return origLoad.call(this, require('path').join(__dirname, 'offline'), ...rest);
   return origLoad.call(this, request, ...rest);
 };
@@ -27,6 +29,7 @@ function test(name, fn) {
 
 function setup(initialFailed) {
   netState = { isConnected: true, isInternetReachable: true };
+  maintenance = false;
   const calls = { n: 0 };
   let props = { failed: initialFailed, reload: () => { calls.n++; } };
   function Probe(p) { useReloadOnReconnect(p.failed, p.reload); return null; }
@@ -39,6 +42,15 @@ function setup(initialFailed) {
 }
 
 console.log('useReloadOnReconnect');
+test('점검 중에 로딩 실패 → 점검 끝: 한 번 다시 불러온다 (#1470)', () => {
+  const s = setup(false);
+  maintenance = true;
+  s.rerender({ failed: true });
+  assert.equal(s.calls.n, 0);
+  maintenance = false;
+  s.rerender({});
+  assert.equal(s.calls.n, 1);
+});
 test('끊김 → 로딩 실패 → 복귀: 한 번 다시 불러온다', () => {
   const s = setup(false);
   s.goOffline();

@@ -1,5 +1,6 @@
 package com.shadowfit.integration;
 
+import com.shadowfit.support.RpcReply;
 import com.shadowfit.global.security.config.JacksonConfig;
 import com.jayway.jsonpath.JsonPath;
 import com.shadowfit.dto.login.CustomUserInfoDto;
@@ -8,12 +9,13 @@ import com.shadowfit.global.security.jwt.JwtUtil;
 import com.shadowfit.grpc.ExtractRequest;
 import com.shadowfit.grpc.ExtractResponse;
 import com.shadowfit.grpc.PoseDataRequest;
-import com.shadowfit.service.exercise.ExerciseGrpcService;
-import io.grpc.stub.StreamObserver;
+import com.shadowfit.service.exercise.AiCallbackService;
 import com.shadowfit.model.exercise.Category;
 import com.shadowfit.model.exercise.Exercise;
 import com.shadowfit.model.exercise.Session;
 import com.shadowfit.model.exercise.Status;
+import com.shadowfit.model.outbox.OutboxEvent;
+import com.shadowfit.repository.outbox.OutboxEventRepository;
 import com.shadowfit.model.member.Member;
 import com.shadowfit.model.member.SelectedPersona;
 import com.shadowfit.model.member.UserRole;
@@ -61,7 +63,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @TestPropertySource(properties = {
         "scheduling.enabled=false",
-        "spring.grpc.server.enabled=false",
+        
         "feed-photo.dir=build/test-admin-feed-photos"
 })
 @DisplayName("관리자 콘솔 — 회원 상세 · 모임 · 공유 글 · 대시보드")
@@ -80,8 +82,9 @@ class AdminConsoleIntegrationTest {
     @Autowired private CategoryRepository categoryRepository;
     @Autowired private ExercisesRepository exercisesRepository;
     @Autowired private SessionRepository sessionRepository;
+    @Autowired private OutboxEventRepository outboxEventRepository;
     // AI → Spring 기준 좌표 역호출(ExtractReferenceData)의 수신부 — gRPC 서버 없이 직접 부른다
-    @Autowired private ExerciseGrpcService grpcService;
+    @Autowired private AiCallbackService grpcService;
 
     private Member admin, jiwoo, minho;
     private Category category;
@@ -191,9 +194,9 @@ class AdminConsoleIntegrationTest {
 
         // 1) AI 가 추출 실패를 역호출로 알린다 — 좌표는 비어 오고 error_message 만 있다
         @SuppressWarnings("unchecked")
-        StreamObserver<ExtractResponse> failedObs = mock(StreamObserver.class);
-        grpcService.extractReferenceData(ExtractRequest.newBuilder()
-                .setExerciseId(squat.getId()).setErrorMessage("영상에서 사람을 찾지 못했어요.").build(), failedObs);
+        RpcReply<ExtractResponse> failedObs = mock(RpcReply.class);
+        RpcReply.deliver(() -> grpcService.extractReferenceData(ExtractRequest.newBuilder()
+                .setExerciseId(squat.getId()).setErrorMessage("영상에서 사람을 찾지 못했어요.").build()), failedObs);
         verify(failedObs).onCompleted();
         mockMvc.perform(auth(get(reference), admin))
                 .andExpect(jsonPath("$.extractionStatus").value("FAILED"))
@@ -211,8 +214,8 @@ class AdminConsoleIntegrationTest {
                     .setTimestampSec(i * 0.2).setJointCoordinates(landmarks(knees[i], false)).build());
         }
         @SuppressWarnings("unchecked")
-        StreamObserver<ExtractResponse> okObs = mock(StreamObserver.class);
-        grpcService.extractReferenceData(ok.build(), okObs);
+        RpcReply<ExtractResponse> okObs = mock(RpcReply.class);
+        RpcReply.deliver(() -> grpcService.extractReferenceData(ok.build()), okObs);
         verify(okObs).onCompleted();
         mockMvc.perform(auth(get(reference), admin))
                 .andExpect(jsonPath("$.extractionStatus").value("READY"))
@@ -430,6 +433,37 @@ class AdminConsoleIntegrationTest {
 
     private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder req, Member who) {
         return auth(req, who).contentType(MediaType.APPLICATION_JSON);
+    }
+
+    @Test
+    @DisplayName("운동 시간표 — 시작부터 결과까지 시간순으로, 좌표·칼로리 없이 (#1508)")
+    void sessionTimeline() throws Exception {
+        LocalDateTime start = LocalDateTime.now().withNano(0).minusMinutes(20);
+        Session s = sessionRepository.saveAndFlush(Session.builder().member(jiwoo).exercise(squat)
+                .startTime(start).endTime(start.plusMinutes(10)).lastActiveAt(start.plusMinutes(9)).totalReps(12)
+                .caloriesBurned(new BigDecimal("55.5")).status(Status.COMPLETED).build());
+        jdbcTemplate.update("INSERT INTO exercise_rejected_attempts (session_id, attempt_no, reason, sync_rate, timestamp_sec, joint_coordinates, created_at) "
+                + "VALUES (?, 1, 'DEPTH_NOT_CONFIRMED', 40, 30, '[]', ?)", s.getId(), start);
+        OutboxEvent stop = outboxEventRepository.saveAndFlush(OutboxEvent.stopAnalysis(s.getId(), "ab12"));
+        try {
+            String path = "/admin/sessions/" + s.getId() + "/timeline";
+            String body = mockMvc.perform(json(get(path), admin)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.endReason").value("USER"))
+                    .andExpect(jsonPath("$.username").value(jiwoo.getUsername()))
+                    .andExpect(jsonPath("$.events[0].title").value("운동 시작"))
+                    .andExpect(jsonPath("$.events[1].detail").value("충분히 앉은 것이 확인되지 않음"))
+                    .andExpect(jsonPath("$.events[2].title").value("마지막으로 받은 동작 기록"))
+                    .andExpect(jsonPath("$.events[3].detail").value("사용자가 끝냄"))
+                    .andExpect(jsonPath("$.events[4].detail").value("보내는 중"))
+                    .andExpect(jsonPath("$.notRecorded", hasSize(1)))
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(body).doesNotContain("55.5").doesNotContain("oordinates").doesNotContain("console.test");
+            mockMvc.perform(json(get(path), jiwoo)).andExpect(status().isForbidden());
+            mockMvc.perform(json(get("/admin/sessions/999999999/timeline"), admin)).andExpect(status().isNotFound());
+        } finally {
+            outboxEventRepository.delete(stop);
+            jdbcTemplate.update("DELETE FROM exercise_rejected_attempts WHERE session_id = ?", s.getId());
+        }
     }
 
     private Member save(String username, UserRole role) {

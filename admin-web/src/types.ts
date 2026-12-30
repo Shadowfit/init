@@ -15,6 +15,11 @@ export type ReportTarget = S['AdminReportTargetDto'];
 export type Notice = S['AdminNoticeDto'];
 /** 1:1 문의 — GET /admin/inquiries (문서 42). */
 export type Inquiry = S['AdminInquiryDto'];
+export type InquiryCause = NonNullable<Inquiry['cause']>;
+/** 한 달 문의의 원인별 수 — GET /admin/inquiries/causes (#1472). */
+export type InquiryCauseStats = S['InquiryCauseStatsDto'];
+/** 판정 설정을 바꾼 기록 — GET /admin/changes (#1474). */
+export type AdminChange = S['AdminChangeDto'];
 /** 판정 오류 신고 — GET /admin/verdict-reports (docs/decisions/verdict-report.md). */
 export type VerdictReport = S['AdminVerdictReportDto'];
 export type VerdictLabelExport = S['VerdictLabelExportDto'];
@@ -39,6 +44,10 @@ export type StatsOverview = S['AdminStatsOverviewDto'];
 export type DailyStat = S['AdminDailyStatDto'];
 
 export type ActivationWeek = S['AdminActivationWeekDto'];
+export type SessionDelivery = S['AdminSessionDeliveryDto'];
+/** 새벽 정기 작업 기록 — GET /admin/daily-jobs (#1453). */
+export type DailyJob = S['AdminDailyJobDto'];
+export type DailyJobStatus = DailyJob['days'][number]['status'];
 export type CommunityStats = S['AdminCommunityStatsDto'];
 
 /** 정지 기간 — POST /admin/members/{id}/suspend (문서 40 R4). */
@@ -49,6 +58,8 @@ export type MemberListItem = S['AdminMemberListItemDto'];
 export type MemberDetail = S['AdminMemberDetailDto'];
 
 export type SessionListItem = S['AdminSessionListItemDto'];
+/** 운동 한 건의 시간표 — GET /admin/sessions/{id}/timeline (#1508). */
+export type SessionTimeline = S['AdminSessionTimelineDto'];
 
 export type Category = S['CategoryResponseDto'];
 

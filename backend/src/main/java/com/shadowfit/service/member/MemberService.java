@@ -27,7 +27,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.time.Clock;
@@ -78,6 +80,10 @@ public class MemberService{
     @Value("${member.withdrawal.active-workout-idle-seconds:180}")
     private long activeWorkoutIdleSeconds;
 
+    /** 정지 안내에 붙일 계정 삭제 요청 메일. 비면 안 붙인다. */
+    @Value("${support.email:}")
+    private String supportEmail;
+
     /**
      * 재발급 재시도를 «탈취» 가 아니라 «응답을 못 받은 클라» 로 봐주는 유예 (이슈 #135).
      *
@@ -91,6 +97,8 @@ public class MemberService{
      * 유도해야 한다. 그때까지 이 10초는 «타임아웃 1회분» 이고 그 이상을 주장하지 않는다.
      */
     private static final long REISSUE_RETRY_GRACE_SECONDS = 10;
+
+    private static final ZoneId KST = ZoneId.of("Asia/Seoul");
     //로그인 로직
     @Transactional
     public LoginResponseDto login(LoginRequestDto dto){
@@ -128,7 +136,7 @@ public class MemberService{
 
     private void rejectIfSuspended(Member member) {
         if (member.isSuspendedAt(LocalDateTime.now(clock))) {
-            throw new AccountSuspendedException(member.getSuspendedUntil());
+            throw new AccountSuspendedException(member.getSuspendedUntil(), supportEmail);
         }
     }
 
@@ -331,6 +339,10 @@ public class MemberService{
      */
     @Transactional
     public String signup(MemberRequestDto dto) {
+        // 나이가 가장 먼저다 — 가입할 수 없는 사람의 이메일로 아무것도 조회하지 않는다. 날짜는 한국 기준.
+        if (!SignupAgePolicy.isAllowed(dto.getBirthDate(), LocalDate.now(clock.withZone(KST)))) {
+            throw new BusinessException(ErrorCode.SIGNUP_AGE_RESTRICTED);
+        }
         // 동의부터 본다 — 필수 약관에 동의하지 않은 요청이 «이미 가입된 이메일» 같은 정보를 알아내는 데 쓰이지 않게.
         // 강제가 꺼져 있으면(기본) 아무것도 하지 않는다 — 동의 화면이 없는 현재 앱의 가입을 막지 않는다.
         consentService.requireAtSignup(dto.getConsents());
@@ -432,8 +444,10 @@ public class MemberService{
 
         // 그룹 정리 — FK CASCADE 에 맡기면 ① 생성자 탈퇴로 모임 전체가 사라지고 ② 그룹장이 멤버를 두고 나가고
         // ③ 피드 사진 파일이 남는다. 회원 행을 지우기 전에 해야 한다(GroupWithdrawalService 문서 참조).
-        List<String> feedPhotos = resurrected
-                ? groupDetachment.detachResurrectedMember(member.getId())
+        // 정지된 회원도 넘긴다: 로그인할 수 없어 그룹장을 스스로 넘길 수 없고, 거절하면 관리자도 지울 수 없다(2026-12-29).
+        boolean handOver = resurrected || member.isSuspendedAt(LocalDateTime.now(clock));
+        List<String> feedPhotos = handOver
+                ? groupDetachment.detachHandingOver(member.getId())
                 : groupDetachment.detachMember(member.getId());
 
         // pose_data는 파티셔닝을 위해 FK(ON DELETE CASCADE)를 제거했음 — 세션이 지워지기 전에

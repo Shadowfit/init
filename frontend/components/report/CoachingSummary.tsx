@@ -150,7 +150,7 @@ export function buildCoaching(report: SessionReportResponse): Coaching | null {
     // 축 점수가 전부 좋아도 미인정 시도가 있으면 «아주 좋았어요» 라고 하지 않는다 — 그 시도가 오늘 고칠 점이다
     return rejected
       ? { tone: 'focus', headline: `대부분 좋았지만 ${rejectedN}회는 횟수에서 뺐어요.`, focus: null, strengths, fatigue: null, rejected }
-      : { tone: 'good', headline: '오늘 자세 아주 좋았어요! 지금 감각을 그대로 유지하세요.', focus: null, strengths, fatigue: null, rejected: null };
+      : { tone: 'good', headline: '오늘 자세 아주 좋았어요. 지금 감각을 그대로 유지하세요.', focus: null, strengths, fatigue: null, rejected: null };
   }
 
   return {
@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   kicker: { color: COLORS.textSecondary, fontSize: FONT_SIZE.xs, fontWeight: '700' },
-  headline: { color: COLORS.text, fontSize: FONT_SIZE.lg, fontWeight: '800', lineHeight: 26 },
+  headline: { color: COLORS.text, fontSize: FONT_SIZE.lg, fontWeight: '700', lineHeight: 26 },
   focusBox: { marginTop: SPACING.sm, gap: 4 },
   focusLabel: { fontSize: FONT_SIZE.md, fontWeight: '700' },
   body: { color: COLORS.text, fontSize: FONT_SIZE.sm, lineHeight: 21 },

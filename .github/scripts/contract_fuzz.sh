@@ -18,7 +18,7 @@ read -r -a st <<< "${ST:-pipx run schemathesis==4.36.5}"
 
 post() { curl -fsS -X POST "$SPRING_URL$1" -H 'Content-Type: application/json' -d "$2"; }
 name="fuzz$RANDOM$RANDOM"; email="$name@fuzz.shadowfit.invalid"; pw='Fuzz1234!'
-post /member/signup "{\"username\":\"$name\",\"email\":\"$email\",\"password\":\"$pw\",\"sex\":\"NONE\"}" >/dev/null
+post /member/signup "{\"username\":\"$name\",\"email\":\"$email\",\"password\":\"$pw\",\"sex\":\"NONE\",\"birthDate\":\"2000-01-01\"}" >/dev/null
 docker exec "$MYSQL_CONTAINER" mysql -ushadowfit -p"$DB_PASSWORD" shadowfit -e "UPDATE users SET role='ADMIN' WHERE email='$email'" 2>/dev/null
 token="$(post /member/login "{\"email\":\"$email\",\"password\":\"$pw\"}" | sed -n 's/.*"accessToken" *: *"\([^"]*\)".*/\1/p')"
 [ -n "$token" ] || { echo "관리자 토큰을 못 받았다" >&2; exit 2; }

@@ -46,6 +46,7 @@ aws ssm start-session --target <인스턴스 ID> --document-name AWS-StartPortFo
 - **AWS 장기 키가 없다.** GitHub OIDC, 신뢰 조건은 `repo:Shadowfit/init:ref:refs/heads/main`.
 - **서비스별 이미지 태그.** backend·ai 이미지는 경로 필터로 따로 빌드돼 같은 커밋에 둘 다 있다는 보장이 없다.
   그래서 `IMAGE_TAG` 하나를 쓰지 않고 `deploy.sh` 가 서비스별로 덮어쓰며, 안 바뀐 쪽은 `state.env` 의 현재 태그를 유지한다.
+  자동 배포의 태그에는 이미지 다이제스트가 붙는다(`sha-<커밋>@sha256:…`, #1390) — 태그가 옮겨져도 같은 이미지가 뜬다.
 - **데이터 볼륨 분리.** 인스턴스를 교체해도 MySQL 데이터가 남는다. 이미 포맷된 볼륨은 다시 포맷하지 않는다.
 - **메모리 한도는 값을 박지 않고 유도한다.** AI = `ai_worker_count` × (708MiB + 106.74MiB × ceil(`concurrent_sessions` ÷ `ai_worker_count`))
   (`docs/decisions/detector-pool-ceiling-formula.md`). 워커마다 고정 몫 708 이 든다 — 2026-12-17 전 식은 이걸 한 번만 더해
@@ -143,7 +144,11 @@ aws ssm put-parameter --type String --name /shadowfit/prod/ADMIN_ALLOWED_IPS --v
 릴리스 폴더가 아니라 `/opt/shadowfit/conf/<이름>/<내용 해시>/` 사본을 마운트한다(`infra/host/conf/pin-conf.sh`). 내용이 같으면 경로가 같아
 MySQL·ai-nginx·edge 가 배포를 지나도 그대로 떠 있고, 바뀐 것만 다시 만들어진다. 이전에는 경로가 릴리스마다 바뀌어 셋 다 매번 재생성됐다
 (MySQL 버퍼풀·상태 카운터 초기화, edge 순간 끊김 — `docs/decisions/slow-query-log.md` §4). 사본은 이름마다 최근 5개를 남긴다.
-시험: `bash infra/host/conf/test-pin-conf.sh`.
+시험: `bash infra/host/conf/test-pin-conf.sh`. 고정 경로를 거치지 않은 마운트를 새로 넣으면 `scripts/ci/check_prod_compose.py` 16번이 PR 을 막는다.
+
+**이유 없이 다시 만들어지면 알린다(#1594)**: 배포 앞뒤로 MySQL·ai-nginx·edge 의 컨테이너 ID 를 비교한다(`infra/host/rollout/recreated.py`).
+ID 가 바뀌었는데 이미지·설정·마운트한 파일의 내용이 그대로면 배포 결과 알림에 «바꾸지 않았는데 다시 만들어진 컨테이너» 가 붙는다.
+배포는 실패로 보지 않는다(Claude 선택, 사용자 미확정). 시험: `python infra/host/rollout/test_recreated.py`.
 
 **롤백이 못 하는 것**: Flyway 마이그레이션. 이미지를 되돌려도 이미 적용된 스키마는 그대로라, 새 이미지가 만든 스키마를 옛 이미지가
 못 읽을 수 있다. 스키마 변경은 *확장(컬럼 추가) → 코드 전환 → 수축(컬럼 제거)* 으로 릴리스를 나눠 낸다.
@@ -252,10 +257,12 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 | `*-moderation-pending` · `*-moderation-overdue` | 검토 대기 신고(outbox 지표와 같은 스크립트, 1분) | 새 건이 생김 · 12시간 넘게 대기 |
 | `*-inquiry-pending` · `*-inquiry-overdue` | 답변을 기다리는 1:1 문의(같은 스크립트, 1분) | 새 문의가 옴 · 24시간 넘게 대기 |
 | `*-reference-unfinished` · `*-orphan-files` | 기준 영상 처리 실패·멈춤 · 행 없는 사진·영상 파일 | 새로 늘어남 |
+| `*-judgement-drift` | 최근 7일의 스쿼트 판정이 그 앞 28일과 크게 달라진 신호 수(하루 1회 계산, 같은 스크립트가 1분마다 올림) | 새로 늘어남 |
 | `*-http-5xx` | 백엔드가 돌려준 5xx 수 | 5분에 5건 이상 |
 | `*-slow-response` | 1분에 5번 이상 불린 주소 중 평균 응답이 가장 긴 것(같은 스크립트, 1분) | 1초 초과 2분 연속 |
 | `*-ai-circuit-open` | 열렸거나 시험 중인 AI 서킷 수(같은 스크립트, 1분) | 1개 이상 2분 연속 |
 
+- **CloudWatch 알람이 없는 정기 작업**은 실패하면 유닛의 `OnFailure=` 가 같은 토픽으로 바로 알린다(`infra/host/alarm/notify-job-failed.sh`, 표는 [배포 가이드](../docs/19-deployment.md) §5-2).
 - **헬스 체크 알람이 us-east-1 에 있는 이유**: Route 53 헬스 체크 지표는 거기에만 생긴다. 그래서 같은 이름의 SNS 토픽을 us-east-1 에도 두고 서울의 Lambda 가 구독한다.
 - **도메인**: `site_domain` 변수(비우면 고정 IP 의 sslip.io). 도메인을 사면 SSM `SITE_DOMAIN` 과 함께 바꾼다.
 - **백업은 실패가 아니라 «성공 없음» 을 본다** — 실패·타이머 꺼짐·호스트 사망이 한 신호로 잡힌다.
@@ -322,6 +329,13 @@ python test_rules.py -v   # terraform test 가 못 보는 것 — .tf 파일을 
 | 8 | 서버는 백업 버킷에 쓰기만 | 둘 다 |
 | 9 | GitHub 역할은 main 브랜치만 | 둘 다 |
 | 10 | AI 메모리 한도 식 | terraform test |
+
+기성 보안 검사 도구(checkov)의 규칙 18개도 같은 잡에서 돈다. 목록과 고른 기준은 `terraform/.checkov.yaml`.
+
+```bash
+pip install checkov==3.4.20
+cd infra/terraform && checkov -d . --config-file .checkov.yaml   # «Parsing errors» 가 나오면 그 파일은 검사되지 않은 것이다
+```
 
 규칙을 일부러 바꾸는 PR 은 시험도 같이 고친다. 이 시험은 **코드**를 본다 — 콘솔에서 손으로 바꾼 것은
 어긋남 확인(`terraform-drift.yml`)이 본다.

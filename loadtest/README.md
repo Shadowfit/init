@@ -58,7 +58,7 @@
    docker exec -i shadowfit-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" shadowfit < mysql/dev-seed.sql
    ```
 3. **`INTERNAL_API_TOKEN`** — 서버와 동일 값. 인증은 메타데이터 `authorization: Bearer <token>`
-   ([`InternalAuthInterceptor`](../backend/src/main/java/com/shadowfit/global/config/InternalAuthInterceptor.java)).
+   (`InternalAuthInterceptor` — ADR-0015 전환으로 없어졌고, 이 ghz 도구는 지금 코드에는 돌지 않는다).
 4. **ghz 설치** — 아래.
 
 ### ghz 설치

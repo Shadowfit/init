@@ -9,10 +9,22 @@ import { initBeeps, playBeep, releaseBeeps } from '@/lib/beepPlayer';
 import { createBeepGate, decideBeep, shouldNoticeOnReadiness, type BeepKind } from '@/utils/beep';
 import { speak, stopSpeaking } from '@/lib/speechPlayer';
 import { createSpeechGate, decideSpeech, speechForResponse, speechRate } from '@/utils/speech';
+import type { SpeechLevel } from '@/utils/speechQueue';
 import { FEEDBACK_TYPE_LABEL, type FeedbackTemplate } from '@/types/feedback';
 import type { ReadinessTone } from '@/components/exercise/ReadinessBanner';
 import type { SyncThresholds } from '@/constants/sync';
 import { positionOf, setEndSpeech, type SetPlan } from '@/utils/workoutSets';
+
+/** 횟수를 세지 못하게 된 이유와 그때 하는 말(#1499, 2026-12-30 사용자 결정). 문장은 Claude 선택(사용자 미확정). */
+const OUTAGE_SPEECH = {
+  offline: '인터넷 연결이 끊겼어요. 횟수 세기를 잠시 멈췄어요',
+  camera: '카메라 영상을 가져오지 못했어요. 휴대폰을 확인해주세요',
+  // 인터넷은 있는데 AI 서버가 답하지 않는다
+  server: '연결이 불안정해요. 횟수 세기를 잠시 멈췄어요',
+};
+export type Outage = keyof typeof OUTAGE_SPEECH;
+/** 이만큼(ms) 이어져야 말한다. 잠깐 끊겼다 붙을 때마다 말하면 운동을 방해한다. Claude 선택(사용자 미확정). */
+const OUTAGE_SPEAK_AFTER_MS = 2000;
 
 type Args = {
   isRecording: boolean;
@@ -25,8 +37,10 @@ type Args = {
   /** 세트 목표 — 있으면 횟수를 세트 안의 번호로 말하고, 세트를 채운 회차에 휴식을 알린다 */
   setPlan: SetPlan | null;
   restSec: number;
-  /** 쉬는 중에는 화면 밖으로 나가도 «전신이 안 보여요» 소리를 내지 않는다 */
+  /** 쉬는 중에는 자세 안내를 소리로 내지 않는다 — 앉거나 화면 밖으로 나가도 된다. 화면(RestCard)에는 그대로 나온다 */
   resting: boolean;
+  /** 운동 중 횟수를 세지 못하는 상태. 화면을 떠났거나 종료를 기다리는 중이면 null */
+  outage: Outage | null;
 };
 
 /**
@@ -37,7 +51,7 @@ type Args = {
  *
  * 돌려주는 beep·say 는 렌더마다 같은 함수다 — 좌표 루프(usePoseFrameStream)의 effect 의존성에 넣어도 루프가 다시 시작되지 않는다.
  */
-export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, readinessTone, feedbackTemplatesRef, setPlan, restSec, resting }: Args) {
+export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, readinessTone, feedbackTemplatesRef, setPlan, restSec, resting, outage }: Args) {
   const user = useAuthStore((s) => s.user);
   const beepEnabledRef = useRef(true);
   const speechRateRef = useRef(1.0);
@@ -49,8 +63,8 @@ export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, rea
   const prevRepDefectRef = useRef<string | null>(null);
   const prevToneRef = useRef<ReadinessTone | null>(null);
   // say 는 렌더마다 같은 함수여야 해서(아래) 세트 값은 ref 로 읽는다.
-  const setsRef = useRef({ setPlan, restSec });
-  setsRef.current = { setPlan, restSec };
+  const setsRef = useRef({ setPlan, restSec, resting });
+  setsRef.current = { setPlan, restSec, resting };
 
   // 플레이어를 미리 만들어 둔다(울릴 때 만들면 첫 소리가 늦다). 화면을 떠나면 하던 말도 멈춘다.
   useEffect(() => {
@@ -82,6 +96,7 @@ export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, rea
   );
 
   const beep = useCallback((kind: BeepKind) => {
+    if (kind === 'warning' && setsRef.current.resting) return;
     const decision = decideBeep(beepGateRef.current, kind, Date.now(), beepEnabledRef.current);
     beepGateRef.current = decision.gate;
     if (decision.play) playBeep(kind);
@@ -89,6 +104,7 @@ export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, rea
 
   // AI 응답 한 건 → 말할 것이 있으면 말한다(같은 안내는 4초 안에 되풀이하지 않는다).
   const say = useCallback((r: Parameters<typeof speechForResponse>[0]) => {
+    if (r.rep_completed !== true && setsRef.current.resting) return;
     // «조금 더 앉아보세요» 를 매 회 들으면 잔소리가 된다 — 얕은 회차가 이어지면 첫 회에만 붙이고, 깊게 앉았다가 다시
     // 얕아지면 또 말한다. 화면 토스트에는 매번 나온다.
     // 자세 결함(허리 숙임)도 같은 규칙이다.
@@ -109,7 +125,7 @@ export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, rea
     const cue = speechForResponse(spoken, feedbackTemplatesRef.current, FEEDBACK_TYPE_LABEL);
     if (!cue) return;
     if (plan != null && total != null) {
-      // 새 말은 하던 말을 끊으므로(lib/speechPlayer.ts) 세트 안내는 횟수와 한 문장으로 말한다.
+      // 새 횟수는 하던 말을 끊으므로(utils/speechQueue.ts) 세트 안내는 횟수와 한 문장으로 말한다.
       const end = setEndSpeech(plan, total, rest);
       if (end) cue.text = `${cue.text}. ${end}`;
       // 같은 번호가 세트마다 나온다 — 쿨다운은 총 횟수로 가른다.
@@ -117,12 +133,14 @@ export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, rea
     }
     const decision = decideSpeech(speechGateRef.current, cue.key, Date.now(), beepEnabledRef.current);
     speechGateRef.current = decision.gate;
-    if (decision.speak) speak(cue.text, speechRateRef.current);
+    if (!decision.speak) return;
+    if (r.rep_completed === true) speak(cue.text, speechRateRef.current);
+    else speak(cue.text, speechRateRef.current, 'guide');
   }, [feedbackTemplatesRef]);
 
-  /** AI 응답과 상관없는 안내(휴식 끝). 소리 안내를 꺼 두면 말하지 않는다. */
-  const announce = useCallback((text: string) => {
-    if (beepEnabledRef.current) speak(text, speechRateRef.current);
+  /** AI 응답과 상관없는 안내(휴식 끝, 카메라 위치, 멈춤). 소리 안내를 꺼 두면 말하지 않는다. */
+  const announce = useCallback((text: string, level: SpeechLevel = 'count') => {
+    if (beepEnabledRef.current) speak(text, speechRateRef.current, level);
   }, []);
 
   // 운동을 시작할 때마다 쿨다운 이력과 «직전 준비 상태» 를 비운다(이전 운동의 이력이 새 운동의 첫 소리를 막지 않게).
@@ -144,6 +162,13 @@ export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, rea
     if (!resting && shouldNoticeOnReadiness(prevToneRef.current, readinessTone, isRecording)) beep('notice');
     prevToneRef.current = readinessTone;
   }, [readinessTone, isRecording, resting, beep]);
+
+  // 막 끊긴 때 한 번만 말한다(이어지는 동안 반복하지 않는다). 쉬는 중에도 말한다 — 모르면 다음 세트를 헛한다.
+  useEffect(() => {
+    if (!outage) return;
+    const t = setTimeout(() => announce(OUTAGE_SPEECH[outage], 'stop'), OUTAGE_SPEAK_AFTER_MS);
+    return () => clearTimeout(t);
+  }, [outage, announce]);
 
   // 싱크로율이 위험 기준(warn) 아래로 떨어지면 진동 — 화면을 보지 않아도 알 수 있게.
   // 싱크로율은 반복 1회가 끝날 때 갱신되므로(AI 가 rep 단위로 채점) 진동도 반복마다 한 번이다.

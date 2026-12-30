@@ -14,7 +14,7 @@ description: Build/launch/drive recipe for manually verifying backend API change
 - Only `mysql` + `shadowfit-backend` are needed for auth/authorization checks — `shadowfit-ai` isn't required unless the flow under test actually calls into AI (gRPC to FastAPI).
 
 ## Auth flow
-- Signup: `POST /member/signup` with `{username, email, password, sex, role}`.
+- Signup: `POST /member/signup` with `{username, email, password, sex, birthDate}` (`birthDate` is required, ISO date, must be 14+; it is checked and not stored).
   - `sex` enum: `MALE | FEMALE | NONE` (`model/member/Sex.java`). An earlier version of this file warned of a `FEAMALE` typo — **that typo is gone**; don't report it.
   - `role` enum: `USER | ADMIN`, but **signup ignores whatever you send.** `MemberService.java` deliberately omits `.role(...)` from the builder so `Member`'s `@Builder.Default(UserRole.USER)` wins — the absence of that line *is* the fix (issue #138, `decisions/admin-role-provisioning.md`). Sending `"role":"ADMIN"` gives you a `USER` account.
     - ⚠️ An earlier version of this file described self-assignable ADMIN as a live privilege-escalation finding. **It is fixed — do not report it.** Verify against the code before flagging anything from this file.

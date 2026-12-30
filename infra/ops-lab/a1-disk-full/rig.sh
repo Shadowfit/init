@@ -32,7 +32,7 @@ setup(){
   docker pull -q mysql:8.4.13 >/dev/null & (cd "$REPO" && docker build -q -t a1-backend:rig -f backend/Dockerfile . >/dev/null); wait
   clean; truncate -s 2G "$W/base.img"; mkfs.xfs -q -f "$W/base.img"; mnt "$W/base.img"; mkdir "$MNT/mysql"
   db_up; be_up
-  curl -fsS -H 'Content-Type: application/json' -d "{\"username\":\"rigadmin\",\"email\":\"rig@lab.invalid\",\"password\":\"Rig-only-1234\",\"sex\":\"MALE\"}" http://127.0.0.1:8080/member/signup >/dev/null
+  curl -fsS -H 'Content-Type: application/json' -d "{\"username\":\"rigadmin\",\"email\":\"rig@lab.invalid\",\"password\":\"Rig-only-1234\",\"sex\":\"MALE\",\"birthDate\":\"2000-01-01\"}" http://127.0.0.1:8080/member/signup >/dev/null
   sql -e "UPDATE users SET role='ADMIN' WHERE email='rig@lab.invalid'"
   { git -C "$REPO" rev-parse HEAD; uname -r; nproc; free -m | sed -n 2p; docker exec a1-mysql mysqld --version; df -k "$MNT" | tail -1; } > "$OUT/manifest.txt"
   sql -N -e "SHOW GLOBAL VARIABLES WHERE Variable_name IN ('sync_binlog','innodb_flush_log_at_trx_commit','binlog_error_action','max_connections','innodb_redo_log_capacity','lock_wait_timeout')" >> "$OUT/manifest.txt"

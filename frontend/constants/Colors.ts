@@ -20,8 +20,8 @@ export const COLORS = {
   record: PALETTE.lime,               // 기록이 있다는 표시(점수가 없는 날의 달력 점)
   highlight: PALETTE.lime,            // 눈에 띄어야 하는 카드 테두리·새 알림·배지
   onHighlight: PALETTE.ink,           // highlight 위의 글자·아이콘
-  decor: PALETTE.lime,                // 꾸밈 아이콘 — 줄일 후보
-  decorSurface: PALETTE.limeFaint,    // 꾸밈 바탕
+  decor: '#999999',                // 꾸밈 아이콘 — 라임을 쓰지 않는다
+  decorSurface: '#2A2A2A',    // 꾸밈 바탕
   brand: PALETTE.lime,                // 앱 이름·로고
 
   // Background

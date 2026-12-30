@@ -26,6 +26,8 @@ import {
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import Button from '@/components/ui/Button';
 import Checkbox from '@/components/ui/Checkbox';
+import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
 import { consentService } from '@/services/consentService';
 import { CONSENT_VERSION } from '@/constants/consent';
 import { openLegalDocument } from '@/utils/legalLinks';
@@ -58,12 +60,18 @@ export default function OnboardingScreen() {
     persona: null,
   });
 
-  // 마이페이지에서 수정 진입한 경우 기존 데이터로 초기값 채움
+  const [loadState, setLoadState] = useState<'loading' | 'failed' | 'ready'>('loading');
+  const [loadAttempt, setLoadAttempt] = useState(0);
+
+  // 저장된 값으로 채운 뒤에 고르게 한다. 신규 회원도 서버는 200 과 빈 값으로 답하므로 실패는 정말 못 불러온 것이다.
+  // 그때 기본값(170cm·70kg)을 보여 주면 «완료» 가 이미 저장된 키·몸무게를 덮어쓴다.
   useEffect(() => {
     if (!userEmail) return;
+    let stale = false;
     memberService
       .getOnboarding(userEmail)
       .then((res) => {
+        if (stale) return;
         const existing = res.data;
         setData({
           workoutLevel: existing.workoutLevel ?? null,
@@ -71,11 +79,13 @@ export default function OnboardingScreen() {
           weight: existing.weight ?? 70,
           persona: existing.selectedPersona ?? null,
         });
+        setLoadState('ready');
       })
       .catch(() => {
-        // 신규 가입자는 일부 필드가 null 일 수 있음 → 기본값 유지
+        if (!stale) setLoadState('failed');
       });
-  }, [userEmail]);
+    return () => { stale = true; };
+  }, [userEmail, loadAttempt]);
 
   // 이미 건강정보에 동의한 회원(마이페이지에서 수정 진입 등)은 체크된 채로 시작한다.
   useEffect(() => {
@@ -92,6 +102,11 @@ export default function OnboardingScreen() {
         // 현황을 못 읽으면 체크 안 된 채로 둔다 — 사용자가 직접 동의하면 된다.
       });
   }, [userEmail]);
+
+  const retryLoad = () => {
+    setLoadState('loading');
+    setLoadAttempt((n) => n + 1);
+  };
 
   const canNext = () => {
     switch (step) {
@@ -175,7 +190,11 @@ export default function OnboardingScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {step === 0 && <StepLevel data={data} setData={setData} />}
+        {loadState === 'loading' && <Loading />}
+        {loadState === 'failed' && (
+          <LoadError message="저장된 정보를 불러오지 못했어요." onRetry={retryLoad} />
+        )}
+        {loadState === 'ready' && step === 0 && <StepLevel data={data} setData={setData} />}
         {step === 1 && (
           <StepHeight
             data={data}
@@ -189,15 +208,17 @@ export default function OnboardingScreen() {
       </ScrollView>
 
       {/* 하단 버튼 */}
-      <View style={[styles.footer, { paddingBottom: SPACING.lg + insets.bottom }]}>
-        <Button
-          title={step === TOTAL_STEPS - 1 ? '완료' : '다음  >'}
-          onPress={handleNext}
-          disabled={!canNext() || submitting}
-          loading={submitting}
-          testID="onboarding-next"
-        />
-      </View>
+      {loadState === 'ready' && (
+        <View style={[styles.footer, { paddingBottom: SPACING.lg + insets.bottom }]}>
+          <Button
+            title={step === TOTAL_STEPS - 1 ? '완료' : '다음'}
+            onPress={handleNext}
+            disabled={!canNext() || submitting}
+            loading={submitting}
+            testID="onboarding-next"
+          />
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -225,7 +246,7 @@ function StepLevel({
         <Dumbbell size={28} color={COLORS.decor} strokeWidth={2} />
       </View>
       <Text style={styles.stepTitle}>운동 수준이 어떻게 되시나요?</Text>
-      <Text style={styles.stepDesc}>적절한 운동 추천에 필요해요! 외부에 공개되지 않아요.</Text>
+      <Text style={styles.stepDesc}>적절한 운동 추천에 필요해요. 외부에 공개되지 않아요.</Text>
 
       {LEVELS.map((level) => (
         <TouchableOpacity
@@ -305,7 +326,7 @@ function StepHeight({
           onView={() => openLegalDocument('privacy')}
         />
         <Text style={styles.healthConsentHint}>
-          운동 강도와 칼로리 계산에만 쓰이고, 탈퇴하면 삭제돼요.
+          운동 강도와 칼로리 계산에만 쓰여요. 마이페이지에서 언제든 동의를 거둘 수 있고, 거두거나 탈퇴하면 삭제돼요.
         </Text>
       </View>
     </View>
@@ -335,7 +356,7 @@ function StepWeight({
       </Text>
 
       <Slider
-        accessibilityLabel="목표 몸무게(kg)"
+        accessibilityLabel="현재 몸무게(kg)"
         style={styles.slider}
         minimumValue={30}
         maximumValue={150}
@@ -439,7 +460,7 @@ const styles = StyleSheet.create({
   stepIconWrap: { marginTop: SPACING.xl, marginBottom: SPACING.md },
   stepTitle: {
     fontSize: FONT_SIZE.xl,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.text,
     marginBottom: SPACING.sm,
   },
@@ -485,7 +506,7 @@ const styles = StyleSheet.create({
   // Weight
   weightDisplay: {
     fontSize: 56,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.text,
     textAlign: 'center',
     marginBottom: SPACING.lg,
