@@ -5,6 +5,7 @@
  * - 미인정이면 AI 가 보낸 이유를 말한다
  * - 마이페이지에서 소리 안내를 끄면 말하지 않는다
  * - 운동을 끝내면 하던 말을 멈춘다
+ * - 인터넷이 끊기거나 카메라가 멈추면 말로 알린다
  *
  * 응답은 좌표 경로(/pose/frames)의 사건(events)이다 — cueForEvent 가 사진 경로 시절 응답 모양으로 바꿔 같은 규칙을 쓴다.
  *
@@ -17,6 +18,7 @@ const mockDetectFrames = jest.fn();
 const mockSpeak = jest.fn();
 const mockStopSpeaking = jest.fn();
 const mockGetTts = jest.fn();
+let mockOffline = false;
 
 jest.mock('expo-router', () => {
   const React = require('react');
@@ -40,6 +42,7 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light' },
 }));
 
+jest.mock('@/utils/network', () => ({ useIsOffline: () => mockOffline, useReloadOnReconnect: jest.fn() }));
 jest.mock('@/utils/alert', () => ({ Alert: { alert: jest.fn() } }));
 jest.mock('@/lib/beepPlayer', () => ({ initBeeps: jest.fn(() => Promise.resolve()), playBeep: jest.fn(), releaseBeeps: jest.fn() }));
 jest.mock('@/lib/speechPlayer', () => ({
@@ -75,12 +78,13 @@ jest.mock('@/services/exercisesService', () => ({
 import ExerciseScreen from '@/app/(tabs)/exercise';
 import { exercisesService } from '@/services/exercisesService';
 import { queryClient } from '@/lib/queryClient';
-import { emitFrame, framesOk, resetHarness } from '@/testing/poseCameraHarness';
+import { emitError, emitFrame, framesOk, resetHarness } from '@/testing/poseCameraHarness';
 
 beforeEach(() => {
   jest.clearAllMocks();
   queryClient.clear();
   resetHarness();
+  mockOffline = false;
   mockGetTts.mockResolvedValue({ data: { ttsEnabled: true, ttsSpeed: 1.3 } });
 });
 
@@ -200,5 +204,69 @@ describe('운동 중 음성 안내', () => {
 
     await fireEvent.press(screen.getByLabelText('운동 종료'));
     await waitFor(() => expect(mockStopSpeaking).toHaveBeenCalled());
+  });
+});
+
+describe('횟수를 세지 못하게 됐을 때(#1499)', () => {
+  const OFFLINE = '인터넷 연결이 끊겼어요. 횟수 세기를 잠시 멈췄어요';
+  const CAMERA = '카메라 영상을 가져오지 못했어요. 휴대폰을 확인해주세요';
+  const said = (text: string) => mockSpeak.mock.calls.filter(([t]) => t === text);
+  const wait = (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockDetectFrames.mockResolvedValue(framesOk());
+  });
+
+  async function setOffline(view: Awaited<ReturnType<typeof startWorkout>>, value: boolean) {
+    mockOffline = value;
+    await view.rerender(<ExerciseScreen />);
+  }
+
+  it('인터넷이 끊기면 멈춤 단계로 한 번만 말하고, 다시 끊기면 또 말한다', async () => {
+    const view = await startWorkout();
+    await setOffline(view, true);
+    await wait(20_000);
+    expect(said(OFFLINE)).toEqual([[OFFLINE, 1.3, 'stop']]);
+
+    await setOffline(view, false);
+    await wait(1000);
+    await setOffline(view, true);
+    await wait(3000);
+    expect(said(OFFLINE)).toHaveLength(2);
+  });
+
+  it('2초 안에 다시 붙으면 말하지 않는다', async () => {
+    const view = await startWorkout();
+    await setOffline(view, true);
+    await wait(1500);
+    await setOffline(view, false);
+    await wait(5000);
+    expect(said(OFFLINE)).toHaveLength(0);
+  });
+
+  it('카메라가 멈추면 말한다. 영상이 바로 돌아오면 말하지 않는다', async () => {
+    await startWorkout();
+    await act(async () => { emitError('CAMERA_FAILED'); });
+    await wait(500);
+    await run(3000);
+    expect(said(CAMERA)).toHaveLength(0);
+
+    await act(async () => { emitError('CAMERA_FAILED'); });
+    await wait(3000);
+    expect(said(CAMERA)).toEqual([[CAMERA, 1.3, 'stop']]);
+  });
+
+  it('운동 전이거나 소리 안내를 껐으면 말하지 않는다', async () => {
+    mockGetTts.mockResolvedValue({ data: { ttsEnabled: false, ttsSpeed: 1.0 } });
+    mockOffline = true;
+    const view = await render(<ExerciseScreen />);
+    await wait(5000);
+    await setOffline(view, false);
+    await fireEvent.press(screen.getByLabelText('운동 시작'));
+    await waitFor(() => expect(screen.getByLabelText('운동 종료')).toBeTruthy());
+    await setOffline(view, true);
+    await wait(5000);
+    expect(mockSpeak).not.toHaveBeenCalled();
   });
 });
