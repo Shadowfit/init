@@ -4,10 +4,10 @@ import { View, Text, StyleSheet, TouchableOpacity, Platform, Linking } from 'rea
 import { useCameraPermissions } from 'expo-camera';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import ReadinessBanner, { deriveReadiness } from '@/components/exercise/ReadinessBanner';
-import { RestCard, WorkoutMessageCard, WorkoutPanel, selectWorkoutMessage } from '@/components/exercise/WorkoutHud';
+import { OfflineLongCard, RestCard, WorkoutMessageCard, WorkoutPanel, selectWorkoutMessage } from '@/components/exercise/WorkoutHud';
+import WorkoutNoticeCard from '@/components/exercise/WorkoutNoticeCard';
 import CameraCheckOverlay from '@/components/exercise/CameraCheckOverlay';
 import MannequinDemo from '@/components/exercise/MannequinDemo';
-import { syncColor as syncColorOf } from '@/constants/sync';
 import {
   Camera as CameraIcon,
   ChevronLeft,
@@ -103,7 +103,6 @@ export default function ExerciseScreen() {
   }, [params.exerciseId, isRecording, busy, sessionId, live.actions]);
 
   const readiness = deriveReadiness({ isRecording, ending: session.ending, isLunge, gotResponse, aiError, offline, cameraFailed, lastSkip, visibilityCause, squat, lunge });
-  const liveSyncColor = syncColorOf(syncRate, thresholds);
 
   const restSec = useRestSec(isRecording && setPlan != null);
   // 다른 탭을 보고 있으면 휴식이 끝나도 말하지 않는다.
@@ -121,6 +120,22 @@ export default function ExerciseScreen() {
     feedbackTemplatesRef: session.feedbackTemplatesRef,
     setPlan, restSec, resting: restLeft != null,
   });
+
+  // 안내가 새로 뜨면 소리로도 알린다 — 운동 중에는 화면을 안 보고 있을 수 있다. useWorkoutCues 뒤에 둔다: 운동이 멈추면
+  // 그쪽 효과가 하던 말을 끊으므로, 그 뒤에 말해야 들린다.
+  const { notice, setNotice } = session;
+  const dismissNotice = useCallback(() => setNotice(null), [setNotice]);
+  const onLinkLost = useCallback(
+    (message: string) => setNotice({ kind: 'error', title: '운동 세션 연결 끊김', message }),
+    [setNotice],
+  );
+  const focused = session.isScreenFocused;
+  const spokenNotice = useRef<typeof notice>(null);
+  useEffect(() => {
+    if (notice === spokenNotice.current) return;
+    spokenNotice.current = notice;
+    if (notice && focused) announce(notice.title);
+  }, [notice, focused, announce]);
 
   const passCameraCheck = (status: CameraCheckStatus) => {
     setCheckRequested(false);
@@ -167,7 +182,7 @@ export default function ExerciseScreen() {
     setIsRecording: session.setIsRecording,
     sessionId, sessionNonce: session.sessionNonce, aiWorkerIndex: session.aiWorkerIndex,
     isForeground: session.isForeground, isScreenFocused: session.isScreenFocused, offline,
-    live: live.actions, beep, say, relink: session.relink,
+    live: live.actions, beep, say, relink: session.relink, onLinkLost,
   });
 
   // 프레임 콜백은 네이티브가 부른다 — 둘 다 안정된 함수라 합친 것도 다시 만들어지지 않는다.
@@ -266,6 +281,8 @@ export default function ExerciseScreen() {
           </View>
         </View>
 
+        {notice && <WorkoutNoticeCard notice={notice} onDismiss={dismissNotice} />}
+
         {devicePose.modelError && (
           <View style={styles.cameraErrorPanel} testID="exercise-model-error">
             <CameraIcon size={32} color={COLORS.textMuted} strokeWidth={1.75} />
@@ -288,6 +305,8 @@ export default function ExerciseScreen() {
                 onExtend={extendRest}
                 onSkip={skipRest}
               />
+            ) : session.offlineLong ? (
+              <OfflineLongCard onLeave={session.leaveOffline} />
             ) : (
               <WorkoutMessageCard message={selectWorkoutMessage(readiness, coachingNotice, lastFeedback)} />
             )}
@@ -298,7 +317,7 @@ export default function ExerciseScreen() {
               isLunge={isLunge}
               lunge={lunge}
               syncRate={syncRate}
-              syncColor={liveSyncColor}
+              thresholds={thresholds}
               busy={busy}
               setPlan={setPlan}
               resting={restLeft != null}

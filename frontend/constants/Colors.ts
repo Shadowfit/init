@@ -20,8 +20,8 @@ export const COLORS = {
   record: PALETTE.lime,               // 기록이 있다는 표시(점수가 없는 날의 달력 점)
   highlight: PALETTE.lime,            // 눈에 띄어야 하는 카드 테두리·새 알림·배지
   onHighlight: PALETTE.ink,           // highlight 위의 글자·아이콘
-  decor: PALETTE.lime,                // 꾸밈 아이콘 — 줄일 후보
-  decorSurface: PALETTE.limeFaint,    // 꾸밈 바탕
+  decor: '#999999',                // 꾸밈 아이콘 — 라임을 쓰지 않는다
+  decorSurface: '#2A2A2A',    // 꾸밈 바탕
   brand: PALETTE.lime,                // 앱 이름·로고
 
   // Background
@@ -31,11 +31,11 @@ export const COLORS = {
   card: '#1E1E1E',
   cardBorder: '#333333',
 
-  // Text
+  // Text — 읽는 글자는 네 배경(background·surface·surfaceLight·card) 어디서나 명암비 4.5 이상(utils/colorContrast.test.cjs, #1550)
   text: '#FFFFFF',
-  textSecondary: '#999999',
-  textMuted: '#666666',
-  textPlaceholder: '#555555',
+  textSecondary: '#B3B3B3',
+  textMuted: '#949494',
+  textPlaceholder: '#949494',
 
   // Status
   success: '#4CAF50',

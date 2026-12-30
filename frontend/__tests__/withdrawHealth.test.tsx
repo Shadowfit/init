@@ -42,7 +42,8 @@ it('지울 것을 알려 확인받은 뒤에만 보내고, 끝나면 항목이 �
   await buttons.find((b: { text: string }) => b.text === '동의 거두기').onPress();
   expect(mockWithdraw).toHaveBeenCalledTimes(1);
   await waitFor(() => expect(screen.queryByText('건강정보 동의 거두기')).toBeNull());
-  expect(mockAlert).toHaveBeenLastCalledWith('동의를 거뒀어요', expect.any(String));
+  expect(screen.getByText(/건강정보 동의를 거뒀어요/)).toBeTruthy();
+  expect(mockAlert).toHaveBeenCalledTimes(1); // 잘됐다는 말은 화면 안에 보인다(#1494)
 });
 
 it('지울 건강정보가 없으면 항목을 보여 주지 않는다', async () => {

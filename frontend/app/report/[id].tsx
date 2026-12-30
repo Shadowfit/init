@@ -25,7 +25,7 @@ import { exercisesService } from '@/services/exercisesService';
 import { motionRecorder } from '@/lib/motion/recorder';
 import { syncColor, syncThresholdsFrom } from '@/constants/sync';
 import { unmeasuredMessage } from '@/utils/unmeasuredMessage';
-import { bumpRecordsVersion } from '@/utils/recordsVersion';
+import { invalidateRecords } from '@/utils/recordsVersion';
 import { styles } from '@/components/report/screen/styles';
 import { formatDate, rejectedSummary, reportHtml } from '@/components/report/screen/reportHtml';
 import { useSessionReport } from '@/components/report/screen/useSessionReport';
@@ -84,14 +84,14 @@ export default function ReportScreen() {
             try {
               await exercisesService.deleteSession(sessionId);
               motionRecorder.clear(sessionId); // 폰에 남은 3D 비교용 좌표도 같이 버린다
-              bumpRecordsVersion(); // 홈이 돌아오면 일별 목록을 다시 받게 알린다
+              invalidateRecords(); // 홈·활동 탭이 기록을 다시 받게 한다
               handleBack();
             } catch (caught) {
               const e = errorShape(caught);
               const status = e?.response?.status;
               if (status === 404) {
                 // 이미 지워졌거나 내 기록이 아니다 — 남겨 둘 이유가 없으니 목록으로 보낸다.
-                bumpRecordsVersion();
+                invalidateRecords();
                 Alert.alert('이미 삭제된 기록이에요', '목록을 새로 불러올게요.', [{ text: '목록으로', onPress: handleBack }]);
               } else if (status === 409) {
                 Alert.alert('삭제할 수 없어요', '아직 진행 중인 운동이에요. 운동을 끝낸 뒤에 삭제할 수 있어요.');
@@ -132,7 +132,7 @@ export default function ReportScreen() {
   };
 
   const main = report?.syncRateDetails[0];
-  const defaultCaption = report && main ? `오늘 ${main.name} ${report.totalReps}회 완료! 💪` : '';
+  const defaultCaption = report && main ? `오늘 ${main.name} ${report.totalReps}회 완료` : '';
   // 횟수만 재는 종목(scoreAvailable=false)은 싱크로율을 보여주지 않는다
   const hasScore = report?.scoreAvailable !== false;
   // 3D 동작 비교 — 운동 중에 모은 관절 좌표가 이 기기 메모리에 남아 있을 때만(앱을 껐다 켜면 사라진다)
@@ -251,7 +251,7 @@ export default function ReportScreen() {
         <AxisCards report={report} />
 
         {/* 종목별 싱크로율 */}
-        <SyncRateSection report={report} hasScore={hasScore} getSyncColor={getSyncColor} />
+        <SyncRateSection report={report} hasScore={hasScore} thresholds={thresholds} getSyncColor={getSyncColor} />
 
         {/* 회차별 추이 */}
         {hasScore && report.repTrend.length > 0 && (

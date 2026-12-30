@@ -46,6 +46,7 @@ aws ssm start-session --target <인스턴스 ID> --document-name AWS-StartPortFo
 - **AWS 장기 키가 없다.** GitHub OIDC, 신뢰 조건은 `repo:Shadowfit/init:ref:refs/heads/main`.
 - **서비스별 이미지 태그.** backend·ai 이미지는 경로 필터로 따로 빌드돼 같은 커밋에 둘 다 있다는 보장이 없다.
   그래서 `IMAGE_TAG` 하나를 쓰지 않고 `deploy.sh` 가 서비스별로 덮어쓰며, 안 바뀐 쪽은 `state.env` 의 현재 태그를 유지한다.
+  자동 배포의 태그에는 이미지 다이제스트가 붙는다(`sha-<커밋>@sha256:…`, #1390) — 태그가 옮겨져도 같은 이미지가 뜬다.
 - **데이터 볼륨 분리.** 인스턴스를 교체해도 MySQL 데이터가 남는다. 이미 포맷된 볼륨은 다시 포맷하지 않는다.
 - **메모리 한도는 값을 박지 않고 유도한다.** AI = `ai_worker_count` × (708MiB + 106.74MiB × ceil(`concurrent_sessions` ÷ `ai_worker_count`))
   (`docs/decisions/detector-pool-ceiling-formula.md`). 워커마다 고정 몫 708 이 든다 — 2026-12-17 전 식은 이걸 한 번만 더해

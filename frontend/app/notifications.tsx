@@ -5,10 +5,13 @@ import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { ChevronLeft, BellRing, Heart } from '@/components/ui/icons';
-import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
+import { COLORS, FONT_SIZE, SPACING } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import { queryClient, queryKeys } from '@/lib/queryClient';
 import { notificationService } from '@/services/notificationService';
+import EmptyState from '@/components/ui/EmptyState';
 import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
 import { useReloadOnReconnect } from '@/utils/network';
 import type { Notification, PageResponse } from '@/types/social';
 import CommunityRoute from '@/components/ui/CommunityRoute';
@@ -136,14 +139,17 @@ function NotificationsScreen() {
         onEndReached={() => { if (hasNextPage && !isFetching && !loadError) void fetchNextPage(); }}
         ListEmptyComponent={
           isFetching ? (
-            <ActivityIndicator color={COLORS.progress} style={{ marginTop: SPACING.xxxl }} />
+            <Loading style={{ marginTop: SPACING.lg }} />
           ) : loadError ? (
             <LoadError message="알림을 불러오지 못했어요. 네트워크를 확인해주세요." onRetry={retry} />
           ) : (
-            <View style={styles.empty}>
-              <Text style={styles.emptyText}>아직 받은 알림이 없어요</Text>
-              <Text style={styles.emptySub}>모임 친구가 재촉하거나 응원하면 여기에 쌓여요</Text>
-            </View>
+            <EmptyState
+              card={false}
+              style={{ marginTop: SPACING.xxxl }}
+              title="아직 받은 알림이 없어요"
+              message="모임 친구가 재촉하거나 응원하면 여기에 쌓여요"
+              action={{ label: '모임 보기', onPress: () => router.push('/(tabs)/groups') }}
+            />
           )
         }
         ListFooterComponent={
@@ -156,11 +162,9 @@ function NotificationsScreen() {
         renderItem={({ item: n }) => {
           const isCheer = n.type === 'CHEER';
           return (
-            <TouchableOpacity
-              accessibilityRole="button"
+            <Card
               style={[styles.card, !isRead(n) && styles.cardUnread]}
               onPress={() => handlePress(n)}
-              activeOpacity={0.8}
             >
               <View style={[styles.icon, isCheer ? styles.iconCheer : styles.iconNudge]}>
                 {isCheer ? (
@@ -180,7 +184,7 @@ function NotificationsScreen() {
                 <Text style={[styles.message, isCheer && styles.messageCheer]}>{bodyText(n)}</Text>
               </View>
               {!isRead(n) && <View style={styles.dot} accessibilityLabel="읽지 않음" />}
-            </TouchableOpacity>
+            </Card>
           );
         }}
       />
@@ -197,21 +201,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xl,
     paddingVertical: SPACING.md,
   },
-  title: { fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.text },
+  title: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text },
   list: { paddingHorizontal: SPACING.xl, paddingBottom: SPACING.xxxl, gap: SPACING.sm },
-  empty: { alignItems: 'center', marginTop: SPACING.xxxl * 2, gap: SPACING.xs },
-  emptyText: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.textSecondary },
-  emptySub: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    padding: SPACING.lg,
-  },
+  card: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
   cardUnread: { borderColor: COLORS.highlight },
   icon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   iconNudge: { backgroundColor: COLORS.highlight },

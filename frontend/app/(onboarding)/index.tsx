@@ -191,7 +191,7 @@ export default function OnboardingScreen() {
       {/* 하단 버튼 */}
       <View style={[styles.footer, { paddingBottom: SPACING.lg + insets.bottom }]}>
         <Button
-          title={step === TOTAL_STEPS - 1 ? '완료' : '다음  >'}
+          title={step === TOTAL_STEPS - 1 ? '완료' : '다음'}
           onPress={handleNext}
           disabled={!canNext() || submitting}
           loading={submitting}
@@ -225,7 +225,7 @@ function StepLevel({
         <Dumbbell size={28} color={COLORS.decor} strokeWidth={2} />
       </View>
       <Text style={styles.stepTitle}>운동 수준이 어떻게 되시나요?</Text>
-      <Text style={styles.stepDesc}>적절한 운동 추천에 필요해요! 외부에 공개되지 않아요.</Text>
+      <Text style={styles.stepDesc}>적절한 운동 추천에 필요해요. 외부에 공개되지 않아요.</Text>
 
       {LEVELS.map((level) => (
         <TouchableOpacity
@@ -439,7 +439,7 @@ const styles = StyleSheet.create({
   stepIconWrap: { marginTop: SPACING.xl, marginBottom: SPACING.md },
   stepTitle: {
     fontSize: FONT_SIZE.xl,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.text,
     marginBottom: SPACING.sm,
   },
@@ -485,7 +485,7 @@ const styles = StyleSheet.create({
   // Weight
   weightDisplay: {
     fontSize: 56,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.text,
     textAlign: 'center',
     marginBottom: SPACING.lg,

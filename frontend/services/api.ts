@@ -9,6 +9,7 @@ import { isTransientFailure } from './transientFailure';
 import { suspendedMessage } from './accountSuspended';
 import { noteServerError } from './lastError';
 import { Alert } from '@/utils/alert';
+import { rememberRequestId } from '@/utils/sentryEvent';
 
 // Expo dev 모드에서는 Metro 가 알려주는 호스트(=PC LAN IP)를 자동으로 사용한다.
 // 안드로이드 에뮬레이터는 호스트 PC 를 10.0.2.2 로 봐야 하므로 별도 처리.
@@ -220,8 +221,12 @@ function attachRequestNumber(error: unknown): void {
 // 단, "로그인/회원가입 자체"의 401 은 잘못된 비번을 알려야 하니 처리하지 않음
 //   → Authorization 헤더가 실제로 첨부됐던 요청에서만 동작
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    rememberRequestId(response.headers);
+    return response;
+  },
   async (error) => {
+    rememberRequestId(error.response?.headers);
     attachRequestNumber(error);
     const status = error.response?.status;
     const config = error.config;

@@ -1,9 +1,12 @@
 import { useCallback } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
+import { COLORS, FONT_SIZE, SPACING } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
+import EmptyState from '@/components/ui/EmptyState';
 import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
 import { queryClient, queryKeys } from '@/lib/queryClient';
 import { reportService } from '@/services/reportService';
 import { useReloadOnReconnect } from '@/utils/network';
@@ -38,13 +41,13 @@ export default function SyncTrendCard() {
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>최근 4주 싱크로율</Text>
-      <View style={styles.card}>
+      <Card>
         {!data ? (
           isError
             ? <LoadError message="싱크로율 추세를 불러오지 못했어요." onRetry={reload} />
-            : <ActivityIndicator color={COLORS.progress} style={styles.loading} />
+            : <Loading />
         ) : !hasScore ? (
-          <Text style={styles.empty}>최근 4주 동안 점수가 측정된 운동이 없어요</Text>
+          <EmptyState card={false} title="최근 4주 동안 점수가 측정된 운동이 없어요" message="자세 점수를 재는 운동을 하면 주마다 여기에 보여요" />
         ) : (
           <>
             <View style={styles.chart}>
@@ -75,7 +78,7 @@ export default function SyncTrendCard() {
             )}
           </>
         )}
-      </View>
+      </Card>
     </View>
   );
 }
@@ -83,15 +86,6 @@ export default function SyncTrendCard() {
 const styles = StyleSheet.create({
   section: { paddingHorizontal: SPACING.xxl, marginTop: SPACING.xxl },
   sectionTitle: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text, marginBottom: SPACING.md },
-  card: {
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    padding: SPACING.lg,
-  },
-  loading: { paddingVertical: SPACING.xl },
-  empty: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, textAlign: 'center', paddingVertical: SPACING.lg },
   chart: { flexDirection: 'row' },
   col: { flex: 1, alignItems: 'center' },
   // 막대 위 숫자 자리 24 를 더 둔다 — 100% 여도 숫자가 잘리지 않게

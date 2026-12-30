@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { errorMessage } from './errors';
-import { syncColor } from './format';
+import { syncColor, syncLabel } from './format';
 
 /* ───────── 아이콘 (lucide 모양을 손으로 옮김 — 의존성 없이) ───────── */
 const P = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -42,6 +42,7 @@ export function Sync({ value }: { value: number | null | undefined }) {
     <span className="sync num">
       <span className="sync-bar"><i style={{ width: `${Math.min(100, v)}%`, background: syncColor(v) }} /></span>
       {v.toFixed(1)}%
+      <span className="cell-sub">{syncLabel(v)}</span>
     </span>
   );
 }

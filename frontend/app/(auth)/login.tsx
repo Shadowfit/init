@@ -172,7 +172,7 @@ function LoginForm() {
         testID="login-password"
       />
       <Button
-        title="로그인  →"
+        title="로그인"
         onPress={handleLogin}
         testID="login-submit"
         loading={loading}
@@ -408,7 +408,7 @@ function SignupForm() {
       </View>
 
       <Button
-        title="회원가입  →"
+        title="회원가입"
         onPress={handleSignup}
         testID="signup-submit"
         loading={loading}
@@ -443,7 +443,7 @@ const styles = StyleSheet.create({
   },
   logoTitle: {
     fontSize: FONT_SIZE.title,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.text,
     letterSpacing: 1,
   },

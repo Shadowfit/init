@@ -282,7 +282,13 @@ docker exec -it shadowfit-mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mys
 MySQL과 업로드 파일이 있는 디스크가 85%를 넘었습니다. 꽉 차면 DB에 쓸 수 없습니다.
 
 1. `du -sh /mnt/shadowfit/*`로 무엇이 큰지 봅니다.
-2. Terraform의 `data_volume_gb`를 늘려 적용하고, 서버에서 파일 시스템을 늘립니다.
+2. Terraform의 `data_volume_gb`를 늘려 적용하고, 서버에서 `sudo xfs_growfs /mnt/shadowfit`로 파일 시스템을 늘립니다. `df -h /mnt/shadowfit`로 확인합니다. 볼륨은 늘릴 수만 있고 줄일 수 없습니다. 이 절차는 아직 운영에서 실행해 보지 않았습니다.
+
+**알람 전에 늘릴 때:** 월요일 주간 운영 요약의 «데이터 디스크» 줄이 85%까지 남은 날을 냅니다. 그날이 다음 보고보다 먼저면 위 절차를 지금 합니다. 회원 수가 늘 것을 미리 따져 보려면 아래처럼 계산합니다. 값의 근거와 한계는 [디스크 계산](../infra/ops-lab/disk-forecast/README.md)에 있습니다.
+
+```bash
+python3 infra/host/db/disk_forecast.py --members 100 --sessions-per-member-per-week 3 --exercise-seconds 600 --disk-gb 50 --used-gb 3
+```
 
 **MySQL 폴더의 파일을 직접 지우지 않습니다.** binlog도 마찬가지입니다.
 

@@ -2,6 +2,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Sparkles } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import LoadError from '@/components/ui/LoadError';
 import { recommendationService } from '@/services/recommendationService';
@@ -37,7 +38,7 @@ export default function NextSessionCard({ enabled }: Props) {
   // 이미 받은 값이 있으면 그대로 두고, 처음부터 실패한 경우에만 오류 화면을 낸다.
   if (!rec) {
     return (
-      <View style={styles.card}>
+      <Card style={styles.card}>
         {failed ? (
           <LoadError message="다음 스쿼트 추천을 불러오지 못했어요." onRetry={reload} />
         ) : (
@@ -46,13 +47,13 @@ export default function NextSessionCard({ enabled }: Props) {
             <Text style={styles.reason}>추천을 불러오는 중...</Text>
           </>
         )}
-      </View>
+      </Card>
     );
   }
 
   const v = toNextSessionView(rec);
   return (
-    <View style={styles.card}>
+    <Card style={styles.card}>
       <Heading />
       <View style={styles.statsRow}>
         <Stat label="난이도" value={v.level} />
@@ -67,7 +68,7 @@ export default function NextSessionCard({ enabled }: Props) {
         size="sm"
       />
       <Text style={styles.footnote}>시작하면 세트당 횟수와 난이도가 이 값으로 정해져요. 추천 기준은 아직 다듬는 중이에요.</Text>
-    </View>
+    </Card>
   );
 }
 
@@ -90,18 +91,9 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    marginHorizontal: SPACING.xxl,
-    marginBottom: SPACING.lg,
-    padding: SPACING.xl,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    backgroundColor: COLORS.card,
-    gap: SPACING.md,
-  },
+  card: { marginHorizontal: SPACING.xxl, marginBottom: SPACING.lg, padding: SPACING.xl, borderRadius: RADIUS.lg, gap: SPACING.md },
   heading: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
-  eyebrow: { color: COLORS.emphasis, fontSize: FONT_SIZE.sm, fontWeight: '700' },
+  eyebrow: { color: COLORS.textSecondary, fontSize: FONT_SIZE.sm, fontWeight: '700' },
   statsRow: { flexDirection: 'row', gap: SPACING.sm },
   stat: {
     flex: 1,
@@ -110,7 +102,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.sm,
     backgroundColor: COLORS.surfaceLight,
   },
-  statValue: { color: COLORS.text, fontSize: FONT_SIZE.md, fontWeight: '800' },
+  statValue: { color: COLORS.text, fontSize: FONT_SIZE.md, fontWeight: '700' },
   statLabel: { color: COLORS.textSecondary, fontSize: FONT_SIZE.xs, marginTop: 2 },
   reason: { color: COLORS.textSecondary, fontSize: FONT_SIZE.sm, lineHeight: 20 },
   footnote: { color: COLORS.textMuted, fontSize: FONT_SIZE.xs, lineHeight: 17 },
