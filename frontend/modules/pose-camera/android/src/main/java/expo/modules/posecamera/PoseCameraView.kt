@@ -61,7 +61,6 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
   private var active = false
   private var facing = "front"
   private var modelPath: String? = null
-  private var targetFps = 15
   private var maxPoses = 2
 
   // ── 적용된 상태 ──
@@ -76,12 +75,11 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
   private var landmarkerPath: String? = null
   private var landmarkerPoses = 2
   private var landmarkerDelegate = "GPU"
-  private var gpuBroken = false
-  @Volatile private var minGapNs = 1_000_000_000L / 15
+  private val fallback = DelegateFallback()
+  private val gate = FrameGate()
+  private val clock = FrameClock()
   @Volatile private var released = false
-  private var lastAcceptedNs = 0L
-  private var lastTsMs = -1L
-  private var lastErrorCode: String? = null
+  private val errors = ErrorOnce()
 
   init {
     addView(previewView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
@@ -104,13 +102,10 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
   override val shouldUseAndroidLayout = true
 
   fun setActive(value: Boolean) { active = value }
-  fun setFacing(value: String) { facing = if (value == "back") "back" else "front" }
-  fun setModelPath(value: String?) { modelPath = value?.removePrefix("file://")?.takeIf { it.isNotEmpty() } }
-  fun setTargetFps(value: Int) {
-    targetFps = value.coerceIn(1, 30)
-    minGapNs = 1_000_000_000L / targetFps
-  }
-  fun setMaxPoses(value: Int) { maxPoses = value.coerceIn(1, 4) }
+  fun setFacing(value: String) { facing = PoseFrameRules.facing(value) }
+  fun setModelPath(value: String?) { modelPath = PoseFrameRules.modelPath(value) }
+  fun setTargetFps(value: Int) { gate.setFps(value) }
+  fun setMaxPoses(value: Int) { maxPoses = PoseFrameRules.clampPoses(value) }
 
   fun applyProps() {
     if (released) return
@@ -159,8 +154,8 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
     var delegateUsed = "GPU"
     // GPU 가 안 되는 기기(에뮬레이터·일부 저가폰)는 CPU 로 내려간다.
     // 실행 중 GPU 가 한 번 실패한 기기는 다시 GPU 를 시도하지 않는다.
-    val delegates = if (gpuBroken) listOf(Delegate.CPU) else listOf(Delegate.GPU, Delegate.CPU)
-    for (delegate in delegates) {
+    for (name in fallback.candidates()) {
+      val delegate = if (name == "GPU") Delegate.GPU else Delegate.CPU
       try {
         val options = PoseLandmarker.PoseLandmarkerOptions.builder()
           .setBaseOptions(BaseOptions.builder().setModelAssetBuffer(buffer).setDelegate(delegate).build())
@@ -172,7 +167,7 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
           .setMinTrackingConfidence(0.5f)
           .build()
         created = PoseLandmarker.createFromOptions(context, options)
-        delegateUsed = if (delegate == Delegate.GPU) "GPU" else "CPU"
+        delegateUsed = name
         break
       } catch (e: Exception) {
         Log.w(TAG, "PoseLandmarker($delegate) 생성 실패: ${e.message}")
@@ -187,7 +182,7 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
     landmarkerPath = path
     landmarkerPoses = poses
     landmarkerDelegate = delegateUsed
-    lastTsMs = -1L
+    clock.reset()
     post { if (!released) onReady(mapOf("delegate" to delegateUsed)) }
   }
 
@@ -251,15 +246,11 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
       val lm = landmarker ?: return
       if (released) return
       val tsNs = image.imageInfo.timestamp
-      // 목표 fps 보다 촘촘한 프레임은 버린다. 80% 여유 — 카메라 간격이 조금씩 흔들려도 목표치를 지키게.
-      if (lastAcceptedNs != 0L && tsNs - lastAcceptedNs < minGapNs * 8 / 10) return
-      lastAcceptedNs = tsNs
+      if (!gate.accept(tsNs)) return
 
       val bitmap = uprightBitmap(image)
       // detectForVideo 는 시각이 엄격히 늘어나야 한다.
-      var tMs = tsNs / 1_000_000L
-      if (tMs <= lastTsMs) tMs = lastTsMs + 1
-      lastTsMs = tMs
+      val tMs = clock.next(tsNs)
 
       val started = SystemClock.elapsedRealtimeNanos()
       val result = lm.detectForVideo(BitmapImageBuilder(bitmap).build(), tMs)
@@ -276,15 +267,14 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
         "poses" to poses,
         "inferMs" to inferMs,
       )
-      lastErrorCode = null
+      errors.clear()
       post { if (!released) onPose(payload) }
     } catch (e: Exception) {
       // GPU 위임은 만들 때는 되고 돌릴 때 실패하는 기기가 있다(2026-12-10 에뮬레이터: GL_INVALID_ENUM).
       // 그러면 CPU 로 다시 만들어 이어 간다 — 다음 프레임부터 정상으로 돈다.
       val path = landmarkerPath
-      if (landmarkerDelegate == "GPU" && path != null && !gpuBroken) {
+      if (path != null && fallback.shouldRebuildOnCpu(landmarkerDelegate)) {
         Log.w(TAG, "GPU 추론 실패 — CPU 로 다시 만든다: ${e.message}")
-        gpuBroken = true
         val broken = landmarker
         landmarker = null
         closeQuietly(broken)
@@ -316,10 +306,8 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
     }
   }
 
-  /** 같은 오류가 프레임마다 쏟아지지 않게, 코드가 바뀔 때만 올린다. */
   private fun emitError(code: String, message: String) {
-    if (lastErrorCode == code) return
-    lastErrorCode = code
+    if (!errors.shouldEmit(code)) return
     Log.w(TAG, "$code: $message")
     post { if (!released) onPoseError(mapOf("code" to code, "message" to message)) }
   }
