@@ -34,6 +34,7 @@ on:
       - 'infra/host/test-mysql-data-mount.sh'
       - 'docker-compose.prod.yml'
       - 'infra/host/patch/**'
+      - 'infra/host/diag/**'
       - 'infra/host/rollout/**'
       - 'infra/host/smoke/**'
       - 'nginx-ai/**'
@@ -64,6 +65,7 @@ on:
       - 'infra/host/test-mysql-data-mount.sh'
       - 'docker-compose.prod.yml'
       - 'infra/host/patch/**'
+      - 'infra/host/diag/**'
       - 'infra/host/rollout/**'
       - 'infra/host/smoke/**'
       - 'nginx-ai/**'
@@ -139,6 +141,9 @@ jobs:
       # 매주 OS 보안 업데이트 — 가짜 dnf 로 재부팅·실패·배포와 겹침을 본다.
       - name: OS 보안 업데이트
         run: bash infra/host/patch/test-os-patch.sh
+      # 장애 때 상태 모으기 — DB 가 멈추고 디스크를 못 써도 끝까지 가는지, 비밀번호가 안 들어가는지 본다.
+      - name: 서버 상태 모으기(capture-state)
+        run: bash infra/host/diag/test-capture-state.sh
       # 앱 계정 권한(app-user.sql) — 일회용 MySQL 로 데이터가 든 DB 를 두 계정으로 옮겨 본다.
       - name: DB 앱 계정 권한
         run: bash infra/host/db/test-apply-app-user.sh

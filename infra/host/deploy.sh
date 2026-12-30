@@ -335,6 +335,11 @@ if [ -f "$REL/scripts/find_request.sh" ]; then
   mkdir -p "$ROOT/bin" && install -m 0755 "$REL/scripts/find_request.sh" "$ROOT/bin/find_request.sh" \
     || log "⚠️ find_request.sh 설치 실패"
 fi
+# 재부팅 전에 서버 상태를 모으는 명령(#1438). 런북이 이 경로를 적는다.
+if [ -f "$REL/infra/host/diag/capture-state.sh" ]; then
+  mkdir -p "$ROOT/bin" && install -m 0755 "$REL/infra/host/diag/capture-state.sh" "$ROOT/bin/capture-state.sh" \
+    || log "⚠️ capture-state.sh 설치 실패"
+fi
 
 # ── 백업 스크립트·타이머 설치 ──────────────────────────────────────────────
 # 앱 배포의 성패와 무관하게 멱등으로 갱신한다. 실패해도 배포를 막지 않는다 — 대신 크게 알린다.
