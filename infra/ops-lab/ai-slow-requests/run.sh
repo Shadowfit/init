@@ -4,18 +4,19 @@
 # 세 벌을 20초씩 어긋나게 함께 돌린다. 정상 3분 → AI 3초 지연 4분 → 정상 3분 → AI 컨테이너 다시 띄움(배포) 3분.
 # 알람이 우는지는 여기서 얻은 값을 PC 에서 replay.sh 로 실제 CloudWatch 에 같은 간격으로 넣어 본다(서버에 AWS 권한을 주지 않으려고 나눴다).
 set -euo pipefail
-IMAGE=$1; HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../../.." && pwd)"; mkdir -p "$2"; OUT="$(cd "$2" && pwd)"
+IMAGE=$1; HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../../.." && pwd)"; [ ! -e "$2" ] || { echo "결과 폴더가 이미 있다: $2" >&2; exit 1; }; mkdir -p "$2"; OUT="$(cd "$2" && pwd)"
 NGINX="$(sed -n 's/^ *image: \(nginx:[^ ]*\).*/\1/p' "$ROOT/docker-compose.prod.yml" | head -1)"; PY=python:3.13-alpine; P=lab1661
 mkdir -p "$OUT/bin" "$OUT/www/actuator"; echo 'shadowfit_outbox_failed 0.0' > "$OUT/www/actuator/prometheus"
 printf '#!/bin/sh\nexit 0\n' > "$OUT/bin/aws"; chmod +x "$OUT/bin/aws"; printf 'server { listen 9090; root /www; }\n' > "$OUT/backend.conf"
-trap 'touch "$OUT/STOP"; docker rm -f $(docker ps -aq --filter "name=^$P-") >/dev/null 2>&1 || true' EXIT
+trap 'touch "$OUT/STOP"; docker rm -f $(docker ps -aq --filter "name=^$P-") >/dev/null 2>&1 || true; docker network rm $P-1 $P-2 $P-3 >/dev/null 2>&1 || true' EXIT
 for k in 1 2 3; do docker network create $P-$k >/dev/null; done
 ai() { docker rm -f $P-ai >/dev/null 2>&1 || true
   docker run -d --name $P-ai --network $P-1 -e DEBUG=false -e INTERNAL_API_TOKEN=lab-only-token -e CORS_ORIGINS='[]' -e AI_WORKER_COUNT=1 "$IMAGE" >/dev/null
   docker network connect $P-2 $P-ai; docker network connect $P-3 $P-ai; }
 ai
 docker run -d --name $P-backend -v "$OUT/www:/www:ro" -v "$OUT/backend.conf:/etc/nginx/conf.d/default.conf:ro" "$NGINX" >/dev/null
-for _ in $(seq 60); do docker exec $P-ai python -c 'import urllib.request as u; u.urlopen("http://localhost:8000/health", timeout=3)' 2>/dev/null && break; sleep 2; done
+ready=; for _ in $(seq 60); do docker exec $P-ai python -c 'import urllib.request as u; u.urlopen("http://localhost:8000/health", timeout=3)' 2>/dev/null && { ready=1; break; }; sleep 2; done
+[ -n "$ready" ] || { echo "AI 가 준비되지 않았다" >&2; exit 1; }
 
 one() { # 벌 번호
   local k=$1 d="$OUT/$1"; mkdir -p "$d/ctl" "$d/state"; echo 0 > "$d/ctl/delay"; : > "$d/events.tsv"

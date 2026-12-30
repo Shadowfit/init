@@ -156,12 +156,13 @@ if [[ -n "$uri_times" ]]; then
   fi
   remember UriTimes "$uri_times"
 fi
+# 줄의 앞에서부터 칸을 맞춰 읽는다 — 뒤의 User-Agent 는 바깥에서 아무 글자나(«urt=9») 넣을 수 있다.
 # urt 는 nginx 가 요청을 다 받은 뒤 AI 가 답할 때까지다 — 휴대폰 통신이 느린 것은 들어가지 않는다.
 now="$(date +%s)"
 since="$(last_of AiSlowAt)"
 if [[ -z "$since" ]] || (( since > now || now - since > 600 )); then since=$(( now - 60 )); fi   # 처음이거나 오래 멈췄으면 지난 1분만
 if ai_log="$(timeout 20 docker logs --since "$since" --until "$now" "${AI_NGINX_CONTAINER:-shadowfit-ai-nginx}" 2>/dev/null)"; then
-  slow_frames="$(grep -cE '"POST [^" ]*/pose/frames[^"]*" .* urt=[1-9]' <<< "$ai_log" || true)"
+  slow_frames="$(grep -cE '^[^"]*"POST [^" ?]*/pose/frames(\?[^" ]*)? HTTP[^"]*" [0-9]+ [0-9]+ rt=[0-9.]+ urt=[1-9]' <<< "$ai_log" || true)"
   extra+=("MetricName=AiSlowRequests,Value=$slow_frames,Unit=Count"); summary+=" AiSlowRequests=$slow_frames"
   remember AiSlowAt "$now"
 else

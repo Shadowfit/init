@@ -4,8 +4,8 @@ import json
 import re
 import subprocess
 import sys
-import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
@@ -28,6 +28,7 @@ def play(run: str, result: dict) -> None:
     events = {b: int(a) for a, b in rows(OUT / run / "events.tsv")}
     values = [(int(a), v) for a, v in rows(OUT / run / "values.tsv")]
     name, dim = f"lab-1661-{run}", f"Name=Run,Value={run}"
+    begin = str(int(time.time()))  # 지운 알람의 이력도 남아 있어, 같은 이름의 이전 실행을 뺀다
     aws("put-metric-alarm", "--alarm-name", name, "--namespace", "ShadowFitLab1661", "--metric-name", "AiSlowRequests", "--dimensions", dim, "--statistic", "Sum",
         "--threshold", RULE["threshold"], "--period", RULE["period"], "--evaluation-periods", RULE["periods"],
         "--comparison-operator", "GreaterThanThreshold", "--treat-missing-data", "notBreaching")
@@ -39,7 +40,7 @@ def play(run: str, result: dict) -> None:
             aws("put-metric-data", "--namespace", "ShadowFitLab1661", "--metric-name", "AiSlowRequests", "--dimensions", f"Run={run}", "--unit", "Count", "--value", v)
         late.append(round(time.time() - t - shift, 1))
     time.sleep(90)  # 마지막 값을 평가할 때까지
-    hist = json.loads(aws("describe-alarm-history", "--alarm-name", name, "--history-item-type", "StateUpdate", "--output", "json"))["AlarmHistoryItems"]
+    hist = json.loads(aws("describe-alarm-history", "--alarm-name", name, "--history-item-type", "StateUpdate", "--start-date", begin, "--output", "json"))["AlarmHistoryItems"]
     result[run] = {"rule": RULE, "events": {k: a + shift for k, a in events.items()}, "values": [v for _, v in values], "late_sec": late,
                    "alarm": sorted([datetime.fromisoformat(h["Timestamp"]).timestamp(), h["HistorySummary"].split(" to ")[-1]] for h in hist)}
 
@@ -47,9 +48,9 @@ def play(run: str, result: dict) -> None:
 def main() -> None:
     result: dict = {}
     try:
-        ts = [threading.Thread(target=play, args=(r, result)) for r in RUNS]
-        [t.start() for t in ts]
-        [t.join() for t in ts]
+        with ThreadPoolExecutor(len(RUNS)) as pool:
+            for f in [pool.submit(play, r, result) for r in RUNS]:
+                f.result()  # 한 벌이라도 실패하면 여기서 끝나고 alarm.json 을 쓰지 않는다
     finally:
         aws("delete-alarms", "--alarm-names", *[f"lab-1661-{r}" for r in RUNS])
     (OUT / "alarm.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")

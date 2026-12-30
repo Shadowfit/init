@@ -161,9 +161,10 @@ line() { echo "10.0.0.1 [30/Dec/2026:22:00:00 +0900] \"$1 HTTP/1.1\" $2 512 rt=$
 F="POST /api/v1/pose/frames"
 : > "$WORK/nginx"; run; want AiSlowRequests 0 "느린 줄이 없으면 0 을 올린다"
 { line "$F" 200 3.012 3.010; line "$F" 200 12.100 12.090; line "$F" 499 8.000 8.000; line "$F" 200 2.300 0.010; line "$F" 502 0.001 0.001
+  line "$F" 401 0.001 0.001 | sed 's#okhttp/4#okhttp/4 urt=9#'; line "$F/x" 401 2.000 2.000
   line "$F" 499 1.100 -; line "POST /internal/analysis/extract-reference" 200 90.000 90.000; } > "$WORK/nginx"
 : > "$WORK/logs.args"; t0="$(cat "$WORK/app-AiSlowAt.last")"; run
-want AiSlowRequests 3 "AI 가 1초 넘게 걸린 좌표 요청만(통신이 느린 것·오류·영상 처리는 뺀다)"
+want AiSlowRequests 3 "AI 가 1초 넘게 걸린 좌표 요청만(통신이 느린 것·오류·영상 처리·User-Agent 에 적은 urt 는 뺀다)"
 grep -q -- "--since $t0 --until $(cat "$WORK/app-AiSlowAt.last") " "$WORK/logs.args" && ok "직전 실행부터 지금까지" || bad "창: $(cat "$WORK/logs.args")"
 printf '#!/usr/bin/env bash\nexit 1\n' > "$WORK/bin/aws"; t0="$(cat "$WORK/app-AiSlowAt.last")"; run && bad "전송 실패인데 성공으로 끝났다" || true
 cp "$WORK/aws.ok" "$WORK/bin/aws"; [ "$(cat "$WORK/app-AiSlowAt.last")" = "$t0" ] && ok "전송에 실패하면 같은 구간을 다시 센다" || bad "창이 옮겨졌다"
