@@ -47,8 +47,8 @@ def section(path, wanted="Service"):
 def problems(path):
     name = path.stem.removeprefix("shadowfit-")
     have = section(path)
-    # oneshot 은 적지 않으면 제한이 없다 — 한 번 멈추면 다음 타이머도 영영 안 돈다.
-    if not re.fullmatch(r"\d+(min|h)", "".join(have.get("TimeoutStartSec", []))):
+    # oneshot 은 적지 않으면 제한이 없다 — 한 번 멈추면 다음 타이머도 영영 안 돈다. 0 도 «제한 없음» 이다.
+    if not re.fullmatch(r"[1-9]\d*(min|h)", "".join(have.get("TimeoutStartSec", []))):
         yield f"TimeoutStartSec 를 분(min)이나 시간(h)으로 적는다(지금 {have.get('TimeoutStartSec') or '없음'})"
     on_failure = section(path, "Unit").get("OnFailure")
     want = None if name in ALARMS or name == NOTIFIER else ["shadowfit-job-failed@%N.service"]

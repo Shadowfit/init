@@ -9,7 +9,7 @@ check() { if [ "$2" = "$3" ]; then PASS=$((PASS+1)); echo "  ✓ $1"; else FAIL=
 mkdir -p "$W/bin"
 cat > "$W/bin/aws" <<'AWS'
 #!/usr/bin/env bash
-[ ! -e "$W/down" ] || exit 255
+[ "$1" != sns ] || [ ! -e "$W/down" ] || exit 255   # 발행만 실패시킨다 — «보낸 뒤에만 기록» 을 보려고
 if [ "$1" = sts ]; then echo 123456789012; else printf '%s\n' "$*" >> "$W/sent"; fi
 AWS
 chmod +x "$W/bin/aws"
