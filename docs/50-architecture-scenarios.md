@@ -15,7 +15,7 @@
 | 5 | 동시에 운동하는 사람이 늘어남 | 하루 1,000명(피크 약 68세션)에서 응답 p95 300ms 이하 | 중·중 | **견딤** | 135세션 p95 180ms, 200세션에서 포화([측정](../loadtest/results/pose-frames-capacity-xlarge-ceiling-2026-12-17/README.md)) |
 | 6 | 서버를 통째로 잃음 | 데이터는 5분 이내만 잃고 1시간 안에 복구 | 상·상 | **모름** | 훈련 6분 16초, 유실 최대 약 5분. DB가 33KB로 비어 있을 때의 값([백업·복구](./21-backup-and-restore.md), [#1388](https://github.com/Shadowfit/init/issues/1388)) |
 | 7 | 깨진 버전을 배포함 | 저절로 되돌아가고 운동이 끊기지 않음 | 중·중 | **못 견딤**(일부) | 12판 모두 되돌아옴. AI가 못 뜨는 버전은 5분 넘게 AI가 끊김([A3](../loadtest/results/ops-lab-a3-rollback-2026-12-24/README.md)) |
-| 8 | AI가 죽지 않고 느려짐 | 5분 안에 알아챔 | 중·하 | **못 견딤** | 3초씩 느려져도 16분 동안 알람 0개([D1](../loadtest/results/ops-lab-d1-alarm-lag-2026-12-26/README.md)). 응답 시간 알람은 지금 Terraform에도 없음 |
+| 8 | AI가 죽지 않고 느려짐 | 5분 안에 알아챔 | 중·하 | **못 견딤** | 3초씩 느려져도 16분 동안 알람 0개([D1](../loadtest/results/ops-lab-d1-alarm-lag-2026-12-26/README.md)). 그 뒤 2026-12-26에 백엔드 응답 시간 알람(`slow-response`)이 Terraform에 들어갔지만, 앱이 AI로 바로 보내는 좌표 요청은 보지 못함(2026-12-30 정정: 처음에는 «알람이 없다»고 잘못 적었음) |
 
 5의 300ms는 휴대폰이 5장을 모으는 시간(약 0.33초) 안에 답이 와야 밀리지 않는다는 뜻입니다. 피크 68세션은 [계산값](./decisions/on-device-pose-detection.md)입니다.
 
@@ -25,7 +25,7 @@
 |---|---|---|
 | 3 | 받아들임. 조건이 되면 다시 봄 | 횟수 세기를 휴대폰으로 옮겨야 풀림. [비교와 옮길 조건](./decisions/on-device-pose-detection.md#2026-12-30-횟수만-옮기는-안까지-다시-비교-1480) |
 | 7 | 받아들임 | 정식 출시 전이고, 되돌아오는 것 자체는 확인됨 |
-| 8 | **고침**(아직 만들지 않음, [#1661](https://github.com/Shadowfit/init/issues/1661)) | 응답 시간 알람 하나로 2.5~3.2분에 잡힘. 가장 적은 일로 가장 큰 빈틈을 막음 |
+| 8 | **고침**(만드는 중, [#1661](https://github.com/Shadowfit/init/issues/1661)) | 좌표 요청이 느린 것을 따로 세는 알람을 더함([PR 1669](https://github.com/Shadowfit/init/pull/1669)). 시험에서 한 명만 운동해도 3.0~3.8분에 울림. 병합하고 Terraform을 적용해야 운영에서 동작함 |
 
 ## 하나를 좋게 하면 나빠지는 곳
 
