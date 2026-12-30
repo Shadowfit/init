@@ -151,6 +151,8 @@ fi
 # 보관 위치 $ROOT/conf · 이름마다 5개 보관 · 해시 16자는 2026-12-17 사용자 확정(처음엔 Claude 선택 — 5 는 릴리스 폴더 보관 개수에,
 # 16자(64비트)는 설정 파일 몇 개의 판본을 가르기엔 충분하고 경로가 짧은 선에 맞췄다).
 CONF_STORE="$ROOT/conf"
+# 점검 안내 파일이 놓이는 곳(infra/host/maintenance/maintenance.py). 폴더째 물려야 파일을 바꿔 끼워도 컨테이너가 새것을 본다
+install -d -m 0755 /mnt/shadowfit/status
 pin_conf() { bash "$REL/infra/host/conf/pin-conf.sh" "$REL/$1" "$CONF_STORE" "$2"; }
 MYSQL_CNF="$(pin_conf mysql/my.cnf mysql-cnf)"
 AI_NGINX_CONF="$(pin_conf nginx-ai/default.conf ai-nginx-conf)"
@@ -167,8 +169,12 @@ write_override() {
 services:
   shadowfit-backend:
     image: $IMAGE_REPO/backend:$1
+    volumes:
+      - /mnt/shadowfit/status:/var/run/shadowfit-status:ro
   shadowfit-backend-surge:
     image: $IMAGE_REPO/backend:$1
+    volumes:
+      - /mnt/shadowfit/status:/var/run/shadowfit-status:ro
   shadowfit-ai:
     image: $IMAGE_REPO/ai-server:$2
   mysql:
@@ -189,6 +195,7 @@ services:
       - $EDGE_CADDYFILE:/etc/caddy/Caddyfile:ro
       - $EDGE_SITE:/srv/site:ro
       - /mnt/shadowfit/caddy:/data
+      - /mnt/shadowfit/status:/srv/status:ro
 EOF
   if [ -n "${3:-}" ]; then
     cat >> "$ROOT/override.yml" <<EOF
@@ -505,6 +512,11 @@ if install_slow_query_report; then
 else
   log "⚠️ 쿼리 주간 보고 타이머 설치 실패 — 느린 쿼리 보고가 오지 않는다(배포에는 영향 없음)"
 fi
+
+# ── 점검 안내 도구 (#1470, docs/41-maintenance.md) ─────────────────────────────
+install -d -m 0755 "$ROOT/maintenance" \
+  && install -m 0755 "$REL/infra/host/maintenance/maintenance.py" "$ROOT/maintenance/maintenance.py" \
+  || log "⚠️ 점검 안내 도구 설치 실패 — 점검을 알릴 때 쓰는 도구다(배포에는 영향 없음)"
 
 # ── 주간 운영 요약 타이머 (자동화 후보 §5-7-2·§4-9) ──────────────────────────────────────
 # slow_query_report.py 의 함수를 쓰므로 같은 폴더에 둔다.

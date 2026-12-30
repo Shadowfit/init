@@ -1,11 +1,13 @@
 import { View, Text, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { WifiOff } from '@/components/ui/icons';
+import { Clock, WifiOff } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING } from '@/constants/Colors';
 import { useIsOffline } from '@/utils/network';
+import { useServiceStatus } from '@/lib/serviceStatus';
+import { maintenanceText } from '@/utils/serviceStatus';
 
 /**
- * 연결이 끊겼을 때 화면 맨 위에 뜨는 안내. 앱 전체에 하나(app/_layout.tsx).
+ * 연결이 끊겼거나 서비스를 점검할 때 화면 맨 위에 뜨는 안내. 앱 전체에 하나(app/_layout.tsx).
  *
  * 화면 위에 <b>겹쳐서</b> 띄우고 터치는 통과시킨다 — 레이아웃을 밀면 각 화면의 SafeAreaView 위쪽 여백과
  * 겹쳐 두 번 밀리고, 배너가 떴다 사라질 때 화면이 덜컹거린다. 대신 위쪽 가장자리를 잠깐 가리는데,
@@ -13,8 +15,12 @@ import { useIsOffline } from '@/utils/network';
  */
 export default function OfflineBanner() {
   const offline = useIsOffline();
+  const { maintenance, phase } = useServiceStatus();
   const insets = useSafeAreaInsets();
-  if (!offline) return null;
+  // 인터넷이 끊기면 점검이 끝났는지 알 수 없다. 지금 할 일(연결 확인)을 먼저 알린다.
+  const showMaintenance = !offline && maintenance !== null && phase !== 'none';
+  if (!offline && !showMaintenance) return null;
+  const Icon = offline ? WifiOff : Clock;
 
   return (
     <View
@@ -23,8 +29,10 @@ export default function OfflineBanner() {
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
     >
-      <WifiOff size={14} color={COLORS.black} strokeWidth={2.25} />
-      <Text style={styles.text}>인터넷에 연결되어 있지 않아요</Text>
+      <Icon size={14} color={COLORS.black} strokeWidth={2.25} />
+      <Text style={styles.text}>
+        {showMaintenance ? maintenanceText(maintenance, phase) : '인터넷에 연결되어 있지 않아요'}
+      </Text>
     </View>
   );
 }
@@ -43,5 +51,5 @@ const styles = StyleSheet.create({
     paddingBottom: SPACING.xs,
     backgroundColor: COLORS.warning,
   },
-  text: { fontSize: FONT_SIZE.xs, fontWeight: '600', color: COLORS.black },
+  text: { flexShrink: 1, fontSize: FONT_SIZE.xs, fontWeight: '600', color: COLORS.black },
 });
