@@ -44,6 +44,7 @@ export type StatsOverview = S['AdminStatsOverviewDto'];
 export type DailyStat = S['AdminDailyStatDto'];
 
 export type ActivationWeek = S['AdminActivationWeekDto'];
+export type ExerciseFunnel = S['AdminExerciseFunnelDto'];
 export type SessionDelivery = S['AdminSessionDeliveryDto'];
 /** 새벽 정기 작업 기록 — GET /admin/daily-jobs (#1453). */
 export type DailyJob = S['AdminDailyJobDto'];

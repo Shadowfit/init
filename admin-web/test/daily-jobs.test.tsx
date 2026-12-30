@@ -21,7 +21,7 @@ function dashboard(jobs: { status?: number; body?: unknown }) {
   fakeServer((c) => ({
     '/admin/stats/overview': { body: OVERVIEW }, '/admin/stats/daily': { body: [] },
     '/admin/stats/community': { body: COMMUNITY }, '/admin/sessions': { body: page([]) },
-    '/admin/stats/activation': { body: [] }, '/admin/daily-jobs': jobs,
+    '/admin/stats/activation': { body: [] }, '/admin/stats/exercise-funnel': { body: { from: '', to: '', agreedMembers: 0, stages: [] } }, '/admin/daily-jobs': jobs,
   })[c.path]);
   open('/');
 }

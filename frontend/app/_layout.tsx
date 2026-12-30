@@ -1,7 +1,7 @@
 import { DarkTheme, Stack, ThemeProvider, useGlobalSearchParams, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { LogBox } from 'react-native';
+import { AppState, LogBox } from 'react-native';
 import 'react-native-reanimated';
 import '@/constants/calendarLocale';
 import { COLORS } from '@/constants/Colors';
@@ -14,6 +14,7 @@ import { API_BASE_URL } from '@/services/api';
 import { ErrorBoundary as RouterErrorBoundary, type ErrorBoundaryProps } from 'expo-router';
 import { initSentry, Sentry } from '@/lib/sentry';
 import { COMMUNITY_ENABLED } from '@/constants/features';
+import { flushAppEvents } from '@/lib/appEvents';
 import { configureForegroundNotifications, listenNotificationTaps, registerPushToken } from '@/lib/push';
 
 // 크래시·에러 리포팅(A8). DSN 이 없으면 아무것도 하지 않는다 — lib/sentry.ts.
@@ -88,6 +89,14 @@ function RootLayoutNav() {
     void registerPushToken();
     return listenNotificationTaps(() => router.push('/notifications'));
   }, [readyForApp, router]);
+
+  // 모아 둔 이용 기록(#1452)은 앱을 열 때 보낸다. 동의하지 않았으면 보낼 것이 없다.
+  useEffect(() => {
+    if (!readyForApp) return;
+    void flushAppEvents();
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') void flushAppEvents(); });
+    return () => sub.remove();
+  }, [readyForApp]);
 
   useEffect(() => {
     // 판정은 utils/authGuard.ts 의 순수 함수에 있다 — 앱을 다시 켜는 경우처럼 e2e 로만 드러나던 갈래를 단위 시험으로 잡으려고.
