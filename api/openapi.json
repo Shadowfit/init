@@ -139,6 +139,28 @@
         "required" : [ "activeMembershipCount", "cheerCount", "groupCount", "sharedPostCount", "todayNudgeCount" ],
         "type" : "object"
       },
+      "AdminDailyJobDto" : {
+        "description" : "하루 한 번 도는 작업 하나와 최근 날짜별 결과 (#1453)",
+        "properties" : {
+          "days" : {
+            "description" : "최근 날짜부터",
+            "items" : {
+              "$ref" : "#/components/schemas/JobDay"
+            },
+            "type" : "array"
+          },
+          "jobName" : {
+            "description" : "작업 이름",
+            "type" : "string"
+          },
+          "label" : {
+            "description" : "화면에 보일 이름",
+            "type" : "string"
+          }
+        },
+        "required" : [ "days", "jobName", "label" ],
+        "type" : "object"
+      },
       "AdminDailyStatDto" : {
         "description" : "관리자 대시보드 — 하루치 추이",
         "properties" : {
@@ -2381,6 +2403,43 @@
         "required" : [ "cheers", "groupId", "id", "occurredAt", "payload", "reactionSummary", "senderId", "seq", "type" ],
         "type" : "object"
       },
+      "JobDay" : {
+        "description" : "하루 치 결과. 여러 번 돌았으면 성공이 있으면 성공, 없으면 마지막 실행",
+        "properties" : {
+          "affectedCount" : {
+            "description" : "처리하거나 찾은 건수",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "attempts" : {
+            "description" : "그날 치로 돌린 횟수",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "error" : {
+            "description" : "실패한 예외 종류",
+            "type" : [ "string", "null" ]
+          },
+          "finishedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "startedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "SUCCESS", "FAILED", "RUNNING", "ABANDONED", "MISSED", "WAITING", "UNKNOWN" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "affectedCount", "attempts", "date", "error", "finishedAt", "startedAt", "status" ],
+        "type" : "object"
+      },
       "JoinGroupRequestDto" : {
         "description" : "코드로 모임 참여 req dto",
         "properties" : {
@@ -4540,6 +4599,39 @@
         "tags" : [ "관리자 - 카테고리" ]
       }
     },
+    "/admin/daily-jobs" : {
+      "get" : {
+        "description" : "오늘부터 거꾸로 days 일(1~31). 실행이 없던 날은 MISSED 다.",
+        "operationId" : "recent",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "default" : 7,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdminDailyJobDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "작업별 최근 결과",
+        "tags" : [ "관리자 - 정기 작업" ]
+      }
+    },
     "/admin/exercises" : {
       "get" : {
         "description" : "필터 2종(검색어·카테고리)의 임의 조합으로 조회한다. 기본 정렬은 등록일 최신순이며, 페이지 크기는 최대 100 으로 제한된다.",
@@ -5229,7 +5321,7 @@
     },
     "/admin/members/{memberId}" : {
       "delete" : {
-        "description" : "메일로 받은 계정 삭제 요청을 처리한다. 사용자 탈퇴와 같은 삭제를 하고 되돌릴 수 없다. 본문 confirmEmail 이 회원 이메일과 다르면 400(U008), 관리자 계정이면 409(U009), 운동 중이면 409(W010), 멤버가 남은 그룹장이면 409(G010).",
+        "description" : "메일로 받은 계정 삭제 요청을 처리한다. 사용자 탈퇴와 같은 삭제를 하고 되돌릴 수 없다. 본문 confirmEmail 이 회원 이메일과 다르면 400(U008), 관리자 계정이면 409(U009), 운동 중이면 409(W010), 멤버가 남은 그룹장이면 409(G010). 단 정지 중인 회원은 그룹장을 다른 멤버에게 넘기고 삭제한다.",
         "operationId" : "deleteMember",
         "parameters" : [ {
           "in" : "path",
@@ -8394,6 +8486,9 @@
   }, {
     "description" : "1:1 문의 목록과 답변 (운영자 전용, 문서 42)",
     "name" : "관리자 - 문의"
+  }, {
+    "description" : "하루 한 번 도는 작업의 실행 기록 (#1453)",
+    "name" : "관리자 - 정기 작업"
   }, {
     "description" : "대시보드 통계 (운영자 전용)",
     "name" : "관리자 - 통계"

@@ -81,7 +81,7 @@ export type ReadinessToneLike = 'idle' | 'wait' | 'warn' | 'ready' | 'active' | 
 /**
  * 운동 중 «전신이 안 보여요» 로 <b>막 바뀐 순간</b>인가. 이미 warn 인 채 이어지는 동안은 false —
  * 매 렌더마다 울리지 않고, 쿨다운과 별개로 «전이» 에서만 한 번 알린다.
- * 연결 오류(error)는 소리를 내지 않는다 — 화면 문구로 충분하고 사용자가 할 수 있는 일이 다르다.
+ * 인터넷 끊김·카메라 오류·서버 무응답(error)은 효과음 대신 말로 알린다(useWorkoutCues 의 outage).
  */
 export function shouldNoticeOnReadiness(
   prevTone: ReadinessToneLike | null,
