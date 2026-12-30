@@ -122,16 +122,18 @@ interface WorkoutPanelProps {
   setPlan?: SetPlan | null;
   resting?: boolean;
   onStop: () => void;
+  /** 탭바를 숨긴 화면에서 홈 표시줄만큼 띄운다 */
+  bottomInset?: number;
 }
 
 /** 운동 중 하단 숫자판 — 횟수(크게) · 싱크로율(런지는 좌우 횟수) · 종료 버튼 */
-export function WorkoutPanel({ repCount, rejectedCount, justCounted, isLunge, lunge, syncRate, thresholds, busy, setPlan = null, resting = false, onStop }: WorkoutPanelProps) {
+export function WorkoutPanel({ repCount, rejectedCount, justCounted, isLunge, lunge, syncRate, thresholds, busy, setPlan = null, resting = false, onStop, bottomInset = 0 }: WorkoutPanelProps) {
   const { width } = useWindowDimensions();
   const at = setPlan ? displayPosition(setPlan, repCount, resting) : null;
   const shown = at ? at.repInSet : repCount;
   const countSize = countFontSize(shown, width);
   return (
-    <View style={[styles.panel, justCounted && styles.panelCounted]} testID="workout-panel">
+    <View style={[styles.panel, { bottom: SPACING.lg + bottomInset }, justCounted && styles.panelCounted]} testID="workout-panel">
       <View style={styles.row}>
         <View style={styles.count} accessible accessibilityLabel={setPlan && at ? `${setLabel(setPlan, at.setNo)} ${shown}회, 목표 ${setPlan.repsPerSet}회` : `센 횟수 ${repCount}회`}>
           <Text

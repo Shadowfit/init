@@ -7,6 +7,8 @@
  *
  * 카메라·라우터·서버는 가짜로 대체한다. 파일 위치가 app/ 밖인 이유는 exerciseBack.test.tsx 참고.
  */
+import { pressStop } from '@/testing/pressStop';
+import { Alert } from '@/utils/alert';
 import React from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react-native';
 
@@ -190,7 +192,7 @@ describe('운동 화면', () => {
     expect(screen.queryByText('3D 시범')).toBeNull();
     expect(screen.getByLabelText('뒤로가기')).toBeTruthy();
 
-    await fireEvent.press(screen.getByLabelText('운동 종료'));
+    await pressStop(Alert.alert as jest.Mock);
     await waitFor(() => expect(screen.getByText('촬영 가이드')).toBeTruthy());
     expect(screen.queryByTestId('workout-panel')).toBeNull();
   });

@@ -3,6 +3,8 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Platform, Linking } from 'react-native';
 import { useCameraPermissions } from 'expo-camera';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useWorkoutUiStore } from '@/stores/workoutUiStore';
 import ReadinessBanner, { deriveReadiness } from '@/components/exercise/ReadinessBanner';
 import { OfflineLongCard, RestCard, WorkoutMessageCard, WorkoutPanel, selectWorkoutMessage } from '@/components/exercise/WorkoutHud';
 import WorkoutNoticeCard from '@/components/exercise/WorkoutNoticeCard';
@@ -91,6 +93,17 @@ export default function ExerciseScreen() {
   if (checkRequested && (isRecording || !session.isScreenFocused)) setCheckRequested(false);
   // 운동 중(과 위치 확인 중) 자동 잠금으로 카메라가 멈추지 않게 — 다른 탭으로 가면 푼다.
   useKeepScreenOn((isRecording || checking) && session.isScreenFocused);
+  // 운동 중에는 탭바를 숨긴다. 종료를 기다리는 동안(ending)은 다른 화면에 가 있어도 되므로 다시 보인다.
+  const immersive = session.isScreenFocused && ((isRecording && !session.ending) || checking);
+  const setImmersive = useWorkoutUiStore((s) => s.setImmersive);
+  useEffect(() => {
+    if (!immersive) return;
+    setImmersive(true);
+    return () => setImmersive(false);
+  }, [immersive, setImmersive]);
+  const insets = useSafeAreaInsets();
+  // 탭바가 없으면 화면 아래 끝(홈 표시줄)을 여기서 비켜야 한다.
+  const bottomInset = immersive ? insets.bottom : 0;
 
   const lastRouteExercise = useRef(params.exerciseId);
   useEffect(() => {
@@ -263,7 +276,7 @@ export default function ExerciseScreen() {
           </View>
         )}
         {/* 상단 UI 오버레이 */}
-        <View style={styles.topOverlay}>
+        <View style={[styles.topOverlay, { paddingTop: insets.top + SPACING.md }]}>
           <TouchableOpacity
             onPress={checking ? cancelCameraCheck : handleBack}
             accessibilityRole="button"
@@ -325,7 +338,9 @@ export default function ExerciseScreen() {
               busy={busy}
               setPlan={setPlan}
               resting={restLeft != null}
-              onStop={handleToggleRecord}
+              // 뒤로가기와 같은 확인을 거친다 — 한 번 잘못 눌러 운동이 끝나지 않게.
+              onStop={handleBack}
+              bottomInset={bottomInset}
             />
           </>
         ) : checking ? (
@@ -333,6 +348,7 @@ export default function ExerciseScreen() {
             status={cameraCheck.status}
             isLunge={isLunge}
             cameraFailed={cameraFailed}
+            bottomInset={bottomInset}
             onSkip={() => { cancelCameraCheck(); void handleToggleRecord(); }}
             onCancel={cancelCameraCheck}
           />

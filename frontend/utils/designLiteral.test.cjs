@@ -24,8 +24,8 @@ const CARD_SHAPES = {
 const MODALS = { 'components/ui/Dialog.tsx': 1 };
 // 그림 글자(이모지), 2m 밖에서 보는 운동 중 글자, 한 화면에만 있는 큰 숫자, 달력·그래프의 아주 작은 번호
 const FONT_SIZES = {
-  'app/(onboarding)/index.tsx': 2,
-  'app/(tabs)/mypage.tsx': 2,
+  'app/(onboarding)/index.tsx': 1,
+  'app/(tabs)/mypage.tsx': 1,
   'app/+not-found.tsx': 1,
   'app/compare/[id].tsx': 1,
   'components/exercise/ReadinessBanner.tsx': 1,

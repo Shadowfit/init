@@ -20,13 +20,14 @@ type Props = {
   cameraFailed: boolean;
   onSkip: () => void;
   onCancel: () => void;
+  bottomInset?: number;
 };
 
 /**
  * 첫 운동 전 카메라 위치 확인 화면 — 사람 모양 틀과 지금 고칠 것 하나를 크게 보여 준다.
  * 시작을 막지 않는다: 판단이 틀릴 수 있어 «건너뛰고 시작» 이 늘 눌린다.
  */
-export default function CameraCheckOverlay({ status, isLunge, cameraFailed, onSkip, onCancel }: Props) {
+export default function CameraCheckOverlay({ status, isLunge, cameraFailed, onSkip, onCancel, bottomInset = 0 }: Props) {
   const color = COLOR[status];
   const text = cameraFailed && status === 'WAITING'
     ? { title: '카메라를 쓸 수 없어요', detail: '카메라를 쓰는 다른 앱을 닫고 다시 시도해 주세요.' }
@@ -56,7 +57,7 @@ export default function CameraCheckOverlay({ status, isLunge, cameraFailed, onSk
           />
         </Svg>
       </View>
-      <View style={styles.bottom}>
+      <View style={[styles.bottom, { paddingBottom: 30 + bottomInset }]}>
         <Text style={styles.hint}>
           {isLunge ? '폰은 몸의 완전한 옆에 두세요. 두 다리가 다 보여야 해요.' : '폰은 몸의 정면에서 45도 비낀 곳이나 옆에 두세요.'}
         </Text>

@@ -14,7 +14,6 @@ import {
   UserCog,
   Megaphone,
   LogOut,
-  Pencil,
   Sprout,
   Crosshair,
   Apple,
@@ -125,6 +124,10 @@ export default function MyPageScreen() {
   const level = profile?.workoutLevel ? LEVEL_MAP[profile.workoutLevel] : null;
   const persona = profile?.selectedPersona ? PERSONA_MAP[profile.selectedPersona] : null;
 
+  // 누른 항목 하나만 고치는 화면으로 간다 — 저장하면 여기로 돌아온다.
+  const editField = (field: 'level' | 'height' | 'weight' | 'persona') =>
+    router.push(`/(onboarding)?edit=1&field=${field}`);
+
   const handleLogout = () => {
     Alert.alert('로그아웃', '이 기기에서 로그아웃할까요?', [
       { text: '취소', style: 'cancel' },
@@ -229,15 +232,7 @@ export default function MyPageScreen() {
         {/* 페르소나 설정 */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>페르소나 설정</Text>
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="내 정보 수정"
-            onPress={() => router.push('/(onboarding)?edit=1')}
-            style={styles.editBtnRow}
-          >
-            <Pencil size={12} color={COLORS.action} strokeWidth={2} />
-            <Text style={styles.editBtn}>수정</Text>
-          </TouchableOpacity>
+          <Text style={styles.sectionHint}>눌러서 수정</Text>
         </View>
 
         <InfoCard
@@ -245,22 +240,26 @@ export default function MyPageScreen() {
           label="운동 수준"
           title={level?.label ?? unset}
           desc={level?.desc}
+          onPress={() => editField('level')}
         />
         <InfoCard
           Icon={Ruler}
           label="키"
           title={profile?.height != null ? `${profile.height}cm` : unset}
+          onPress={() => editField('height')}
         />
         <InfoCard
           Icon={Weight}
           label="현재 몸무게"
           title={profile?.weight != null ? `${profile.weight}kg` : unset}
+          onPress={() => editField('weight')}
         />
         <InfoCard
           Icon={persona?.Icon ?? UserCog}
           label="트레이너 페르소나"
           title={persona ? persona.label : unset}
           desc={persona?.desc}
+          onPress={() => editField('persona')}
         />
 
         {/* 소리 안내 — 운동 화면의 비프음(utils/beep.ts)과 음성 안내(utils/speech.ts)를 함께 켜고 끈다.
@@ -350,7 +349,7 @@ export default function MyPageScreen() {
         ))}
         {healthWithdrawn && !hasHealthInfo && (
           <Text style={styles.withdrawn} accessibilityLiveRegion="polite">
-            건강정보 동의를 거뒀어요. 다시 입력하려면 위의 «수정»에서 동의해주세요.
+            건강정보 동의를 거뒀어요. 다시 입력하려면 위의 항목을 눌러 동의해주세요.
           </Text>
         )}
 
@@ -371,23 +370,27 @@ export default function MyPageScreen() {
   );
 }
 
-function InfoCard({ Icon, emoji, label, title, desc }: {
-  Icon?: LucideIcon;
-  emoji?: string;
+function InfoCard({ Icon, label, title, desc, onPress }: {
+  Icon: LucideIcon;
   label: string;
   title: string;
   desc?: string;
+  onPress: () => void;
 }) {
   return (
-    <Card style={styles.infoCard}>
-      {Icon ? (
+    <Card
+      style={styles.infoCard}
+      activeOpacity={0.7}
+      onPress={onPress}
+      accessibilityLabel={`${label} ${title}, 수정`}
+    >
+      <View style={styles.infoBody}>
         <Icon size={18} color={COLORS.decor} strokeWidth={2} />
-      ) : emoji ? (
-        <Text style={styles.infoEmoji}>{emoji}</Text>
-      ) : null}
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoTitle}>{title}</Text>
-      {desc && <Text style={styles.infoDesc}>{desc}</Text>}
+        <Text style={styles.infoLabel}>{label}</Text>
+        <Text style={styles.infoTitle}>{title}</Text>
+        {desc && <Text style={styles.infoDesc}>{desc}</Text>}
+      </View>
+      <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
     </Card>
   );
 }
@@ -413,13 +416,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   avatarIcon: { fontSize: 24 },
-  editBtnRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  infoEmoji: { fontSize: 18 },
-
   // TTS 카드
   ttsCard: { marginHorizontal: SPACING.xxl, marginBottom: SPACING.md },
   ttsRow: {
@@ -463,9 +459,10 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.md,
   },
   sectionTitle: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.textSecondary },
-  editBtn: { fontSize: FONT_SIZE.sm, color: COLORS.action },
+  sectionHint: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted },
 
-  infoCard: { marginHorizontal: SPACING.xxl, marginBottom: SPACING.md },
+  infoCard: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, marginHorizontal: SPACING.xxl, marginBottom: SPACING.md },
+  infoBody: { flex: 1 },
   infoIcon: { marginBottom: 4 },
   infoLabel: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted, marginBottom: 4 },
   infoTitle: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
