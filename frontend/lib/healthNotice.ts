@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert } from '@/utils/alert';
+import { trackEvent } from '@/lib/appEvents';
 
 /**
  * 건강 관련 안내(면책). 약관 제3조(docs/legal/terms-of-service.md)와 같은 내용을 앱 안에서 보여 준다.
@@ -43,6 +44,7 @@ export async function ensureHealthNoticeAcknowledged(): Promise<boolean> {
       { cancelable: true, onDismiss: () => resolve(false) },
     );
   });
+  trackEvent('health_notice_result', ok ? 'accepted' : 'cancelled');
   if (ok) {
     try {
       await AsyncStorage.setItem(HEALTH_NOTICE_KEY, '1');

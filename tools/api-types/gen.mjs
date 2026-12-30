@@ -2,6 +2,7 @@
 //
 //   api/openapi.json     (백엔드)  → frontend/types/api.gen.ts, admin-web/src/api.gen.ts
 //   api/ai-openapi.json  (AI 서버) → frontend/types/ai.gen.ts
+//   api/app-events.json  (앱 이벤트 목록, #1452) → frontend/types/appEvents.gen.ts
 //
 //   npm run gen     — 다시 만든다
 //   npm run check   — 다시 만든 결과가 커밋된 파일과 다르면 실패한다(CI)
@@ -26,17 +27,30 @@ const sources = [
     guard: 'AI 서버 tests/test_openapi_contract.py 가 지킨다',
     targets: ['frontend/types/ai.gen.ts'],
   },
+  {
+    spec: 'api/app-events.json',
+    guard: '백엔드 AppEventContractTest 가 지킨다',
+    targets: ['frontend/types/appEvents.gen.ts'],
+    render: () => eventTypes(),
+  },
 ];
 
 const lf = (s) => s.replace(/\r\n/g, '\n');
 
+// 이벤트 목록 → 이름마다 넣을 수 있는 값의 타입. 낱말 목록이면 그 낱말만, exerciseId·sessionId 면 숫자만 된다.
+const words = (v) => (v == null ? 'undefined' : Array.isArray(v) ? v.map((w) => `'${w}'`).join(' | ') : 'number');
+const eventTypes = () => {
+  const { events } = JSON.parse(fs.readFileSync(path.join(root, 'api/app-events.json'), 'utf8'));
+  const rows = Object.entries(events).map(([name, e]) => `  ${name}: { value: ${words(e.value)}; detail: ${words(e.detail)} };`);
+  return `export interface AppEvents {\n${rows.join('\n')}\n}\n`;
+};
+
 let failed = false;
-for (const { spec, guard, targets } of sources) {
+for (const { spec, guard, targets, render } of sources) {
   const header =
     `// 자동 생성 파일 — 손으로 고치지 않는다. 원본: ${spec} (${guard})\n` +
     '// 다시 만들기: cd tools/api-types && npm ci && npm run gen\n\n';
-  const ast = await openapiTS(pathToFileURL(path.join(root, spec)));
-  const out = header + lf(astToString(ast));
+  const out = header + (render ? render() : lf(astToString(await openapiTS(pathToFileURL(path.join(root, spec))))));
 
   const stale = [];
   for (const rel of targets) {

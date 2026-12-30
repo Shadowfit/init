@@ -171,6 +171,16 @@ docker run --rm --network none --cap-drop ALL --user 10001:10001 --memory 700m -
 2. 로그의 `cid`를 Logs Insights의 저장 쿼리에 넣어 요청 하나를 끝까지 따라갑니다.
 3. 배포 직후라면 롤백을 먼저 생각합니다.
 
+### ai-slow-requests
+
+운동 중인 앱이 AI로 바로 보내는 요청에 AI가 1초 넘게 걸려 답하고 있습니다. 1분에 5건 이상, 2분째입니다. 회원에게는 횟수와 음성이 늦게 나옵니다. 휴대폰 통신이 느린 것은 세지 않습니다.
+
+1. `docker logs --since 5m shadowfit-ai-nginx | grep pose/frames`에서 `urt`(AI가 답한 시간)와 `worker`를 봅니다.
+2. 한 워커만 느리면 그 워커가 막힌 것입니다. `docker logs --since 5m shadowfit-ai`를 봅니다.
+3. 모든 워커가 느리면 `docker stats --no-stream`과 `free -m`으로 CPU와 메모리를 봅니다. 기준 영상을 처리하는 중이면 함께 느려질 수 있습니다.
+4. 방금 배포했으면 롤백을 먼저 생각합니다.
+5. `capture-state.sh`로 상태를 남긴 뒤 `docker restart shadowfit-ai`로 다시 띄울 수 있습니다. 진행 중인 세션은 백엔드가 다시 연결합니다.
+
 ### slow-response
 
 평균 응답이 1초를 넘는 주소가 2분째 있습니다. 서버 오류가 하나도 없어도 울립니다.
@@ -179,7 +189,7 @@ docker run --rm --network none --cap-drop ALL --user 10001:10001 --memory 700m -
 2. `/sessions` 아래의 주소면 AI 서버를 의심합니다. `docker stats --no-stream`으로 CPU를 보고, `ai-circuit-open`이 함께 왔으면 그 절을 봅니다.
 3. 여러 주소가 함께 느리면 DB나 서버 전체를 봅니다. `free -m`과 `docker exec -it shadowfit-mysql mysql -u shadowfit -p shadowfit`의 `SHOW FULL PROCESSLIST`를 확인합니다.
 
-AI 응답이 3초씩 늦어지면 종료 처리가 밀려, 실험에서는 약 12분 뒤부터 새 운동 시작이 막혔습니다. 사용자가 적어 1분에 5번 이상 불린 주소가 없으면 이 알람은 울리지 않습니다.
+AI 응답이 3초씩 늦어지면 종료 처리가 밀려, 실험에서는 약 12분 뒤부터 새 운동 시작이 막혔습니다. 사용자가 적어 1분에 5번 이상 불린 주소가 없으면 이 알람은 울리지 않습니다. 운동 중인 회원이 한 명이라도 있으면 `ai-slow-requests`가 대신 알립니다.
 
 ### ai-circuit-open
 

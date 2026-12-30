@@ -167,6 +167,8 @@ export function useDevicePoseChoice({ requested, forced, sessionActive }: Args) 
   return {
     /** null = 저장한 결과를 읽는 중. */
     choice: requested ? (state?.choice ?? null) : ('unsupported' as const),
+    /** choice 가 unsupported 인 이유. 속도를 잰 적이 없으면 모델을 열지 못한 것이다. */
+    unsupportedReason: !requested ? ('no_module' as const) : state?.fps == null ? ('model_failed' as const) : ('too_slow' as const),
     variant,
     modelPath,
     /** 모델을 못 받았으면 그 이유(네트워크). retryModel 로 다시 받는다. */
