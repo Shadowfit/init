@@ -84,13 +84,14 @@ resource "aws_lambda_function" "alert_forwarder" {
   handler          = "alert_forwarder.handler"
   filename         = data.archive_file.alert_forwarder.output_path
   source_code_hash = data.archive_file.alert_forwarder.output_base64sha256
-  timeout          = 30 # 최근 변경 읽기 9초 + 웹훅 10초
+  timeout          = 30 # 점검 확인 3초 + 최근 변경 읽기 9초 + 웹훅 10초
   memory_size      = 128
 
   environment {
     variables = {
-      WEBHOOK_PARAM = local.alert_webhook_param
-      LOG_GROUP     = aws_cloudwatch_log_group.containers.name
+      WEBHOOK_PARAM      = local.alert_webhook_param
+      SERVICE_STATUS_URL = "https://api.${local.site_domain}/service-status.json"
+      LOG_GROUP          = aws_cloudwatch_log_group.containers.name
     }
   }
 }

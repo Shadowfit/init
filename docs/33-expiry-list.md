@@ -38,9 +38,24 @@
 1. 표의 만료일을 새 날짜로 고칩니다. 다음 날 점검에서 이슈의 해당 줄이 빠집니다.
 2. 바꾸는 데 걸린 시간과 막힌 곳을 «바꾸는 방법»의 문서에 적습니다.
 
+## 계정을 가진 사람과 연락이 안 될 때
+
+아래는 각 회사의 공식 안내를 2026-12-30에 읽고 적었습니다. 실제로 되찾아 본 적은 없습니다. **대부분 연락이 끊긴 뒤에는 늦으므로 «미리 할 일»을 먼저 합니다.**
+
+| 계정 | 미리 할 일 | 연락이 안 되면 |
+| :--- | :--- | :--- |
+| GitHub 조직 | 소유자를 두 명 이상 둠 | 다른 소유자가 이어서 관리. 소유자가 한 명뿐이면 저장소에 못 들어갈 수 있음([안내](https://docs.github.com/en/organizations/managing-peoples-access-to-your-organization-with-roles/maintaining-ownership-continuity-for-your-organization)) |
+| AWS | 루트 계정의 이메일을 개인 메일이 아니라 여럿이 여는 메일로 둠. 평소에는 각자의 사용자로 들어감 | 가입한 메일로 루트 비밀번호를 다시 정함. 메일도 못 열면 메일부터 되살리고, 안 되면 AWS에 문의([안내](https://docs.aws.amazon.com/IAM/latest/UserGuide/troubleshooting_root-user.html)) |
+| Google Play | 관리자 권한을 가진 사람을 한 명 더 둠(안내에 있는 말이 아니라 우리 제안) | 소유자 넘기기는 지금 소유자만 시작할 수 있음. 연락이 안 되면 Play Console 지원에 문의([안내](https://support.google.com/googleplay/android-developer/answer/16909862?hl=en)) |
+| Apple 개발자 | 넘겨받을 수 있는 팀원을 둠(우리 제안) | Account Holder가 직접 넘겨야 함. 안내에는 사망한 때 Apple 지원의 도움을 받는다고만 나옴. 연락만 안 되는 경우는 `[확인 필요]`([안내](https://developer.apple.com/support/account-holder-transfer/)) |
+| Expo | 개인 계정이 아니라 조직 계정에 두고 소유자를 두 명 이상 둠 | 다른 소유자가 이어서 관리([안내](https://docs.expo.dev/accounts/account-types)) |
+| Google AI(Gemini 키), Sentry, 메일 업체, 도메인 등록 업체 | 쓰기 시작할 때 두 명이 들어갈 수 있게 함 | `[확인 필요]`. Gemini 키는 다른 계정에서 새로 만들어 바꾸면 됨 |
+
+어느 계정에 몇 명이 들어갈 수 있는지는 저장소에 적지 않습니다. 비공개로 보관합니다.
+
 ## 남은 일
 
 - 각 콘솔에서 날짜를 확인해 `모름`을 없애기
 - 맡은 사람 정하기. 계정마다 들어갈 수 있는 사람을 두 명 이상 두기
-- 계정을 가진 사람과 연락이 안 될 때 되찾는 방법 적기
+- 위 표의 «미리 할 일» 하기
 - 하나를 골라 실제로 바꿔 보고 걸린 시간 적기

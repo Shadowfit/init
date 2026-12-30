@@ -1,0 +1,30 @@
+# 기성 보안 검사 도구(checkov)에서 «지금 통과하고, 깨지면 크게 잘못되며, 규칙 시험 10개가 안 보는 것» 만 고른다(#1518).
+# 고른 것은 Claude 선택(사용자 미확정). 전부 돌리면 학생 규모에 안 맞는 항목이 섞여 PR 이 늘 빨개진다.
+framework:
+  - terraform
+compact: true
+quiet: true
+skip-download: true
+check:
+  # 권한이 넓어지는 것
+  - CKV_AWS_1      # 정책 문서에 *:* 관리자 권한
+  - CKV_AWS_49     # 정책 문서의 actions 에 "*"
+  - CKV_AWS_62     # 역할에 붙인 정책의 *:*
+  - CKV_AWS_63     # 역할에 붙인 정책의 actions "*"
+  - CKV_AWS_274    # AdministratorAccess 붙이기
+  - CKV2_AWS_40    # IAM 전체 권한
+  - CKV_AWS_60     # 아무나 맡을 수 있는 역할
+  - CKV_AWS_283    # 아무 주체에게나 허용
+  # 코드에 박힌 비밀값
+  - CKV_AWS_41     # provider 의 액세스 키
+  - CKV_AWS_45     # Lambda 환경 변수
+  - CKV_AWS_46     # EC2 user data
+  # 밖에서 부를 수 있게 되는 것
+  - CKV_AWS_24     # SSH 를 모두에게
+  - CKV_AWS_301    # Lambda 를 모두에게
+  - CKV_AWS_364    # AWS 서비스의 Lambda 호출에 출처 제한 없음
+  # 조용히 멈추거나 잃는 것
+  - CKV_AWS_319    # 알람 동작이 꺼짐
+  - CKV_AWS_363    # 지원이 끝난 Lambda 런타임
+  - CKV_AWS_66     # 로그 보관 기간 없음
+  - CKV_AWS_21     # S3 버전 관리 꺼짐

@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { currentSessionVersion } from './sessionVersion';
 import { metroProxyOrigin } from './devProxy';
 import { isTransientFailure } from './transientFailure';
+import { checkServiceStatus } from '@/lib/serviceStatus';
 import { suspendedMessage } from './accountSuspended';
 import { noteServerError } from './lastError';
 import { Alert } from '@/utils/alert';
@@ -228,6 +229,8 @@ api.interceptors.response.use(
   async (error) => {
     rememberRequestId(error.response?.headers);
     attachRequestNumber(error);
+    // 서버 문제로 실패했으면 점검 중인지 본다. 안내는 화면 위 배너가 한다.
+    if (isTransientFailure(error)) void checkServiceStatus();
     const status = error.response?.status;
     const config = error.config;
     const hadAuthHeader = !!config?.headers?.Authorization;
