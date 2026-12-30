@@ -12,6 +12,8 @@ on:
       - 'docs/data-dictionary.md'
       - '.github/scripts/data_dictionary.py'
       - '.github/scripts/test_data_dictionary.py'
+      - '.github/scripts/test_demo_seed_schema.py'
+      - 'scripts/demo-seed/**'
       - '.github/workflows/data-dictionary-check.yml'
 
 concurrency:
@@ -38,3 +40,7 @@ jobs:
 
       - name: 빠진 설명·낡은 문서 검사
         run: python .github/scripts/data_dictionary.py --check
+
+      # 표를 지운 PR 이 데모 시드를 놓치면 매일 도는 전체 스택 시험에서야 드러난다(#1615).
+      - name: 데모 시드가 없는 표·컬럼을 쓰는지
+        run: python .github/scripts/test_demo_seed_schema.py
