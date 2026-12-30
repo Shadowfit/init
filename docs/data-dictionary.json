@@ -466,10 +466,8 @@
         "id": "기본 키",
         "member_id": "회원",
         "session_id": "세션",
-        "summary": "앱이 쓰지 않는다. 늘 NULL 이고 다음 배포에서 지운다(#1446)",
         "detailed_analysis": "상세 분석(JSON). NULL = 조회할 때 다시 계산",
         "improvement_tips": "AI 안전 리포트 자리. 아직 넣는 코드가 없어 늘 NULL",
-        "comparison_with_previous": "앱이 쓰지 않는다. 늘 NULL 이고 다음 배포에서 지운다(#1446). 응답의 비교 값은 조회할 때 계산한다",
         "created_at": "만든 시각",
         "updated_at": "마지막으로 고친 시각"
       },

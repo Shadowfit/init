@@ -212,10 +212,8 @@ CREATE TABLE session_reports (
     id                       BIGINT AUTO_INCREMENT PRIMARY KEY,
     member_id                BIGINT NOT NULL,
     session_id               BIGINT NOT NULL,
-    summary                  TEXT,
     detailed_analysis        JSON,    -- 회차별 점수, 깊이, 상체 기울기 등
     improvement_tips         TEXT,
-    comparison_with_previous JSON,
     created_at               TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at               DATETIME NULL,
     FOREIGN KEY (member_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -224,7 +222,7 @@ CREATE TABLE session_reports (
 );
 ```
 
-원래 이름은 `reports`였고 주간·월간 리포트도 함께 담으려 했습니다. 하지만 세션 id가 필수라 주간·월간 데이터를 넣을 수 없었습니다. `V16`에서 이름을 바꾸고 `report_type`을 지웠습니다. 주간 통계는 조회할 때 계산하고, 주간 AI 총평만 `weekly_reports`에 저장합니다.
+원래 이름은 `reports`였고 주간·월간 리포트도 함께 담으려 했습니다. 하지만 세션 id가 필수라 주간·월간 데이터를 넣을 수 없었습니다. `V16`에서 이름을 바꾸고 `report_type`을 지웠습니다. 늘 비어 있던 `summary`·`comparison_with_previous`는 `V66`에서 지웠습니다. 주간 통계는 조회할 때 계산하고, 주간 AI 총평만 `weekly_reports`에 저장합니다.
 
 ### session_report_poses
 
