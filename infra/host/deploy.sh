@@ -281,6 +281,11 @@ rollout() {
   ADMIN_ENABLED="${3:-}"
   write_override "$1" "$2" "${3:-}" && dc pull && backend_surge_up || return 1
   local rc=0 out watcher
+  # 바꾸지 않은 MySQL·ai-nginx·edge 가 다시 만들어지면 알린다(#1594). 새 버전이 뜨는 데는 지장이 없어 배포를 실패로 보지 않는다
+  # (⚠️ Claude 선택, 사용자 미확정, 2026-12-30). 확인하다 실패해도 배포는 이어 간다.
+  local recreated="$REL/infra/host/rollout/recreated.py" before
+  before="$(mktemp)"
+  python3 "$recreated" save "$before" || log "⚠️ 컨테이너 상태를 적어 두지 못했다 — 이유 없이 다시 만들어져도 모른다"
   out="$(mktemp)"
   watch_downtime "$out" 9>&- &
   watcher=$!
@@ -288,7 +293,9 @@ rollout() {
   kill "$watcher" 2>/dev/null || true
   wait "$watcher" 2>/dev/null || true
   log "중단 시간: $(cat "$out")"
-  rm -f "$out"
+  python3 "$recreated" compare "$before" | while IFS= read -r line; do log "$line"; done \
+    || log "⚠️ 다시 만들어진 컨테이너가 있는지 확인하지 못했다"
+  rm -f "$out" "$before"
   [ $rc = 0 ] && smoke
 }
 

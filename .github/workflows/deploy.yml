@@ -69,6 +69,7 @@ jobs:
       admin: ${{ steps.plan.outputs.admin }}
       detail: ${{ steps.ssm.outputs.detail }}
       downtime: ${{ steps.ssm.outputs.downtime }}
+      recreated: ${{ steps.ssm.outputs.recreated }}
       bundle_sha: ${{ steps.bundle.outputs.sha }}
 
     steps:
@@ -264,6 +265,10 @@ jobs:
           # 롤백까지 갔으면 두 줄이다 — 이어 붙인다.
           downtime=$(printf '%s\n' "$out" | sed -n 's/.*중단 시간: //p' | paste -sd'/' - || true)
           echo "downtime=$downtime" >> "$GITHUB_OUTPUT"
+          recreated=$(printf '%s\n' "$out" | sed -n 's/.*이유 없이 다시 만든 컨테이너: //p' | paste -sd'/' - || true)
+          # 비교하지 못했으면 «없음» 으로 보이지 않게 한다(deploy.sh 의 rollout 이 찍는 문구).
+          case "$out" in *"다시 만들어진 컨테이너가 있는지 확인하지 못했다"*) recreated="${recreated:+$recreated/}확인 못 함" ;; esac
+          echo "recreated=$recreated" >> "$GITHUB_OUTPUT"
 
           echo "최종 상태: $status"
           [ "$status" = "Success" ]
@@ -278,6 +283,7 @@ jobs:
             echo "- admin-web: \`${{ steps.plan.outputs.admin || '유지' }}\`"
             echo "- 번들: \`${{ steps.bundle.outputs.key }}\`"
             echo "- 중단 시간: ${{ steps.ssm.outputs.downtime || '못 쟀다' }}"
+            echo "- 이유 없이 다시 만든 컨테이너: ${{ steps.ssm.outputs.recreated || '없음' }}"
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ── 결과 알림 (§1-13) ────────────────────────────────────────────────────────
@@ -338,6 +344,7 @@ jobs:
           ADMIN: ${{ needs.deploy.outputs.admin }}
           COMMITS: ${{ steps.prs.outputs.list }}
           DOWNTIME: ${{ needs.deploy.outputs.downtime }}
+          RECREATED: ${{ needs.deploy.outputs.recreated }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           TOPIC: ${{ vars.ALERT_TOPIC_ARN }}
           NAME: ${{ vars.DEPLOY_INSTANCE_NAME || 'shadowfit-prod' }}
