@@ -17,6 +17,7 @@
 #   InquiryPending·InquiryPendingNew·InquiryOldestMinutes  답변을 기다리는 1:1 문의 — 문서 42, InquiryMetrics
 #   ReferenceUnfinished·ReferenceUnfinishedNew  기준 영상 처리 실패·멈춤 — §3-2, ReferenceExtractionMetrics
 #   OrphanFiles·OrphanFilesNew               행 없는 사진·영상 파일 — §2-2, OrphanFileMonitor(하루 1회)
+#   JudgementDrift·JudgementDriftNew         최근 7일의 스쿼트 판정이 그 앞 28일과 크게 달라진 신호 수 — #1429, JudgementDriftMonitor(하루 1회)
 #   HttpRequests·Http5xx                     백엔드가 받은 요청 수와 5xx 응답 수(둘 다 증가분) — §1-10
 # 느려짐 (2026-12-26, loadtest/results/ops-lab-d1-alarm-lag-2026-12-26). 5xx 없이 느려지기만 하는 장애를 잡는다:
 #   SlowestUriMs   직전 실행 뒤 5번 이상 불린 주소 가운데 평균 응답 시간이 가장 긴 것(ms). 그런 주소가 없으면 올리지 않는다.
@@ -120,6 +121,7 @@ oldest="$(sum_of shadowfit_inquiry_oldest_pending_minutes)"
 [[ -n "$oldest" ]] && extra+=("MetricName=InquiryOldestMinutes,Value=$oldest,Unit=Count")
 level ReferenceUnfinished "$(sum_of shadowfit_reference_unfinished)"
 level OrphanFiles "$(sum_of shadowfit_files_orphan)"
+level JudgementDrift "$(sum_of shadowfit_judgement_drift)"
 counter HttpRequests "$(sum_of http_server_requests_seconds_count)"
 counter Http5xx "$(sum_of http_server_requests_seconds_count 'status="5')"
 

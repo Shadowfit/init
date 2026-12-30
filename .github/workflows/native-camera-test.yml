@@ -1,0 +1,111 @@
+name: Native camera test
+
+# 코틀린·스위프트 카메라 코드 검사(#1505). 그전에는 네이티브 시험이 0개였고, PR 에서 네이티브 코드를
+# 빌드하는 작업이 없어(app-e2e 는 main 머지 뒤 안드로이드만) 아이폰 문법 오류를 아무도 못 잡았다.
+#   · 규칙 시험 — 프레임 거르기·시각·GPU→CPU·오류 한 번만. 두 언어가 tests/fixtures/frame-rules.json 을 함께 읽는다.
+#   · 모듈 컴파일 — expo prebuild 뒤 카메라 모듈(과 그 의존성)만 빌드한다. 앱 전체는 만들지 않는다.
+# 카메라·관절 모델을 실제로 돌리지는 않는다 — 기기가 필요한 확인은 #1505 에 남아 있다.
+# 러너 요금: 공개 저장소라 표준 macOS 러너도 무료다. 저장소를 비공개로 바꾸면 다시 본다.
+# 네이티브 코드·의존성이 바뀔 때만 돈다.
+
+on:
+  workflow_dispatch:   # 머지 큐에서 머지 관문이 부른다(.github/scripts/merge_gate.py «머지 큐»)
+  pull_request:
+    paths:
+      - 'frontend/modules/pose-camera/**'
+      - 'frontend/package-lock.json'
+      - '.github/workflows/native-camera-test.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/modules/pose-camera/**'
+      - 'frontend/package-lock.json'
+      - '.github/workflows/native-camera-test.yml'
+
+concurrency:
+  group: native-camera-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: native camera (android)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle (캐시)
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      # Expo·안드로이드 SDK 없이 규칙 파일만 — 가장 먼저 실패하게 앞에 둔다. 래퍼는 백엔드 것을 쓴다.
+      - name: 규칙 시험 (Kotlin)
+        run: ./backend/gradlew -p frontend/modules/pose-camera/tests/kotlin test
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: expo prebuild (android)
+        working-directory: frontend
+        run: npx expo prebuild --platform android --no-install
+
+      - name: 카메라 모듈 컴파일
+        working-directory: frontend/android
+        run: ./gradlew :pose-camera:compileDebugKotlin
+
+  ios:
+    name: native camera (ios)
+    runs-on: macos-26
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: 규칙 시험 (Swift)
+        working-directory: frontend/modules/pose-camera
+        run: swift test
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: expo prebuild (ios)
+        working-directory: frontend
+        run: npx expo prebuild --platform ios --no-install
+
+      - name: pod install
+        working-directory: frontend/ios
+        run: pod install
+
+      - name: 카메라 모듈 빌드 (시뮬레이터, 서명 없음)
+        working-directory: frontend/ios
+        run: |
+          set -o pipefail
+          workspace="$(ls -d ./*.xcworkspace)"
+          xcodebuild -workspace "$workspace" -scheme PoseCamera -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build \
+            | tail -n 300

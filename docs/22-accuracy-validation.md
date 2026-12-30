@@ -2,7 +2,7 @@
 
 사람이 직접 센 횟수와 자세 평가를 AI 결과와 비교하는 절차입니다. 영상 24~32개로 진행합니다. **자세 판정은 아직 이 절차로 측정하지 않았습니다.** 횟수는 영상 6개로 일부 측정했습니다([결과](./verification/2026-12-10-fps-sweep/README.md)).
 
-횟수는 PR마다 자동으로도 확인합니다. 정답이 있는 영상 20개의 관절 좌표로 횟수를 다시 세고, 전보다 나빠지면 CI가 실패합니다([자료와 영상 추가 방법](../ai-server/tests/fixtures/rep_accuracy/README.md)).
+횟수는 PR마다 자동으로도 확인합니다. 정답이 있는 영상 20개의 관절 좌표로 횟수를 다시 세고, 전보다 나빠지면 CI가 실패합니다. 보고서에는 자료 버전, 관절 모델, 판정 규칙, 커밋이 함께 나와 나중에 다시 돌려 볼 수 있습니다([자료와 영상 추가 방법](../ai-server/tests/fixtures/rep_accuracy/README.md)).
 
 ## 이 방법으로 알 수 있는 것
 
@@ -40,7 +40,7 @@
 
 ## 3. AI 결과 정리
 
-같은 영상을 분석한 결과를 `results.csv`에 직접 옮깁니다. 형식은 `accuracy_samples/results.example.csv`를 따릅니다. 자동으로 모으는 기능은 아직 없습니다.
+같은 영상을 분석한 결과를 `results.csv`에 직접 옮깁니다. 형식은 `accuracy_samples/results.example.csv`를 따릅니다. 좌표를 저장소에 넣은 영상의 횟수는 `python -m tests.rep_accuracy --results results.csv`로 뽑을 수 있습니다. 회차별 자세는 직접 옮겨야 합니다.
 
 - **횟수**: 측면 스쿼트는 `python scripts/evaluate_squat.py clip.mp4 --expected N`의 `reps` 값을 씁니다. 앱으로 분석했다면 리포트의 총 횟수를 씁니다.
 - **회차별 자세**: 리포트의 회차별 싱크로율을 좋음과 나쁨으로 나눕니다. 나누는 기준은 비교하기 전에 정하고, 모든 영상에 똑같이 적용하며, 보고서에도 적습니다.

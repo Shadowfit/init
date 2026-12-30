@@ -27,6 +27,16 @@ cd ai-server
 pip install -r requirements-dev.txt
 ```
 
+카메라 코드의 규칙(프레임 거르기, 시각 늘리기, GPU 에서 CPU 로 바꾸기, 같은 오류 한 번만 보내기)은 Expo 없이 시험합니다. 두 언어가 `frontend/modules/pose-camera/tests/fixtures/frame-rules.json` 의 같은 기대값을 읽으므로, 규칙을 바꾸면 이 파일과 `PoseFrameRules.kt`·`PoseFrameRules.swift` 를 함께 고칩니다. Swift 시험에는 Swift 도구가 필요합니다. 방향 돌리기와 카메라·모델 동작은 기기가 있어야 해서 여기에 없습니다.
+
+```bash
+./backend/gradlew -p frontend/modules/pose-camera/tests/kotlin test
+```
+
+```bash
+swift test --package-path frontend/modules/pose-camera
+```
+
 ## 2. 백엔드 테스트 환경
 
 ### 2.1 두 가지 DB
@@ -163,6 +173,7 @@ PR을 올리면 변경한 영역의 검사만 실행합니다. `merge-gate`가 �
 | `ai-server-test.yml` | AI 서버 테스트, 생성된 gRPC 코드가 `proto/`와 같은지 |
 | `frontend-test.yml` | 앱 타입 검사, 테스트, lint |
 | `app-e2e.yml` | Android 에뮬레이터에서 가입부터 운동 화면까지 이동 |
+| `native-camera-test.yml` | 카메라 코드(Kotlin·Swift)의 규칙 시험과 Android·iOS 모듈 빌드. 네이티브 코드나 앱 의존성이 바뀔 때만 |
 | `api-breaking-change.yml` | 예전 앱이 쓸 수 없게 되는 API 변경을 PR 댓글로 안내 |
 | `migration-risk-check.yml` | 이미 적용한 마이그레이션 수정은 막고, 위험한 변경은 경고 |
 | `backup-scripts-test.yml` | 백업 파일을 실제로 만들고 복구 |

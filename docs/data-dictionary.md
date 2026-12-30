@@ -2,7 +2,7 @@
 
 <!-- 손으로 고치지 않는다. 설명은 data-dictionary.json 에서 고치고 `python .github/scripts/data_dictionary.py` 로 다시 만든다. -->
 
-`V62` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 39개, 컬럼 340개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
+`V63` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 40개, 컬럼 346개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
 
 ## 관계도
 
@@ -61,6 +61,7 @@ erDiagram
 
 | 테이블 | 등급 | 책임지는 기능 | 보존 기간과 이유 | 지우는 작업 |
 |---|---|---|---|---|
+| `admin_changes` | 개인 | admin | 기한 없음. 설정 변경 기록 | 지우는 작업 없음 |
 | `categories` | 공개 | exercise | 기한 없음 — 서비스 설정 값 | 관리자가 지울 때 |
 | `content_reports` | 개인 | moderation | 탈퇴까지(처리방침 3절). 기간은 [법률 확인] | 신고자나 피신고자 탈퇴 |
 | `daily_logs` | 민감 | report | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
@@ -673,6 +674,19 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 | `invite_code` | char(8) |  |  | UNIQUE | 참여 코드 8자리. 모임당 하나, 그룹장이 새로 만들 수 있다 |
 
 ## 서버 운영
+
+### admin_changes
+
+관리자 웹에서 바꾼 판정 설정의 이력. 이유만 나중에 고칠 수 있다.
+
+| 컬럼 | 타입 | NULL | 기본값 | 키·참조 | 설명 |
+|---|---|---|---|---|---|
+| `id` | bigint |  | 자동 증가 | PK | 기본 키 |
+| `changed_at` | datetime |  |  | 인덱스 | 바꾼 시각 |
+| `changed_by` | varchar(100) | O |  |  | 바꾼 관리자 이메일. NULL = 관리자 요청 밖에서 바뀜 |
+| `exercise_id` | bigint |  |  |  | 대상 종목. 종목을 지워도 남도록 외래 키 없음 |
+| `summary` | varchar(300) |  |  |  | 무엇을 무엇으로 바꿨나 |
+| `reason` | varchar(300) | O |  |  | 이유. NULL = 아직 안 적음 |
 
 ### job_runs
 
