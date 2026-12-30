@@ -48,7 +48,12 @@ export default function CommunityConsentGate({ children }: { children: ReactNode
   return (
     <SafeAreaView style={styles.container}>
       {failed
-        ? <LoadError message="동의 정보를 불러오지 못했어요." onRetry={() => { setFailed(false); load(); }} />
+        ? (
+          // 제목이 없는 화면이라 맨 위에 붙이면 «인터넷에 연결되어 있지 않아요» 띠가 문구를 가린다
+          <View style={styles.loading}>
+            <LoadError message="동의 정보를 불러오지 못했어요." onRetry={() => { setFailed(false); load(); }} />
+          </View>
+        )
         : <ActivityIndicator color={COLORS.progress} style={styles.loading} accessibilityLabel="불러오는 중" />}
     </SafeAreaView>
   );
