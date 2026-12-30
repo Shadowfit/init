@@ -39,7 +39,7 @@ const DEFECT_ACTION: Record<FeedbackType, { title: string; how: string }> = {
   HEAD_DOWN: { title: '시선을 앞에 두세요', how: '고개를 숙이지 말고 정면을 봐 주세요.' },
 };
 
-type Next = { next: FocusReportContent['next']; why: string };
+export type Next = { kind: 'rejected' | 'defect' | 'depth' | 'step'; next: FocusReportContent['next']; why: string };
 
 function rejectedNext(report: SessionReportResponse): FocusReportContent['next'] {
   const by = report.rejectedRepsByReason ?? {};
@@ -49,27 +49,28 @@ function rejectedNext(report: SessionReportResponse): FocusReportContent['next']
   return { title: '더 앉아서 잠깐 멈췄다 일어나 보세요', how: '바닥 자세가 보여야 1회로 세요.' };
 }
 
-/** 할 행동이 정해지는 것만 후보로 둔다. 싱크로율이 낮다는 것만으로는 무엇을 바꿀지 알 수 없다. */
-function pickNext(report: SessionReportResponse, feedback: SessionFeedbackSummary | null): Next | null {
+/** «오늘의 코칭»(CoachingSummary)도 같이 쓴다. 할 행동이 정해지는 것만 후보로 둔다. 싱크로율이 낮다는 것만으로는 무엇을 바꿀지 알 수 없다. */
+export function pickNext(report: SessionReportResponse, feedback: SessionFeedbackSummary | null): Next | null {
   const rejected = report.rejectedReps ?? 0;
-  if (rejected >= report.totalReps) return { next: rejectedNext(report), why: `${rejected}회는 횟수에 넣지 못했어요` };
+  if (rejected >= report.totalReps) return { kind: 'rejected', next: rejectedNext(report), why: `${rejected}회는 횟수에 넣지 못했어요` };
 
   const top = [...(feedback?.byType ?? [])].sort((a, b) => b.count - a.count)[0];
   const action = top && DEFECT_ACTION[top.feedbackType];
   // 한 번뿐이면 우연일 수 있다.
-  if (action && top.count >= 2) return { next: action, why: `${report.totalReps}회 가운데 ${top.count}번 나왔어요` };
+  if (action && top.count >= 2) return { kind: 'defect', next: action, why: `${report.totalReps}회 가운데 ${top.count}번 나왔어요` };
 
   const depth = report.squatDepthAnalysis ?? report.lungeDepthAnalysis;
   if (depth && depth.depthScore < AXIS_OK) {
     return {
+      kind: 'depth',
       next: { title: '조금 더 깊이 앉아 보세요', how: report.squatDepthAnalysis ? '엉덩이를 뒤로 빼며 내려가면 깊이가 쉬워져요.' : '앞무릎이 직각에 가까워질 때까지 몸을 곧게 내려 보세요.' },
       why: '시범보다 얕게 앉은 회차가 많았어요',
     };
   }
   if (report.lungeStepLengthAnalysis && report.lungeStepLengthAnalysis.stepScore < AXIS_OK) {
-    return { next: { title: '앞발을 조금 더 멀리 내디뎌 보세요', how: '한 걸음 넓게 벌린 뒤 내려가 보세요.' }, why: '두 발 사이가 좁은 회차가 많았어요' };
+    return { kind: 'step', next: { title: '앞발을 조금 더 멀리 내디뎌 보세요', how: '한 걸음 넓게 벌린 뒤 내려가 보세요.' }, why: '두 발 사이가 좁은 회차가 많았어요' };
   }
-  if (rejected > 0) return { next: rejectedNext(report), why: `${rejected}회는 횟수에 넣지 못했어요` };
+  if (rejected > 0) return { kind: 'rejected', next: rejectedNext(report), why: `${rejected}회는 횟수에 넣지 못했어요` };
   return null;
 }
 

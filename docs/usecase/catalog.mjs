@@ -748,7 +748,7 @@ export const UC = [
   /* ───────────── 앱 밖 · 시스템 ───────────── */
   {
     id: 'S-01', name: '아웃박스 발행', status: 'backend', demo: 'bg', actors: ['스케줄러', 'AI 서버', 'Expo Push'],
-    screen: '(서버 내부)', api: ['OutboxPublisher, 1초마다'],
+    screen: '(서버 내부)', api: ['OutboxPublisher, 1초마다', 'PushOutboxPublisher, 1초마다'],
     pre: '보낼 메시지가 저장돼 있음',
     main: [
       '운동이 끝나면 AI에 분석 종료를 알립니다.',
@@ -786,13 +786,14 @@ export const UC = [
   {
     id: 'S-05', name: '데이터 점검 · 정리', status: 'backend', actors: ['스케줄러'],
     screen: '(서버 내부)',
-    api: ['ReportPoseRecovery, 매일 03:30', 'DataRuleMonitor · ErasureReplayService, 매일 04:40', 'OrphanFileMonitor, 매일 04:50', 'OutboxRetentionCleaner, 1시간마다'],
+    api: ['ReportPoseRecovery, 매일 03:30', 'DataRuleMonitor · ErasureReplayService, 매일 04:40', 'OrphanFileMonitor, 매일 04:50', 'JudgementDriftMonitor, 매일 04:55', 'OutboxRetentionCleaner, 1시간마다'],
     pre: '없음',
     main: [
       '리포트에 빠진 대표 자세를 원본이 지워지기 전에 채웁니다.',
       '있으면 안 되는 상태의 데이터를 셉니다. 하나라도 있으면 알림을 보냅니다.',
       '백업을 복원해 다시 생긴 탈퇴 회원을 지웁니다.',
       '사진과 영상 파일이 DB 기록과 맞는지 비교합니다.',
+      '최근 7일의 스쿼트 판정이 그 앞 28일과 크게 달라졌으면 알림을 보냅니다.',
       '보낸 지 7일, 실패한 지 90일이 지난 아웃박스 메시지를 지웁니다.',
     ],
     alt: ['데이터 규칙과 파일을 점검할 때는 개수만 세고 지우지 않습니다.'],

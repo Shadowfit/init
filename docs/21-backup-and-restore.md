@@ -94,7 +94,13 @@ LATEST=$(ls -1 /var/backups/shadowfit/shadowfit-*.sql.gz | sort | tail -1)
    mysql-restore.sh <덤프> --into shadowfit --binlogs ./binlogs --erasures member_erasures.tsv --health-withdrawals health_withdrawals.tsv
    ```
 
-5. **결과를 확인합니다.** 행 수, Flyway 버전, 되살아난 탈퇴 회원 수를 봅니다.
+5. **결과를 확인합니다.** 행 수, Flyway 버전, 되살아난 탈퇴 회원 수를 봅니다. 그다음 이용 기록을 비웁니다. 덤프 이후에 동의를 거둔 회원의 기록이 되살아나기 때문입니다. 이용 기록 수집은 선택 동의라 모두 끄고 다시 받아도 운동에는 영향이 없습니다. V64보다 오래된 덤프에는 이 표가 없어 건너뜁니다.
+
+   ```sql
+   DELETE FROM app_events;
+   UPDATE member_consents SET withdrawn_at = NOW(), active = NULL WHERE consent_type = 'USAGE_ANALYTICS' AND active = TRUE;
+   ```
+
 6. **사진과 영상을 복구합니다.** 백엔드를 켜기 전에 합니다. 자신의 AWS 권한으로 내려받아 서버로 옮긴 뒤 실행합니다. 새 서버에 스크립트가 아직 없으면 `releases/<번들>/scripts/backup/`에 있는 것을 씁니다.
 
    ```bash

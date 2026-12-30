@@ -7,10 +7,6 @@ import * as Sharing from 'expo-sharing';
 import {
   ChevronLeft,
   Download,
-  Target,
-  TrendingUp,
-  Timer,
-  Flame,
   Share2,
   Box,
 } from '@/components/ui/icons';
@@ -27,10 +23,10 @@ import { syncColor, syncThresholdsFrom } from '@/constants/sync';
 import { unmeasuredMessage } from '@/utils/unmeasuredMessage';
 import { invalidateRecords } from '@/utils/recordsVersion';
 import { styles } from '@/components/report/screen/styles';
-import { formatDate, rejectedSummary, reportHtml } from '@/components/report/screen/reportHtml';
+import { formatDate, reportHtml } from '@/components/report/screen/reportHtml';
 import { useSessionReport } from '@/components/report/screen/useSessionReport';
 import {
-  AiSafetySection, AxisCards, Delta, FeedbackSection, RepTrendSection, SummaryCard, SyncRateSection, WorstSection,
+  AiSafetySection, AxisCards, Delta, FeedbackSection, RepTrendSection, Summary, SyncRateSection, WorstSection,
 } from '@/components/report/screen/sections';
 import { errorShape } from '@/utils/apiError';
 import { SYNC_RATE_HELP } from '@/constants/terms';
@@ -142,7 +138,7 @@ export default function ReportScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로가기" onPress={handleBack}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로가기" onPress={handleBack} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
             <ChevronLeft size={20} color={COLORS.text} strokeWidth={2} />
           </TouchableOpacity>
           <Text style={styles.title}>운동 보고서</Text>
@@ -167,21 +163,20 @@ export default function ReportScreen() {
   const getSyncColor = (rate: number) => syncColor(rate, thresholds);
   // 미인정 시도(2026-10-21) — 횟수엔 안 들어가고 점수엔 들어간다. 구버전 리포트는 없음 → 0
   const rejected = report.rejectedReps ?? 0;
-  const rejectedText = rejectedSummary(report);
 
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* 헤더 */}
         <View style={styles.header}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로가기" onPress={handleBack}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로가기" onPress={handleBack} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
             <ChevronLeft size={20} color={COLORS.text} strokeWidth={2} />
           </TouchableOpacity>
           <View style={{ alignItems: 'center' }}>
             <Text style={styles.title}>운동 보고서</Text>
             <Text style={styles.date}>{formatDate(report.startTime)}</Text>
           </View>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={downloading ? '보고서 내려받는 중' : '보고서 내려받기'} accessibilityState={{ busy: downloading, disabled: downloading }} onPress={handleDownload} disabled={downloading} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={downloading ? '보고서 내려받는 중' : '보고서 내려받기'} accessibilityState={{ busy: downloading, disabled: downloading }} onPress={handleDownload} disabled={downloading} hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}>
             {downloading ? (
               <ActivityIndicator size="small" color={COLORS.progress} />
             ) : (
@@ -190,14 +185,33 @@ export default function ReportScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* 요약 카드 */}
-        <View style={styles.summaryGrid}>
-          <SummaryCard Icon={Target} value={hasScore ? `${report.avgSyncRate}%` : '—'} label={hasScore ? '평균 싱크로율' : '싱크로율 미측정'} highlight />
-          <SummaryCard Icon={TrendingUp} value={String(report.totalReps)} label={rejected > 0 ? `센 횟수 · 횟수 제외 ${rejected}` : '총 운동 횟수'} />
-          <SummaryCard Icon={Timer} value={`${report.workoutMinutes}분`} label="운동 시간" />
-          <SummaryCard Icon={Flame} value={report.caloriesBurned != null ? `${Math.round(report.caloriesBurned)}` : '—'}
-            label={report.caloriesBurned != null ? '소모 칼로리(kcal)' : '칼로리 · 체중 필요'} />
-        </View>
+        {/* 오늘의 코칭 — 다음에 할 것 하나. 운동 직후 가장 먼저 읽는 것이라 맨 위에 둔다 */}
+        <CoachingSummary report={report} feedback={feedbackSummary} />
+
+        {/* 공유 · 3D 비교 — 버튼이 하나도 없으면 여백도 남기지 않는다 */}
+        {(canCompare || COMMUNITY_ENABLED) && (
+          <View style={[styles.actions, { gap: SPACING.sm }]}>
+            {canCompare && (
+              <Button
+                title="내 동작 3D 비교"
+                icon={<Box size={18} color={COLORS.onAction} strokeWidth={2.25} />}
+                onPress={() => router.push(`/compare/${report.sessionId}`)}
+              />
+            )}
+            {/* 모임 피드 공유 — 커뮤니티를 끄면 뺀다(constants/features.ts) */}
+            {COMMUNITY_ENABLED && (
+              <Button
+                title="모임 피드에 공유하기"
+                variant="outline"
+                icon={<Share2 size={18} color={COLORS.action} strokeWidth={2.25} />}
+                onPress={() => setShareOpen(true)}
+              />
+            )}
+          </View>
+        )}
+
+        {/* 요약 수치 */}
+        <Summary report={report} hasScore={hasScore} rejected={rejected} />
         {hasScore && <Text style={styles.zeroNote}>{SYNC_RATE_HELP}.</Text>}
 
         {report.totalReps === 0 && rejected === 0 && (
@@ -205,9 +219,6 @@ export default function ReportScreen() {
         )}
         {report.completedWithoutAi && (
           <Text style={styles.zeroNote}>AI 요약 없이 완료됐어요. 연결이 끊겨 분석 결과를 받지 못해, 저장된 자세 기록으로 횟수와 점수를 계산했어요.</Text>
-        )}
-        {rejectedText && (
-          <Text style={[styles.zeroNote, styles.rejectedNote]}>{rejectedText}</Text>
         )}
         {!hasScore && report.totalReps > 0 && (
           <Text style={styles.zeroNote}>이 종목은 횟수만 측정해요. 동작 유사도(싱크로율)는 재지 않았어요.</Text>
@@ -221,31 +232,6 @@ export default function ReportScreen() {
             <Delta label="칼로리" value={report.comparisonWithPrevious.caloriesDiff} unit="" />
           </View>
         )}
-
-        {/* 공유 · 3D 비교 */}
-        <View style={[styles.section, { gap: SPACING.sm }]}>
-          {canCompare && (
-            <Button
-              title="내 동작 3D 비교"
-              icon={<Box size={18} color={COLORS.onAction} strokeWidth={2.25} />}
-              onPress={() => router.push(`/compare/${report.sessionId}`)}
-            />
-          )}
-          {/* 모임 피드 공유 — 커뮤니티를 끄면 뺀다(constants/features.ts) */}
-          {COMMUNITY_ENABLED && (
-            <Button
-              title="모임 피드에 공유하기"
-              variant="outline"
-              icon={<Share2 size={18} color={COLORS.action} strokeWidth={2.25} />}
-              onPress={() => setShareOpen(true)}
-            />
-          )}
-        </View>
-
-        {/* 오늘의 코칭 — 싱크로율·깊이·보폭 중 가장 먼저 고칠 한 가지 (축 점수가 없으면 아무것도 안 그린다) */}
-        <View style={styles.section}>
-          <CoachingSummary report={report} />
-        </View>
 
         {/* 자세 채점 축 — 백엔드 계산기가 채점한 종목에만 있다 */}
         <AxisCards report={report} />
@@ -278,7 +264,7 @@ export default function ReportScreen() {
           activeOpacity={0.7}
           accessibilityRole="button"
         >
-          <Text style={styles.deleteText}>{deleting ? '삭제하는 중...' : '이 운동 기록 삭제'}</Text>
+          <Text style={styles.deleteText}>{deleting ? '삭제하는 중…' : '이 운동 기록 삭제'}</Text>
         </TouchableOpacity>
 
         <View style={{ height: 40 }} />

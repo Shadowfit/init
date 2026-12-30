@@ -1130,7 +1130,7 @@ ShadowFit에서 할 수 있는 일을 유스케이스 63개로 정리했습니�
 
 - **액터**: 스케줄러, AI 서버, Expo Push
 - **화면**: (서버 내부)
-- **API**: `OutboxPublisher, 1초마다`
+- **API**: `OutboxPublisher, 1초마다` · `PushOutboxPublisher, 1초마다`
 - **사전조건**: 보낼 메시지가 저장돼 있음
 - **기본 흐름**
   1. 운동이 끝나면 AI에 분석 종료를 알립니다.
@@ -1190,14 +1190,15 @@ ShadowFit에서 할 수 있는 일을 유스케이스 63개로 정리했습니�
 
 - **액터**: 스케줄러
 - **화면**: (서버 내부)
-- **API**: `ReportPoseRecovery, 매일 03:30` · `DataRuleMonitor · ErasureReplayService, 매일 04:40` · `OrphanFileMonitor, 매일 04:50` · `OutboxRetentionCleaner, 1시간마다`
+- **API**: `ReportPoseRecovery, 매일 03:30` · `DataRuleMonitor · ErasureReplayService, 매일 04:40` · `OrphanFileMonitor, 매일 04:50` · `JudgementDriftMonitor, 매일 04:55` · `OutboxRetentionCleaner, 1시간마다`
 - **사전조건**: 없음
 - **기본 흐름**
   1. 리포트에 빠진 대표 자세를 원본이 지워지기 전에 채웁니다.
   2. 있으면 안 되는 상태의 데이터를 셉니다. 하나라도 있으면 알림을 보냅니다.
   3. 백업을 복원해 다시 생긴 탈퇴 회원을 지웁니다.
   4. 사진과 영상 파일이 DB 기록과 맞는지 비교합니다.
-  5. 보낸 지 7일, 실패한 지 90일이 지난 아웃박스 메시지를 지웁니다.
+  5. 최근 7일의 스쿼트 판정이 그 앞 28일과 크게 달라졌으면 알림을 보냅니다.
+  6. 보낸 지 7일, 실패한 지 90일이 지난 아웃박스 메시지를 지웁니다.
 - **예외**
   - 데이터 규칙과 파일을 점검할 때는 개수만 세고 지우지 않습니다.
 - **사후조건**: 문제가 있는 데이터를 찾고 필요 없는 기록을 정리합니다.

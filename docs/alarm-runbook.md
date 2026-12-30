@@ -12,7 +12,7 @@ Discord 알람의 «대응:» 링크가 이 문서의 해당 절을 엽니다. �
 
 1. **여러 개가 함께 왔는지 봅니다.** `instance-status-check`나 `api-down`이 있으면 그것부터 봅니다. 나머지는 따라온 것일 수 있습니다.
 2. **서버를 일부러 껐는지 확인합니다.** 끄면 `api-down`, `ai-down`, `backup-missing`, `outbox-metric-missing` 등이 옵니다. 정상입니다.
-3. **방금 배포했는지 봅니다.** GitHub Actions의 «Deploy — prod 호스트»를 확인합니다. 되돌리는 방법은 [롤백](../infra/README.md#롤백)에 있습니다.
+3. **직전에 바뀐 것을 봅니다.** 알람 글의 «최근 24시간에 바뀐 것»에 배포, Terraform, 비밀값, 관리자 설정이 최근 순서로 나옵니다. «확인 못 함»은 바뀐 것이 없다는 뜻이 아닙니다. 더 오래된 것은 [변경 이력](./46-change-history.md)의 명령으로 봅니다. 배포가 의심되면 GitHub Actions의 «Deploy — prod 호스트»를 확인합니다. 되돌리는 방법은 [롤백](../infra/README.md#롤백)에 있습니다.
 4. **전체 상태를 봅니다.** CloudWatch 대시보드 `shadowfit-prod-overview`를 엽니다.
 
 아래 명령은 SSM으로 서버에 접속한 뒤 실행합니다.
@@ -171,6 +171,16 @@ docker run --rm --network none --cap-drop ALL --user 10001:10001 --memory 700m -
 2. 로그의 `cid`를 Logs Insights의 저장 쿼리에 넣어 요청 하나를 끝까지 따라갑니다.
 3. 배포 직후라면 롤백을 먼저 생각합니다.
 
+### ai-slow-requests
+
+운동 중인 앱이 AI로 바로 보내는 요청에 AI가 1초 넘게 걸려 답하고 있습니다. 1분에 5건 이상, 2분째입니다. 회원에게는 횟수와 음성이 늦게 나옵니다. 휴대폰 통신이 느린 것은 세지 않습니다.
+
+1. `docker logs --since 5m shadowfit-ai-nginx | grep pose/frames`에서 `urt`(AI가 답한 시간)와 `worker`를 봅니다.
+2. 한 워커만 느리면 그 워커가 막힌 것입니다. `docker logs --since 5m shadowfit-ai`를 봅니다.
+3. 모든 워커가 느리면 `docker stats --no-stream`과 `free -m`으로 CPU와 메모리를 봅니다. 기준 영상을 처리하는 중이면 함께 느려질 수 있습니다.
+4. 방금 배포했으면 롤백을 먼저 생각합니다.
+5. `capture-state.sh`로 상태를 남긴 뒤 `docker restart shadowfit-ai`로 다시 띄울 수 있습니다. 진행 중인 세션은 백엔드가 다시 연결합니다.
+
 ### slow-response
 
 평균 응답이 1초를 넘는 주소가 2분째 있습니다. 서버 오류가 하나도 없어도 울립니다.
@@ -179,7 +189,7 @@ docker run --rm --network none --cap-drop ALL --user 10001:10001 --memory 700m -
 2. `/sessions` 아래의 주소면 AI 서버를 의심합니다. `docker stats --no-stream`으로 CPU를 보고, `ai-circuit-open`이 함께 왔으면 그 절을 봅니다.
 3. 여러 주소가 함께 느리면 DB나 서버 전체를 봅니다. `free -m`과 `docker exec -it shadowfit-mysql mysql -u shadowfit -p shadowfit`의 `SHOW FULL PROCESSLIST`를 확인합니다.
 
-AI 응답이 3초씩 늦어지면 종료 처리가 밀려, 실험에서는 약 12분 뒤부터 새 운동 시작이 막혔습니다. 사용자가 적어 1분에 5번 이상 불린 주소가 없으면 이 알람은 울리지 않습니다.
+AI 응답이 3초씩 늦어지면 종료 처리가 밀려, 실험에서는 약 12분 뒤부터 새 운동 시작이 막혔습니다. 사용자가 적어 1분에 5번 이상 불린 주소가 없으면 이 알람은 울리지 않습니다. 운동 중인 회원이 한 명이라도 있으면 `ai-slow-requests`가 대신 알립니다.
 
 ### ai-circuit-open
 
@@ -366,6 +376,28 @@ python3 infra/host/db/disk_forecast.py --members 100 --sessions-per-member-per-w
 ### orphan-files
 
 DB가 가리키지 않는 사진이나 영상이 생겼습니다. 탈퇴한 회원의 사진일 수 있습니다. 백엔드 로그에서 «파일과 DB 가 어긋난다»와 «삭제 실패»를 찾습니다. 사용자 파일이라 자동으로 지우지 않습니다. 목록을 확인한 뒤 사람이 지웁니다.
+
+### judgement-drift
+
+최근 7일의 스쿼트 횟수나 점수가 그 앞 28일과 크게 달라졌습니다. **틀렸다는 뜻은 아닙니다.** 새 회원이 많이 들어와도 울립니다. 하루 한 번 비교하고, 신호가 새로 늘 때만 알립니다.
+
+1. 백엔드 로그에서 «판정이 달라졌다»를 찾습니다. 어떤 값이 얼마에서 얼마로 바뀌었는지, 어느 관절 모델인지, 판정 규칙이 바뀌었는지 나옵니다.
+
+   | 신호 | 뜻 |
+   |---|---|
+   | `zero_reps` | 0회로 끝난 세션의 비율 |
+   | `rejected` | 시도 중 인정하지 않은 비율 |
+   | `unjudged` | 받은 프레임 중 판정에 쓰지 못한 비율 |
+   | `reps` | 세션당 횟수 |
+   | `score` | 평균 점수 |
+
+2. 로그의 앞뒤 규칙이 다르면 최근 AI 서버 배포를 봅니다. 값이 바뀐 날과 배포한 날이 맞는지 봅니다.
+3. 규칙이 같으면 앱 배포, 관절 모델 파일, 운동 기준 영상이 바뀌었는지 봅니다. 한 모델에서만 울렸으면 그 모델부터 봅니다.
+4. 바뀐 것이 없으면 관리자 웹 «운동 세션»과 «판정 신고»에서 최근 0회 세션 몇 개를 봅니다. 새 회원이 정면이나 뒤에서 찍고 있을 수 있습니다.
+5. 녹화한 영상의 정확도를 다시 잽니다: `cd ai-server && python -m tests.rep_accuracy`. 그대로면 서버의 판정 코드보다 앱이나 촬영 상황 쪽입니다.
+6. 배포 때문이면 [롤백](../infra/README.md#롤백)합니다.
+
+같은 이상이 이어지는 동안에는 다시 알리지 않지만, 백엔드를 다시 띄우면 한 번 더 옵니다. 몇 주 이어지면 앞 28일에 섞여 값이 저절로 0이 됩니다. 0이 됐다고 고쳐진 것은 아닙니다. 잡는 것과 못 잡는 것은 [결정 문서](./decisions/judgement-drift.md)에 있습니다.
 
 ### reference-unfinished
 

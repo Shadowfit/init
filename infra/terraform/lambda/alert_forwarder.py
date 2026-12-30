@@ -10,9 +10,12 @@ import json
 import os
 import urllib.error
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 
 import boto3
+
+import recent_changes
 
 _STATE_MARK = {"ALARM": "🔴", "OK": "🟢", "INSUFFICIENT_DATA": "⚪"}
 
@@ -35,6 +38,20 @@ def runbook_link(alarm_name: str) -> str:
     return _RUNBOOK_URL
 
 
+def recent_change_lines() -> list[str]:
+    """알람 직전 24시간의 변경(#1474). 못 읽어도 알람은 그대로 나가야 하므로 어떤 오류도 밖으로 내지 않는다."""
+    log_group = os.environ.get("LOG_GROUP")
+    if not log_group:
+        return []
+    try:
+        changes, missed = recent_changes.collect(datetime.now(timezone.utc) - timedelta(hours=24), log_group)
+        found = [line[:220] for line in recent_changes.lines(changes, missed)]
+    except Exception as e:  # noqa: BLE001
+        print(f"최근 변경을 못 읽었다: {type(e).__name__}")
+        found = ["- 확인 못 함"]
+    return ["최근 24시간에 바뀐 것 (Terraform·비밀값은 15분쯤 늦게 보일 수 있음)", *found]
+
+
 def format_message(alarm: dict) -> str:
     """CloudWatch 알람 상태 변화 메시지(SNS Message 의 JSON)를 사람이 읽는 몇 줄로."""
     state = alarm.get("NewStateValue", "?")
@@ -46,6 +63,7 @@ def format_message(alarm: dict) -> str:
     # 복구(OK)에는 할 일이 없으니 붙이지 않는다. <> 로 감싸면 Discord 가 미리보기 카드를 만들지 않고, Slack 에서도 링크다.
     if state == "ALARM":
         lines.append(f"대응: <{runbook_link(alarm.get('AlarmName', ''))}>")
+        lines += recent_change_lines()
     if alarm.get("NewStateReason"):
         lines.append(f"사유: {alarm['NewStateReason']}")
     if alarm.get("StateChangeTime"):
@@ -71,11 +89,36 @@ def text_of(raw: str) -> str:
     return f"ℹ️ {raw}"
 
 
-def build_payload(url: str, text: str) -> dict:
-    """Discord 는 content, Slack 은 text. 호스트로 가른다 — 둘 다 넣는 편법은 쓰지 않는다."""
+def in_maintenance(now: datetime) -> bool:
+    """지금이 점검 시간인가 (#1470). 앱이 읽는 안내 파일을 그대로 읽는다.
+
+    끝나는 시각이 지나면 파일이 남아 있어도 False 라 저절로 평소로 돌아간다. 못 읽으면 False — 진짜 장애일 때 조용해지면 안 된다.
+    """
+    url = os.environ.get("SERVICE_STATUS_URL", "")
+    if not url:
+        return False
+    try:
+        with urllib.request.urlopen(url, timeout=3) as res:
+            body = json.loads(res.read(4096))
+        return datetime.fromisoformat(body["startsAt"]) <= now < datetime.fromisoformat(body["endsAt"])
+    except Exception:  # 404(평소)·연결 실패·형식 오류가 모두 «점검 아님» 이다
+        return False
+
+
+def build_payload(url: str, text: str, quiet: bool = False) -> dict:
+    """Discord 는 content, Slack 은 text. 호스트로 가른다 — 둘 다 넣는 편법은 쓰지 않는다.
+
+    quiet: 점검 중. 버리지 않고 소리 없이 보낸다 — CloudWatch 는 상태가 바뀔 때만 알리므로, 버리면 점검이 끝난 뒤에도
+    이어지는 알람을 아무도 모른다.
+    """
     host = (urlparse(url).hostname or "").lower()
+    if quiet:
+        text = f"🔧 점검 중 — {text}"
     if host == "discord.com" or host.endswith(".discord.com") or host == "discordapp.com":
-        return {"content": text[:1900]}  # Discord 한도 2000자
+        payload = {"content": text[:1900]}  # Discord 한도 2000자
+        if quiet:
+            payload["flags"] = 4096  # SUPPRESS_NOTIFICATIONS
+        return payload
     return {"text": text}
 
 
@@ -96,10 +139,11 @@ def post(url: str, payload: dict) -> None:
 
 def handler(event, context):
     url = _webhook_url()
+    quiet = in_maintenance(datetime.now(timezone.utc))
     for record in event.get("Records", []):
         text = text_of(record["Sns"]["Message"])
         try:
-            post(url, build_payload(url, text))
+            post(url, build_payload(url, text, quiet))
         except urllib.error.HTTPError as e:
             # URL 은 메시지에 넣지 않는다. 예외를 올리면 SNS 가 비동기 호출을 재시도한다.
             raise RuntimeError(f"웹훅이 HTTP {e.code} 로 거절했다") from None

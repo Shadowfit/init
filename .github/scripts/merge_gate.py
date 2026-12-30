@@ -63,6 +63,7 @@ QUEUE_WORKFLOWS = [
     "host-firewall-test.yml",
     "host-units-test.yml",
     "infra-validate.yml",
+    "native-camera-test.yml",
     "prod-compose-check.yml",
     "shell-syntax-check.yml",
 ]

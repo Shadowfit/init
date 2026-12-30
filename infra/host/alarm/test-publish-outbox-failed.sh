@@ -22,6 +22,9 @@ mkdir -p "$WORK/bin"
 # 가짜 docker: $WORK/value 의 값으로 지표 줄을 만들고, 뒤에 약 200KB 의 다른 지표를 붙인다.
 cat > "$WORK/bin/docker" <<'EOF'
 #!/usr/bin/env bash
+case "$*" in
+  "logs "*shadowfit-ai-nginx) echo "$*" >> "$FAKE_DIR/logs.args"; cat "$FAKE_DIR/nginx" 2>/dev/null; exit ;;
+esac
 case "$*" in *shadowfit-ai*) cat "$FAKE_DIR/ai" 2>/dev/null; exit ;; esac
 v="$(cat "$FAKE_DIR/value")"
 [ "$v" != "none" ] && echo "shadowfit_outbox_failed{application=\"shadowfit\"} ${v}.0"
@@ -91,6 +94,15 @@ gauges 3 1; run
 want ModerationPendingNew 2 "1 → 3 = 2"; want ReferenceUnfinished 1 "그대로"; want ReferenceUnfinishedNew 0 "새 실패 없음"
 gauges 0 0; run
 want ModerationPendingNew 0 "처리되어 줄면 0"
+want JudgementDrift "" "판정 게이지 없음(옛 백엔드) → 건너뜀"
+drift() { printf '%s\n' "shadowfit_judgement_drift{application=\"shadowfit\",signal=\"zero_reps\"} $1.0" \
+  "shadowfit_judgement_drift{application=\"shadowfit\",signal=\"reps\"} 1.0" >> "$WORK/rules"; }
+gauges 0 0; drift 0; run
+want JudgementDrift 1 "달라진 신호 하나"; want JudgementDriftNew 1 "새로 달라짐"
+gauges 0 0; drift 1; run
+want JudgementDrift 2 "신호 둘의 합"; want JudgementDriftNew 1 "하나 더 달라짐"
+gauges 0 0; drift 1; run
+want JudgementDriftNew 0 "그대로면 다시 알리지 않음"
 want InquiryPending "" "문의 게이지 없음(옛 백엔드) → 건너뜀"; want InquiryOldestMinutes "" "문의 게이지 없음 → 건너뜀"
 inquiries() { printf '%s\n' "shadowfit_inquiry_pending{application=\"shadowfit\"} $1.0" \
   "shadowfit_inquiry_oldest_pending_minutes{application=\"shadowfit\"} $2.0" > "$WORK/rules"; }
@@ -141,6 +153,26 @@ breaker() { local s; for s in closed disabled forced_open half_open metrics_only
 want CircuitOpen 0 "푸시 서킷은 세지 않는다"
 { breaker aiServer-0 open; breaker aiServer-1 half_open; } > "$WORK/rules"; run; want CircuitOpen 2 "열림 + 시험 중"
 rm -f "$WORK/rules"
+
+echo "8-2. AI 가 늦게 답한 좌표 요청"
+rm -f "$WORK/nginx" "$WORK"/app-AiSlowAt.last; run
+want AiSlowRequests "" "로그를 못 읽으면 건너뜀"; want OutboxFailed 0 "그래도 나머지는 올린다"
+line() { echo "10.0.0.1 [30/Dec/2026:22:00:00 +0900] \"$1 HTTP/1.1\" $2 512 rt=$3 urt=$4 worker=\"0\" \"okhttp/4\""; }
+F="POST /api/v1/pose/frames"
+: > "$WORK/nginx"; run; want AiSlowRequests 0 "느린 줄이 없으면 0 을 올린다"
+{ line "$F" 200 3.012 3.010; line "$F" 200 12.100 12.090; line "$F" 499 8.000 8.000; line "$F" 200 2.300 0.010; line "$F" 502 0.001 0.001
+  line "$F" 401 0.001 0.001 | sed 's#okhttp/4#okhttp/4 urt=9#'; line "$F/x" 401 2.000 2.000
+  line "$F" 499 1.100 -; line "POST /internal/analysis/extract-reference" 200 90.000 90.000; } > "$WORK/nginx"
+: > "$WORK/logs.args"; t0="$(cat "$WORK/app-AiSlowAt.last")"; run
+want AiSlowRequests 3 "AI 가 1초 넘게 걸린 좌표 요청만(통신이 느린 것·오류·영상 처리·User-Agent 에 적은 urt 는 뺀다)"
+grep -q -- "--since $t0 --until $(cat "$WORK/app-AiSlowAt.last") " "$WORK/logs.args" && ok "직전 실행부터 지금까지" || bad "창: $(cat "$WORK/logs.args")"
+printf '#!/usr/bin/env bash\nexit 1\n' > "$WORK/bin/aws"; t0="$(cat "$WORK/app-AiSlowAt.last")"; run && bad "전송 실패인데 성공으로 끝났다" || true
+cp "$WORK/aws.ok" "$WORK/bin/aws"; [ "$(cat "$WORK/app-AiSlowAt.last")" = "$t0" ] && ok "전송에 실패하면 같은 구간을 다시 센다" || bad "창이 옮겨졌다"
+echo 1000 > "$WORK/app-AiSlowAt.last"; : > "$WORK/logs.args"; run
+read -r _ _ a _ b _ < "$WORK/logs.args"; [ $((b - a)) -eq 60 ] && ok "오래 멈췄으면 지난 1분만" || bad "창 $((b - a))초"
+# 로그 형식이 바뀌면 조용히 0 이 된다 — nginx 설정에 이 스크립트가 읽는 칸이 있는지 본다
+grep -q "urt=\$upstream_response_time" "$HERE/../../../nginx-ai/default.conf" && ok "nginx 로그에 urt 가 있다" || bad "nginx-ai/default.conf 의 로그 형식이 바뀌었다"
+rm -f "$WORK/nginx"
 
 echo "9. 여유"
 rm -f "$WORK"/app-*.last; run

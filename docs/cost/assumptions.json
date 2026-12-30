@@ -1,0 +1,42 @@
+{
+  "읽는법": "값을 바꾸고 `node docs/cost/build.mjs` 를 실행하면 docs/43-cost-and-revenue.md 의 표가 다시 계산됩니다. source 가 «가정» 인 값은 Claude 가 고른 것이고 사용자가 확정하지 않았습니다.",
+  "members": [100, 1000, 10000],
+  "values": {
+    "workoutsPerWeek": { "value": 2, "unit": "회", "label": "한 사람이 일주일에 운동하는 횟수", "source": "가정" },
+    "sessionMinutes": { "value": 15, "unit": "분", "label": "운동 한 번의 길이", "source": "decisions/load-test-strategy.md §4.2" },
+    "peakHourShare": { "value": 0.18, "unit": "", "label": "하루 운동 중 가장 붐비는 1시간에 몰리는 비율", "source": "decisions/load-test-strategy.md 가정 P1" },
+    "busyDayFactor": { "value": 1.5, "unit": "배", "label": "붐비는 요일의 운동 수(평균 대비)", "source": "가정" },
+    "repsPerWorkout": { "value": 30, "unit": "회", "label": "운동 한 번에 하는 동작 수(10회 × 3세트)", "source": "가정" },
+    "rowsPerRep": { "value": 15, "unit": "행", "label": "동작 한 회에 쌓이는 좌표 행 수(실측 5~30 사이)", "source": "가정" },
+    "kbPerRow": { "value": 2.6, "unit": "KB", "label": "좌표 한 행의 크기", "source": "저장소 실측" },
+    "poseMonths": { "value": 2, "unit": "개월", "label": "좌표 보관(이번 달 + 지난달)", "source": "26-service-policy.md D-4" },
+    "krwPerUsd": { "value": 1450, "unit": "원", "label": "환율", "source": "가정" },
+    "diskUsdPerGb": { "value": 0.0912, "unit": "달러/GB·월", "label": "디스크(gp3)", "source": "decisions/two-server-architecture.md (확인 안 함)" },
+    "baseDiskGb": { "value": 80, "unit": "GB", "label": "기본 디스크", "source": "decisions/two-server-architecture.md" },
+    "fixedCloudUsd": { "value": 8.65, "unit": "달러/월", "label": "공인 IP 3.65 + 로그·DNS·백업 5(추정)", "source": "저장소 추정" },
+    "geminiUsdPerReport": { "value": 0.00105, "unit": "달러/건", "label": "주간 총평 한 건", "source": "저장소 측정, 2026-12-30 단가" },
+    "appleUsdPerYear": { "value": 99, "unit": "달러/년", "label": "Apple 개발자 등록", "source": "Apple 공개 페이지" },
+    "domainKrwPerYear": { "value": 20000, "unit": "원/년", "label": "도메인", "source": "가정" },
+    "inquiriesPer100": { "value": 2, "unit": "건/월", "label": "회원 100명당 한 달 문의", "source": "가정" },
+    "minutesPerInquiry": { "value": 10, "unit": "분", "label": "문의 한 건 처리", "source": "가정" },
+    "upkeepHours": { "value": 8, "unit": "시간/월", "label": "회원 수와 상관없는 운영 시간", "source": "가정" },
+    "hourlyKrw": { "value": 10700, "unit": "원", "label": "사람 시간의 값(2027년 최저임금)", "source": "고용노동부 고시" },
+    "vatRate": { "value": 0.1, "unit": "", "label": "부가가치세", "source": "세법" },
+    "subPriceKrw": { "value": 6900, "unit": "원/월", "label": "개인 구독 가격(부가세 포함)", "source": "가정" },
+    "subConversion": { "value": 0.02, "unit": "", "label": "회원 중 구독하는 비율", "source": "가정" },
+    "storeFee": { "value": 0.15, "unit": "", "label": "스토어 수수료", "source": "Apple 소규모 15%, Google 10% + 결제 수수료(한국 요율 미발표)" },
+    "refundRate": { "value": 0.03, "unit": "", "label": "환불", "source": "가정" },
+    "trainerPriceKrw": { "value": 29000, "unit": "원/월", "label": "트레이너 한 명의 이용료(부가세 포함)", "source": "가정" },
+    "membersPerTrainer": { "value": 10, "unit": "명", "label": "트레이너 한 명이 데려오는 회원", "source": "가정" },
+    "trainerPaidShare": { "value": 0.2, "unit": "", "label": "트레이너 중 돈을 내는 비율", "source": "가정" },
+    "pgFee": { "value": 0.034, "unit": "", "label": "웹 카드 결제 수수료", "source": "포트원 블로그(토스페이먼츠 약 3.4%)" },
+    "trainerSupportMinutes": { "value": 30, "unit": "분/월", "label": "유료 트레이너 한 명을 돕는 시간", "source": "가정" }
+  },
+  "servers": [
+    { "name": "t3.medium 1대", "maxConcurrent": 20, "usdPerMonth": 38 },
+    { "name": "c7i.large 1대", "maxConcurrent": 30, "usdPerMonth": 74 },
+    { "name": "c7i.xlarge 1대", "maxConcurrent": 120, "usdPerMonth": 147 },
+    { "name": "앱 서버 2대 + DB 1대", "maxConcurrent": 240, "usdPerMonth": 444 }
+  ],
+  "extraServer": { "maxConcurrent": 120, "usdPerMonth": 147 }
+}

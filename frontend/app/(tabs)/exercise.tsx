@@ -32,6 +32,8 @@ import { useCameraCheck } from '@/components/exercise/screen/useCameraCheck';
 import { markCameraChecked, needsCameraCheck } from '@/lib/cameraCheckStore';
 import { stopSpeaking } from '@/lib/speechPlayer';
 import { cameraCheckPassSpeech, type CameraCheckStatus } from '@/utils/cameraCheck';
+import { useExerciseEvents } from '@/components/exercise/screen/useExerciseEvents';
+import { trackEvent } from '@/lib/appEvents';
 import { useKeepScreenOn } from '@/components/exercise/screen/useKeepScreenOn';
 import { PoseCameraView, isPoseCameraAvailable, type PoseErrorEvent, type PoseFrameEvent } from '@/modules/pose-camera';
 import type { PoseModelVariant } from '@/lib/devicePose/model';
@@ -143,6 +145,7 @@ export default function ExerciseScreen() {
 
   const passCameraCheck = (status: CameraCheckStatus) => {
     setCheckRequested(false);
+    markCheckDone('passed', status);
     // 정면인 채로 시간이 지나 넘어간 것은 통과로 적지 않는다 — 다음에 다시 확인한다.
     if (status === 'OK') void markCameraChecked(exerciseId);
     announce(cameraCheckPassSpeech(status, isLunge));
@@ -157,6 +160,7 @@ export default function ExerciseScreen() {
   const handleStart = async (forceCheck: boolean) => {
     if (busy || preparing.current) return;
     preparing.current = true;
+    trackEvent('start_pressed', exerciseId);
     try {
       if (!forceCheck && !(await needsCameraCheck(exerciseId))) return void handleToggleRecord();
       // 면책 안내는 폰 앞에 있을 때 받는다 — 확인 단계가 끝나고 뜨면 멀리서 누를 수 없다.
@@ -180,6 +184,19 @@ export default function ExerciseScreen() {
   else if (frozenInput.current == null) frozenInput.current = session.takeStartedInput() ?? deviceNow;
   const deviceVariant = (frozenInput.current ?? deviceNow).variant;
   const isForegroundAndFocused = session.isForeground && session.isScreenFocused;
+
+  const markCheckDone = useExerciseEvents({
+    exerciseId, isScreenFocused: session.isScreenFocused,
+    working: isRecording || busy || session.ending,
+    permissionBlocked: permission != null && !permission.granted && !permission.canAskAgain,
+    unsupported: permission?.granted && devicePose.choice === 'unsupported' && sessionId == null ? devicePose.unsupportedReason : null,
+    checking, checkStatus: cameraCheck.status,
+  });
+  const askPermission = async () => {
+    trackEvent('camera_permission_asked');
+    const result = await requestPermission();
+    trackEvent('camera_permission_result', result.granted ? 'granted' : result.canAskAgain ? 'denied' : 'blocked');
+  };
 
   const deviceStream = usePoseFrameStream({
     enabled: devicePose.choice !== 'unsupported', modelVariant: deviceVariant, exerciseId, busy, isRecording,
@@ -207,7 +224,7 @@ export default function ExerciseScreen() {
   if (!permission) {
     return (
       <View style={styles.center}>
-        <Text style={styles.permText}>카메라 연결 중...</Text>
+        <Text style={styles.permText}>카메라 연결 중…</Text>
       </View>
     );
   }
@@ -226,7 +243,7 @@ export default function ExerciseScreen() {
         <Button
           title={permission.canAskAgain ? '카메라 허용' : '설정 열기'}
           // 영구 거부 뒤에는 requestPermission() 이 아무 일도 하지 않는다 — 버튼이 «눌러도 반응 없음» 이 되지 않게 설정 앱으로 보낸다.
-          onPress={permission.canAskAgain ? requestPermission : () => { void Linking.openSettings(); }}
+          onPress={permission.canAskAgain ? askPermission : () => { void Linking.openSettings(); }}
           testID="exercise-permission-button"
           style={{ marginTop: SPACING.xl }}
         />
@@ -333,7 +350,7 @@ export default function ExerciseScreen() {
             status={cameraCheck.status}
             isLunge={isLunge}
             cameraFailed={cameraFailed}
-            onSkip={() => { cancelCameraCheck(); void handleToggleRecord(); }}
+            onSkip={() => { markCheckDone('skipped', cameraCheck.status); cancelCameraCheck(); void handleToggleRecord(); }}
             onCancel={cancelCameraCheck}
           />
         ) : (

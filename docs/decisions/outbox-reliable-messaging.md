@@ -3,7 +3,7 @@
 > **2026-12-26 기준 안내** (코드로 확인했고 새로 측정하지는 않았습니다. 본문은 2026-06~09에 쓴 기록입니다)
 >
 > - **구현된 상태**: §4의 설계가 코드에 있습니다. §1·§3-2-1에서 «현재»라고 적은 것은 아웃박스를 넣기 전 코드이고, 줄 번호도 그때 기준입니다.
-> - **이벤트 종류**: 지금은 5개입니다(`STOP_ANALYSIS`·`REATTACH_ANALYSIS`·`PUSH_NOTIFICATION`·`SESSION_COMPLETED`·`GENERATE_WEEKLY_REPORT`). 마지막 것만 발행기가 따로 있습니다([`report-generation-llm.md`](./report-generation-llm.md) §5-2).
+> - **이벤트 종류**: 지금은 6개입니다(`STOP_ANALYSIS`·`REATTACH_ANALYSIS`·`PUSH_NOTIFICATION`·`SESSION_COMPLETED`·`GENERATE_WEEKLY_REPORT`·`PURGE_MEMBER_DATA`). 우리 밖의 서비스를 부르는 `GENERATE_WEEKLY_REPORT`([`report-generation-llm.md`](./report-generation-llm.md) §5-2)와 `PUSH_NOTIFICATION`([#1664](https://github.com/Shadowfit/init/issues/1664), 2026-12-30)은 발행기가 따로 있습니다.
 > - **오래된 행 정리(§4-1-2)**: `OutboxRetentionCleaner`가 `SENT`는 7일, `FAILED`는 90일이 지나면 지웁니다(2026-11-19 확정, [`outbox-retention-cleanup.md`](./outbox-retention-cleanup.md)).
 > - **스케줄러 중복 실행(§4-3의 T3)**: ShedLock을 넣어 `SessionTimeoutScheduler`와 `PoseDataPartitionScheduler` 등에 적용했습니다. 본문의 «현재 의존성 없음»은 지난 내용입니다.
 > - **AI 재시작(§3-2)**: AI의 세션 상태는 지금도 메모리에만 있습니다. 다만 저장된 회차가 있으면 세션을 `COMPLETED`로 끝냅니다(`finishWithoutAi`).
@@ -342,6 +342,8 @@ FAILED가 무한 누적되는 건 아닙니다. 정상 운영에서 이 상태�
 | 수평 확장 | 발행기 다중화 | SKIP LOCKED로 **선점은 나뉘지만 그것만으로는 부족하다** — 소유권을 넘기는 방법이 필요(§4-3-1) |
 | 고트래픽 | 폴링 빈조회·지연 | **CDC(Debezium)로 outbox binlog 스트리밍** → 폴링 제거. 운영 복잡도↑, 현 규모선 보류 |
 
+> **2026-12-30 실험(#1455)**: 폴링의 한계는 초당 20건이고, `batch-size`를 200으로 늘리면 초당 100건까지 밀리지 않았습니다. **결정(2026-12-30, 사용자 확정)**: CDC를 넣지 않고, 이벤트가 초당 20건에 가까워지면 이 값을 먼저 늘립니다. 늘리기 전에 실제 전달 시간으로 60초 안에 다 보내지는지 확인합니다. [결과](../../loadtest/results/outbox-polling-vs-cdc-2026-12-30/README.md)
+
 **결정(2026-07-29): SKIP LOCKED는 1차부터, T3(스케줄러 3개)는 별도 카드로 분리.**
 
 이전 버전은 "발행기만 SKIP LOCKED로 막고 나머지 스케줄러를 방치하면 앞뒤가 안 맞으니 한 묶음으로 다루라"고 적었지만, **두 문제는 성격이 다릅니다**:
@@ -569,7 +571,9 @@ WARN [fit-scheduler-3] [41318f1afbd1|805] ExerciseAnalysisService :
 | 모르는 종류, `PENDING` | 선점 쿼리가 아는 종류만 집으므로 남아 있다가 다시 올리면 처리됩니다. 뒤의 이벤트는 계속 나갑니다 |
 | 모르는 종류, `FAILED` | 관리자 실패 목록에서 빠집니다. 고치기 전에는 목록 전체가 예외로 끝났습니다 |
 | 삭제 이벤트에 모르는 항목만 있음 | 예외 → 재시도 → 한도를 넘으면 `FAILED` 로 남습니다 |
-| 삭제 이벤트에 아는 항목과 모르는 항목이 **섞여** 있음 | 아는 것만 지우고 `SENT` 가 됩니다. **모르는 것은 사라집니다** |
+| 삭제 이벤트에 아는 항목과 모르는 항목이 **섞여** 있음 | 아는 것은 지우고, `SENT` 로 넘기지 않고 재시도하다 `FAILED` 로 남습니다. 이 처리가 들어가기 전 버전으로 롤백하면 **모르는 것은 사라집니다** |
+| 삭제 이벤트에서 아는 항목이 빠져 있음(`{}`) | 예외 → 재시도 → 한도를 넘으면 `FAILED` 로 남습니다 |
+| 나머지 종류의 본문에 항목이 늘거나 빠짐 | 영향이 없습니다. 본문을 읽지 않고 `aggregate_id` 로 처리합니다. 세션 이벤트 3종은 시험으로, 푸시·주간 리포트는 코드로 확인했습니다 |
 
 절차:
 
@@ -577,7 +581,7 @@ WARN [fit-scheduler-3] [41318f1afbd1|805] ExerciseAnalysisService :
 2. 본문에 지울 대상 같은 새 항목을 더할 때는 **기존 항목과 섞지 말고 별도 행**으로 씁니다. 지금 `MemberPurgeService.enqueue` 가 그렇게 합니다.
 3. 예시 파일은 지우거나 고쳐 쓰지 않습니다. 형식이 바뀌면 새 파일을 더해 옛 것도 읽히는지 봅니다.
 
-형식 버전 필드는 넣지 않았습니다. 위 표에서 조용히 잃는 경우는 2번 규칙으로 막을 수 있습니다.
+형식 버전 필드는 넣지 않았습니다. 지금 버전은 모르는 항목을 조용히 버리지 않습니다. 그 전 버전으로의 롤백은 2번 규칙으로 막습니다.
 
 ## 결정 로그
 - 2026-09-23(#759, 사용자 확인 — 이슈 후보 1): §4-3-1 표에 «송신이 예외를 던짐» 행 추가. `dispatch()` 예외를 RETRY로 세어 재시도 상한·`onGivenUp` 안으로 넣습니다. 결과 기록 단계 예외는 회수 대기 그대로(DB에 못 쓰는 상황이라 셀 수도 없습니다). 후보 2(회수 시 카운트)는 크래시 회수와 예외를 구분하지 못하고, 후보 3(지표만)은 무한 반복을 그대로 둬서 제외.

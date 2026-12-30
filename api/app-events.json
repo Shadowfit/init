@@ -1,0 +1,18 @@
+{
+  "description": "앱이 보낼 수 있는 이벤트 전부 (#1452, docs/decisions/app-usage-events.md). 앱 타입(frontend/types/appEvents.gen.ts)은 tools/api-types 의 npm run gen 이 이 파일에서 만들고, 서버(AppEventName)는 시험이 이 파일과 비교한다. value 와 detail 은 정해진 낱말이나 번호만 된다. 자유 글자는 넣지 않는다.",
+  "maxEvents": 10,
+  "events": {
+    "exercise_opened": { "value": "exerciseId" },
+    "camera_permission_asked": {},
+    "camera_permission_result": { "value": ["granted", "denied", "blocked"] },
+    "device_unsupported": { "value": ["no_module", "model_failed", "too_slow"] },
+    "start_pressed": { "value": "exerciseId" },
+    "health_notice_result": { "value": ["accepted", "cancelled"] },
+    "camera_check_result": {
+      "value": ["passed", "skipped", "cancelled"],
+      "detail": ["WAITING", "NO_PERSON", "OUT_OF_FRAME", "UNCLEAR", "FRONT", "OK"]
+    },
+    "session_start_failed": { "value": ["offline", "server_error", "config"] },
+    "session_started": { "value": "sessionId" }
+  }
+}
