@@ -130,6 +130,8 @@ jobs:
         run: bash infra/host/alarm/test-publish-host-metrics.sh
       - name: outbox·데이터 규칙 지표
         run: bash infra/host/alarm/test-publish-outbox-failed.sh
+      - name: 정기 작업 실패 알림
+        run: bash infra/host/alarm/test-notify-job-failed.sh
       # MySQL 느린 쿼리 기록 회전(하루 1번, 3일 보관) — 임시 폴더와 가짜 docker 로 돈다.
       - name: 느린 쿼리 기록 회전
         run: bash infra/host/db/test-rotate-slowlog.sh

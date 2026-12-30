@@ -382,6 +382,23 @@ DB가 가리키지 않는 사진이나 영상이 생겼습니다. 탈퇴한 회�
 - CloudWatch 로그도 14일만 남습니다. 지난 번호는 «기록 보관 기간이 지나 원인을 확인할 수 없다» 고 답하고, 다시 생기면 새 번호를 달라고 합니다.
 - 번호가 없다고 서버 오류가 아닌 것은 아닙니다. 고정 문구만 보여 주는 화면(공지 등)에는 번호가 안 뜨고, 서버에 닿지 못했거나 앞단(nginx)이 돌려준 오류에도 없습니다. 시각을 물어 그 시간대 로그를 봅니다.
 
+## 정기 작업
+
+### 정기 작업 실패
+
+`🔴 정기 작업 실패: <이름>`은 CloudWatch 알람이 없는 작업이 실패했다는 뜻입니다. 같은 작업은 24시간에 한 번만 알리고, **다시 됐다는 알림은 없습니다.** 작업 목록은 [배포 가이드](./19-deployment.md) §5-2에 있습니다.
+
+1. `journalctl -u shadowfit-<이름> -n 50`에서 이유를 봅니다.
+2. 고친 뒤 `sudo systemctl start shadowfit-<이름>.service`로 다시 돌립니다. `Start request repeated too quickly`가 보이면 `sudo systemctl reset-failed shadowfit-<이름>.service`를 먼저 실행합니다.
+
+| 작업 | 그냥 두면 |
+|---|---|
+| `imds-guard` | 백엔드가 아닌 컨테이너가 서버의 AWS 권한을 쓸 수 있습니다. **먼저 고칩니다** |
+| `erasure-export` | 백업에서 복원할 때 그 뒤 탈퇴한 회원이 되살아날 수 있습니다 |
+| `host-metric` | 디스크, 컨테이너 재시작, 메모리 부족 알람이 울리지 못합니다 |
+| `slowlog-rotate` | 느린 쿼리 기록이 계속 커지고 쿼리 값이 오래 남습니다 |
+| `slow-query-report` · `weekly-ops-report` | 이번 주 보고가 오지 않습니다 |
+
 ## 알림 자체의 문제
 
 ### alert-forwarder-errors
