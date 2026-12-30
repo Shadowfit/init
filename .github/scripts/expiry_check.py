@@ -44,8 +44,10 @@ def read_list(text):
 
 
 def cert_expiry(host):
+    context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     with socket.create_connection((host, 443), timeout=10) as s:
-        with ssl.create_default_context().wrap_socket(s, server_hostname=host) as t:
+        with context.wrap_socket(s, server_hostname=host) as t:
             end = ssl.cert_time_to_seconds(t.getpeercert()["notAfter"])
     return datetime.fromtimestamp(end, timezone.utc).date()
 
