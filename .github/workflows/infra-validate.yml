@@ -38,6 +38,10 @@ on:
       - 'infra/host/rollout/**'
       - 'infra/host/smoke/**'
       - 'nginx-ai/**'
+      - 'infra/host/test-aws-throttle.sh'
+      - 'infra/host/systemd/shadowfit-backup.service'
+      - 'scripts/backup/mysql-backup.sh'
+      - 'scripts/aws/**'
   push:
     branches: [main]
     paths:
@@ -69,6 +73,10 @@ on:
       - 'infra/host/rollout/**'
       - 'infra/host/smoke/**'
       - 'nginx-ai/**'
+      - 'infra/host/test-aws-throttle.sh'
+      - 'infra/host/systemd/shadowfit-backup.service'
+      - 'scripts/backup/mysql-backup.sh'
+      - 'scripts/aws/**'
 
 permissions:
   contents: read
@@ -137,6 +145,11 @@ jobs:
         run: python scripts/ci/check_host_units.py
       - name: 정기 작업 실패 알림
         run: bash infra/host/alarm/test-notify-job-failed.sh
+      # AWS 가 «호출이 너무 많음» 을 줄 때 백업·배포·알림(#1521) — 가짜 aws 로, CLI 재시도는 가짜 로컬 서버로 센다.
+      - name: AWS 호출 제한 응답
+        run: bash infra/host/test-aws-throttle.sh
+      - name: AWS 한도 점검 스크립트
+        run: python scripts/aws/test_quota_report.py -v
       # MySQL 느린 쿼리 기록 회전(하루 1번, 3일 보관) — 임시 폴더와 가짜 docker 로 돈다.
       - name: 느린 쿼리 기록 회전
         run: bash infra/host/db/test-rotate-slowlog.sh
