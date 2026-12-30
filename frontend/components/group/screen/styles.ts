@@ -15,15 +15,7 @@ export const styles = StyleSheet.create({
   headerTitle: { flex: 1, textAlign: 'center', fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.text },
   scroll: { paddingBottom: SPACING.xxxl },
 
-  infoCard: {
-    marginHorizontal: SPACING.xxl,
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: COLORS.highlight,
-    padding: SPACING.lg,
-    gap: SPACING.sm,
-  },
+  infoCard: { marginHorizontal: SPACING.xxl, borderRadius: RADIUS.lg, borderColor: COLORS.highlight, gap: SPACING.sm },
   groupName: { fontSize: FONT_SIZE.xl, fontWeight: '800', color: COLORS.text },
   groupDesc: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary },
   badges: { flexDirection: 'row', gap: SPACING.xs },
@@ -41,6 +33,8 @@ export const styles = StyleSheet.create({
   sectionTitle: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text, paddingHorizontal: SPACING.xxl, marginTop: SPACING.xxl, marginBottom: SPACING.sm },
   sectionSub: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, paddingHorizontal: SPACING.xxl, marginTop: -SPACING.xs, marginBottom: SPACING.sm },
   sectionBody: { paddingHorizontal: SPACING.xxl },
+  feedRow: { paddingHorizontal: SPACING.xxl },
+  feedFooter: { paddingHorizontal: SPACING.xxl, paddingBottom: 60 },
 
   memberRow: { paddingHorizontal: SPACING.xxl, gap: SPACING.md },
   memberChip: { alignItems: 'center', width: 64, gap: 6 },
@@ -57,7 +51,7 @@ export const styles = StyleSheet.create({
   calendarHint: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted, paddingHorizontal: SPACING.md, paddingBottom: SPACING.md },
 
 
-  feedCard: { backgroundColor: COLORS.card, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder, padding: SPACING.lg, marginBottom: SPACING.sm, gap: SPACING.sm },
+  feedCard: { marginBottom: SPACING.sm, gap: SPACING.sm },
   feedTop: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
   feedAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.surfaceLight, alignItems: 'center', justifyContent: 'center' },
   feedAvatarText: { fontSize: FONT_SIZE.md, fontWeight: '800', color: COLORS.text },
