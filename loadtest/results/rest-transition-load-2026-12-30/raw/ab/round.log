@@ -1,0 +1,15 @@
+=== d0-grpc up 03:59:33
+d0-grpc backend-errors 0 ai-errors 0
+=== a1-grpc up 04:08:17
+a1-grpc backend-errors 0 ai-errors 0
+=== b1-rest up 04:16:52
+b1-rest backend-errors 0 ai-errors 0
+=== b2-rest up 04:25:35
+b2-rest backend-errors 0 ai-errors 0
+=== a2-grpc up 04:34:18
+a2-grpc backend-errors 0 ai-errors 0
+=== a3-grpc up 04:42:47
+a3-grpc backend-errors 0 ai-errors 0
+=== b3-rest up 04:51:24
+b3-rest backend-errors 0 ai-errors 0
+ROUND-DONE
