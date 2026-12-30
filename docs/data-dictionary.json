@@ -118,7 +118,11 @@
         "answer": "답변. NULL = 답변 대기. 다시 답하면 덮어쓴다",
         "answered_at": "답한 시각",
         "answered_by": "답한 관리자 이메일. 회원에게 보내지 않는다",
-        "answer_read_at": "회원이 답변을 읽은 시각. NULL = 안 읽음"
+        "answer_read_at": "회원이 답변을 읽은 시각. NULL = 안 읽음",
+        "cause": "관리자가 고른 원인(InquiryCause). NULL = 아직 안 고름",
+        "issue_number": "이어진 GitHub 이슈 번호",
+        "first_answered_at": "처음 답한 시각. NULL = 답변 전이거나 V61 전에 답함",
+        "resolved_at": "원인이 해결된 시각. NULL = 아직"
       },
       "grade": "개인",
       "owner": "inquiry",
