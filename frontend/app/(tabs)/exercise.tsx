@@ -114,9 +114,9 @@ export default function ExerciseScreen() {
     plan: setPlan, repCount, active: isRecording && !session.ending, restSec, onRestEnd: announceRestEnd,
   });
 
-  // 화면의 안내(deriveReadiness)와 같은 순서 — 둘 다면 인터넷을 먼저 말한다.
+  // 화면의 안내(deriveReadiness)와 같은 순서로 하나만 말한다.
   const canAnnounceOutage = isRecording && !session.ending && session.isForeground && session.isScreenFocused;
-  const failure: Outage | null = offline ? 'offline' : cameraFailed ? 'camera' : null;
+  const failure: Outage | null = offline ? 'offline' : cameraFailed ? 'camera' : aiError ? 'server' : null;
   const { beep, say, announce } = useWorkoutCues({
     isRecording, isLunge, syncRate, thresholds,
     readinessTone: readiness.tone,
