@@ -118,7 +118,7 @@ export function setup() {
       // signup 은 멱등이 아니다 — 이미 있으면 실패하는데, 그건 «같은 PREFIX 로 또 돌렸다» 는 뜻이라
       // 로그인만 하고 넘어간다(계정을 재사용해도 이 판이 재는 값은 안 바뀐다).
       http.post(`${BASE}/member/signup`, JSON.stringify({
-        username: `${PREFIX}${i}`, email, password: PASSWORD, sex: 'MALE', role: 'USER',
+        username: `${PREFIX}${i}`, email, password: PASSWORD, sex: 'MALE', birthDate: '2000-01-01', role: 'USER',
       }), json());
     }
 

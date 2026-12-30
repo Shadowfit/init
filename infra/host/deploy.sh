@@ -513,7 +513,7 @@ else
   log "⚠️ 쿼리 주간 보고 타이머 설치 실패 — 느린 쿼리 보고가 오지 않는다(배포에는 영향 없음)"
 fi
 
-# ── 점검 안내 도구 (#1470, docs/36-maintenance.md) ─────────────────────────────
+# ── 점검 안내 도구 (#1470, docs/41-maintenance.md) ─────────────────────────────
 install -d -m 0755 "$ROOT/maintenance" \
   && install -m 0755 "$REL/infra/host/maintenance/maintenance.py" "$ROOT/maintenance/maintenance.py" \
   || log "⚠️ 점검 안내 도구 설치 실패 — 점검을 알릴 때 쓰는 도구다(배포에는 영향 없음)"

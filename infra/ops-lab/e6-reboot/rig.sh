@@ -60,7 +60,7 @@ ENV
   IMAGE_REPO=localhost:5000/init bash /root/a3/build/bundle/infra/host/deploy.sh bundles/lab.tgz good1 good1 good1 > "$OUT/first-deploy.log" 2>&1 || { tail -40 "$OUT/first-deploy.log"; exit 1; }
   rm /usr/local/bin/aws; hash -r; aws --version
   local i; for i in $(seq 60); do [ "$(hit api /health)$(hit ai /health)$(hit admin /)" = 200200200 ] && break; sleep 1; done; [ "$(hit api /health)$(hit ai /health)$(hit admin /)" = 200200200 ]
-  curl -fsS -H 'Content-Type: application/json' -d '{"username":"rigadmin","email":"rig@lab.invalid","password":"Rig-only-1234","sex":"MALE"}' http://127.0.0.1:8080/member/signup >/dev/null
+  curl -fsS -H 'Content-Type: application/json' -d '{"username":"rigadmin","email":"rig@lab.invalid","password":"Rig-only-1234","sex":"MALE","birthDate":"2000-01-01"}' http://127.0.0.1:8080/member/signup >/dev/null
   { git rev-parse HEAD; uname -r; docker version -f '{{.Server.Version}}'; systemctl --version | head -1; cat /etc/system-release; rpm -q kernel6.18 kernel 2>/dev/null; free -m | sed -n 2p; swapon --show; } > "$OUT/manifest.txt" 2>&1 || true
   printf '%s\n' "$@" > $E/plan; touch $E/READY; echo 준비됨; }
 

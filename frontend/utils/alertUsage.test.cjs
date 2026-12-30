@@ -12,7 +12,7 @@ const ALLOWED = {
   'app/(onboarding)/index.tsx': [3, '로그인 정보 없음, 고르지 않은 항목, 저장 실패'],
   'app/(tabs)/activity.tsx': [1, '점수를 재지 않은 운동을 눌렀을 때의 설명'],
   'app/(tabs)/groups.tsx': [1, '초대 수락·거절 실패'],
-  'app/(tabs)/mypage.tsx': [4, '로그아웃·탈퇴 확인, 탈퇴 실패, 소리 설정 실패'],
+  'app/(tabs)/mypage.tsx': [6, '로그아웃·탈퇴·건강정보 동의 거두기 확인, 탈퇴·동의 거두기 실패, 소리 설정 실패'],
   'app/blocked.tsx': [1, '차단 해제 실패'],
   'app/consent.tsx': [1, '동의 저장 실패'],
   'app/group/[id].tsx': [6, '접근 불가, 코드 재발급·나가기 확인과 실패'],
