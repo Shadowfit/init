@@ -26,6 +26,7 @@ let server: ReturnType<typeof fakeServer>;
 beforeEach(() => {
   signInAsAdmin();
   server = fakeServer((c) => (c.path === '/admin/inquiries' ? { body: page([INQUIRY, { ...INQUIRY, id: 2, content: '옛 앱', diagnostics: null }]) }
+    : c.path === '/admin/inquiries/causes' ? { body: { month: '2026-12', total: 0, causes: [], issues: [] } }
     : c.path === '/admin/sessions' ? { body: page([SESSION]) }
       : c.path === '/admin/sessions/31/timeline' ? { body: TIMELINE } : undefined));
 });

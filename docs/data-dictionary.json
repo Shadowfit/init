@@ -133,6 +133,10 @@
         "answered_at": "답한 시각",
         "answered_by": "답한 관리자 이메일. 회원에게 보내지 않는다",
         "answer_read_at": "회원이 답변을 읽은 시각. NULL = 안 읽음",
+        "cause": "관리자가 고른 원인(InquiryCause). NULL = 아직 안 고름",
+        "issue_number": "이어진 GitHub 이슈 번호",
+        "first_answered_at": "처음 답한 시각. NULL = 답변 전이거나 V62 전에 답함",
+        "resolved_at": "원인이 해결된 시각. NULL = 아직",
         "diag_app_version": "앱 버전. 회원이 화면에서 보고 함께 보낸 기기 정보(이하 diag_). NULL = 보내지 않음",
         "diag_os": "운영체제와 버전",
         "diag_device": "기기 모델 이름",
@@ -675,6 +679,22 @@
       "grade": "개인",
       "owner": "moderation",
       "keep": "기한 없음. 관리자 조치 감사 기록",
+      "erase": "지우는 작업 없음"
+    },
+    "admin_changes": {
+      "group": "서버 운영",
+      "description": "관리자 웹에서 바꾼 판정 설정의 이력. 이유만 나중에 고칠 수 있다.",
+      "columns": {
+        "id": "기본 키",
+        "changed_at": "바꾼 시각",
+        "changed_by": "바꾼 관리자 이메일. NULL = 관리자 요청 밖에서 바뀜",
+        "exercise_id": "대상 종목. 종목을 지워도 남도록 외래 키 없음",
+        "summary": "무엇을 무엇으로 바꿨나",
+        "reason": "이유. NULL = 아직 안 적음"
+      },
+      "grade": "개인",
+      "owner": "admin",
+      "keep": "기한 없음. 설정 변경 기록",
       "erase": "지우는 작업 없음"
     },
     "outbox_events": {
