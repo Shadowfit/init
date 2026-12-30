@@ -913,6 +913,54 @@
         "required" : [ "firstReportedAt", "groupId", "groupName", "imageUrl", "lastReportedAt", "moderationStatus", "ownerId", "ownerSuspendedUntil", "ownerUsername", "reasons", "reportCount", "reportedTexts", "targetExists", "targetId", "targetType", "text" ],
         "type" : "object"
       },
+      "AdminSessionDeliveryDto" : {
+        "description" : "최근 세션이 휴대폰에서 DB 까지 오는 동안 빠진 구간별 세션 수",
+        "properties" : {
+          "aiToBackend" : {
+            "description" : "AI→백엔드에서 빠진 세션",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "backendToDb" : {
+            "description" : "백엔드→DB 에서 빠진 세션",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "days" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lost" : {
+            "description" : "프레임이나 회차가 빠진 세션",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "ok" : {
+            "description" : "빠진 것이 없는 세션",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "phoneToAi" : {
+            "description" : "휴대폰→AI 에서 빠진 세션",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "recent" : {
+            "description" : "빠진 것이 있는 최근 세션",
+            "items" : {
+              "$ref" : "#/components/schemas/LostSession"
+            },
+            "type" : "array"
+          },
+          "unknown" : {
+            "description" : "비교할 숫자가 모자란 세션(옛 앱, 이어하기 등)",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "aiToBackend", "backendToDb", "days", "lost", "ok", "phoneToAi", "recent", "unknown" ],
+        "type" : "object"
+      },
       "AdminSessionListItemDto" : {
         "description" : "관리자 세션 목록 항목",
         "properties" : {
@@ -1515,6 +1563,26 @@
           }
         },
         "required" : [ "dayOfWeek", "sessionCount" ],
+        "type" : "object"
+      },
+      "EndSessionRequestDto" : {
+        "properties" : {
+          "framesDiscarded" : {
+            "description" : "그중 일부러 버린 수(일시정지·종료 때 남은 것, AI 배정 전에 보낸 것)",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "framesMade" : {
+            "description" : "보내려고 만든 프레임 수",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "framesUncertain" : {
+            "description" : "멈추거나 끝낼 때 보내던 중이라 닿았는지 모르는 수",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
         "type" : "object"
       },
       "EventCheerDto" : {
@@ -2363,6 +2431,57 @@
           }
         },
         "required" : [ "accessToken", "refreshToken", "role" ],
+        "type" : "object"
+      },
+      "LostRep" : {
+        "properties" : {
+          "repNumber" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "stage" : {
+            "enum" : [ "PHONE_TO_AI", "AI_TO_BACKEND", "BACKEND_TO_DB", "UNKNOWN" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "repNumber", "stage" ],
+        "type" : "object"
+      },
+      "LostSession" : {
+        "properties" : {
+          "comparedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "framesLost" : {
+            "description" : "휴대폰→AI 에서 잃은 프레임. null = 모름",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "framesMade" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "lostReps" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LostRep"
+            },
+            "type" : "array"
+          },
+          "repsCounted" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "repsSaved" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sessionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "comparedAt", "framesLost", "framesMade", "lostReps", "repsCounted", "repsSaved", "sessionId" ],
         "type" : "object"
       },
       "LungeDepthAnalysisDto" : {
@@ -5682,6 +5801,36 @@
         "tags" : [ "관리자 - 세션" ]
       }
     },
+    "/admin/sessions/delivery" : {
+      "get" : {
+        "description" : "최근 며칠 동안 완료된 세션을 휴대폰→AI→백엔드→DB 구간별로 맞춰 본 결과. days 는 1~90.",
+        "operationId" : "getDelivery",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "default" : 7,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminSessionDeliveryDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "전달 중 빠진 세션 요약",
+        "tags" : [ "관리자 - 세션" ]
+      }
+    },
     "/admin/stats/activation" : {
       "get" : {
         "description" : "최근 weeks 주(이번 주 포함, 최대 26)에 가입한 회원이 첫 운동 시작 → 완료 → 7일 안 재방문까지 몇 명 왔는지. 최근 주부터. 탈퇴한 회원은 기록이 지워져 빠진다.",
@@ -8077,7 +8226,7 @@
     },
     "/sessions/{sessionId}/end" : {
       "patch" : {
-        "description" : "클라가 운동 종료 시 호출 → endTime 기록 + AI gRPC 통보. 본인 세션 아니면 403, 이미 종료된 세션 재호출은 멱등 (200 OK).",
+        "description" : "클라가 운동 종료 시 호출 → endTime 기록 + AI gRPC 통보. 본인 세션 아니면 403, 이미 종료된 세션 재호출은 멱등 (200 OK). 본문은 앱이 센 프레임 수이고 없어도 된다.",
         "operationId" : "endSession",
         "parameters" : [ {
           "in" : "path",
@@ -8088,6 +8237,15 @@
             "type" : "integer"
           }
         } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EndSessionRequestDto"
+              }
+            }
+          }
+        },
         "responses" : {
           "200" : {
             "description" : "OK"

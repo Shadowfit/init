@@ -1,4 +1,5 @@
 import api from './api';
+import { frameCounts } from '@/lib/devicePose/frameCounts';
 import type { FeedbackTemplate, SessionFeedbackEvent, SessionFeedbackSummary } from '@/types/feedback';
 import type { SquatDepthMode } from '@/types/report';
 
@@ -77,9 +78,9 @@ export const exercisesService = {
   startSession: (data: StartSessionRequest) =>
     api.post<StartSessionResponse>('/exercises/sessions', data),
 
-  // 운동 세션 종료 (PATCH /sessions/{id}/end → 200, 멱등)
+  // 운동 세션 종료 (PATCH /sessions/{id}/end → 200, 멱등). 만들고 버린 프레임 수를 같이 보낸다(#1454) — 모르면 본문이 없다.
   endSession: (sessionId: number) =>
-    api.patch<void>(`/sessions/${sessionId}/end`),
+    api.patch<void>(`/sessions/${sessionId}/end`, frameCounts.snapshot(sessionId) ?? undefined),
 
   // 진행 중인 내 세션 조회 (GET /sessions/active → 200 + 세션 또는 204 없음).
   // 204는 axios 예외가 아니다 — 호출부가 res.status로 갈라야 한다.

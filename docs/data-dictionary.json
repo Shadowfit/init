@@ -265,6 +265,30 @@
       "keep": "세션 삭제·탈퇴까지",
       "erase": "세션 삭제·탈퇴 때 FK CASCADE"
     },
+    "session_delivery": {
+      "group": "운동",
+      "description": "세션의 프레임과 회차가 휴대폰에서 DB 까지 오며 빠진 구간. 완료될 때 한 번 비교한다(#1454).",
+      "columns": {
+        "session_id": "세션",
+        "app_frames_made": "앱이 보내려고 만든 프레임 수. NULL = 옛 앱이거나 앱을 껐다 켠 세션",
+        "app_frames_discarded": "그중 앱이 일부러 버린 수(일시정지·종료 때 남은 것, AI 배정 전)",
+        "app_frames_uncertain": "멈추거나 끝낼 때 보내던 중이라 닿았는지 모르는 수",
+        "ai_frames_received": "AI 가 받은 프레임 수. 다시 보낸 것은 한 번만 센다",
+        "ai_frames_judged": "그중 판정에 쓴 수",
+        "reps_counted": "AI 가 센 총 횟수",
+        "reps_saved": "완료 순간 pose_data 에 있던 회차 수",
+        "frames_lost": "휴대폰→AI 에서 잃은 프레임 수. NULL = 모름",
+        "reps_lost_to_backend": "AI→백엔드에서 잃은 회차 수. NULL = 모름",
+        "reps_lost_to_db": "백엔드→DB 에서 잃은 회차 수. NULL = 모름",
+        "lost_reps": "빠진 회차와 구간. 예: 3:AI_TO_BACKEND",
+        "result": "OK / LOST / UNKNOWN. NULL = 아직 비교 전",
+        "compared_at": "비교한 시각"
+      },
+      "grade": "민감",
+      "owner": "exercise",
+      "keep": "세션 삭제·탈퇴까지",
+      "erase": "세션 삭제·탈퇴 때 FK CASCADE"
+    },
     "pose_data": {
       "group": "운동",
       "description": "인정한 반복의 프레임별 좌표와 점수. 월별 파티션이라 외래 키가 없다.",
