@@ -79,11 +79,11 @@ export function deriveReadiness(i: ReadinessInput): Readiness {
     if (i.lunge?.phase === 'returning' || i.lunge?.phase === 'descending') {
       return { tone: 'active', step: 3, title: '운동 중', detail: i.lunge.guidance };
     }
-    return { tone: 'ready', step: 3, title: '준비 완료!', detail: '다리를 앞뒤로 벌리고 무릎을 굽혔다 펴세요.' };
+    return { tone: 'ready', step: 3, title: '준비 완료', detail: '다리를 앞뒤로 벌리고 무릎을 굽혔다 펴세요.' };
   }
   switch (i.squat?.stage) {
     case 'ready':
-      return { tone: 'ready', step: 3, title: '준비 완료!', detail: '이제 스쿼트를 시작하세요.' };
+      return { tone: 'ready', step: 3, title: '준비 완료', detail: '이제 스쿼트를 시작하세요.' };
     case 'descending':
     case 'bottom':
       return { tone: 'active', step: 3, title: '운동 중', detail: i.squat.guidance };
@@ -155,6 +155,6 @@ const styles = StyleSheet.create({
   dotText: { color: 'rgba(255,255,255,0.5)', fontSize: 12, fontWeight: '700' },
   dotTextDone: { color: COLORS.onProgress },
   stepLabel: { color: 'rgba(255,255,255,0.5)', fontSize: FONT_SIZE.xs, fontWeight: '600' },
-  title: { fontSize: FONT_SIZE.lg, fontWeight: '800' },
+  title: { fontSize: FONT_SIZE.lg, fontWeight: '700' },
   detail: { color: COLORS.text, fontSize: FONT_SIZE.sm, lineHeight: 20 },
 });

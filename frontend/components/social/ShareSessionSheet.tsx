@@ -130,7 +130,7 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
     if (failed.length) {
       Alert.alert('일부를 공유하지 못했어요', failed.join('\n'));
     } else {
-      Alert.alert('공유 완료', '모임 피드에 운동 기록을 올렸어요 💪');
+      Alert.alert('공유 완료', '모임 피드에 운동 기록을 올렸어요');
       onShared?.(ok);
       onClose();
     }
@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: COLORS.overlay, justifyContent: 'center', paddingHorizontal: SPACING.xl },
   sheet: { backgroundColor: COLORS.surface, borderRadius: RADIUS.xl, borderWidth: 1, borderColor: COLORS.cardBorder, padding: SPACING.xl },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.lg },
-  title: { fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.text },
+  title: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text },
   label: { fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.text },
   empty: { fontSize: FONT_SIZE.sm, color: COLORS.textMuted },
   groupRow: {

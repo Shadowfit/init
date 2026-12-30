@@ -18,7 +18,7 @@
 | `progress` / `onProgress` | 진행·기다림(막대·슬라이더·도는 표시) / 그 위의 글자 |
 | `record` | 기록이 있다는 표시(점수가 없는 날의 달력 점) |
 | `highlight` / `onHighlight` | 눈에 띄어야 하는 카드 테두리·새 알림·배지 |
-| `decor` / `decorSurface` | 꾸밈 아이콘·바탕 |
+| `decor` / `decorSurface` | 꾸밈 아이콘·바탕 — 라임이 아닌 회색 |
 | `brand` | 앱 이름·로고 |
 
 싱크로율의 높음·중간·낮음은 그대로 `syncHigh`·`syncMid`·`syncLow` 입니다. 배경·글자·상태 색의 이름은 바꾸지 않았습니다.
@@ -39,5 +39,4 @@ node utils/colorLiteral.test.cjs --list
 
 ## 아직 하지 않은 것
 
-- 꾸밈에 쓴 라임색 줄이기 — 보이는 색이 바뀌므로 `decor` 를 쓰는 곳을 화면에서 보고 따로 정합니다.
 - 화면 캡처 비교. 이름을 바꾼 커밋은 색 이름을 값으로 바꿔 놓고 이전 코드와 글자까지 같은 것으로 확인했습니다.
