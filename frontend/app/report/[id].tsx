@@ -142,7 +142,7 @@ export default function ReportScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로가기" onPress={handleBack}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로가기" onPress={handleBack} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
             <ChevronLeft size={20} color={COLORS.text} strokeWidth={2} />
           </TouchableOpacity>
           <Text style={styles.title}>운동 보고서</Text>
@@ -174,7 +174,7 @@ export default function ReportScreen() {
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* 헤더 */}
         <View style={styles.header}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로가기" onPress={handleBack}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로가기" onPress={handleBack} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
             <ChevronLeft size={20} color={COLORS.text} strokeWidth={2} />
           </TouchableOpacity>
           <View style={{ alignItems: 'center' }}>
