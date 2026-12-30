@@ -205,11 +205,11 @@ Session session = sessionRepository.findByIdAndMemberId(sessionId, currentMember
 
 개인 데이터는 위 코드처럼 조회 조건에 회원 ID를 넣습니다. 먼저 조회하고 나중에 소유자를 비교하면 비교를 빠뜨렸을 때 다른 사람의 데이터가 노출됩니다. 자세한 내용은 [403과 404 구분 기준](./decisions/resource-ownership-403-vs-404.md)에 있습니다.
 
-## 4. gRPC 에러
+## 4. 백엔드·AI 내부 호출 에러
 
-백엔드와 AI 서버 사이에서는 gRPC 상태 코드를 사용합니다. AI 서버는 잠시 후 성공할 수 있는 상태 코드만 다시 시도합니다.
+백엔드와 AI 서버 사이의 HTTP 호출은 실패하면 `X-Rpc-Status` 헤더에 상태 이름을 싣습니다. 이름은 gRPC 상태 코드와 같습니다. AI 서버는 잠시 후 성공할 수 있는 상태 코드만 다시 시도합니다.
 
-| 상황 | gRPC 상태 | 재시도 |
+| 상황 | 상태 | 재시도 |
 |---|---|:---:|
 | 내부 토큰이 다름 | `UNAUTHENTICATED` | |
 | 입력값이 잘못되거나 좌표가 손상됨 | `INVALID_ARGUMENT` | |
@@ -221,7 +221,7 @@ Session session = sessionRepository.findByIdAndMemberId(sessionId, currentMember
 | 요청한 쪽이 이미 취소함 | `CANCELLED` | |
 | 그 밖의 서버 오류 | `INTERNAL` | |
 
-변환 규칙은 [`ExerciseGrpcService.java`](../backend/src/main/java/com/shadowfit/service/exercise/ExerciseGrpcService.java)에 있습니다.
+변환 규칙은 [`AiCallbackService.java`](../backend/src/main/java/com/shadowfit/service/exercise/AiCallbackService.java)에 있습니다.
 
 ## 5. 남은 일
 

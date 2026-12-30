@@ -9,7 +9,7 @@ ShadowFit — 3개 서비스로 구성된 모노레포. 제품 소개는 [조직
 | 폴더 | 내용 |
 |---|---|
 | `frontend/` | React Native(Expo) 앱 — 카메라 촬영·TTS·리포트 UI |
-| `backend/` | Spring Boot API 서버 — 회원·인증(JWT)·세션·리포트·gRPC 연동 |
+| `backend/` | Spring Boot API 서버 — 회원·인증(JWT)·세션·리포트·AI 서버 연동 |
 | `ai-server/` | FastAPI 자세 분석 서버 — MediaPipe 관절 추출 + DTW 비교 |
 | `mysql/` | 초기 스키마·시드(`dev-seed.sql`) — 운영 스키마는 Flyway가 관리 |
 | `docs/` | 설계·운영 문서 (번호순 `NN-topic.md`) |
@@ -35,7 +35,7 @@ docker compose up -d   # mysql + backend + ai-server 전부 기동
 ./gradlew test --tests "ExerciseSessionFlowIntegrationTest"   # 단일 테스트
 ./gradlew build         # 빌드 + 테스트
 ```
-테스트는 `src/test/resources/application.yml`을 따로 써서 MySQL 대신 H2(`MODE=MySQL`)로 뜬다 — gRPC 서버/클라이언트도 테스트 프로파일에서 비활성화된다. H2 가 원리상 못 보는 것(마이그레이션↔엔티티 정합·`JSON_TABLE`·FK 없는 파티션 표)은 `race` 프로파일 — `MySqlContainerSupport` 상속 — 이 실 MySQL 컨테이너에서 Flyway + `ddl-auto: validate` 로 검증한다. 상세: [`docs/18-testing-guide.md`](./docs/18-testing-guide.md) §2.4.
+테스트는 `src/test/resources/application.yml`을 따로 써서 MySQL 대신 H2(`MODE=MySQL`)로 뜬다 — AI 서버 주소는 닿지 않는 값을 준다. H2 가 원리상 못 보는 것(마이그레이션↔엔티티 정합·`JSON_TABLE`·FK 없는 파티션 표)은 `race` 프로파일 — `MySqlContainerSupport` 상속 — 이 실 MySQL 컨테이너에서 Flyway + `ddl-auto: validate` 로 검증한다. 상세: [`docs/18-testing-guide.md`](./docs/18-testing-guide.md) §2.4.
 
 ### AI Server (`ai-server/`)
 ```bash
@@ -55,13 +55,13 @@ npx expo start           # android/ios/web 서브커맨드도 있음
 ## 아키텍처 — 서비스 결합
 
 ```
-frontend --(REST)--> backend --(gRPC)--> ai-server
+frontend --(REST)--> backend --(HTTP)--> ai-nginx --> ai-server
                 ^                            |
-                └──────── (gRPC callback) ───┘
+                └──────── (HTTP callback) ───┘
 frontend --(HTTP, 관절 좌표 묶음)--> ai-server   # 분기 H2: 프론트→AI 직결
 ```
 
-- **gRPC 계약은 저장소 루트 `proto/exercise.proto` 한 벌**이다 — backend 는 Gradle 이 `../proto` 에서 Java 스텁을 생성하고, ai-server 는 이미지 빌드에서 같은 파일로 생성한다. 그래서 두 Dockerfile 의 빌드 컨텍스트가 **저장소 루트**다(`context: .`). 로컬 실행·pytest 는 커밋된 `ai-server/exercise_pb2*.py` 를 import 하므로 **proto 를 고쳤으면 `cd ai-server && ./scripts/gen_proto.sh` 로 재생성해서 같이 커밋**할 것 — CI(`ai-server-test.yml`)가 원본에서 재생성한 것과 다르면 막는다. (2026-09-11 이전엔 두 서비스에 사본이 있어 손으로 맞춰야 했다.)
+- **Spring↔AI 는 HTTP + protobuf 본문**이다(ADR-0015, 내부 경로 `/internal/analysis/*`·`/internal/ai/*`). **메시지 계약은 저장소 루트 `proto/exercise.proto` 한 벌**이다 — backend 는 Gradle 이 `../proto` 에서 Java 스텁을 생성하고, ai-server 는 이미지 빌드에서 같은 파일로 생성한다. 그래서 두 Dockerfile 의 빌드 컨텍스트가 **저장소 루트**다(`context: .`). 로컬 실행·pytest 는 커밋된 `ai-server/exercise_pb2.py` 를 import 하므로 **proto 를 고쳤으면 `cd ai-server && ./scripts/gen_proto.sh` 로 재생성해서 같이 커밋**할 것 — CI(`ai-server-test.yml`)가 원본에서 재생성한 것과 다르면 막는다. (2026-09-11 이전엔 두 서비스에 사본이 있어 손으로 맞춰야 했다.)
 - **AI 서버는 멀티프로세스**(`AI_WORKER_COUNT`, 기본 3) — `entrypoint.sh`가 워커별로 다른 포트(8000/8001/8002)에 띄우고, `ai-nginx`가 Spring이 세션 시작 응답으로 알려준 워커 인덱스(`X-AI-Worker` 헤더)로 고정 라우팅한다. 이 구조는 GIL이 프로세스당 처리량을 직렬화한다는 실측(`docs/decisions/per-process-ceiling-cause.md`)에서 나왔다 — 스레드가 아니라 프로세스를 늘리는 이유가 여기 있다.
 - **아웃박스(`OutboxEvent`/`OutboxPublisher`)는 Spring→AI 방향만** 보장한다 — `STOP_ANALYSIS`·`REATTACH_ANALYSIS` 등을 상태 변경과 같은 트랜잭션에 적재해 dual-write 유실을 없앴다. 반대 방향 **AI→Spring `CompleteAnalysis` 콜백은 아웃박스가 아니다** — AI 쪽 3회 재시도(최대 약 19초, `ai-server/app/grpc/spring_client.py`)뿐이고, 소진되면 세션은 타임아웃이 `FAILED` 로 정리한다.
 - **관절 인식은 앱에서 한다**(ADR-0014) — 폰(웹은 브라우저)이 MediaPipe 로 관절 좌표를 찾아 `POST /api/v1/pose/frames` 로 묶어 보내고, AI 서버는 그 좌표로 판정만 한다. 사진을 서버로 보내던 대체 경로(`POST /pose`)와 세션별 검출기 풀은 2026-12-20 걷어냈다. 서버의 MediaPipe 는 정답지(기준 영상) 추출에만 쓴다. 앱이 실시간 분석을 못 돌리는 기기(lite 모델이 2fps 미만, 또는 모듈 없음)는 «지원하지 않는 기기» 안내를 띄운다.
