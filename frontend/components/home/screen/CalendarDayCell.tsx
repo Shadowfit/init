@@ -1,7 +1,7 @@
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import type { DayProps } from 'react-native-calendars/src/calendar/day';
 import type { DateData } from 'react-native-calendars';
-import { COLORS } from '@/constants/Colors';
+import { COLORS, FONT_SIZE } from '@/constants/Colors';
 
 /**
  * 홈 달력의 날짜 칸. 기본 점은 색으로만 단계를 가려서, 색 대신 모양으로도 읽히는 기호를 숫자 아래에 찍는다(#1549).
@@ -38,6 +38,6 @@ export default function CalendarDayCell({ date, state, marking, onPress, accessi
 const styles = StyleSheet.create({
   cell: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   selected: { backgroundColor: COLORS.selected },
-  number: { fontSize: 14, lineHeight: 18 },
-  symbol: { fontSize: 9, lineHeight: 11 },
+  number: { fontSize: FONT_SIZE.md, lineHeight: 19 },
+  symbol: { fontSize: FONT_SIZE.xs, lineHeight: 12 },
 });
