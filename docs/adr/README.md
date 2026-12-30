@@ -24,6 +24,8 @@
 | [0014](./0014-detect-pose-on-device-keep-analysis-on-server.md) | 관절은 휴대폰에서 찾고 판정은 서버에서 처리 |
 | [0015](./0015-replace-grpc-with-restclient.md) | Spring↔AI 통신을 gRPC에서 RestClient + nginx 라우팅으로 전환 |
 
+전제가 아직 맞는지는 [전제 점검(2026-12-30)](./premise-review-2026-12-30.md)에 있습니다.
+
 ## `decisions/`와 다른 점
 
 | | `docs/decisions/` | `docs/adr/` |

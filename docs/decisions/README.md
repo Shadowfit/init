@@ -82,7 +82,7 @@
 - [feedback-238-review-triage.md](./feedback-238-review-triage.md) — PR #238 리뷰 지적 11건 분류·처리 (확정 — 2026-08-17, A·B와 C-1 방향 반영. 나머지는 각 문서의 열린 질문과 이슈로 넘김)
 - [feedback-argmax-rules.md](./feedback-argmax-rules.md) — argmax 귀속 계산 규칙(#228) (진행중 — 정규화·동점 미결정, 지금 코드는 argmax를 쓰지 않음)
 - [feedback-batch-retransmission.md](./feedback-batch-retransmission.md) — 피드백 배치 재전송 설계(#193) (확정 — 2026-08-28, rep 단위 버퍼로 재전송 §7)
-- [feedback-type-detector.md](./feedback-type-detector.md) — 자세 문제 유형 감지기: 무엇을 근거로 결함을 판단할지(#193 2단계) (진행중 — 추천안 미확정. `BACK_BENT`는 다른 방식으로 구현, 깊이는 운동 중 안내로 처리)
+- [feedback-type-detector.md](./feedback-type-detector.md) — 자세 문제 유형 감지기: 무엇을 근거로 결함을 판단할지(#193 2단계) (임시 기준으로 사용 중 — 실제 사용자 영상으로 확인 전. 깊이는 운동 중 안내로 처리)
 - [pattern-analysis-implementation.md](./pattern-analysis-implementation.md) — 패턴 분석 API 구현 계획(BE-07) (확정 — 9개 항목 구현 완료, 포트폴리오 카드 연결)
 - [pose-frame-base64-cost.md](./pose-frame-base64-cost.md) — `POST /pose` 프레임을 base64로 보내는 비용 측정 (완료 — 사진 경로가 없어져 해상도 제한은 정할 필요 없음)
 - [recommendation-algorithm.md](./recommendation-algorithm.md) — 운동 추천 알고리즘(BE-08): 다음 세션의 강도와 볼륨 (확정 — 강도·볼륨 추천 구현, §11 깊이 단계는 결정 전)
@@ -132,7 +132,7 @@
 - [pose-batch-midflight-cancellation.md](./pose-batch-midflight-cancellation.md) — SavePoseDataBatch mid-flight 취소(#206 B-2)가 필요한지 판단 (보류 — 재측정은 끝났고 채택 여부 미결정)
 - [production-signal-checklist.md](./production-signal-checklist.md) — 백엔드 운영 준비 체크리스트(8개 기법) (진행중 — 관찰 기록 위주, mid-flight 취소는 미결정)
 - [r276-retry-followup.md](./r276-retry-followup.md) — #276 재시도 후속: 남은 실험 목록에 적힌 것보다 남은 일이 적음 (진행중 — 백오프도 이미 측정돼 있음, 남은 실험은 할지 미결정)
-- [redis-adoption.md](./redis-adoption.md) — Redis를 도입할지, 도입한다면 어디에 쓸지 (반증 — 1순위로 추천한 JWT 블랙리스트가 필요 없어진 것 확인)
+- [redis-adoption.md](./redis-adoption.md) — Redis를 도입할지, 도입한다면 어디에 쓸지 (닫음 — 도입하지 않음, ADR-0008 유지)
 - [redis-introduction.md](./redis-introduction.md) — Redis 도입: MySQL로 부족한지 확인 (확정 — 쓰지 않기로 결론, 면접 자료로 활용)
 
 ## 인증·계정·보안
@@ -141,7 +141,7 @@
 - [admin-role-provisioning.md](./admin-role-provisioning.md) — 관리자 권한을 주는 방법(가입 시 스스로 지정하던 방식 대체) (확정 — 2026-10-09 신청 기능 없이 수동 SQL로만)
 - [attack-surface-review-2026-12-09.md](./attack-surface-review-2026-12-09.md) — 공격받을 수 있는 지점 점검: 입구 셋(api·ai·admin)과 부족한 방어, 코드 밖 보안 자동화 (진행중 — 점검 완료, AI 프레임 요청 제한 등 일부 조치 완료)
 - [ipv6-support.md](./ipv6-support.md) — IPv6 만 있는 망 지원: 변환에 맡길지 서버도 IPv6 를 받을지, 열면 깨지는 요청 제한 (보류 — 가 추천, 시험 망 확인 전)
-- [external-integration-candidates.md](./external-integration-candidates.md) — 외부 통합 후보 비교(OAuth2/S3/푸시/결제/검색) (보류 — 추천만, 이후 S3·푸시는 다른 기능에서 사용)
+- [external-integration-candidates.md](./external-integration-candidates.md) — 외부 통합 후보 비교(OAuth2/S3/푸시/결제/검색) (닫음 — S3·푸시 채택, OAuth2·결제·검색 보류)
 - [hash-function-selection.md](./hash-function-selection.md) — 해시·체크섬 함수: 목적별 분류와 고르는 방법 (확정 — 참고용)
 - [app-usage-events.md](./app-usage-events.md) — 앱에서 어디까지 하다 그만두는지: 이벤트 8개, 우리 서버와 외부 도구 비교, 끊김·중복 처리 (보류 — 처리 목적과 동의를 정한 뒤 만듦, #1452)
 - [oauth-implementation-considerations.md](./oauth-implementation-considerations.md) — OAuth2 소셜 로그인을 넣기 전에 정할 것 (보류 — OAuth를 할지(D1)부터 미결정, 구현 없음)
