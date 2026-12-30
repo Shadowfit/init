@@ -17,6 +17,7 @@ import Loading from '@/components/ui/Loading';
 import { ChevronLeft } from '@/components/ui/icons';
 import { errorText, formatFeedTime } from '@/components/group/screen/groupText';
 import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import { queryClient, queryKeys } from '@/lib/queryClient';
 import { useFocusQuery } from '@/lib/useFocusQuery';
 import { inquiryService } from '@/services/inquiryService';
@@ -153,7 +154,7 @@ export default function InquiryScreen() {
 
             {items.length > 0 && <Text style={styles.section} accessibilityRole="header">내 문의</Text>}
             {items.map((i) => (
-              <View key={i.id} style={styles.card}>
+              <Card key={i.id} style={styles.card}>
                 <View style={styles.cardHead}>
                   <Text style={styles.meta}>{LABEL[i.category] ?? '기타'} · {formatFeedTime(i.createdAt)}</Text>
                   <Text style={[styles.state, i.answer && (i.unread ? styles.stateNew : styles.stateOn)]}>
@@ -167,7 +168,7 @@ export default function InquiryScreen() {
                     <Text style={styles.body}>{i.answer}</Text>
                   </View>
                 )}
-              </View>
+              </Card>
             ))}
 
             {SUPPORT_EMAIL && (
@@ -205,10 +206,7 @@ const styles = StyleSheet.create({
   hintRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: SPACING.sm, marginBottom: SPACING.lg },
   hint: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary },
   section: { fontSize: FONT_SIZE.md, fontWeight: '800', color: COLORS.text, marginTop: SPACING.xxl, marginBottom: SPACING.md },
-  card: {
-    padding: SPACING.lg, marginBottom: SPACING.md, backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder,
-  },
+  card: { marginBottom: SPACING.md },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: SPACING.sm, marginBottom: SPACING.sm },
   meta: { flexShrink: 1, fontSize: FONT_SIZE.xs, color: COLORS.textSecondary },
   state: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.textSecondary },

@@ -1,10 +1,11 @@
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Calendar, type DateData } from 'react-native-calendars';
 import { useCallback, useState } from 'react';
 import { Flame, Target, Trophy, ChevronRight } from '@/components/ui/icons';
 import { COLORS } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import LoadError from '@/components/ui/LoadError';
 import Loading from '@/components/ui/Loading';
@@ -74,6 +75,7 @@ export default function HomeScreen() {
             ...baseMarked[selectedDate],
             selected: true,
             selectedColor: COLORS.selected,
+            accessibilityLabel: `선택함, ${baseMarked[selectedDate]?.accessibilityLabel ?? '운동 기록 없음'}`,
           },
         }
       : {}),
@@ -182,8 +184,7 @@ export default function HomeScreen() {
           <LoadError message="새로 불러오지 못해 전에 받은 기록을 보여드려요." onRetry={reloadDaily} />
         )}
         {(daily?.sessions ?? []).map((s) => (
-          <TouchableOpacity
-            accessibilityRole="button"
+          <Card
             key={s.sessionId}
             style={styles.dailyCard}
             activeOpacity={0.7}
@@ -206,7 +207,7 @@ export default function HomeScreen() {
               )}
               <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
             </View>
-          </TouchableOpacity>
+          </Card>
         ))}
 
         {/* 운동 일지(메모·기분) — 오늘까지만. 불러오는 중·실패 때는 숨긴다: 값을 모르는 채 «작성» 을 열면 저장이 서버 값을 덮어쓴다. */}

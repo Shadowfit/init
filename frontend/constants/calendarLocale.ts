@@ -10,5 +10,7 @@ LocaleConfig.locales.ko = {
   dayNames: ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'],
   dayNamesShort: ['일', '월', '화', '수', '목', '금', '토'],
   today: '오늘',
+  // 화면 읽기가 날짜를 읽는 순서. 없으면 «수요일 30 12월 2026» 으로 읽는다
+  formatAccessibilityLabel: 'yyyy년 M월 d일 dddd',
 };
 LocaleConfig.defaultLocale = 'ko';

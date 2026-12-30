@@ -6,10 +6,10 @@ export const styles = StyleSheet.create({
   errorText: { color: COLORS.textSecondary, textAlign: 'center', marginTop: SPACING.xxxl, fontSize: FONT_SIZE.md },
   zeroNote: { color: COLORS.textMuted, fontSize: FONT_SIZE.sm, paddingHorizontal: SPACING.xxl, marginTop: SPACING.md, lineHeight: 20 },
   compareRow: { flexDirection: 'row', gap: SPACING.sm, paddingHorizontal: SPACING.xxl, marginTop: SPACING.md },
-  delta: { flex: 1, backgroundColor: COLORS.card, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder, padding: SPACING.md, alignItems: 'center' },
+  delta: { flex: 1, padding: SPACING.md, alignItems: 'center' },
   deltaLabel: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary },
   deltaValue: { fontSize: FONT_SIZE.lg, fontWeight: '800', marginTop: 2 },
-  trend: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 120, backgroundColor: COLORS.card, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder, padding: SPACING.md },
+  trend: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 120, padding: SPACING.md },
   trendCol: { flex: 1, alignItems: 'center', height: '100%', maxWidth: 28 },
   trendTrack: { flex: 1, width: '100%', justifyContent: 'flex-end' },
   trendBar: { width: '100%', borderRadius: 3 },
@@ -39,15 +39,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xxl,
     marginTop: SPACING.md,
   },
-  summaryCard: {
-    width: '47%',
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    padding: SPACING.lg,
-    alignItems: 'center',
-  },
+  summaryCard: { width: '47%', alignItems: 'center' },
   summaryCardPrimary: { borderColor: COLORS.highlight },
   summaryValue: { fontSize: FONT_SIZE.xxl, fontWeight: '800', color: COLORS.text, marginTop: 4 },
   summaryLabel: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginTop: 4 },
@@ -64,13 +56,6 @@ export const styles = StyleSheet.create({
   },
 
   // 자세 채점 축
-  axisCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    padding: SPACING.lg,
-  },
   axisScoreRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, marginBottom: SPACING.sm },
   axisScore: { color: COLORS.emphasis, fontSize: 32, fontWeight: '800' },
   axisGradeBadge: { paddingHorizontal: SPACING.md, paddingVertical: 4, borderRadius: RADIUS.md, backgroundColor: COLORS.decorSurface },
@@ -79,17 +64,7 @@ export const styles = StyleSheet.create({
   axisLine: { color: COLORS.text, fontSize: FONT_SIZE.sm, lineHeight: 21, marginTop: 3 },
 
   // Exercise rows
-  exerciseRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    padding: SPACING.lg,
-    marginBottom: SPACING.sm,
-  },
+  exerciseRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.sm },
   exerciseInfo: { flex: 1 },
   exerciseName: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   exerciseSets: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, marginTop: 2 },
@@ -108,14 +83,7 @@ export const styles = StyleSheet.create({
   barValue: { fontSize: FONT_SIZE.sm, fontWeight: '700', width: 40, textAlign: 'right' },
 
   // 자세 교정 집계
-  feedbackBucket: {
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    padding: SPACING.lg,
-    marginBottom: SPACING.sm,
-  },
+  feedbackBucket: { marginBottom: SPACING.sm },
   feedbackBucketHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -138,24 +106,10 @@ export const styles = StyleSheet.create({
   },
 
   // Worst
-  worstCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    padding: SPACING.lg,
-  },
   worstHeader: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, marginBottom: SPACING.sm },
   worstTitle: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   worstDesc: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary },
 
   // AI Report
-  aiCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    padding: SPACING.lg,
-  },
   aiText: { fontSize: FONT_SIZE.md, color: COLORS.text, lineHeight: 24 },
 });

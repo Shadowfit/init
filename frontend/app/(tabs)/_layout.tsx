@@ -2,7 +2,7 @@ import { Tabs } from 'expo-router';
 import { Platform, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Home, BarChart3, CirclePlay, Users, User, type LucideIcon } from '@/components/ui/icons';
-import { COLORS } from '@/constants/Colors';
+import { COLORS, FONT_SIZE } from '@/constants/Colors';
 import { COMMUNITY_ENABLED } from '@/constants/features';
 
 function TabIcon({ Icon, color }: { Icon: LucideIcon; color: ColorValue }) {
@@ -27,7 +27,7 @@ export default function TabLayout() {
           paddingTop: 4,
         },
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: FONT_SIZE.xs,
           fontWeight: '600',
           ...(Platform.OS === 'web' && { lineHeight: 14 }),
         },

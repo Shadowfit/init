@@ -3,7 +3,7 @@ import { reportService } from '@/services/reportService';
 import { queryKeys, STALE } from '@/lib/queryClient';
 import { useFocusQuery } from '@/lib/useFocusQuery';
 import { COLORS } from '@/constants/Colors';
-import { syncColor } from '@/constants/sync';
+import { SYNC_LEVEL_LABEL, syncColor, syncLevel } from '@/constants/sync';
 import type { CalendarDay } from '@/types/report';
 
 // 백엔드 records 를 react-native-calendars 의 markedDates 형식으로 변환
@@ -14,7 +14,14 @@ export function buildMarkedDates(records: CalendarDay[]): NonNullable<CalendarPr
     // 정석(≥ 80) 라임 / 교정 필요(≥ 60) 주황 / 위험 빨강 — 기록만 있고 점수가 없는 날은 라임
     const sync = r.dailyAvgSyncRate;
     const dotColor = sync == null ? COLORS.record : syncColor(sync);
-    marked[r.date] = { marked: true, dotColor };
+    marked[r.date] = {
+      marked: true,
+      dotColor,
+      // 점 색을 못 보아도 같은 것을 알게 한다. 없으면 «You have entries for this day» 라고 영어로 읽는다(#1422)
+      accessibilityLabel: sync == null
+        ? '운동 기록 있음'
+        : `운동 기록 있음, 평균 싱크로율 ${Math.round(sync)}%, ${SYNC_LEVEL_LABEL[syncLevel(sync)]}`,
+    };
   }
   return marked;
 }

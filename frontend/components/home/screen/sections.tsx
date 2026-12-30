@@ -15,6 +15,7 @@ import {
   type LucideIcon,
 } from '@/components/ui/icons';
 import { COLORS } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import EmptyState from '@/components/ui/EmptyState';
 import LoadError from '@/components/ui/LoadError';
 import Loading from '@/components/ui/Loading';
@@ -79,7 +80,7 @@ export function StatCard({ Icon, value, label, highlight }: {
   highlight?: boolean;
 }) {
   return (
-    <View style={[styles.statCard, highlight && styles.statCardHighlight]}>
+    <Card style={[styles.statCard, highlight && styles.statCardHighlight]} accessible accessibilityLabel={`${label} ${value === '-' ? '기록 없음' : value}`}>
       <Icon
         size={20}
         color={highlight ? COLORS.emphasis : COLORS.textSecondary}
@@ -87,7 +88,7 @@ export function StatCard({ Icon, value, label, highlight }: {
       />
       <Text style={[styles.statValue, highlight && styles.statValueHighlight]}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
-    </View>
+    </Card>
   );
 }
 
@@ -147,7 +148,7 @@ function GuideItem({ Icon, text }: { Icon: LucideIcon; text: string }) {
 
 export function ShootingGuide() {
   return (
-    <View style={styles.guideBox}>
+    <Card style={styles.guideBox}>
       <View style={styles.guideHeaderRow}>
         <Camera size={16} color={COLORS.text} strokeWidth={2} />
         <Text style={styles.guideHeader}>운동 촬영 가이드</Text>
@@ -156,6 +157,6 @@ export function ShootingGuide() {
       <GuideItem Icon={PersonStanding} text="머리부터 발목까지 담고 시작·종료 자세를 2초 유지" />
       <GuideItem Icon={Lightbulb} text="밝은 조명에서 관절이 선명하게 보이도록 촬영" />
       <GuideItem Icon={Ban} text="거울 반사, 무릎을 가리는 기구, 여러 사람이 보이는 환경은 피해주세요" />
-    </View>
+    </Card>
   );
 }

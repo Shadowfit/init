@@ -2,7 +2,8 @@ import { useCallback } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarDays, Dumbbell, Zap } from '@/components/ui/icons';
-import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
+import { COLORS, FONT_SIZE, SPACING } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import EmptyState from '@/components/ui/EmptyState';
 import LoadError from '@/components/ui/LoadError';
 import Loading from '@/components/ui/Loading';
@@ -62,24 +63,24 @@ export default function PastWeekReport({ weekStart }: { weekStart: string }) {
       {aiSummary ? (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>AI 총평</Text>
-          <View style={styles.card}>
+          <Card style={styles.card}>
             <Text style={styles.body}>{aiSummary}</Text>
             <Text style={styles.note}>AI가 운동 기록의 숫자로 쓴 글이에요. 의학적 조언이 아니에요.</Text>
-          </View>
+          </Card>
         </View>
       ) : null}
 
       {sentences.length > 0 && (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>한 주 요약</Text>
-          <View style={styles.card}>
+          <Card style={styles.card}>
             {sentences.map((s) => <Text key={s} style={styles.body}>{s}</Text>)}
             {/* 문장은 서버가 «그 주» 를 기준으로 쓴다 — 지난 주를 보고 있으면 «이번 주» 가 헷갈린다. */}
             <Text style={styles.note}>글 속 «이번 주»는 지금 보고 있는 주를 말해요.</Text>
             {data.aiSummarySource === 'PENDING' && (
               <Text style={styles.note} accessibilityLiveRegion="polite">AI 총평을 준비하고 있어요.</Text>
             )}
-          </View>
+          </Card>
         </View>
       )}
     </>
@@ -90,14 +91,7 @@ const styles = StyleSheet.create({
   statsRow: { flexDirection: 'row', paddingHorizontal: SPACING.xxl, gap: SPACING.md },
   section: { paddingHorizontal: SPACING.xxl, marginTop: SPACING.xxl },
   sectionTitle: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text, marginBottom: SPACING.md },
-  card: {
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    padding: SPACING.lg,
-    gap: SPACING.sm,
-  },
+  card: { gap: SPACING.sm },
   body: { fontSize: FONT_SIZE.md, lineHeight: 23, color: COLORS.text },
   note: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary },
 });
