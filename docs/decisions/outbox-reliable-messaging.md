@@ -3,7 +3,7 @@
 > **2026-12-26 기준 안내** (코드로 확인했고 새로 측정하지는 않았습니다. 본문은 2026-06~09에 쓴 기록입니다)
 >
 > - **구현된 상태**: §4의 설계가 코드에 있습니다. §1·§3-2-1에서 «현재»라고 적은 것은 아웃박스를 넣기 전 코드이고, 줄 번호도 그때 기준입니다.
-> - **이벤트 종류**: 지금은 5개입니다(`STOP_ANALYSIS`·`REATTACH_ANALYSIS`·`PUSH_NOTIFICATION`·`SESSION_COMPLETED`·`GENERATE_WEEKLY_REPORT`). 마지막 것만 발행기가 따로 있습니다([`report-generation-llm.md`](./report-generation-llm.md) §5-2).
+> - **이벤트 종류**: 지금은 6개입니다(`STOP_ANALYSIS`·`REATTACH_ANALYSIS`·`PUSH_NOTIFICATION`·`SESSION_COMPLETED`·`GENERATE_WEEKLY_REPORT`·`PURGE_MEMBER_DATA`). 우리 밖의 서비스를 부르는 `GENERATE_WEEKLY_REPORT`([`report-generation-llm.md`](./report-generation-llm.md) §5-2)와 `PUSH_NOTIFICATION`([#1664](https://github.com/Shadowfit/init/issues/1664), 2026-12-30)은 발행기가 따로 있습니다.
 > - **오래된 행 정리(§4-1-2)**: `OutboxRetentionCleaner`가 `SENT`는 7일, `FAILED`는 90일이 지나면 지웁니다(2026-11-19 확정, [`outbox-retention-cleanup.md`](./outbox-retention-cleanup.md)).
 > - **스케줄러 중복 실행(§4-3의 T3)**: ShedLock을 넣어 `SessionTimeoutScheduler`와 `PoseDataPartitionScheduler` 등에 적용했습니다. 본문의 «현재 의존성 없음»은 지난 내용입니다.
 > - **AI 재시작(§3-2)**: AI의 세션 상태는 지금도 메모리에만 있습니다. 다만 저장된 회차가 있으면 세션을 `COMPLETED`로 끝냅니다(`finishWithoutAi`).

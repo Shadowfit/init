@@ -1130,7 +1130,7 @@ ShadowFit에서 할 수 있는 일을 유스케이스 63개로 정리했습니�
 
 - **액터**: 스케줄러, AI 서버, Expo Push
 - **화면**: (서버 내부)
-- **API**: `OutboxPublisher, 1초마다`
+- **API**: `OutboxPublisher, 1초마다` · `PushOutboxPublisher, 1초마다`
 - **사전조건**: 보낼 메시지가 저장돼 있음
 - **기본 흐름**
   1. 운동이 끝나면 AI에 분석 종료를 알립니다.
