@@ -1,8 +1,10 @@
-import { View, Text, TouchableOpacity, ActivityIndicator, Image } from 'react-native';
+import { View, Text, TouchableOpacity, Image } from 'react-native';
 import { ChevronUp, Dumbbell, Ellipsis, UserPlus } from '@/components/ui/icons';
-import { COLORS, SPACING } from '@/constants/Colors';
+import { COLORS } from '@/constants/Colors';
 import ReactionBar from '@/components/social/ReactionBar';
+import EmptyState from '@/components/ui/EmptyState';
 import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
 import { REACTION_KINDS } from '@/utils/reactions';
 import { API_BASE_URL } from '@/services/api';
 import { parseFeedPayload } from '@/types/social';
@@ -30,9 +32,7 @@ export default function GroupFeedSection({ state, meId, onModerate }: {
       {feed.length === 0 && !feedLoading && feedError ? (
         <LoadError message="모임 피드를 불러오지 못했어요." onRetry={retryFeed} />
       ) : feed.length === 0 && !feedLoading ? (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyText}>아직 소식이 없어요. 운동을 마치고 보고서에서 «모임 피드에 공유하기» 를 눌러보세요</Text>
-        </View>
+        <EmptyState title="아직 소식이 없어요" message="운동을 마치고 보고서에서 «모임 피드에 공유하기» 를 눌러보세요" />
       ) : (
         feed.map((item) => {
           const p = parseFeedPayload(item);
@@ -142,7 +142,7 @@ export default function GroupFeedSection({ state, meId, onModerate }: {
           );
         })
       )}
-      {feedLoading && <ActivityIndicator color={COLORS.progress} style={{ marginVertical: SPACING.md }} />}
+      {feedLoading && <Loading />}
       {feedError && !feedLoading && feed.length > 0 && (
         <LoadError message="피드를 더 불러오지 못했어요." onRetry={retryFeed} />
       )}

@@ -31,11 +31,11 @@ export const COLORS = {
   card: '#1E1E1E',
   cardBorder: '#333333',
 
-  // Text
+  // Text — 읽는 글자는 네 배경(background·surface·surfaceLight·card) 어디서나 명암비 4.5 이상(utils/colorContrast.test.cjs, #1550)
   text: '#FFFFFF',
-  textSecondary: '#999999',
-  textMuted: '#666666',
-  textPlaceholder: '#555555',
+  textSecondary: '#B3B3B3',
+  textMuted: '#949494',
+  textPlaceholder: '#949494',
 
   // Status
   success: '#4CAF50',

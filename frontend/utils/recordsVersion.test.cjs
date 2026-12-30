@@ -3,7 +3,7 @@
 const assert = require('assert/strict');
 require('../lib/motion/register.cjs');
 const { queryClient, queryKeys, STALE } = require('../lib/queryClient');
-const { bumpRecordsVersion, currentRecordsVersion } = require('./recordsVersion');
+const { invalidateRecords } = require('./recordsVersion');
 
 let passed = 0, failed = 0;
 async function test(name, fn) {
@@ -25,7 +25,7 @@ function counter(value = { ok: true }) {
     await queryClient.fetchQuery(opts);
     await queryClient.fetchQuery(opts);
     assert.equal(q.calls, 1, '바뀌기 전에는 캐시를 쓴다');
-    bumpRecordsVersion(); // 리포트에서 세션을 지웠다
+    invalidateRecords(); // 리포트에서 세션을 지웠다
     await queryClient.fetchQuery(opts);
     assert.equal(q.calls, 2, '지운 세션이 남은 캐시가 돌아오면 안 된다');
   });
@@ -33,7 +33,7 @@ function counter(value = { ok: true }) {
     const q = counter({ records: [] });
     const opts = { queryKey: queryKeys.calendar(2026, 10), queryFn: q, staleTime: STALE.immutable };
     await queryClient.fetchQuery(opts);
-    bumpRecordsVersion();
+    invalidateRecords();
     await queryClient.fetchQuery(opts);
     assert.equal(q.calls, 2);
   });
@@ -43,19 +43,11 @@ function counter(value = { ok: true }) {
     const mo = { queryKey: queryKeys.onboarding('a@x.com'), queryFn: m, staleTime: STALE.profile };
     await queryClient.fetchQuery(go);
     await queryClient.fetchQuery(mo);
-    bumpRecordsVersion();
+    invalidateRecords();
     await queryClient.fetchQuery(go);
     await queryClient.fetchQuery(mo);
     assert.equal(g.calls, 1);
     assert.equal(m.calls, 1);
-  });
-
-  console.log('버전 카운터');
-  await test('bump 할 때마다 올라간다 — 홈이 «바뀌었나» 를 비교한다', async () => {
-    const before = currentRecordsVersion();
-    bumpRecordsVersion();
-    bumpRecordsVersion();
-    assert.equal(currentRecordsVersion(), before + 2);
   });
 
   console.log(`\n${passed} 통과, ${failed} 실패`);

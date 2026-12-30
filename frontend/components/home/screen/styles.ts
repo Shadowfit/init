@@ -96,6 +96,7 @@ export const styles = StyleSheet.create({
 
   dateInfo: { paddingHorizontal: SPACING.xxl, paddingVertical: SPACING.lg },
   dateInfoText: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary },
+  dailyLoading: { minHeight: 24 },
   noRecordText: { fontSize: FONT_SIZE.sm, color: COLORS.textMuted, marginTop: 4 },
   dailyCountText: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, fontWeight: '700', marginTop: 4 },
 

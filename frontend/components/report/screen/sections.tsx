@@ -11,7 +11,8 @@ import type { SessionFeedbackSummary } from '@/types/feedback';
 import { FEEDBACK_TYPE_LABEL } from '@/types/feedback';
 import type { SessionReportResponse } from '@/types/report';
 import { DEPTH_GRADE_LABEL, isCounted } from '@/types/report';
-import type { SyncThresholds } from '@/constants/sync';
+import { SYNC_LEVEL_LABEL, type SyncThresholds } from '@/constants/sync';
+import SyncScore from '@/components/ui/SyncScore';
 import { styles } from './styles';
 
 export function SummaryCard({ Icon, value, label, highlight }: {
@@ -114,8 +115,8 @@ export function AxisCards({ report }: { report: SessionReportResponse }) {
 }
 
 /** 종목별 싱크로율 + 세트별 막대 */
-export function SyncRateSection({ report, hasScore, getSyncColor }: {
-  report: SessionReportResponse; hasScore: boolean; getSyncColor: (rate: number) => string;
+export function SyncRateSection({ report, hasScore, thresholds, getSyncColor }: {
+  report: SessionReportResponse; hasScore: boolean; thresholds: SyncThresholds; getSyncColor: (rate: number) => string;
 }) {
   return (
     <View style={styles.section}>
@@ -127,9 +128,7 @@ export function SyncRateSection({ report, hasScore, getSyncColor }: {
             <Text style={styles.exerciseSets}>{ex.setInfo}</Text>
           </View>
           {hasScore && (
-            <Text style={[styles.exerciseSync, { color: getSyncColor(ex.syncRate) }]}>
-              {Math.round(ex.syncRate)}%
-            </Text>
+            <SyncScore rate={ex.syncRate} thresholds={thresholds} style={styles.exerciseSync} />
           )}
         </View>
       ))}
@@ -139,7 +138,7 @@ export function SyncRateSection({ report, hasScore, getSyncColor }: {
           <View style={styles.barBg}>
             <View style={[styles.barFill, { width: `${Math.min(100, s.avgSyncRate!)}%`, backgroundColor: getSyncColor(s.avgSyncRate!) }]} />
           </View>
-          <Text style={[styles.barValue, { color: getSyncColor(s.avgSyncRate!) }]}>{Math.round(s.avgSyncRate!)}%</Text>
+          <SyncScore rate={s.avgSyncRate} thresholds={thresholds} style={styles.barValue} />
         </View>
       ))}
     </View>
@@ -202,9 +201,12 @@ export function RepTrendSection({ report, rejected, thresholds, getSyncColor }: 
       </View>
       {worstRep && (
         <Text style={styles.trendNote}>
-          흰 테두리 = 가장 낮았던 {worstRep.repNumber}회차({Math.round(worstRep.syncRate)}%) · 색은 정석 {thresholds.good}% / 위험 {thresholds.warn}% 기준
+          흰 테두리 = 가장 낮았던 {worstRep.repNumber}회차({Math.round(worstRep.syncRate)}%)
         </Text>
       )}
+      <Text style={styles.trendNote}>
+        {SYNC_LEVEL_LABEL.good} {thresholds.good}% 이상 · {SYNC_LEVEL_LABEL.warn} {thresholds.warn}% 이상 · {SYNC_LEVEL_LABEL.risk} {thresholds.warn}% 미만
+      </Text>
       {rejected > 0 && (
         <Text style={styles.trendNote}>회색 ✕ = 횟수 제외 — 횟수엔 안 들어가고 점수엔 들어가요</Text>
       )}

@@ -21,7 +21,28 @@
 | `decor` / `decorSurface` | 꾸밈 아이콘·바탕 — 라임이 아닌 회색 |
 | `brand` | 앱 이름·로고 |
 
-싱크로율의 높음·중간·낮음은 그대로 `syncHigh`·`syncMid`·`syncLow` 입니다. 배경·글자·상태 색의 이름은 바꾸지 않았습니다.
+배경·글자·상태 색의 이름은 바꾸지 않았습니다.
+
+## 싱크로율
+
+싱크로율은 색만으로 보이지 않고 늘 짧은 말과 함께 보입니다(#1549). `components/ui/SyncScore.tsx` 를 씁니다.
+
+| 단계 | 기본 기준 | 색 | 말 |
+|---|---|---|---|
+| 높음 | 80% 이상 | `syncHigh` | 좋아요 |
+| 중간 | 60% 이상 | `syncMid` | 조금 더 |
+| 낮음 | 60% 미만 | `syncLow` | 다시 보기 |
+
+- 기준은 종목마다 관리자가 정한 값이 먼저입니다. 여러 종목이 섞인 목록은 기본 기준을 씁니다.
+- 단계는 화면에 보이는 반올림한 숫자로 정합니다. 79.6 은 «80% 좋아요» 입니다.
+- 점수가 없으면 0% 가 아니라 «측정 전» 입니다.
+- 관리자 웹의 말(`admin-web/src/format.ts`)도 같아야 합니다. `utils/syncScore.test.cjs` 가 봅니다.
+- 3D 비교 화면의 점수는 기준 시범과 견준 유사도이고 싱크로율이 아닙니다. 흰 숫자로만 보이고 위의 색과 말을 쓰지 않습니다.
+- 홈 달력의 점은 아직 색으로만 구분합니다. 날짜를 누르면 목록에 말이 나옵니다.
+
+## 글자색의 명암비
+
+읽는 글자는 네 배경(`background`·`surface`·`surfaceLight`·`card`) 어디서나 명암비 4.5 이상입니다(#1550). 가장 밝은 배경인 `surfaceLight` 에서 `textMuted`·`textPlaceholder`(`#949494`)는 4.7, `textSecondary`(`#B3B3B3`)는 6.9 입니다. 색 값으로 계산한 것이고, 카메라 위의 반투명 바탕은 재지 않았습니다.
 
 어느 이름인지 애매하면 «눌리는가 → `action`», «사용자가 골랐는가 → `selected`», «둘 다 아니고 없어도 뜻이 같은가 → `decor`» 순서로 봅니다.
 
@@ -33,6 +54,8 @@
 cd frontend
 node utils/colorLiteral.test.cjs
 node utils/colorLiteral.test.cjs --list
+node utils/colorContrast.test.cjs   # 글자색 명암비
+node utils/syncScore.test.cjs       # 싱크로율의 단계와 말
 ```
 
 이름이 용도에 맞는지(예: 눌리지 않는 곳에 `action`)는 검사가 보지 못합니다.

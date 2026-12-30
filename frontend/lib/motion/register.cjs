@@ -22,5 +22,8 @@ function hook(isTsx) {
   };
 }
 
+// RN 이 늘 넣어 주는 전역. node 에는 없어서 utils/devLog 를 거치는 코드가 ReferenceError 를 던진다.
+globalThis.__DEV__ ??= false;
+
 require.extensions['.ts'] = hook(false);
 require.extensions['.tsx'] = hook(true);

@@ -5,6 +5,8 @@ import type { AiFeedbackType, LungeProgress } from '@/types/pose';
 import { TONE_COLOR, type Readiness } from './ReadinessBanner';
 import { displayPosition, isAllDone, setLabel, type SetPlan } from '@/utils/workoutSets';
 import type { CoachingNotice } from './screen/useLiveAnalysis';
+import type { SyncThresholds } from '@/constants/sync';
+import SyncScore from '@/components/ui/SyncScore';
 
 export interface WorkoutMessage {
   title: string;
@@ -43,6 +45,23 @@ export function WorkoutMessageCard({ message }: { message: WorkoutMessage }) {
     <View style={[styles.message, { borderColor: message.color }]} accessibilityLiveRegion="polite" testID="workout-message">
       <Text style={[styles.messageTitle, { color: message.color }]} lineBreakStrategyIOS="hangul-word" maxFontSizeMultiplier={1.2}>{message.title}</Text>
       {!!message.detail && <Text style={styles.messageDetail} lineBreakStrategyIOS="hangul-word" maxFontSizeMultiplier={1.2}>{message.detail}</Text>}
+    </View>
+  );
+}
+
+/** 연결이 오래 끊겼을 때의 안내. 기다리는 사람은 아무것도 안 해도 되고, 그만할 사람만 «나가기» 를 누른다. */
+export function OfflineLongCard({ onLeave }: { onLeave: () => void }) {
+  return (
+    <View style={[styles.message, { borderColor: COLORS.error }]} accessibilityLiveRegion="polite" testID="workout-offline-long">
+      <Text style={[styles.messageTitle, { color: COLORS.error }]} lineBreakStrategyIOS="hangul-word" maxFontSizeMultiplier={1.2}>인터넷 연결이 30초 넘게 끊겨 있어요</Text>
+      <Text style={styles.messageDetail} lineBreakStrategyIOS="hangul-word" maxFontSizeMultiplier={1.2}>
+        연결되면 자동으로 이어서 셀게요. 지금 나가도 운동은 끝나지 않아요. 10분 안에 이 화면으로 돌아오면 이어서 할 수 있어요.
+      </Text>
+      <View style={styles.restButtons}>
+        <TouchableOpacity style={styles.restButton} onPress={onLeave} accessibilityRole="button" accessibilityLabel="운동을 끝내지 않고 나가기">
+          <Text style={styles.restButtonText} maxFontSizeMultiplier={1.2}>나가기</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
@@ -97,7 +116,7 @@ interface WorkoutPanelProps {
   lunge: LungeProgress | null;
   /** 0 은 «아직 측정 전» */
   syncRate: number;
-  syncColor: string;
+  thresholds?: SyncThresholds;
   busy: boolean;
   /** 세트 목표. null 이면 총 횟수만 보여 준다 */
   setPlan?: SetPlan | null;
@@ -106,7 +125,7 @@ interface WorkoutPanelProps {
 }
 
 /** 운동 중 하단 숫자판 — 횟수(크게) · 싱크로율(런지는 좌우 횟수) · 종료 버튼 */
-export function WorkoutPanel({ repCount, rejectedCount, justCounted, isLunge, lunge, syncRate, syncColor, busy, setPlan = null, resting = false, onStop }: WorkoutPanelProps) {
+export function WorkoutPanel({ repCount, rejectedCount, justCounted, isLunge, lunge, syncRate, thresholds, busy, setPlan = null, resting = false, onStop }: WorkoutPanelProps) {
   const { width } = useWindowDimensions();
   const at = setPlan ? displayPosition(setPlan, repCount, resting) : null;
   const shown = at ? at.repInSet : repCount;
@@ -140,7 +159,17 @@ export function WorkoutPanel({ repCount, rejectedCount, justCounted, isLunge, lu
             <>
               <Text style={styles.sideLabel} maxFontSizeMultiplier={1.2}>싱크로율</Text>
               {syncRate > 0
-                ? <Text style={[styles.sync, { color: justCounted ? COLORS.white : syncColor }]} maxFontSizeMultiplier={1}>{syncRate}%</Text>
+                ? (
+                  <SyncScore
+                    rate={syncRate}
+                    thresholds={thresholds}
+                    color={justCounted ? COLORS.white : undefined}
+                    style={styles.sync}
+                    labelStyle={styles.syncLabel}
+                    stacked
+                    maxFontSizeMultiplier={1}
+                  />
+                )
                 : <Text style={styles.sideText} maxFontSizeMultiplier={1.2}>측정 전</Text>}
             </>
           )}
@@ -212,6 +241,7 @@ const styles = StyleSheet.create({
   sideLabel: { fontSize: FONT_SIZE.md, fontWeight: '600', color: COLORS.white },
   sideText: { fontSize: FONT_SIZE.xl, fontWeight: '700', color: COLORS.white },
   sync: { fontSize: 36, lineHeight: 42, fontWeight: '700' },
+  syncLabel: { fontSize: FONT_SIZE.lg, fontWeight: '700' },
   rejected: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.warning },
   stop: {
     width: 72,

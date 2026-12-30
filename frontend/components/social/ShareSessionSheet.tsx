@@ -10,12 +10,13 @@ import {
   Platform,
   Image,
   ScrollView,
-  ActivityIndicator,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { X, ImagePlus, Check, Users } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import Button from '@/components/ui/Button';
+import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
 import { Alert } from '@/utils/alert';
 import { groupService } from '@/services/groupService';
 import type { Group } from '@/types/social';
@@ -54,14 +55,22 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
   const [caption, setCaption] = useState('');
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
     setCaption(defaultCaption);
     setPhoto(null);
+  }, [visible, sessionId, defaultCaption]);
+
+  // 모임 목록은 따로 받는다 — «다시 시도» 를 눌러도 적던 한마디와 사진은 그대로 둔다.
+  useEffect(() => {
+    if (!visible) return;
     setSelected(new Set());
     setLoading(true);
+    setLoadFailed(false);
     Promise.all([groupService.listMine(), groupService.getSharedGroupIds(sessionId)])
       .then(([g, s]) => {
         const done = new Set(s.data);
@@ -71,9 +80,9 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
         const open = g.data.filter((x) => !done.has(x.id));
         if (open.length === 1) setSelected(new Set([open[0].id]));
       })
-      .catch((e) => Alert.alert('불러오지 못했어요', e?.response?.data?.message ?? '모임 목록을 불러오지 못했어요.'))
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
-  }, [visible, sessionId, defaultCaption]);
+  }, [visible, sessionId, reloadKey]);
 
   const toggle = (id: number) => {
     if (shared.has(id)) return;
@@ -151,7 +160,10 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
             <View style={{ gap: SPACING.sm }}>
               <Text style={styles.label}>공유할 모임</Text>
               {loading ? (
-                <ActivityIndicator color={COLORS.progress} />
+                <Loading />
+              ) : loadFailed ? (
+                // «모임이 없어요» 와 구분한다 — 예전에는 알림창을 닫으면 모임이 없는 것처럼 보였다
+                <LoadError message="모임 목록을 불러오지 못했어요." onRetry={() => setReloadKey((n) => n + 1)} />
               ) : groups.length === 0 ? (
                 <Text style={styles.empty}>아직 참여한 모임이 없어요. 모임 탭에서 만들거나 참여해보세요.</Text>
               ) : (

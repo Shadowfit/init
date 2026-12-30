@@ -5,7 +5,6 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  ActivityIndicator,
   Share,
 } from 'react-native';
 import { Alert } from '@/utils/alert';
@@ -19,6 +18,7 @@ import ModerationSheet, { type ModerationTarget } from '@/components/social/Mode
 import { moderationService } from '@/services/moderationService';
 import { groupService } from '@/services/groupService';
 import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
 import { useReloadOnReconnect } from '@/utils/network';
 import { useAuthStore } from '@/stores/authStore';
 import { queryClient, queryKeys, STALE } from '@/lib/queryClient';
@@ -241,7 +241,7 @@ function GroupDetailScreen() {
         {detailError && !detail && !loading ? (
           <LoadError message="모임을 불러오지 못했어요. 네트워크를 확인해주세요." onRetry={loadAll} />
         ) : (
-          <ActivityIndicator color={COLORS.progress} style={{ marginTop: SPACING.xxxl }} />
+          <Loading style={{ marginTop: SPACING.lg }} />
         )}
       </SafeAreaView>
     );

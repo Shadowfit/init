@@ -1,6 +1,6 @@
 import { View, Text, TouchableOpacity } from 'react-native';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Target } from '@/components/ui/icons';
 import { COLORS } from '@/constants/Colors';
 import { Alert } from '@/utils/alert';
@@ -44,6 +44,7 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
         : await goalService.createWeeklySessionsGoal(targetValue);
       await setGoal(response.data);
       setGoalEditing(false);
+      setDeletedTarget(null);
     } catch (caught) {
       const error = errorShape(caught);
       Alert.alert('목표를 저장하지 못했어요', error?.response?.data?.message ?? '연결을 확인하고 다시 시도해주세요.');
@@ -53,36 +54,31 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
   };
 
   // 목표 삭제 — 완료한 운동 기록은 그대로 남고 «목표 설정» 만 지워진다(서버 goalRepository.delete 뿐).
+  // 같은 횟수로 다시 만들면 원래대로라, 묻지 않고 지운 뒤 «되돌리기» 를 보인다(#1494). 홈을 떠나면 되돌리기는 사라진다.
   const [goalDeleting, setGoalDeleting] = useState(false);
-  const deleteGoal = () => {
+  const [deletedTarget, setDeletedTarget] = useState<number | null>(null);
+  useFocusEffect(useCallback(() => () => setDeletedTarget(null), []));
+  const deleteGoal = async () => {
     if (!goal || goalDeleting) return;
-    const goalId = goal.id;
-    Alert.alert('목표를 삭제할까요?', '운동 기록은 그대로 남아요. 목표만 지워지고 언제든 다시 정할 수 있어요.', [
-      { text: '취소', style: 'cancel' },
-      {
-        text: '삭제',
-        style: 'destructive',
-        onPress: async () => {
-          setGoalDeleting(true);
-          try {
-            await goalService.deleteGoal(goalId);
-            await setGoal(null);
-            setGoalEditing(false);
-          } catch (caught) {
-            const error = errorShape(caught);
-            if (error?.response?.status === 404) {
-              // 이미 지워졌다(다른 기기에서 등) — 화면도 «목표 없음» 으로 맞춘다.
-              await setGoal(null);
-              setGoalEditing(false);
-            } else {
-              Alert.alert('목표를 삭제하지 못했어요', error?.response?.data?.message ?? '연결을 확인하고 다시 시도해주세요.');
-            }
-          } finally {
-            setGoalDeleting(false);
-          }
-        },
-      },
-    ]);
+    const { id, targetValue } = goal;
+    setGoalDeleting(true);
+    try {
+      await goalService.deleteGoal(id);
+      await setGoal(null);
+      setGoalEditing(false);
+      setDeletedTarget(targetValue);
+    } catch (caught) {
+      const error = errorShape(caught);
+      if (error?.response?.status === 404) {
+        // 이미 지워졌다(다른 기기에서 등) — 화면도 «목표 없음» 으로 맞춘다.
+        await setGoal(null);
+        setGoalEditing(false);
+      } else {
+        Alert.alert('목표를 삭제하지 못했어요', error?.response?.data?.message ?? '연결을 확인하고 다시 시도해주세요.');
+      }
+    } finally {
+      setGoalDeleting(false);
+    }
   };
 
   return (
@@ -108,6 +104,21 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
           <Text style={styles.goalTitle}>{isAuthenticated ? '최근 7일 목표를 정해볼까요?' : '운동 약속을 만들어보세요'}</Text>
           <Text style={styles.goalDescription}>{goalError ? '목표를 불러오지 못했어요. 연결을 확인해주세요.' : '매일 운동할 필요는 없어요. 내 일정에 맞춰 시작하세요.'}</Text>
         </>
+      )}
+      {!goal && deletedTarget != null && (
+        <View style={styles.goalActions}>
+          <Text style={styles.goalDescription} accessibilityLiveRegion="polite">일주일 {deletedTarget}회 목표를 지웠어요.</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="목표 삭제 되돌리기"
+            accessibilityState={{ disabled: goalSaving, busy: goalSaving }}
+            disabled={goalSaving}
+            onPress={() => { void saveGoal(deletedTarget); }}
+            style={styles.goalEditButton}
+          >
+            <Text style={styles.goalEditText}>되돌리기</Text>
+          </TouchableOpacity>
+        </View>
       )}
       {goalError ? (
         <TouchableOpacity accessibilityRole="button" onPress={() => reload()} style={styles.goalEditButton}>
@@ -138,7 +149,7 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
             accessibilityState={{ disabled: goalDeleting, busy: goalDeleting }}
             accessibilityRole="button"
             disabled={goalDeleting}
-            onPress={deleteGoal}
+            onPress={() => { void deleteGoal(); }}
             style={styles.goalEditButton}
           >
             <Text style={styles.goalDeleteText}>{goalDeleting ? '삭제하는 중...' : '목표 삭제'}</Text>
