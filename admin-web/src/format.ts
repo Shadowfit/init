@@ -68,6 +68,8 @@ export function minutesBetween(a: ServerDate, b: ServerDate): number | null {
 }
 
 export const syncColor = (v: number) => (v >= 80 ? 'var(--ok)' : v >= 60 ? 'var(--warn)' : 'var(--danger)');
+/** 색과 함께 보이는 말 — 앱(frontend/constants/sync.ts SYNC_LEVEL_LABEL)과 같아야 한다(#1549). */
+export const syncLabel = (v: number) => (v >= 80 ? '좋아요' : v >= 60 ? '조금 더' : '다시 보기');
 
 /** 정지 상태(문서 40 R4) — 풀리는 시각이 지났으면 정지가 아니다(서버도 시각 비교로 판정한다). 9999년이면 영구. */
 export function suspension(until: ServerDate): string | null {

@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ChevronLeft } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import CommunityRoute from '@/components/ui/CommunityRoute';
+import EmptyState from '@/components/ui/EmptyState';
 import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
 import { errorText } from '@/components/group/screen/groupText';
 import { queryClient, queryKeys, STALE } from '@/lib/queryClient';
 import { useFocusQuery } from '@/lib/useFocusQuery';
@@ -53,7 +56,7 @@ function BlockedScreen() {
       queryClient.removeQueries({ queryKey: queryKeys.notifications });
     } catch (caught) {
       const e = errorShape(caught);
-      Alert.alert('차단 해제 실패', errorText(e, '차단을 풀지 못했어요. 잠시 후 다시 시도해주세요.'));
+      Alert.alert('차단을 풀지 못했어요', errorText(e, '차단을 풀지 못했어요. 잠시 후 다시 시도해주세요.'));
     } finally {
       setBusy((prev) => {
         const next = new Set(prev);
@@ -76,16 +79,16 @@ function BlockedScreen() {
       {failed && !items ? (
         <LoadError message="차단한 사용자를 불러오지 못했어요." onRetry={reload} />
       ) : !items ? (
-        <ActivityIndicator color={COLORS.primary} style={{ marginTop: SPACING.xxxl }} />
+        <Loading style={{ marginTop: SPACING.lg }} />
       ) : items.length === 0 ? (
-        <Text style={styles.empty}>차단한 사용자가 없어요.</Text>
+        <EmptyState card={false} title="차단한 사용자가 없어요." message="차단하면 서로의 글과 응원이 보이지 않아요" />
       ) : (
         <ScrollView contentContainerStyle={styles.list}>
           <Text style={styles.hint}>차단을 풀면 서로의 글과 응원이 다시 보여요.</Text>
           {items.map((m) => {
             const pending = busy.has(m.memberId);
             return (
-              <View key={m.memberId} style={styles.row}>
+              <Card key={m.memberId} style={styles.row}>
                 <View style={styles.avatar}><Text style={styles.avatarText}>{m.username.slice(0, 1)}</Text></View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.name} numberOfLines={1}>{m.username}</Text>
@@ -102,7 +105,7 @@ function BlockedScreen() {
                 >
                   <Text style={styles.btnText}>차단 해제</Text>
                 </TouchableOpacity>
-              </View>
+              </Card>
             );
           })}
         </ScrollView>
@@ -117,16 +120,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: SPACING.xl, paddingVertical: SPACING.md,
   },
-  title: { fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.text },
+  title: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text },
   list: { paddingHorizontal: SPACING.xxl, paddingBottom: SPACING.xxxl },
   hint: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginBottom: SPACING.md },
-  empty: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, textAlign: 'center', marginTop: SPACING.xxxl },
-  row: {
-    flexDirection: 'row', alignItems: 'center', gap: SPACING.md, padding: SPACING.md, marginBottom: SPACING.sm,
-    backgroundColor: COLORS.card, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder,
-  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, padding: SPACING.md, marginBottom: SPACING.sm },
   avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.surfaceLight, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: FONT_SIZE.md, fontWeight: '800', color: COLORS.text },
+  avatarText: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   name: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   date: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted, marginTop: 2 },
   btn: { minHeight: 36, justifyContent: 'center', paddingHorizontal: SPACING.md, borderRadius: RADIUS.full, borderWidth: 1, borderColor: COLORS.cardBorder },

@@ -118,7 +118,7 @@
 - [architecture-review-2026-08-11.md](./architecture-review-2026-08-11.md) — 아키텍처 회고: 결함, 다시 설계한다면, 점수 (분석 — 새 결정 없음, 결함 ⑤·⑥은 철회)
 - [circuit-breaker-worker-aggregation.md](./circuit-breaker-worker-aggregation.md) — 서킷브레이커가 워커 3개의 실패율을 합쳐 계산하는 문제(#556) (확정 — 워커별로 서킷을 나눠 구현, main 반영)
 - [grpc-integration-checklist.md](./grpc-integration-checklist.md) — gRPC 좌표 송수신(AI↔Backend) 설계 체크리스트 (진행중 — 일부 완료, 관련 이슈 열려 있음)
-- [grpc-vs-webclient.md](./grpc-vs-webclient.md) — gRPC vs WebClient 통신 방식 (보류 — 현행 유지 추천, 사용자 확인 대기)
+- [grpc-vs-webclient.md](./grpc-vs-webclient.md) — gRPC vs WebClient·RestClient 통신 방식 (결정 — 2026-12-30 RestClient + nginx 전환, 구현 전)
 - [grpc-webclient-empirical-comparison.md](./grpc-webclient-empirical-comparison.md) — gRPC vs WebClient 비교 측정 세 차례(EC2, 2026-09-10): nginx 홉 0.1~0.8ms, 대조군(k6)에서는 ghz와 반대 결론이 나옴. **채택 미결정, 코드는 브랜치에만 있음**
 - [grpc-webclient-production-client-round.md](./grpc-webclient-production-client-round.md) — 2차: 운영에서 쓰는 클라이언트로 지연 재측정 (완료 — 2026-09-10, gRPC가 더 빠름. 채택은 미결정)
 - [grpc-webclient-transport-cost-breakdown.md](./grpc-webclient-transport-cost-breakdown.md) — 3차: gRPC와 WebClient의 시간 차이 1.8ms가 어디서 오는지 측정 (완료 — 2026-09-10, 대부분 클라이언트 쪽. 채택은 미결정)
@@ -151,6 +151,7 @@
 - [major-version-upgrade-policy.md](./major-version-upgrade-policy.md) — 메이저 버전업 2건(springdoc 3.x·Gradle 9) (대체됨 — 2026-12-24 Boot 4.2.1 이전)
 - [spring-boot-4-migration-feasibility.md](./spring-boot-4-migration-feasibility.md) — Spring Boot 3.5.16 → 4.2.1 이전: 조사 결과와 옮기면서 확인한 것, Jackson 3 전환(§10)
 - [replication-lag-and-semisync.md](./replication-lag-and-semisync.md) — 복제: 한 대가 죽어도 서비스할 수 있는지와 그 비용 (진행중 — 조건부 결론, 다른 AZ는 측정하지 않음)
+- [two-server-architecture.md](./two-server-architecture.md) — 서버를 두 대로 늘릴 때의 구성·월 비용·옮기는 순서 (확정 — 지금 구성 유지, 옮길 때는 로드밸런서+앱 2대. 설계만, 옮기는 기준값은 미정)
 - [rpo-rto-targets.md](./rpo-rto-targets.md) — RPO·RTO 목표 정하기 (확정 — 백업+binlog는 서버 밖에 저장, 리플리카 보류, 반동기 미채택, 목표 RTO 확정. 반출 주기는 60초로 정했다가 운영에서 5분으로 적용(binlog-shipping.md))
 - [reverse-proxy-and-tls.md](./reverse-proxy-and-tls.md) — 리버스 프록시·TLS 종료: nginx를 넣어야 하나 (확정 — 앞단 Caddy로 구현, 본문은 배포 서버가 없던 때의 검토)
 

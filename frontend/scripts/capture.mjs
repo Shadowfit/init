@@ -165,7 +165,7 @@ async function login(email) {
   await openLogin();
   await fill('input[placeholder="example@email.com"]', email);
   await fill('input[placeholder="6자 이상 입력"]', PASSWORD);
-  await clickText('로그인 →', { exact: true });
+  await clickText('로그인', { exact: true, last: true });
 }
 
 /* ───────── 캡처 ───────── */
@@ -191,17 +191,17 @@ try {
   await waitText('운동 수준이 어떻게 되시나요?');
   await clickText('초급', { exact: true });
   await shot('onboarding-1-level');
-  await clickText('다음 >', { exact: true });
+  await clickText('다음', { exact: true });
   await waitText('키가 어떻게 되시나요?');
   await shot('onboarding-2-height');
-  await clickText('다음 >', { exact: true });
+  await clickText('다음', { exact: true });
   await waitText('현재 몸무게가 어떻게 되시나요?');
   await shot('onboarding-3-weight');
-  await clickText('다음 >', { exact: true });
+  await clickText('다음', { exact: true });
   await waitText('어떤 트레이너 스타일을 원하시나요?');
   await clickText('헬린이', { exact: true });
   await shot('onboarding-4-persona');
-  await clickText('다음 >', { exact: true });
+  await clickText('다음', { exact: true });
   await waitText('기준 영상을 선택해주세요');
   await clickText('기본 바벨 스쿼트', { exact: true });
   await tallShot('onboarding-5-video');

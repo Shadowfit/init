@@ -1,5 +1,6 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
+import { COLORS, FONT_SIZE, SPACING } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import { moodDisplay } from '@/utils/dailyLog';
 
 interface Props {
@@ -19,7 +20,7 @@ export default function DailyLogCard({ memo, mood, onEdit }: Props) {
   const hasContent = !!memo || !!moodInfo;
 
   return (
-    <View style={styles.card}>
+    <Card style={styles.card}>
       <View style={styles.header}>
         <Text style={styles.title}>운동 일지</Text>
         <TouchableOpacity
@@ -51,24 +52,15 @@ export default function DailyLogCard({ memo, mood, onEdit }: Props) {
           운동 소감과 기분을 남겨보세요
         </Text>
       )}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    padding: SPACING.lg,
-    marginHorizontal: SPACING.lg,
-    marginTop: SPACING.sm,
-    gap: SPACING.sm,
-  },
+  card: { marginHorizontal: SPACING.xxl, marginTop: SPACING.sm, marginBottom: SPACING.lg, gap: SPACING.sm },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
-  editText: { fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.primary },
+  editText: { fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.action },
   mood: { fontSize: FONT_SIZE.md, color: COLORS.text, fontWeight: '600' },
   memo: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, lineHeight: 20 },
   empty: { fontSize: FONT_SIZE.sm, color: COLORS.textMuted },

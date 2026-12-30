@@ -24,9 +24,14 @@ export function syncThresholdsFrom(src?: { syncGoodThreshold?: number | null; sy
 
 export type SyncLevel = 'good' | 'warn' | 'risk';
 
+/** 색과 함께 보이는 말(#1549). 관리자 웹(admin-web/src/format.ts syncLabel)과 같아야 한다 — utils/syncScore.test.cjs 가 본다. */
+export const SYNC_LEVEL_LABEL: Record<SyncLevel, string> = { good: '좋아요', warn: '조금 더', risk: '다시 보기' };
+
+/** 화면에 보이는 숫자(반올림)로 단계를 정한다 — 79.6 이 «80%» 로 보이면서 80 과 다른 색이 되지 않게. */
 export function syncLevel(rate: number, t: SyncThresholds = DEFAULT_SYNC_THRESHOLDS): SyncLevel {
-  if (rate >= t.good) return 'good';
-  if (rate >= t.warn) return 'warn';
+  const shown = Math.round(rate);
+  if (shown >= t.good) return 'good';
+  if (shown >= t.warn) return 'warn';
   return 'risk';
 }
 

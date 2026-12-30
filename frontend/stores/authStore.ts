@@ -297,7 +297,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   deleteAccount: async () => {
     const email = get().user?.email;
     if (!email) {
-      throw new Error('로그인 정보를 찾을 수 없습니다');
+      throw new Error('로그인 정보를 찾을 수 없어요');
     }
     // 서버가 실패하면 여기서 던진다 — 탈퇴가 안 됐는데 로그아웃시키면 사용자는 «됐다» 고 오해한다.
     await authService.deleteAccount(email);

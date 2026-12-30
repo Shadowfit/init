@@ -6,7 +6,7 @@
 # 앱→AI→Spring 전체 경로를 확인할 때는 shadowfit-ai 와 ai-nginx 도 함께 띄운다.
 #
 # 🔴 ports 는 `!override` 로 덮어써야 한다 — compose 는 리스트 필드(ports 등)를 기본적으로
-#    "병합"이 아니라 "이어붙이기"한다. 그냥 ports: 를 새로 적으면 베이스 파일의 8080/6565/
+#    "병합"이 아니라 "이어붙이기"한다. 그냥 ports: 를 새로 적으면 베이스 파일의 8080/9090/
 #    127.0.0.1:9090 도 그대로 남아있어서, 이미 그 포트를 쓰고 있는 공유 shadowfit-backend와
 #    바인드 충돌이 난다(2026-08-31 직접 겪음 — mysql 3306 이중 바인드로 기동 실패).
 # 🔴 DB_HOST 도 새로 지정한다 — 베이스 파일이 컨테이너명(shadowfit-mysql)을 문자열로 박아
@@ -26,7 +26,6 @@ services:
     container_name: shadowfit-iso-backend
     ports: !override
       - "${ISO_BACKEND_PORT:-18080}:8080"
-      - "${ISO_GRPC_PORT:-16565}:6565"
       - "127.0.0.1:${ISO_ACTUATOR_PORT:-19090}:9090"
     environment:
       DB_HOST: mysql

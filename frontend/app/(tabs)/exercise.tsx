@@ -4,10 +4,10 @@ import { View, Text, StyleSheet, TouchableOpacity, Platform, Linking } from 'rea
 import { useCameraPermissions } from 'expo-camera';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import ReadinessBanner, { deriveReadiness } from '@/components/exercise/ReadinessBanner';
-import { RestCard, WorkoutMessageCard, WorkoutPanel, selectWorkoutMessage } from '@/components/exercise/WorkoutHud';
+import { OfflineLongCard, RestCard, WorkoutMessageCard, WorkoutPanel, selectWorkoutMessage } from '@/components/exercise/WorkoutHud';
+import WorkoutNoticeCard from '@/components/exercise/WorkoutNoticeCard';
 import CameraCheckOverlay from '@/components/exercise/CameraCheckOverlay';
 import MannequinDemo from '@/components/exercise/MannequinDemo';
-import { syncColor as syncColorOf } from '@/constants/sync';
 import {
   Camera as CameraIcon,
   ChevronLeft,
@@ -35,6 +35,7 @@ import { cameraCheckPassSpeech, type CameraCheckStatus } from '@/utils/cameraChe
 import { useKeepScreenOn } from '@/components/exercise/screen/useKeepScreenOn';
 import { PoseCameraView, isPoseCameraAvailable, type PoseErrorEvent, type PoseFrameEvent } from '@/modules/pose-camera';
 import type { PoseModelVariant } from '@/lib/devicePose/model';
+import { SYNC_RATE_HELP } from '@/constants/terms';
 
 // 좌표 입력(ADR-0014) — 폰(웹은 브라우저)이 관절을 찾아 좌표만 보낸다. 유일한 입력 방식이다: 서버가 사진에서 관절을 찾던
 // 사진 경로는 2026-12-20 걷어냈다. 네이티브 모듈이 없는 빌드(Expo Go)나 카메라·WebAssembly 가 없는 브라우저는 «미지원» 안내다.
@@ -102,7 +103,6 @@ export default function ExerciseScreen() {
   }, [params.exerciseId, isRecording, busy, sessionId, live.actions]);
 
   const readiness = deriveReadiness({ isRecording, ending: session.ending, isLunge, gotResponse, aiError, offline, cameraFailed, lastSkip, visibilityCause, squat, lunge });
-  const liveSyncColor = syncColorOf(syncRate, thresholds);
 
   const restSec = useRestSec(isRecording && setPlan != null);
   // 다른 탭을 보고 있으면 휴식이 끝나도 말하지 않는다.
@@ -120,6 +120,22 @@ export default function ExerciseScreen() {
     feedbackTemplatesRef: session.feedbackTemplatesRef,
     setPlan, restSec, resting: restLeft != null,
   });
+
+  // 안내가 새로 뜨면 소리로도 알린다 — 운동 중에는 화면을 안 보고 있을 수 있다. useWorkoutCues 뒤에 둔다: 운동이 멈추면
+  // 그쪽 효과가 하던 말을 끊으므로, 그 뒤에 말해야 들린다.
+  const { notice, setNotice } = session;
+  const dismissNotice = useCallback(() => setNotice(null), [setNotice]);
+  const onLinkLost = useCallback(
+    (message: string) => setNotice({ kind: 'error', title: '운동 세션 연결 끊김', message }),
+    [setNotice],
+  );
+  const focused = session.isScreenFocused;
+  const spokenNotice = useRef<typeof notice>(null);
+  useEffect(() => {
+    if (notice === spokenNotice.current) return;
+    spokenNotice.current = notice;
+    if (notice && focused) announce(notice.title);
+  }, [notice, focused, announce]);
 
   const passCameraCheck = (status: CameraCheckStatus) => {
     setCheckRequested(false);
@@ -166,7 +182,7 @@ export default function ExerciseScreen() {
     setIsRecording: session.setIsRecording,
     sessionId, sessionNonce: session.sessionNonce, aiWorkerIndex: session.aiWorkerIndex,
     isForeground: session.isForeground, isScreenFocused: session.isScreenFocused, offline,
-    live: live.actions, beep, say, relink: session.relink,
+    live: live.actions, beep, say, relink: session.relink, onLinkLost,
   });
 
   // 프레임 콜백은 네이티브가 부른다 — 둘 다 안정된 함수라 합친 것도 다시 만들어지지 않는다.
@@ -196,7 +212,7 @@ export default function ExerciseScreen() {
     return (
       <View style={styles.center} testID="exercise-permission">
         <CameraIcon size={48} color={COLORS.textMuted} strokeWidth={1.75} />
-        <Text style={styles.permTitle}>카메라 권한이 필요합니다</Text>
+        <Text style={styles.permTitle}>카메라 권한이 필요해요</Text>
         <Text style={styles.permDesc}>
           {permission.canAskAgain
             ? '실시간 자세 분석을 위해 카메라 접근을 허용해주세요.\n\n'
@@ -265,6 +281,8 @@ export default function ExerciseScreen() {
           </View>
         </View>
 
+        {notice && <WorkoutNoticeCard notice={notice} onDismiss={dismissNotice} />}
+
         {devicePose.modelError && (
           <View style={styles.cameraErrorPanel} testID="exercise-model-error">
             <CameraIcon size={32} color={COLORS.textMuted} strokeWidth={1.75} />
@@ -287,6 +305,8 @@ export default function ExerciseScreen() {
                 onExtend={extendRest}
                 onSkip={skipRest}
               />
+            ) : session.offlineLong ? (
+              <OfflineLongCard onLeave={session.leaveOffline} />
             ) : (
               <WorkoutMessageCard message={selectWorkoutMessage(readiness, coachingNotice, lastFeedback)} />
             )}
@@ -297,7 +317,7 @@ export default function ExerciseScreen() {
               isLunge={isLunge}
               lunge={lunge}
               syncRate={syncRate}
-              syncColor={liveSyncColor}
+              thresholds={thresholds}
               busy={busy}
               setPlan={setPlan}
               resting={restLeft != null}
@@ -372,12 +392,13 @@ export default function ExerciseScreen() {
             </TouchableOpacity>
             {guideOpen && (
               <View style={styles.guidePanel}>
-                <Text style={styles.guideRow}>{isLunge ? '📐  완전한 측면(옆)에 카메라 고정 · 양쪽 무릎과 발끝이 보여야 합니다' : '📐  정면 기준 45° 위치에 카메라 고정'}</Text>
+                <Text style={styles.guideRow}>{isLunge ? '📐  완전한 측면(옆)에 카메라 고정 · 양쪽 무릎과 발끝이 보여야 해요' : '📐  정면 기준 45° 위치에 카메라 고정'}</Text>
                 {isLunge && <Text style={styles.guideRow}>🦵  다리를 앞뒤로 벌린 자세에서 무릎을 굽혔다 펴주세요</Text>}
                 <Text style={styles.guideRow}>🧍  머리부터 발목까지 여백을 두고 촬영</Text>
                 <Text style={styles.guideRow}>⏱️  시작과 종료 때 똑바로 선 자세를 2초 유지</Text>
                 <Text style={styles.guideRow}>💡  밝은 조명, 단색 배경 권장</Text>
                 <Text style={styles.guideRow}>🚫  무릎을 가리는 랙·기구와 여러 사람 환경은 피해주세요</Text>
+                {!isLunge && <Text style={styles.guideRow}>📊  {SYNC_RATE_HELP}</Text>}
               </View>
             )}
 
@@ -397,7 +418,7 @@ export default function ExerciseScreen() {
             {/* 하단: 위치 확인 + 운동 시작 버튼 + 3D 시범 */}
             <View style={styles.bottomOverlay}>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="카메라 위치 확인하고 시작" accessibilityState={{ disabled: busy }} disabled={busy} style={styles.checkBtn} activeOpacity={0.7} onPress={() => { void handleStart(true); }}>
-                <CameraIcon size={18} color={COLORS.primary} strokeWidth={2} />
+                <CameraIcon size={18} color={COLORS.action} strokeWidth={2} />
                 <Text style={styles.refVideoText}>위치 확인</Text>
               </TouchableOpacity>
               <View style={styles.bottomCenter}>
@@ -418,7 +439,7 @@ export default function ExerciseScreen() {
 
               {/* 3D 시범 열기 */}
               <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: demoOpen }} style={styles.refVideoBtn} activeOpacity={0.7} onPress={() => setDemoOpen((open) => !open)}>
-                <Box size={18} color={COLORS.primary} strokeWidth={2} />
+                <Box size={18} color={COLORS.action} strokeWidth={2} />
                 <Text style={styles.refVideoText}>3D 시범</Text>
               </TouchableOpacity>
             </View>

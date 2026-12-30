@@ -56,7 +56,7 @@ export default function Button({
     >
       {loading ? (
         <ActivityIndicator
-          color={variant === 'primary' ? COLORS.black : COLORS.primary}
+          color={variant === 'primary' ? COLORS.onAction : COLORS.action}
           size="small"
         />
       ) : (
@@ -84,28 +84,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: SPACING.sm,
+    paddingVertical: SPACING.xs, // 큰 글씨로 두 줄이 되면 버튼이 늘어난다(#1422)
   },
 
   // Sizes
   size_sm: {
-    height: 40,
+    minHeight: 40,
     paddingHorizontal: SPACING.lg,
     borderRadius: RADIUS.sm,
   },
   size_md: {
-    height: 48,
+    minHeight: 48,
     paddingHorizontal: SPACING.xl,
     borderRadius: RADIUS.md,
   },
   size_lg: {
-    height: 56,
+    minHeight: 56,
     paddingHorizontal: SPACING.xxl,
     borderRadius: RADIUS.md,
   },
 
   // Variants
   variant_primary: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.action,
   },
   variant_outline: {
     backgroundColor: COLORS.transparent,
@@ -122,16 +123,18 @@ const styles = StyleSheet.create({
 
   // Text
   text: {
+    flexShrink: 1,
+    textAlign: 'center',
     fontWeight: '700',
   },
   text_primary: {
-    color: COLORS.black,
+    color: COLORS.onAction,
   },
   text_outline: {
     color: COLORS.text,
   },
   text_ghost: {
-    color: COLORS.primary,
+    color: COLORS.action,
   },
 
   textSize_sm: { fontSize: FONT_SIZE.sm },

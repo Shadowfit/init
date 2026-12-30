@@ -8,6 +8,7 @@ import { metroProxyOrigin } from './devProxy';
 import { isTransientFailure } from './transientFailure';
 import { suspendedMessage } from './accountSuspended';
 import { Alert } from '@/utils/alert';
+import { rememberRequestId } from '@/utils/sentryEvent';
 
 // Expo dev 모드에서는 Metro 가 알려주는 호스트(=PC LAN IP)를 자동으로 사용한다.
 // 안드로이드 에뮬레이터는 호스트 PC 를 10.0.2.2 로 봐야 하므로 별도 처리.
@@ -39,12 +40,12 @@ function resolveBaseUrl(): string {
 
   if (!__DEV__) {
     if (!override) {
-      apiConfigError = '서버 주소가 설정되지 않았습니다 (EXPO_PUBLIC_API_BASE_URL). 빌드 설정을 확인해 주세요.';
+      apiConfigError = '서버 주소가 설정되지 않았어요 (EXPO_PUBLIC_API_BASE_URL). 빌드 설정을 확인해 주세요.';
       return '';
     }
     // https:// 뒤에 호스트가 실제로 있어야 한다("https://" 만 있는 값도 걸러낸다).
     if (!/^https:\/\/[^/\s?#]+/.test(override)) {
-      apiConfigError = '서버 주소가 올바른 https 주소가 아닙니다 (EXPO_PUBLIC_API_BASE_URL). 평문 HTTP 는 앱에서 차단됩니다.';
+      apiConfigError = '서버 주소가 올바른 https 주소가 아니에요 (EXPO_PUBLIC_API_BASE_URL). 평문 HTTP 는 앱에서 차단돼요.';
       return '';
     }
     return override.replace(/\/+$/, '');
@@ -217,8 +218,12 @@ function attachRequestNumber(error: unknown): void {
 // 단, "로그인/회원가입 자체"의 401 은 잘못된 비번을 알려야 하니 처리하지 않음
 //   → Authorization 헤더가 실제로 첨부됐던 요청에서만 동작
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    rememberRequestId(response.headers);
+    return response;
+  },
   async (error) => {
+    rememberRequestId(error.response?.headers);
     attachRequestNumber(error);
     const status = error.response?.status;
     const config = error.config;

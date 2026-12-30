@@ -1,8 +1,8 @@
-import { devError } from '@/utils/devLog';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { Alert } from '@/utils/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -10,40 +10,28 @@ import {
   Timer,
   Flame,
 } from '@/components/ui/icons';
-import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
+import { COLORS, FONT_SIZE, SPACING } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import { reportService } from '@/services/reportService';
+import { queryKeys, STALE } from '@/lib/queryClient';
+import { useFocusQuery } from '@/lib/useFocusQuery';
+import EmptyState from '@/components/ui/EmptyState';
 import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
 import WeeklyStat from '@/components/activity/WeeklyStat';
 import SyncTrendCard from '@/components/activity/SyncTrendCard';
 import PastWeekReport from '@/components/activity/PastWeekReport';
 import { MAX_WEEKS_BACK, weekLabel, weekStartOf } from '@/components/activity/week';
-import { useReloadOnReconnect } from '@/utils/network';
-import type { WeeklyActivityResponse } from '@/types/report';
 
 export default function ActivityScreen() {
   const router = useRouter();
-  const [data, setData] = useState<WeeklyActivityResponse | null>(null);
   // 몇 주 전을 보고 있나. 0 = 이번 주
   const [weeksAgo, setWeeksAgo] = useState(0);
-  const [loading, setLoading] = useState(true);
-  // 실패를 «기록 없음» 과 구분한다 — 안 그러면 네트워크가 끊긴 사용자가 0회·0분 화면을 보고 기록이 사라졌다고 오해한다.
-  const [loadError, setLoadError] = useState(false);
-
-  const load = useCallback(() => {
-    setLoading(true);
-    setLoadError(false);
-    reportService
-      .getWeeklySummary()
-      .then((res) => setData(res.data))
-      .catch((e) => {
-        devError('[weekly-summary] status=', e.response?.status, 'data=', e.response?.data);
-        setLoadError(true);
-      })
-      .finally(() => setLoading(false));
-  }, []);
-
-  useFocusEffect(load);
-  useReloadOnReconnect(loadError && !data, load);
+  const { data, loading, failed, reload } = useFocusQuery({
+    queryKey: queryKeys.weeklyActivity,
+    queryFn: () => reportService.getWeeklySummary().then((res) => res.data),
+    staleTime: STALE.records,
+  });
 
   const weekStart = weekStartOf(weeksAgo);
   const dailyLogs = data?.dailyLogs ?? [];
@@ -76,14 +64,14 @@ export default function ActivityScreen() {
 
         {weeksAgo > 0 ? (
           <PastWeekReport key={weekStart} weekStart={weekStart} />
-        ) : loading && !data ? (
-          <View style={styles.loadingBox}>
-            <ActivityIndicator color={COLORS.primary} />
-          </View>
-        ) : loadError && !data ? (
-          <LoadError message="이번 주 운동 기록을 불러오지 못했어요. 네트워크를 확인해주세요." onRetry={load} />
+        ) : loading ? (
+          <Loading />
+        ) : !data ? (
+          // 실패를 «기록 없음» 과 구분한다 — 안 그러면 끊긴 사용자가 0회·0분을 보고 기록이 사라졌다고 오해한다.
+          <LoadError message="이번 주 운동 기록을 불러오지 못했어요. 네트워크를 확인해주세요." onRetry={reload} />
         ) : (
           <>
+            {failed && <LoadError message="새 기록을 불러오지 못해 전에 받은 기록을 보여드려요." onRetry={reload} />}
             {/* 주간 통계 */}
             <View style={styles.statsRow}>
               <WeeklyStat Icon={Dumbbell} value={String(data?.totalWorkouts ?? 0)} label="완료 횟수" />
@@ -95,20 +83,20 @@ export default function ActivityScreen() {
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>운동일지</Text>
 
-              <View style={styles.summaryCard}>
+              <Card style={styles.summaryCard}>
                 <Text style={styles.summaryText}>
                   {data?.totalWorkouts ?? 0}회 완료 · {data?.totalMinutes ?? 0}분 운동
                 </Text>
                 <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
-              </View>
+              </Card>
 
               {/* 바 차트 - dailyLogs 기준 */}
               <View style={styles.chartContainer}>
-                {dailyLogs.length === 0 ? (
-                  <Text style={styles.emptyText}>이번 주 운동 기록이 없습니다</Text>
+                {dailyLogs.length === 0 || data.totalWorkouts === 0 ? (
+                  <EmptyState card={false} style={styles.chartEmpty} title="이번 주 운동 기록이 없어요" message="운동을 마치면 요일별 시간이 여기에 보여요" />
                 ) : (
                   dailyLogs.map((d, i) => (
-                    <View key={i} style={styles.chartCol}>
+                    <View key={i} style={styles.chartCol} accessible accessibilityLabel={`${d.today ? '오늘 ' : ''}${d.dayOfWeek}요일 ${d.workoutMinutes > 0 ? `${d.workoutMinutes}분 운동` : '운동 없음'}`}>
                       <View style={styles.barWrapper}>
                         <View
                           style={[
@@ -117,12 +105,12 @@ export default function ActivityScreen() {
                               height: d.workoutMinutes > 0
                                 ? Math.max((d.workoutMinutes / maxMin) * 80, 8)
                                 : 0,
-                              backgroundColor: d.today ? COLORS.warning : COLORS.primary,
+                              backgroundColor: d.today ? COLORS.warning : COLORS.progress,
                             },
                           ]}
                         />
                       </View>
-                      <Text style={[styles.chartLabel, d.today && styles.chartLabelToday]}>
+                      <Text maxFontSizeMultiplier={1.5} style={[styles.chartLabel, d.today && styles.chartLabelToday]}>
                         {d.dayOfWeek}
                       </Text>
                     </View>
@@ -137,20 +125,21 @@ export default function ActivityScreen() {
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>{detailLabel}</Text>
               {(data?.todayDetails ?? []).length === 0 ? (
-                <View style={styles.emptyCard}>
-                  <Text style={styles.emptyText}>오늘 운동 기록이 없습니다</Text>
-                </View>
+                <EmptyState
+                  title="오늘 운동 기록이 없어요"
+                  message="운동을 마치면 여기에서 바로 볼 수 있어요"
+                  action={{ label: '운동 시작하기', onPress: () => router.push('/(tabs)/exercise') }}
+                />
               ) : (
                 data!.todayDetails.map((ex) => (
-                  <TouchableOpacity
-                    accessibilityRole="button"
+                  <Card
                     key={ex.sessionId}
                     style={styles.exerciseCard}
                     activeOpacity={0.7}
                     // 측정된 것이 없는 세션은 리포트로 보낸다 — 거기에 «전신이 보이게 다시 시도» 안내가 있다.
                     // 횟수만 재는 종목(측정은 됐고 점수만 없음)은 기존대로 알림만 띄운다.
                     onPress={() => ex.measured !== false && ex.scoreAvailable === false
-                      ? Alert.alert(ex.exerciseName, `${ex.setSummary}\n자세 점수는 측정하지 않았습니다.`)
+                      ? Alert.alert(ex.exerciseName, `${ex.setSummary}\n자세 점수는 재지 않았어요.`)
                       : router.push(`/report/${ex.sessionId}`)}
                   >
                     <View style={styles.exerciseInfo}>
@@ -161,7 +150,7 @@ export default function ActivityScreen() {
                       <Text style={styles.detailText}>{ex.measured === false ? '측정 안 됨' : ex.scoreAvailable === false ? '횟수 기록' : '기록 보기'}</Text>
                       <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
                     </View>
-                  </TouchableOpacity>
+                  </Card>
                 ))
               )}
             </View>
@@ -192,7 +181,7 @@ function WeekButton({ label, disabled, onPress, Icon }: { label: string; disable
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   header: { paddingHorizontal: SPACING.xxl, paddingTop: SPACING.md },
-  title: { fontSize: FONT_SIZE.title, fontWeight: '800', color: COLORS.text },
+  title: { fontSize: FONT_SIZE.title, fontWeight: '700', color: COLORS.text },
 
   weekNav: {
     flexDirection: 'row',
@@ -213,17 +202,7 @@ const styles = StyleSheet.create({
   section: { paddingHorizontal: SPACING.xxl, marginTop: SPACING.xxl },
   sectionTitle: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text, marginBottom: SPACING.md },
 
-  summaryCard: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    padding: SPACING.lg,
-    marginBottom: SPACING.lg,
-  },
+  summaryCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.lg },
   summaryText: { fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.text },
 
   chartContainer: {
@@ -237,43 +216,18 @@ const styles = StyleSheet.create({
   barWrapper: { height: 80, justifyContent: 'flex-end' },
   bar: {
     width: 20,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.progress,
     borderRadius: 4,
   },
-  chartLabel: { fontSize: 11, color: COLORS.textMuted, marginTop: 4 },
+  chartLabel: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted, marginTop: 4 },
   chartLabelToday: { color: COLORS.warning, fontWeight: '700' },
 
-  exerciseCard: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    padding: SPACING.lg,
-    marginBottom: SPACING.sm,
-  },
+  exerciseCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.sm },
   exerciseInfo: { flex: 1 },
   exerciseName: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   exerciseSets: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, marginTop: 2 },
   detailBadge: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
   detailText: { fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.textSecondary },
 
-  loadingBox: {
-    paddingVertical: SPACING.xxxl,
-    alignItems: 'center',
-  },
-  emptyText: {
-    fontSize: FONT_SIZE.sm,
-    color: COLORS.textMuted,
-    textAlign: 'center',
-    paddingVertical: SPACING.xl,
-  },
-  emptyCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-  },
+  chartEmpty: { flex: 1 },
 });

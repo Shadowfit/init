@@ -6,6 +6,8 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
+# 처음에는 모든 파일을 올리고, 끊기면 그 묶음을 처음부터 다시 올린다. 그래서 넉넉히 둔다.
+TimeoutStartSec=1h
 # BACKUP_S3_URI·AWS_REGION·*_HOST_DIR 은 host.env 에 있다
 EnvironmentFile=/opt/shadowfit/host.env
 ExecStart=/opt/shadowfit/backup/files-backup.sh

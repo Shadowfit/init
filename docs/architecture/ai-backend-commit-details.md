@@ -472,6 +472,12 @@ DB에 결과를 저장하다 난 예외는 예전처럼 잠금 시간이 지난 
 
 10월 이후의 변경은 [변경 이력](./ai-backend-changelog.md) §6·§7에 있습니다.
 
+### 21dcc2b3 · 50542428 — gRPC를 HTTP로 교체 (2026-12-30)
+
+- **Spring**: `ExerciseGrpcService` → `AiCallbackController`(`/internal/ai/*`)와 `AiCallbackService`. 채널 풀의 gRPC 스텁 → `HttpAiStub`(ai-nginx + `X-AI-Worker`). `global/rpc/`에 상태 코드·내부 토큰 필터·콜백 스레드 풀. gRPC 인터셉터와 의존성 삭제.
+- **AI 서버**: `app/grpc/server.py` 삭제. `app/grpc/transport.py`(보내기)와 `app/api/endpoints/internal_analysis.py`(받기) 추가. 이미지에 `httpx`를 남김.
+- **공통**: `proto/exercise.proto`의 `service` 정의 삭제. compose의 gRPC 포트 삭제, Caddy가 `/internal`을 차단.
+
 ---
 
 ## 그 밖의 변경

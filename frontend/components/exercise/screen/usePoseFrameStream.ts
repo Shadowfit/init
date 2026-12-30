@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { Alert } from '@/utils/alert';
 import { devWarn } from '@/utils/devLog';
 import { aiService } from '@/services/aiService';
 import { motionRecorder } from '@/lib/motion/recorder';
@@ -37,6 +36,8 @@ type Args = {
   say: (r: Parameters<typeof speechForResponse>[0]) => void;
   /** «세션 없음» 이 이어질 때 재부착을 한 번 부른다(useWorkoutSession.relink). */
   relink: () => void;
+  /** 재부착을 해도 안 풀려 운동을 멈췄다 — 사용자는 폰에서 떨어져 있으므로 알림창이 아니라 화면 안에 알린다(#1494). */
+  onLinkLost: (message: string) => void;
 };
 
 /** 묶음 하나를 보낼 세션 — 보내기 직전에 확인한 값이다(보내는 동안 세션이 바뀌면 generation 이 다르다). */
@@ -53,7 +54,7 @@ type SendTarget = { sessionId: number; sessionNonce: string; aiWorkerIndex: numb
  */
 export function usePoseFrameStream({
   enabled, modelVariant, exerciseId, busy, isRecording, setIsRecording, sessionId, sessionNonce, aiWorkerIndex,
-  isForeground, isScreenFocused, offline, live, beep, say, relink,
+  isForeground, isScreenFocused, offline, live, beep, say, relink, onLinkLost,
 }: Args) {
   const exerciseType = exerciseTypeOf(exerciseId);
   const running =
@@ -84,7 +85,7 @@ export function usePoseFrameStream({
       if (verdict === 'stop') {
         ctx.current.running = false;
         setIsRecording(false);
-        Alert.alert('운동 세션 연결 끊김', r.message ?? '세션이 종료됐거나 서버가 재시작됐습니다. 다시 시작해주세요.');
+        onLinkLost(r.message ?? '운동이 끝났거나 서버가 다시 시작됐어요. 다시 시작해주세요.');
       }
       return;
     }
@@ -121,7 +122,7 @@ export function usePoseFrameStream({
       lastRepCount.current = r.rep_count;
     }
     if (r.rejected_count != null) live.setRejectedCount(r.rejected_count);
-  }, [live, beep, say, setIsRecording, relink]);
+  }, [live, beep, say, setIsRecording, relink, onLinkLost]);
 
   const sendBatch = useCallback(async (c: SendTarget, batch: NonNullable<ReturnType<FrameBatcher['take']>>) => {
     const generation = c.generation;

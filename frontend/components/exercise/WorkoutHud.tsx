@@ -5,6 +5,8 @@ import type { AiFeedbackType, LungeProgress } from '@/types/pose';
 import { TONE_COLOR, type Readiness } from './ReadinessBanner';
 import { displayPosition, isAllDone, setLabel, type SetPlan } from '@/utils/workoutSets';
 import type { CoachingNotice } from './screen/useLiveAnalysis';
+import type { SyncThresholds } from '@/constants/sync';
+import SyncScore from '@/components/ui/SyncScore';
 
 export interface WorkoutMessage {
   title: string;
@@ -47,6 +49,23 @@ export function WorkoutMessageCard({ message }: { message: WorkoutMessage }) {
   );
 }
 
+/** 연결이 오래 끊겼을 때의 안내. 기다리는 사람은 아무것도 안 해도 되고, 그만할 사람만 «나가기» 를 누른다. */
+export function OfflineLongCard({ onLeave }: { onLeave: () => void }) {
+  return (
+    <View style={[styles.message, { borderColor: COLORS.error }]} accessibilityLiveRegion="polite" testID="workout-offline-long">
+      <Text style={[styles.messageTitle, { color: COLORS.error }]} lineBreakStrategyIOS="hangul-word" maxFontSizeMultiplier={1.2}>인터넷 연결이 30초 넘게 끊겨 있어요</Text>
+      <Text style={styles.messageDetail} lineBreakStrategyIOS="hangul-word" maxFontSizeMultiplier={1.2}>
+        연결되면 자동으로 이어서 셀게요. 지금 나가도 운동은 끝나지 않아요. 10분 안에 이 화면으로 돌아오면 이어서 할 수 있어요.
+      </Text>
+      <View style={styles.restButtons}>
+        <TouchableOpacity style={styles.restButton} onPress={onLeave} accessibilityRole="button" accessibilityLabel="운동을 끝내지 않고 나가기">
+          <Text style={styles.restButtonText} maxFontSizeMultiplier={1.2}>나가기</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
 interface RestCardProps {
   left: number;
   /** 다음에 할 세트 («2/3세트») */
@@ -60,8 +79,8 @@ interface RestCardProps {
 /** 세트 사이 휴식 — 남은 시간과 다음 세트. 멀리서 보므로 숫자를 크게 둔다. */
 export function RestCard({ left, next, notice, onExtend, onSkip }: RestCardProps) {
   return (
-    <View style={[styles.message, { borderColor: COLORS.primary }]} testID="workout-rest">
-      <Text style={[styles.restTime, { color: COLORS.primary }]} maxFontSizeMultiplier={1}>휴식 {left}초</Text>
+    <View style={[styles.message, { borderColor: COLORS.highlight }]} testID="workout-rest">
+      <Text style={[styles.restTime, { color: COLORS.emphasis }]} maxFontSizeMultiplier={1}>휴식 {left}초</Text>
       <Text style={styles.messageDetail} lineBreakStrategyIOS="hangul-word" maxFontSizeMultiplier={1.2}>{notice?.message ?? `다음은 ${next}예요`}</Text>
       <View style={styles.restButtons}>
         <TouchableOpacity style={styles.restButton} onPress={onExtend} accessibilityRole="button" accessibilityLabel="휴식 30초 늘리기">
@@ -97,7 +116,7 @@ interface WorkoutPanelProps {
   lunge: LungeProgress | null;
   /** 0 은 «아직 측정 전» */
   syncRate: number;
-  syncColor: string;
+  thresholds?: SyncThresholds;
   busy: boolean;
   /** 세트 목표. null 이면 총 횟수만 보여 준다 */
   setPlan?: SetPlan | null;
@@ -106,7 +125,7 @@ interface WorkoutPanelProps {
 }
 
 /** 운동 중 하단 숫자판 — 횟수(크게) · 싱크로율(런지는 좌우 횟수) · 종료 버튼 */
-export function WorkoutPanel({ repCount, rejectedCount, justCounted, isLunge, lunge, syncRate, syncColor, busy, setPlan = null, resting = false, onStop }: WorkoutPanelProps) {
+export function WorkoutPanel({ repCount, rejectedCount, justCounted, isLunge, lunge, syncRate, thresholds, busy, setPlan = null, resting = false, onStop }: WorkoutPanelProps) {
   const { width } = useWindowDimensions();
   const at = setPlan ? displayPosition(setPlan, repCount, resting) : null;
   const shown = at ? at.repInSet : repCount;
@@ -114,7 +133,7 @@ export function WorkoutPanel({ repCount, rejectedCount, justCounted, isLunge, lu
   return (
     <View style={[styles.panel, justCounted && styles.panelCounted]} testID="workout-panel">
       <View style={styles.row}>
-        <View style={styles.count} accessible accessibilityLabel={setPlan && at ? `${setLabel(setPlan, at.setNo)} ${shown}회, 목표 ${setPlan.repsPerSet}회` : `인정 횟수 ${repCount}회`}>
+        <View style={styles.count} accessible accessibilityLabel={setPlan && at ? `${setLabel(setPlan, at.setNo)} ${shown}회, 목표 ${setPlan.repsPerSet}회` : `센 횟수 ${repCount}회`}>
           <Text
             style={[styles.countValue, { fontSize: countSize }, justCounted && styles.onCounted]}
             numberOfLines={1}
@@ -140,12 +159,22 @@ export function WorkoutPanel({ repCount, rejectedCount, justCounted, isLunge, lu
             <>
               <Text style={styles.sideLabel} maxFontSizeMultiplier={1.2}>싱크로율</Text>
               {syncRate > 0
-                ? <Text style={[styles.sync, { color: justCounted ? COLORS.white : syncColor }]} maxFontSizeMultiplier={1}>{syncRate}%</Text>
+                ? (
+                  <SyncScore
+                    rate={syncRate}
+                    thresholds={thresholds}
+                    color={justCounted ? COLORS.white : undefined}
+                    style={styles.sync}
+                    labelStyle={styles.syncLabel}
+                    stacked
+                    maxFontSizeMultiplier={1}
+                  />
+                )
                 : <Text style={styles.sideText} maxFontSizeMultiplier={1.2}>측정 전</Text>}
             </>
           )}
           {rejectedCount > 0 && (
-            <Text style={[styles.rejected, justCounted && styles.onCounted]} maxFontSizeMultiplier={1.2}>미인정 {rejectedCount}</Text>
+            <Text style={[styles.rejected, justCounted && styles.onCounted]} maxFontSizeMultiplier={1.2}>횟수 제외 {rejectedCount}</Text>
           )}
         </View>
 
@@ -166,7 +195,7 @@ export function WorkoutPanel({ repCount, rejectedCount, justCounted, isLunge, lu
         <Text style={styles.note}>목표한 {setPlan.sets}세트를 모두 끝냈어요. 종료 버튼을 누르면 리포트를 볼 수 있어요.</Text>
       )}
       {isLunge && !!lunge?.unassigned_reps && (
-        <Text style={styles.note}>이전 {lunge.unassigned_reps}회는 좌우 정보 없이 복원되었습니다.</Text>
+        <Text style={styles.note}>이전 {lunge.unassigned_reps}회는 좌우 정보 없이 이어 왔어요.</Text>
       )}
     </View>
   );
@@ -184,8 +213,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.78)',
     gap: SPACING.xs,
   },
-  messageTitle: { fontSize: 26, lineHeight: 34, fontWeight: '800', textAlign: 'center' },
-  restTime: { fontSize: 44, lineHeight: 52, fontWeight: '900', textAlign: 'center' },
+  messageTitle: { fontSize: 26, lineHeight: 34, fontWeight: '700', textAlign: 'center' },
+  restTime: { fontSize: 44, lineHeight: 52, fontWeight: '700', textAlign: 'center' },
   restButtons: { flexDirection: 'row', justifyContent: 'center', gap: SPACING.md, marginTop: SPACING.sm },
   restButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: SPACING.xl, borderRadius: RADIUS.lg, borderWidth: 1, borderColor: COLORS.white },
   restButtonText: { fontSize: 18, fontWeight: '700', color: COLORS.white },
@@ -207,12 +236,13 @@ const styles = StyleSheet.create({
   onCounted: { color: COLORS.white },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
   count: { flex: 1 },
-  countValue: { lineHeight: 116, fontWeight: '900', color: COLORS.primary },
+  countValue: { lineHeight: 116, fontWeight: '700', color: COLORS.emphasis },
   side: { alignItems: 'center', gap: 2 },
   sideLabel: { fontSize: FONT_SIZE.md, fontWeight: '600', color: COLORS.white },
   sideText: { fontSize: FONT_SIZE.xl, fontWeight: '700', color: COLORS.white },
-  sync: { fontSize: 36, lineHeight: 42, fontWeight: '900' },
-  rejected: { fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.warning },
+  sync: { fontSize: 36, lineHeight: 42, fontWeight: '700' },
+  syncLabel: { fontSize: FONT_SIZE.lg, fontWeight: '700' },
+  rejected: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.warning },
   stop: {
     width: 72,
     height: 72,

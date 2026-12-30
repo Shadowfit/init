@@ -14,7 +14,7 @@ const GENERIC = unmeasuredMessage(undefined);
 console.log('unmeasuredMessage');
 test('NO_POSE 는 «사람을 찾지 못했다» 안내', () => assert.match(unmeasuredMessage('NO_POSE'), /사람을 찾지 못했어요/));
 test('NOT_FULLY_VISIBLE 는 «전신이 들어오게» 안내', () => assert.match(unmeasuredMessage('NOT_FULLY_VISIBLE'), /화면 밖.*전신/));
-test('NO_REP 는 «동작을 끝까지» 안내', () => assert.match(unmeasuredMessage('NO_REP'), /인정된 반복이 없었어요/));
+test('NO_REP 는 «동작을 끝까지» 안내', () => assert.match(unmeasuredMessage('NO_REP'), /횟수로 센 동작이 없었어요/));
 test('세 사유의 문구가 서로 다르다(같은 말을 세 번 하지 않는다)', () => {
   const m = new Set(['NO_POSE', 'NOT_FULLY_VISIBLE', 'NO_REP'].map(unmeasuredMessage));
   assert.equal(m.size, 3);

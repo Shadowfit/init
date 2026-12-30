@@ -1,9 +1,28 @@
 // ShadowFit 앱 컬러 팔레트
+/** 원래 색 값. 화면에서는 직접 쓰지 않고 아래 COLORS 의 «어디에 쓰는가» 이름으로 쓴다(docs/29-app-colors.md). */
+const PALETTE = {
+  lime: '#CAFF00',
+  limeFaint: 'rgba(202, 255, 0, 0.15)',
+  ink: '#000000',
+};
+
 export const COLORS = {
-  // Primary - 라임 그린 액센트
-  primary: '#CAFF00',
-  primaryDim: 'rgba(202, 255, 0, 0.15)',
-  primaryText: '#000000',
+  // 라임색을 쓰는 용도. 한 용도의 색만 바꾸려면 그 줄만 고친다.
+  action: PALETTE.lime,               // 누르는 것: 버튼·글자 링크
+  onAction: PALETTE.ink,              // action 위의 글자·아이콘
+  selected: PALETTE.lime,             // 고른 것: 선택지·탭·체크·칩
+  selectedSurface: PALETTE.limeFaint, // 고른 것의 옅은 바탕
+  onSelected: PALETTE.ink,            // selected 위의 글자·아이콘
+  emphasis: PALETTE.lime,             // 강조하는 숫자·짧은 제목
+  good: PALETTE.lime,                 // 좋은 결과: 점수·오름·완료
+  progress: PALETTE.lime,             // 진행·기다림: 막대·슬라이더·도는 표시
+  onProgress: PALETTE.ink,            // progress 로 채운 것 위의 글자
+  record: PALETTE.lime,               // 기록이 있다는 표시(점수가 없는 날의 달력 점)
+  highlight: PALETTE.lime,            // 눈에 띄어야 하는 카드 테두리·새 알림·배지
+  onHighlight: PALETTE.ink,           // highlight 위의 글자·아이콘
+  decor: '#999999',                // 꾸밈 아이콘 — 라임을 쓰지 않는다
+  decorSurface: '#2A2A2A',    // 꾸밈 바탕
+  brand: PALETTE.lime,                // 앱 이름·로고
 
   // Background
   background: '#0D0D0D',
@@ -12,11 +31,11 @@ export const COLORS = {
   card: '#1E1E1E',
   cardBorder: '#333333',
 
-  // Text
+  // Text — 읽는 글자는 네 배경(background·surface·surfaceLight·card) 어디서나 명암비 4.5 이상(utils/colorContrast.test.cjs, #1550)
   text: '#FFFFFF',
-  textSecondary: '#999999',
-  textMuted: '#666666',
-  textPlaceholder: '#555555',
+  textSecondary: '#B3B3B3',
+  textMuted: '#949494',
+  textPlaceholder: '#949494',
 
   // Status
   success: '#4CAF50',
@@ -72,15 +91,15 @@ export default {
   light: {
     text: COLORS.black,
     background: COLORS.white,
-    tint: COLORS.primary,
+    tint: COLORS.action,
     tabIconDefault: '#ccc',
-    tabIconSelected: COLORS.primary,
+    tabIconSelected: COLORS.selected,
   },
   dark: {
     text: COLORS.text,
     background: COLORS.background,
-    tint: COLORS.primary,
+    tint: COLORS.action,
     tabIconDefault: COLORS.textMuted,
-    tabIconSelected: COLORS.primary,
+    tabIconSelected: COLORS.selected,
   },
 };

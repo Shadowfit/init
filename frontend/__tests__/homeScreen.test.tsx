@@ -8,11 +8,13 @@
  * 라우터·서버는 가짜로 대체한다. 파일 위치가 app/ 밖인 이유는 exerciseBack.test.tsx 참고.
  */
 import React from 'react';
-import { cleanup, render, screen, waitFor, fireEvent } from '@testing-library/react-native';
+import { act, cleanup, render, screen, waitFor, fireEvent } from '@testing-library/react-native';
 
 const mockGetDaily = jest.fn();
 const mockGetGoals = jest.fn();
 const mockCreateGoal = jest.fn();
+const mockDeleteGoal = jest.fn();
+const mockAlert = jest.fn();
 
 jest.mock('expo-router', () => {
   const React = require('react');
@@ -29,7 +31,7 @@ jest.mock('@/constants/features', () => ({
   },
 }));
 jest.mock('react-native-calendars', () => ({ Calendar: () => null }));
-jest.mock('@/utils/alert', () => ({ Alert: { alert: jest.fn() } }));
+jest.mock('@/utils/alert', () => ({ Alert: { alert: (...a: unknown[]) => mockAlert(...a) } }));
 jest.mock('@/utils/network', () => ({ useReloadOnReconnect: jest.fn() }));
 jest.mock('@/stores/authStore', () => ({
   useAuthStore: (sel: (s: { isAuthenticated: boolean }) => unknown) => sel({ isAuthenticated: true }),
@@ -52,7 +54,7 @@ jest.mock('@/services/goalService', () => ({
     getGoals: (...a: unknown[]) => mockGetGoals(...a),
     createWeeklySessionsGoal: (...a: unknown[]) => mockCreateGoal(...a),
     updateGoal: jest.fn(),
-    deleteGoal: jest.fn(),
+    deleteGoal: (...a: unknown[]) => mockDeleteGoal(...a),
   },
 }));
 jest.mock('@/services/friendService', () => ({
@@ -64,6 +66,7 @@ jest.mock('@/services/notificationService', () => ({
 
 import HomeScreen from '@/app/(tabs)/index';
 import { queryClient } from '@/lib/queryClient';
+import { invalidateRecords } from '@/utils/recordsVersion';
 
 const DAILY = {
   totalWorkouts: 1,
@@ -92,7 +95,7 @@ it('섹션을 모두 그린다', async () => {
   expect(screen.getByText('최근 7일 목표를 정해볼까요?')).toBeTruthy();
   await waitFor(() => expect(screen.getByText('총 1개의 운동')).toBeTruthy());
   expect(screen.getByText('스쿼트')).toBeTruthy();
-  expect(screen.getByText('81%')).toBeTruthy();
+  expect(screen.getByLabelText('싱크로율 81%, 좋아요')).toBeTruthy(); // 색 말고 말로도 단계를 안다(#1549)
   expect(screen.getByText('운동 촬영 가이드')).toBeTruthy();
 });
 
@@ -117,10 +120,26 @@ it('일별 목록이 실패하면 다시 시도를 보이고, 누르면 다시 �
   await render(<HomeScreen />);
 
   await waitFor(() => expect(screen.getByText('운동 기록을 불러오지 못했어요.')).toBeTruthy());
-  expect(screen.queryByText('운동 기록이 없습니다')).toBeNull();
+  expect(screen.queryByText('운동 기록이 없어요')).toBeNull();
   fireEvent.press(screen.getByText('다시 시도'));
   await waitFor(() => expect(screen.getByText('총 1개의 운동')).toBeTruthy());
   expect(mockGetDaily).toHaveBeenCalledTimes(2);
+});
+
+it('기록이 바뀌면(운동 종료·삭제) 떠 있는 홈이 달력과 목록을 한 번씩 다시 받고, 받은 목록은 지우지 않는다', async () => {
+  const { reportService } = require('@/services/reportService');
+  await render(<HomeScreen />);
+  await waitFor(() => expect(screen.getByText('총 1개의 운동')).toBeTruthy());
+  await waitFor(() => expect(screen.getByText('77%')).toBeTruthy());
+  expect(mockGetDaily).toHaveBeenCalledTimes(1);
+  expect(reportService.getCalendar).toHaveBeenCalledTimes(1);
+
+  mockGetDaily.mockRejectedValueOnce({ response: { status: 500 } });
+  await act(async () => { invalidateRecords(); });
+  await waitFor(() => expect(screen.getByText('새로 불러오지 못해 전에 받은 기록을 보여드려요.')).toBeTruthy());
+  expect(screen.getByText('스쿼트')).toBeTruthy();
+  expect(mockGetDaily).toHaveBeenCalledTimes(2);
+  expect(reportService.getCalendar).toHaveBeenCalledTimes(2);
 });
 
 it('목표를 고르면 저장하고 진행 상황을 보인다', async () => {
@@ -144,4 +163,23 @@ it('통계를 받기 전에는 0일·0% 가 아니라 - 를 보인다', async ()
   expect(screen.getAllByText('-')).toHaveLength(3);
   expect(screen.queryByText('0일')).toBeNull();
   expect(screen.queryByText('0%')).toBeNull();
+});
+
+it('목표는 묻지 않고 지우고, «되돌리기» 로 같은 횟수를 되살린다', async () => {
+  const goal = { id: 1, goalType: 'WEEKLY_SESSIONS', currentValue: 1, targetValue: 4, status: 'IN_PROGRESS' };
+  mockGetGoals.mockResolvedValue({ data: [goal] });
+  mockDeleteGoal.mockResolvedValue({});
+  mockCreateGoal.mockResolvedValue({ data: { ...goal, id: 2 } });
+  await render(<HomeScreen />);
+
+  await waitFor(() => expect(screen.getByText('목표 삭제')).toBeTruthy());
+  await fireEvent.press(screen.getByText('목표 삭제'));
+  await waitFor(() => expect(screen.getByText('일주일 4회 목표를 지웠어요.')).toBeTruthy());
+  expect(mockAlert).not.toHaveBeenCalled();
+  expect(mockDeleteGoal).toHaveBeenCalledWith(1);
+
+  await fireEvent.press(screen.getByLabelText('목표 삭제 되돌리기'));
+  await waitFor(() => expect(screen.getByText('최근 7일 1 / 4회 완료')).toBeTruthy());
+  expect(mockCreateGoal).toHaveBeenCalledWith(4);
+  expect(screen.queryByText('되돌리기')).toBeNull();
 });

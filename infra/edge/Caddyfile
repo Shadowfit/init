@@ -95,6 +95,11 @@ api.{$SITE_DOMAIN} {
 	handle @admin {
 		respond 404
 	}
+	# AI→백엔드 콜백 — compose 네트워크 안에서만 쓴다. 내부 토큰 앞의 한 겹이다.
+	@internal path /internal /internal/* /internal;*
+	handle @internal {
+		respond 404
+	}
 	handle {
 		reverse_proxy shadowfit-backend:8080
 	}
@@ -103,7 +108,7 @@ api.{$SITE_DOMAIN} {
 ai.{$SITE_DOMAIN} {
 	import hide_server
 	# 지표는 밖에 내보내지 않는다(문서 38 C2: nginx `location /` 가 /metrics 까지 통과시키던 문제).
-	@internal path /metrics /metrics/*
+	@internal path /metrics /metrics/* /internal /internal/* /internal;*
 	respond @internal 404
 
 	# nginx-ai/default.conf 의 client_max_body_size 21m 과 같은 값. 앞단이 더 작으면 앱의 상한이 죽은 설정이 된다.

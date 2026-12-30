@@ -134,18 +134,18 @@ describe('안내 고르기', () => {
 describe('숫자판', () => {
   const base = {
     repCount: 12, rejectedCount: 0, justCounted: false, isLunge: false, lunge: null,
-    syncRate: 0, syncColor: '#fff', busy: false, onStop: jest.fn(),
+    syncRate: 0, busy: false, onStop: jest.fn(),
   };
 
   it('점수가 아직 없으면 0% 가 아니라 «측정 전», 있으면 퍼센트', async () => {
     const view = await render(<WorkoutPanel {...base} />);
-    expect(screen.getByLabelText('인정 횟수 12회')).toBeTruthy();
+    expect(screen.getByLabelText('센 횟수 12회')).toBeTruthy();
     expect(screen.getByText('측정 전')).toBeTruthy();
     expect(screen.queryByText('0%')).toBeNull();
-    expect(screen.queryByText(/미인정/)).toBeNull();
+    expect(screen.queryByText(/횟수 제외/)).toBeNull();
     await view.rerender(<WorkoutPanel {...base} syncRate={83} rejectedCount={2} />);
     expect(screen.getByText('83%')).toBeTruthy();
-    expect(screen.getByText('미인정 2')).toBeTruthy();
+    expect(screen.getByText('횟수 제외 2')).toBeTruthy();
   });
 
   it.each([[1, 320], [12, 320], [100, 320], [12, 390], [100, 390], [999, 412]])('횟수 %i 이 폭 %i 화면에서 잘리지 않는 크기다', (reps, width) => {
@@ -164,7 +164,7 @@ describe('숫자판', () => {
     expect(screen.getByText('왼쪽 5')).toBeTruthy();
     expect(screen.getByText('오른쪽 4')).toBeTruthy();
     expect(screen.queryByText('싱크로율')).toBeNull();
-    expect(screen.getByText('이전 3회는 좌우 정보 없이 복원되었습니다.')).toBeTruthy();
+    expect(screen.getByText('이전 3회는 좌우 정보 없이 이어 왔어요.')).toBeTruthy();
   });
 
   it('종료 처리 중에는 다시 눌리지 않는다', async () => {
@@ -203,7 +203,7 @@ describe('운동 화면', () => {
     await startWorkout();
     await runUntilSent();
 
-    expect(screen.getByLabelText('인정 횟수 3회')).toBeTruthy();
+    expect(screen.getByLabelText('센 횟수 3회')).toBeTruthy();
     expect(screen.getByText(reason)).toBeTruthy();
     await run(4200);
     expect(screen.queryByText(reason)).toBeNull();

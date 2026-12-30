@@ -63,11 +63,11 @@ export function prepareReference(cycle: ReferenceCycle): PreparedReference {
   const segAll = segmentsOf(all.map((s) => s.phase));
   const keep: number[] = [];
   all.forEach((s, i) => { if (s.t >= t0 - 1e-9 && s.t <= t1 + 1e-9) keep.push(i); });
-  if (keep.length < 4) throw new Error('기준 모션 샘플이 부족합니다');
+  if (keep.length < 4) throw new Error('기준 모션 샘플이 부족해요');
 
   // 서 있을 때의 높이는 창 밖(앞뒤 서 있는 구간)까지 포함한 한 사이클 전체에서 읽는다
   const fullFeats = all.map((s) => featuresFromJoints(s.joints, s.t));
-  if (fullFeats.some((f) => !f)) throw new Error('기준 모션의 특징을 계산하지 못했습니다');
+  if (fullFeats.some((f) => !f)) throw new Error('기준 모션의 특징을 계산하지 못했어요');
   const baselines = standingBaselines(fullFeats as FrameFeatures[]);
   const feats: FrameFeatures[] = [];
   const t: number[] = [], phases: string[] = [], segments: SegmentId[] = [];

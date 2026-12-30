@@ -15,11 +15,15 @@ import {
   type LucideIcon,
 } from '@/components/ui/icons';
 import { COLORS } from '@/constants/Colors';
-import { devWarn } from '@/utils/devLog';
+import Card from '@/components/ui/Card';
+import EmptyState from '@/components/ui/EmptyState';
+import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
+import { queryKeys } from '@/lib/queryClient';
+import { useFocusQuery } from '@/lib/useFocusQuery';
 import FriendStatusList from '@/components/social/FriendStatusList';
 import { friendService } from '@/services/friendService';
 import { notificationService } from '@/services/notificationService';
-import type { MemberAttendanceStatus } from '@/types/social';
 import { styles } from './styles';
 import { COMMUNITY_ENABLED } from '@/constants/features';
 
@@ -76,31 +80,26 @@ export function StatCard({ Icon, value, label, highlight }: {
   highlight?: boolean;
 }) {
   return (
-    <View style={[styles.statCard, highlight && styles.statCardHighlight]}>
+    <Card style={[styles.statCard, highlight && styles.statCardHighlight]} accessible accessibilityLabel={`${label} ${value === '-' ? '기록 없음' : value}`}>
       <Icon
         size={20}
-        color={highlight ? COLORS.primary : COLORS.textSecondary}
+        color={highlight ? COLORS.emphasis : COLORS.textSecondary}
         strokeWidth={2}
       />
       <Text style={[styles.statValue, highlight && styles.statValueHighlight]}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
-    </View>
+    </Card>
   );
 }
 
 /** 내 모임 친구 운동 현황 — GET /friends (오늘 완료 → 진행 중 → 기록 없음 순) */
 export function FriendsSection() {
   const router = useRouter();
-  const [friends, setFriends] = useState<MemberAttendanceStatus[]>([]);
   // 화면 포커스마다 재조회 (재촉·응원 뒤 돌아오면 최신 상태)
-  useFocusEffect(
-    useCallback(() => {
-      friendService
-        .getStatuses()
-        .then((res) => setFriends(res.data))
-        .catch((e) => devWarn('[friends] status=', e?.response?.status));
-    }, []),
-  );
+  const { data: friends, loading, failed, reload } = useFocusQuery({
+    queryKey: queryKeys.friendStatuses,
+    queryFn: () => friendService.getStatuses().then((res) => res.data),
+  });
 
   return (
     <View style={styles.friendsSection}>
@@ -113,15 +112,25 @@ export function FriendsSection() {
           <Text style={styles.friendsMore}>모임 보기</Text>
         </TouchableOpacity>
       </View>
-      <FriendStatusList
-        statuses={friends}
-        limit={3}
-        emptyText="모임에 참여하면 친구들의 운동 현황이 여기 보여요"
-      />
-      {friends.length > 3 && (
+      {failed && (
+        <LoadError
+          message={friends ? '새로 불러오지 못해 전에 받은 현황을 보여드려요.' : '친구들의 운동 현황을 불러오지 못했어요.'}
+          onRetry={reload}
+        />
+      )}
+      {loading && <Loading />}
+      {friends?.length === 0 && (
+        <EmptyState
+          title="아직 모임 친구가 없어요"
+          message="모임에 참여하면 친구들의 운동 현황이 여기 보여요"
+          action={{ label: '모임 만들기·참여하기', onPress: () => router.push('/(tabs)/groups') }}
+        />
+      )}
+      {!!friends?.length && <FriendStatusList statuses={friends} limit={3} />}
+      {friends && friends.length > 3 && (
         <TouchableOpacity accessibilityRole="button" style={styles.friendsAll} onPress={() => router.push('/(tabs)/groups')}>
           <Text style={styles.friendsAllText}>친구 {friends.length}명 전체 보기</Text>
-          <ChevronRight size={14} color={COLORS.primary} strokeWidth={2} />
+          <ChevronRight size={14} color={COLORS.action} strokeWidth={2} />
         </TouchableOpacity>
       )}
     </View>
@@ -131,7 +140,7 @@ export function FriendsSection() {
 function GuideItem({ Icon, text }: { Icon: LucideIcon; text: string }) {
   return (
     <View style={styles.guideItem}>
-      <Icon size={16} color={COLORS.primary} strokeWidth={2} />
+      <Icon size={16} color={COLORS.decor} strokeWidth={2} />
       <Text style={styles.guideText}>{text}</Text>
     </View>
   );
@@ -139,7 +148,7 @@ function GuideItem({ Icon, text }: { Icon: LucideIcon; text: string }) {
 
 export function ShootingGuide() {
   return (
-    <View style={styles.guideBox}>
+    <Card style={styles.guideBox}>
       <View style={styles.guideHeaderRow}>
         <Camera size={16} color={COLORS.text} strokeWidth={2} />
         <Text style={styles.guideHeader}>운동 촬영 가이드</Text>
@@ -148,6 +157,6 @@ export function ShootingGuide() {
       <GuideItem Icon={PersonStanding} text="머리부터 발목까지 담고 시작·종료 자세를 2초 유지" />
       <GuideItem Icon={Lightbulb} text="밝은 조명에서 관절이 선명하게 보이도록 촬영" />
       <GuideItem Icon={Ban} text="거울 반사, 무릎을 가리는 기구, 여러 사람이 보이는 환경은 피해주세요" />
-    </View>
+    </Card>
   );
 }

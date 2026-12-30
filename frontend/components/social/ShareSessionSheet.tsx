@@ -1,21 +1,12 @@
 import { useEffect, useState } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  TouchableOpacity,
-  TextInput,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-  Image,
-  ScrollView,
-  ActivityIndicator,
-} from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, StyleSheet, Image, Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { X, ImagePlus, Check, Users } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import Button from '@/components/ui/Button';
+import Dialog from '@/components/ui/Dialog';
+import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
 import { Alert } from '@/utils/alert';
 import { groupService } from '@/services/groupService';
 import type { Group } from '@/types/social';
@@ -54,14 +45,22 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
   const [caption, setCaption] = useState('');
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
     setCaption(defaultCaption);
     setPhoto(null);
+  }, [visible, sessionId, defaultCaption]);
+
+  // 모임 목록은 따로 받는다 — «다시 시도» 를 눌러도 적던 한마디와 사진은 그대로 둔다.
+  useEffect(() => {
+    if (!visible) return;
     setSelected(new Set());
     setLoading(true);
+    setLoadFailed(false);
     Promise.all([groupService.listMine(), groupService.getSharedGroupIds(sessionId)])
       .then(([g, s]) => {
         const done = new Set(s.data);
@@ -71,9 +70,9 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
         const open = g.data.filter((x) => !done.has(x.id));
         if (open.length === 1) setSelected(new Set([open[0].id]));
       })
-      .catch((e) => Alert.alert('불러오기 실패', e?.response?.data?.message ?? '모임 목록을 불러오지 못했어요.'))
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
-  }, [visible, sessionId, defaultCaption]);
+  }, [visible, sessionId, reloadKey]);
 
   const toggle = (id: number) => {
     if (shared.has(id)) return;
@@ -128,113 +127,104 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
     setShared((prev) => new Set([...prev, ...ok]));
     setSelected(new Set());
     if (failed.length) {
-      Alert.alert('일부 공유 실패', failed.join('\n'));
+      Alert.alert('일부를 공유하지 못했어요', failed.join('\n'));
     } else {
-      Alert.alert('공유 완료', '모임 피드에 운동 기록을 올렸어요 💪');
+      Alert.alert('공유 완료', '모임 피드에 운동 기록을 올렸어요');
       onShared?.(ok);
       onClose();
     }
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
-        <View style={styles.sheet}>
-          <View style={styles.header}>
-            <Text style={styles.title}>모임 피드에 공유하기</Text>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기" onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-              <X size={22} color={COLORS.textSecondary} strokeWidth={2} />
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView style={{ maxHeight: 520 }} contentContainerStyle={{ gap: SPACING.lg }} keyboardShouldPersistTaps="handled">
-            <View style={{ gap: SPACING.sm }}>
-              <Text style={styles.label}>공유할 모임</Text>
-              {loading ? (
-                <ActivityIndicator color={COLORS.primary} />
-              ) : groups.length === 0 ? (
-                <Text style={styles.empty}>아직 참여한 모임이 없어요. 모임 탭에서 만들거나 참여해보세요.</Text>
-              ) : (
-                groups.map((g) => {
-                  const isShared = shared.has(g.id);
-                  const isOn = selected.has(g.id);
-                  return (
-                    <TouchableOpacity
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: isOn || isShared, disabled: isShared }}
-                      key={g.id}
-                      style={[styles.groupRow, isOn && styles.groupRowOn, isShared && styles.groupRowDone]}
-                      onPress={() => toggle(g.id)}
-                      disabled={isShared}
-                      activeOpacity={0.8}
-                    >
-                      <Users size={18} color={isShared ? COLORS.textMuted : COLORS.primary} strokeWidth={2} />
-                      <Text style={[styles.groupName, isShared && styles.muted]} numberOfLines={1}>{g.name}</Text>
-                      {isShared ? (
-                        <Text style={styles.doneTag}>공유됨</Text>
-                      ) : (
-                        <View style={[styles.check, isOn && styles.checkOn]}>
-                          {isOn && <Check size={14} color={COLORS.black} strokeWidth={3} />}
-                        </View>
-                      )}
-                    </TouchableOpacity>
-                  );
-                })
-              )}
-            </View>
-
-            <View style={{ gap: SPACING.sm }}>
-              <Text style={styles.label}>사진 (선택)</Text>
-              {photo ? (
-                <View>
-                  <Image source={{ uri: photo.uri }} style={styles.preview} resizeMode="cover" />
-                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="사진 빼기" style={styles.removePhoto} onPress={() => setPhoto(null)}>
-                    <X size={16} color={COLORS.white} strokeWidth={2.5} />
-                  </TouchableOpacity>
-                </View>
-              ) : (
-                <TouchableOpacity accessibilityRole="button" style={styles.photoBtn} onPress={pickPhoto} activeOpacity={0.8}>
-                  <ImagePlus size={22} color={COLORS.primary} strokeWidth={2} />
-                  <Text style={styles.photoText}>사진 추가</Text>
+    <Dialog
+      visible={visible}
+      title="모임 피드에 공유하기"
+      onClose={onClose}
+      busy={sending}
+      footer={
+        <Button
+          title={selected.size > 1 ? `${selected.size}개 모임에 공유하기` : '공유하기'}
+          loading={sending}
+          disabled={selected.size === 0}
+          onPress={submit}
+        />
+      }
+    >
+      <View style={{ gap: SPACING.lg }}>
+        <View style={{ gap: SPACING.sm }}>
+          <Text style={styles.label}>공유할 모임</Text>
+          {loading ? (
+            <Loading />
+          ) : loadFailed ? (
+            // «모임이 없어요» 와 구분한다 — 예전에는 알림창을 닫으면 모임이 없는 것처럼 보였다
+            <LoadError message="모임 목록을 불러오지 못했어요." onRetry={() => setReloadKey((n) => n + 1)} />
+          ) : groups.length === 0 ? (
+            <Text style={styles.empty}>아직 참여한 모임이 없어요. 모임 탭에서 만들거나 참여해보세요.</Text>
+          ) : (
+            groups.map((g) => {
+              const isShared = shared.has(g.id);
+              const isOn = selected.has(g.id);
+              return (
+                <TouchableOpacity
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: isOn || isShared, disabled: isShared }}
+                  key={g.id}
+                  style={[styles.groupRow, isOn && styles.groupRowOn, isShared && styles.groupRowDone]}
+                  onPress={() => toggle(g.id)}
+                  disabled={isShared}
+                  activeOpacity={0.8}
+                >
+                  <Users size={18} color={isShared ? COLORS.textMuted : COLORS.decor} strokeWidth={2} />
+                  <Text style={[styles.groupName, isShared && styles.muted]} numberOfLines={1}>{g.name}</Text>
+                  {isShared ? (
+                    <Text style={styles.doneTag}>공유됨</Text>
+                  ) : (
+                    <View style={[styles.check, isOn && styles.checkOn]}>
+                      {isOn && <Check size={14} color={COLORS.onSelected} strokeWidth={3} />}
+                    </View>
+                  )}
                 </TouchableOpacity>
-              )}
-            </View>
-
-            <View style={{ gap: SPACING.sm }}>
-              <Text style={styles.label}>한마디</Text>
-              <TextInput
-                accessibilityLabel="한마디"
-                style={styles.input}
-                value={caption}
-                onChangeText={(t) => setCaption(t.slice(0, CAPTION_MAX))}
-                placeholder="오늘 운동 어땠나요?"
-                placeholderTextColor={COLORS.textPlaceholder}
-                selectionColor={COLORS.primary}
-                multiline
-                maxLength={CAPTION_MAX}
-              />
-              <Text style={styles.notice}>모임에는 운동 종목 · 횟수 · 운동 시간만 보여요. 싱크로율은 공개되지 않아요.</Text>
-            </View>
-          </ScrollView>
-
-          <Button
-            title={selected.size > 1 ? `${selected.size}개 모임에 공유하기` : '공유하기'}
-            loading={sending}
-            disabled={selected.size === 0}
-            onPress={submit}
-            style={{ marginTop: SPACING.lg }}
-          />
+              );
+            })
+          )}
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+        <View style={{ gap: SPACING.sm }}>
+          <Text style={styles.label}>사진 (선택)</Text>
+          {photo ? (
+            <View>
+              <Image source={{ uri: photo.uri }} style={styles.preview} resizeMode="cover" />
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="사진 빼기" style={styles.removePhoto} onPress={() => setPhoto(null)}>
+                <X size={16} color={COLORS.white} strokeWidth={2.5} />
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <TouchableOpacity accessibilityRole="button" style={styles.photoBtn} onPress={pickPhoto} activeOpacity={0.8}>
+              <ImagePlus size={22} color={COLORS.decor} strokeWidth={2} />
+              <Text style={styles.photoText}>사진 추가</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+        <View style={{ gap: SPACING.sm }}>
+          <Text style={styles.label}>한마디</Text>
+          <TextInput
+            accessibilityLabel="한마디"
+            style={styles.input}
+            value={caption}
+            onChangeText={(t) => setCaption(t.slice(0, CAPTION_MAX))}
+            placeholder="오늘 운동 어땠나요?"
+            placeholderTextColor={COLORS.textPlaceholder}
+            selectionColor={COLORS.action}
+            multiline
+            maxLength={CAPTION_MAX}
+          />
+          <Text style={styles.notice}>모임에는 운동 종목 · 횟수 · 운동 시간만 보여요. 싱크로율은 공개되지 않아요.</Text>
+        </View>
+      </View>
+    </Dialog>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: COLORS.overlay, justifyContent: 'center', paddingHorizontal: SPACING.xl },
-  sheet: { backgroundColor: COLORS.surface, borderRadius: RADIUS.xl, borderWidth: 1, borderColor: COLORS.cardBorder, padding: SPACING.xl },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.lg },
-  title: { fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.text },
   label: { fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.text },
   empty: { fontSize: FONT_SIZE.sm, color: COLORS.textMuted },
   groupRow: {
@@ -242,18 +232,18 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder,
     paddingHorizontal: SPACING.lg, paddingVertical: SPACING.md,
   },
-  groupRowOn: { borderColor: COLORS.primary },
+  groupRowOn: { borderColor: COLORS.selected },
   groupRowDone: { opacity: 0.6 },
   groupName: { flex: 1, fontSize: FONT_SIZE.md, fontWeight: '600', color: COLORS.text },
   muted: { color: COLORS.textMuted },
   doneTag: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.textMuted },
   check: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: COLORS.textMuted, alignItems: 'center', justifyContent: 'center' },
-  checkOn: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  checkOn: { backgroundColor: COLORS.selected, borderColor: COLORS.selected },
   photoBtn: {
-    height: 96, borderRadius: RADIUS.md, borderWidth: 1, borderStyle: 'dashed', borderColor: COLORS.primary,
-    backgroundColor: COLORS.primaryDim, alignItems: 'center', justifyContent: 'center', gap: 6,
+    height: 96, borderRadius: RADIUS.md, borderWidth: 1, borderStyle: 'dashed', borderColor: COLORS.action,
+    backgroundColor: COLORS.decorSurface, alignItems: 'center', justifyContent: 'center', gap: 6,
   },
-  photoText: { fontSize: FONT_SIZE.sm, fontWeight: '600', color: COLORS.primary },
+  photoText: { fontSize: FONT_SIZE.sm, fontWeight: '600', color: COLORS.action },
   preview: { width: '100%', aspectRatio: 4 / 3, borderRadius: RADIUS.md, backgroundColor: COLORS.card },
   removePhoto: {
     position: 'absolute', top: SPACING.sm, right: SPACING.sm, width: 30, height: 30, borderRadius: 15,

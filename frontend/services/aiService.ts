@@ -29,14 +29,14 @@ function resolveAiBaseUrl(): string {
     // 릴리스: 주입된 값만 쓴다. 개발 호스트 추론으로 **떨어지지 않는다**.
     if (!override) {
       aiConfigError =
-        'AI 서버 주소가 설정되지 않았습니다 (EXPO_PUBLIC_AI_BASE_URL). 빌드 설정을 확인해 주세요.';
+        'AI 서버 주소가 설정되지 않았어요 (EXPO_PUBLIC_AI_BASE_URL). 빌드 설정을 확인해 주세요.';
       return '';
     }
     if (!override.startsWith('https://')) {
       // http 로 주입해도 ATS·cleartext 정책이 막는다. 여기서 걸러야 「왜 안 붙지」가 아니라
       // 「주소가 https 가 아니다」로 보인다.
       aiConfigError =
-        'AI 서버 주소가 https 가 아닙니다 (EXPO_PUBLIC_AI_BASE_URL). 평문 HTTP 는 앱에서 차단됩니다.';
+        'AI 서버 주소가 https 가 아니에요 (EXPO_PUBLIC_AI_BASE_URL). 평문 HTTP 는 앱에서 차단돼요.';
       return '';
     }
     return override;

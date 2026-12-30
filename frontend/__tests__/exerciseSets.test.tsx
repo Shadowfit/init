@@ -260,7 +260,7 @@ describe('운동 화면의 세트와 휴식', () => {
     start({});
     await startWorkout();
     await rep(3);
-    expect(screen.getByLabelText('인정 횟수 3회')).toBeTruthy();
+    expect(screen.getByLabelText('센 횟수 3회')).toBeTruthy();
     expect(screen.queryByTestId('workout-rest')).toBeNull();
     expect(said()).toEqual(['3회']);
   });

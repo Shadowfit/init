@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -14,9 +13,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Button from '@/components/ui/Button';
 import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
 import { ChevronLeft } from '@/components/ui/icons';
 import { errorText, formatFeedTime } from '@/components/group/screen/groupText';
 import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
+import Card from '@/components/ui/Card';
 import { queryClient, queryKeys } from '@/lib/queryClient';
 import { useFocusQuery } from '@/lib/useFocusQuery';
 import { inquiryService } from '@/services/inquiryService';
@@ -102,7 +103,7 @@ export default function InquiryScreen() {
         {failed && !items ? (
           <LoadError message="문의 내역을 불러오지 못했어요." onRetry={reload} />
         ) : !items ? (
-          <ActivityIndicator color={COLORS.primary} style={{ marginTop: SPACING.xxxl }} />
+          <Loading style={{ marginTop: SPACING.lg }} />
         ) : (
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             {showForm ? (
@@ -153,10 +154,10 @@ export default function InquiryScreen() {
 
             {items.length > 0 && <Text style={styles.section} accessibilityRole="header">내 문의</Text>}
             {items.map((i) => (
-              <View key={i.id} style={styles.card}>
+              <Card key={i.id} style={styles.card}>
                 <View style={styles.cardHead}>
                   <Text style={styles.meta}>{LABEL[i.category] ?? '기타'} · {formatFeedTime(i.createdAt)}</Text>
-                  <Text style={[styles.state, i.answer && styles.stateOn]}>
+                  <Text style={[styles.state, i.answer && (i.unread ? styles.stateNew : styles.stateOn)]}>
                     {i.unread ? '새 답변' : i.answer ? '답변 완료' : '답변 대기'}
                   </Text>
                 </View>
@@ -167,7 +168,7 @@ export default function InquiryScreen() {
                     <Text style={styles.body}>{i.answer}</Text>
                   </View>
                 )}
-              </View>
+              </Card>
             ))}
 
             {SUPPORT_EMAIL && (
@@ -187,7 +188,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: SPACING.xl, paddingVertical: SPACING.md,
   },
-  title: { fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.text },
+  title: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text },
   content: { paddingHorizontal: SPACING.xxl, paddingTop: SPACING.sm, paddingBottom: SPACING.xxxl },
   label: { fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.text, marginBottom: SPACING.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm, marginBottom: SPACING.lg },
@@ -195,24 +196,22 @@ const styles = StyleSheet.create({
     minHeight: 44, justifyContent: 'center', paddingHorizontal: SPACING.lg, borderRadius: RADIUS.full,
     borderWidth: 1, borderColor: COLORS.cardBorder, backgroundColor: COLORS.card,
   },
-  chipOn: { borderColor: COLORS.primary, backgroundColor: COLORS.primaryDim },
+  chipOn: { borderColor: COLORS.selected, backgroundColor: COLORS.selectedSurface },
   chipText: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, fontWeight: '600' },
-  chipTextOn: { color: COLORS.primary },
+  chipTextOn: { color: COLORS.selected },
   input: {
     minHeight: 160, padding: SPACING.lg, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder,
     backgroundColor: COLORS.card, color: COLORS.text, fontSize: FONT_SIZE.md, lineHeight: 22,
   },
   hintRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: SPACING.sm, marginBottom: SPACING.lg },
   hint: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary },
-  section: { fontSize: FONT_SIZE.md, fontWeight: '800', color: COLORS.text, marginTop: SPACING.xxl, marginBottom: SPACING.md },
-  card: {
-    padding: SPACING.lg, marginBottom: SPACING.md, backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder,
-  },
+  section: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text, marginTop: SPACING.xxl, marginBottom: SPACING.md },
+  card: { marginBottom: SPACING.md },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: SPACING.sm, marginBottom: SPACING.sm },
   meta: { flexShrink: 1, fontSize: FONT_SIZE.xs, color: COLORS.textSecondary },
   state: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.textSecondary },
-  stateOn: { color: COLORS.primary },
+  stateOn: { color: COLORS.good },
+  stateNew: { color: COLORS.highlight },
   body: { fontSize: FONT_SIZE.sm, lineHeight: 21, color: COLORS.text },
   answer: { marginTop: SPACING.md, paddingTop: SPACING.md, borderTopWidth: 1, borderTopColor: COLORS.cardBorder, gap: SPACING.xs },
 });

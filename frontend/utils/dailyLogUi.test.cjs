@@ -15,11 +15,14 @@ const RN = {
   View: host('View'), Text: host('Text'), TextInput: host('TextInput'), TouchableOpacity: host('TouchableOpacity'),
   KeyboardAvoidingView: host('KeyboardAvoidingView'), ActivityIndicator: host('ActivityIndicator'),
   Modal: (p) => (p.visible ? React.createElement('Modal', p, p.children) : null),
+  ScrollView: host('ScrollView'),
+  AccessibilityInfo: { isReduceMotionEnabled: async () => false, addEventListener: () => ({ remove() {} }) },
   Platform: { OS: 'ios' }, StyleSheet: { create: (s) => s },
 };
 const origLoad = Module._load;
 Module._load = function (request, ...rest) {
   if (request === 'react-native') return RN;
+  if (request === '@/components/ui/icons') return new Proxy({}, { get: (_, name) => host(String(name)) }); // 그림은 네이티브 svg 라 이름만 남긴다
   if (request.startsWith('@/')) return origLoad.call(this, path.join(ROOT, request.slice(2)), ...rest);
   return origLoad.call(this, request, ...rest);
 };

@@ -501,7 +501,7 @@ N=1로는 부족하고 N=3이면 처리할 수 있는 지점을 찾고, 이를 N
 ```
 
 - **RPC**: `ExerciseService.SavePoseDataBatch(PoseDataBatchRequest)` ([`backend/src/main/proto/exercise.proto`](../../proto/exercise.proto) L20).
-- **인증**: [`InternalAuthInterceptor`](../../backend/src/main/java/com/shadowfit/global/config/InternalAuthInterceptor.java)가 `Authorization: Bearer <internal.api.token>` 메타데이터를 검사합니다. 스크립트가 이 헤더를 붙이면 통과합니다.
+- **인증**: `InternalAuthInterceptor`(ADR-0015 전환으로 없어짐)가 `Authorization: Bearer <internal.api.token>` 메타데이터를 검사합니다. 스크립트가 이 헤더를 붙이면 통과합니다.
 - **전제조건**: [`PoseDataService.savePoseDataBatch`](../../backend/src/main/java/com/shadowfit/service/exercise/PoseDataService.java)가 `sessionRepository.findById(sessionId)`로 세션을 먼저 조회하므로 **세션 행이 미리 있어야 합니다**(REST `POST /sessions` 또는 DB 직접 seed).
 - **관련 콜백**: `ReportFeedbackBatch`(BT-SET), `CompleteAnalysis`, `StopAnalysis` — 실제 세션 흐름을 재현할 때 함께 씁니다.
 
@@ -769,5 +769,5 @@ y는 정규화 좌표라 **1.0이 화면 아래 끝**입니다. 하체 3부위�
 - [`./ai-backend-coupling.md`](./ai-backend-coupling.md) — 분기 D(session_state 외부화 = AI 수평 확장 전제), 분기 H2(프론트 직결)
 - [`../tasks/25-portfolio-strategy.md`](../tasks/25-portfolio-strategy.md) — 깊이 트랙(A 대표 + C 보조), 수치 개선 패키지
 - [`../../backend/src/main/proto/exercise.proto`](../../proto/exercise.proto) — gRPC 계약(SavePoseDataBatch 등)
-- [`../../backend/src/main/java/com/shadowfit/global/config/InternalAuthInterceptor.java`](../../backend/src/main/java/com/shadowfit/global/config/InternalAuthInterceptor.java) — 내부 서비스 인증(Bearer)
+- `InternalAuthInterceptor.java`(ADR-0015 전환으로 없어짐) — 내부 서비스 인증(Bearer)
 - [`../../backend/src/main/java/com/shadowfit/service/exercise/PoseDataService.java`](../../backend/src/main/java/com/shadowfit/service/exercise/PoseDataService.java) — 적재 경로, 세션 전제조건, R 측정 지점

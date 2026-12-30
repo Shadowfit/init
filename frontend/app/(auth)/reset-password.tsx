@@ -72,7 +72,7 @@ export default function ResetPasswordScreen() {
     const next: Errors = {};
     if (!/^\d{6}$/.test(code)) next.code = '메일로 받은 숫자 6자리를 입력해주세요';
     if (password.length < 6) next.password = '6자 이상 입력해주세요';
-    if (password !== confirm) next.confirm = '비밀번호가 일치하지 않습니다';
+    if (password !== confirm) next.confirm = '비밀번호가 서로 달라요';
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { paddingHorizontal: SPACING.lg, paddingVertical: SPACING.md },
   content: { paddingHorizontal: SPACING.xxl, paddingBottom: SPACING.xxxl },
-  title: { color: COLORS.text, fontSize: FONT_SIZE.title, fontWeight: '800' },
+  title: { color: COLORS.text, fontSize: FONT_SIZE.title, fontWeight: '700' },
   lead: {
     color: COLORS.textSecondary,
     fontSize: FONT_SIZE.sm,

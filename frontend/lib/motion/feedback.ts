@@ -65,14 +65,14 @@ function rulesFrom(s: Stats): FeedbackItem[] {
     items.push({
       id: 'knee-bottom', kind: 'depth', severity: 'check', segment: 'bottom', joints: s.kneeJoints,
       text: kd > 0
-        ? `${prefix}최저점에서 ${kneeName} 각도가 기준 동작보다 약 ${r0(Math.abs(kd))}° 큽니다 (사용자 ${r0(s.knee.user)}° · 기준 ${r0(s.knee.ref)}°). 기준보다 덜 굽힌 동작입니다.`
-        : `${prefix}최저점에서 ${kneeName} 각도가 기준 동작보다 약 ${r0(Math.abs(kd))}° 작습니다 (사용자 ${r0(s.knee.user)}° · 기준 ${r0(s.knee.ref)}°). 기준보다 더 깊게 굽힌 동작입니다.`,
+        ? `${prefix}최저점에서 ${kneeName} 각도가 기준 동작보다 약 ${r0(Math.abs(kd))}° 커요 (사용자 ${r0(s.knee.user)}° · 기준 ${r0(s.knee.ref)}°). 기준보다 덜 굽힌 동작이에요.`
+        : `${prefix}최저점에서 ${kneeName} 각도가 기준 동작보다 약 ${r0(Math.abs(kd))}° 작아요 (사용자 ${r0(s.knee.user)}° · 기준 ${r0(s.knee.ref)}°). 기준보다 더 깊게 굽힌 동작이에요.`,
       evidence: { user: s.knee.user, ref: s.knee.ref, delta: kd },
     });
   } else {
     items.push({
       id: 'knee-bottom', kind: 'depth', severity: 'info', segment: 'bottom', joints: s.kneeJoints,
-      text: `${prefix}최저점에서 ${kneeName} 각도가 기준 동작과 비슷합니다 (차이 ${r0(Math.abs(kd))}°).`,
+      text: `${prefix}최저점에서 ${kneeName} 각도가 기준 동작과 비슷해요 (차이 ${r0(Math.abs(kd))}°).`,
       evidence: { user: s.knee.user, ref: s.knee.ref, delta: kd },
     });
   }
@@ -82,8 +82,8 @@ function rulesFrom(s: Stats): FeedbackItem[] {
     items.push({
       id: 'hip-bottom', kind: 'hip', severity: 'check', segment: 'bottom', joints: s.hipJoints,
       text: hd > 0
-        ? `${prefix}최저점에서 고관절 각도가 기준 동작보다 약 ${r0(Math.abs(hd))}° 큽니다 (사용자 ${r0(s.hip.user)}° · 기준 ${r0(s.hip.ref)}°). 엉덩이를 기준만큼 접지 않았습니다.`
-        : `${prefix}최저점에서 고관절 각도가 기준 동작보다 약 ${r0(Math.abs(hd))}° 작습니다 (사용자 ${r0(s.hip.user)}° · 기준 ${r0(s.hip.ref)}°). 엉덩이를 기준보다 더 접었습니다.`,
+        ? `${prefix}최저점에서 고관절 각도가 기준 동작보다 약 ${r0(Math.abs(hd))}° 커요 (사용자 ${r0(s.hip.user)}° · 기준 ${r0(s.hip.ref)}°). 엉덩이를 기준만큼 접지 않았어요.`
+        : `${prefix}최저점에서 고관절 각도가 기준 동작보다 약 ${r0(Math.abs(hd))}° 작아요 (사용자 ${r0(s.hip.user)}° · 기준 ${r0(s.hip.ref)}°). 엉덩이를 기준보다 더 접었어요.`,
       evidence: { user: s.hip.user, ref: s.hip.ref, delta: hd },
     });
   }
@@ -92,19 +92,19 @@ function rulesFrom(s: Stats): FeedbackItem[] {
   if (td >= T.trunkDeg) {
     items.push({
       id: 'trunk', kind: 'trunk', severity: 'check', joints: ['lShoulder', 'rShoulder'],
-      text: `${prefix}상체가 기준 동작보다 앞으로 기울어지는 경향이 있습니다 (서 있을 때보다 최대 사용자 ${r0(s.trunk.user)}° · 기준 ${r0(s.trunk.ref)}° 더 숙임, 약 ${r0(td)}° 차이).`,
+      text: `${prefix}상체가 기준 동작보다 앞으로 기울어지는 경향이 있어요 (서 있을 때보다 최대 사용자 ${r0(s.trunk.user)}° · 기준 ${r0(s.trunk.ref)}° 더 숙임, 약 ${r0(td)}° 차이).`,
       evidence: { user: s.trunk.user, ref: s.trunk.ref, delta: td },
     });
   } else if (td <= -T.trunkDeg) {
     items.push({
       id: 'trunk', kind: 'trunk', severity: 'check', joints: ['lShoulder', 'rShoulder'],
-      text: `${prefix}상체를 기준 동작보다 더 세운 채 수행했습니다 (서 있을 때보다 최대 사용자 ${r0(s.trunk.user)}° · 기준 ${r0(s.trunk.ref)}° 더 숙임, 약 ${r0(Math.abs(td))}° 차이).`,
+      text: `${prefix}상체를 기준 동작보다 더 세운 채 움직였어요 (서 있을 때보다 최대 사용자 ${r0(s.trunk.user)}° · 기준 ${r0(s.trunk.ref)}° 더 숙임, 약 ${r0(Math.abs(td))}° 차이).`,
       evidence: { user: s.trunk.user, ref: s.trunk.ref, delta: td },
     });
   } else {
     items.push({
       id: 'trunk', kind: 'trunk', severity: 'info', joints: ['lShoulder', 'rShoulder'],
-      text: `${prefix}상체 숙임이 기준 동작과 비슷합니다 (서 있을 때 대비 최대 숙임 차이 ${r0(Math.abs(td))}°).`,
+      text: `${prefix}상체 숙임이 기준 동작과 비슷해요 (서 있을 때 대비 최대 숙임 차이 ${r0(Math.abs(td))}°).`,
       evidence: { user: s.trunk.user, ref: s.trunk.ref, delta: td },
     });
   }
@@ -117,13 +117,13 @@ function rulesFrom(s: Stats): FeedbackItem[] {
     if (ratio >= T.slowRatio) {
       items.push({
         id: `timing-${seg.id}`, kind: 'timing', severity: 'check', segment: seg.id, joints: [],
-        text: `${prefix}${label}을 시범 모션보다 느리게 수행했습니다 (${r1(seg.userSec)}초 · 시범 ${r1(seg.refSec)}초).`,
+        text: `${prefix}${label}을 시범 모션보다 느리게 움직였어요 (${r1(seg.userSec)}초 · 시범 ${r1(seg.refSec)}초).`,
         evidence: { userSec: seg.userSec, refSec: seg.refSec, ratio },
       });
     } else if (ratio <= T.fastRatio) {
       items.push({
         id: `timing-${seg.id}`, kind: 'timing', severity: 'check', segment: seg.id, joints: [],
-        text: `${prefix}${label}을 시범 모션보다 빠르게 수행했습니다 (${r1(seg.userSec)}초 · 시범 ${r1(seg.refSec)}초).`,
+        text: `${prefix}${label}을 시범 모션보다 빠르게 움직였어요 (${r1(seg.userSec)}초 · 시범 ${r1(seg.refSec)}초).`,
         evidence: { userSec: seg.userSec, refSec: seg.refSec, ratio },
       });
     }
