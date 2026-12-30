@@ -15,11 +15,14 @@ import {
   type LucideIcon,
 } from '@/components/ui/icons';
 import { COLORS } from '@/constants/Colors';
-import { devWarn } from '@/utils/devLog';
+import EmptyState from '@/components/ui/EmptyState';
+import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
+import { queryKeys } from '@/lib/queryClient';
+import { useFocusQuery } from '@/lib/useFocusQuery';
 import FriendStatusList from '@/components/social/FriendStatusList';
 import { friendService } from '@/services/friendService';
 import { notificationService } from '@/services/notificationService';
-import type { MemberAttendanceStatus } from '@/types/social';
 import { styles } from './styles';
 import { COMMUNITY_ENABLED } from '@/constants/features';
 
@@ -91,16 +94,11 @@ export function StatCard({ Icon, value, label, highlight }: {
 /** 내 모임 친구 운동 현황 — GET /friends (오늘 완료 → 진행 중 → 기록 없음 순) */
 export function FriendsSection() {
   const router = useRouter();
-  const [friends, setFriends] = useState<MemberAttendanceStatus[]>([]);
   // 화면 포커스마다 재조회 (재촉·응원 뒤 돌아오면 최신 상태)
-  useFocusEffect(
-    useCallback(() => {
-      friendService
-        .getStatuses()
-        .then((res) => setFriends(res.data))
-        .catch((e) => devWarn('[friends] status=', e?.response?.status));
-    }, []),
-  );
+  const { data: friends, loading, failed, reload } = useFocusQuery({
+    queryKey: queryKeys.friendStatuses,
+    queryFn: () => friendService.getStatuses().then((res) => res.data),
+  });
 
   return (
     <View style={styles.friendsSection}>
@@ -113,12 +111,22 @@ export function FriendsSection() {
           <Text style={styles.friendsMore}>모임 보기</Text>
         </TouchableOpacity>
       </View>
-      <FriendStatusList
-        statuses={friends}
-        limit={3}
-        emptyText="모임에 참여하면 친구들의 운동 현황이 여기 보여요"
-      />
-      {friends.length > 3 && (
+      {failed && (
+        <LoadError
+          message={friends ? '새로 불러오지 못해 전에 받은 현황을 보여드려요.' : '친구들의 운동 현황을 불러오지 못했어요.'}
+          onRetry={reload}
+        />
+      )}
+      {loading && <Loading />}
+      {friends?.length === 0 && (
+        <EmptyState
+          title="아직 모임 친구가 없어요"
+          message="모임에 참여하면 친구들의 운동 현황이 여기 보여요"
+          action={{ label: '모임 만들기·참여하기', onPress: () => router.push('/(tabs)/groups') }}
+        />
+      )}
+      {!!friends?.length && <FriendStatusList statuses={friends} limit={3} />}
+      {friends && friends.length > 3 && (
         <TouchableOpacity accessibilityRole="button" style={styles.friendsAll} onPress={() => router.push('/(tabs)/groups')}>
           <Text style={styles.friendsAllText}>친구 {friends.length}명 전체 보기</Text>
           <ChevronRight size={14} color={COLORS.action} strokeWidth={2} />

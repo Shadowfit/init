@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Alert } from '@/utils/alert';
 import { Flame } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
+import EmptyState from '@/components/ui/EmptyState';
+import { queryClient, queryKeys } from '@/lib/queryClient';
+import { useFocusQuery } from '@/lib/useFocusQuery';
 import { friendService } from '@/services/friendService';
 import type { MemberAttendanceStatus } from '@/types/social';
 import { errorShape } from '@/utils/apiError';
@@ -45,42 +47,33 @@ interface FriendStatusListProps {
  * 응원 한마디는 여기가 아니라 모임 피드의 공유 글에 단다.
  */
 export default function FriendStatusList({ statuses, emptyText = '아직 모임 친구가 없어요', limit, meId }: FriendStatusListProps) {
-  // 오늘 이미 재촉한 사람 — 버튼을 «재촉함» 으로 잠근다. 서버 기록에서 채우므로 다른 화면에 갔다 와도 유지된다.
-  // statuses 는 부모가 화면 포커스마다 새로 받아오므로, 그때마다 같이 다시 묻는다.
-  const [nudged, setNudged] = useState<Set<number>>(new Set());
-
-  useEffect(() => {
-    let alive = true;
-    friendService
-      .getNudgedToday()
-      .then((res) => alive && setNudged(new Set(res.data)))
-      .catch(() => {
-        // 못 받아와도 서버가 두 번째 재촉을 409 로 막는다 — 버튼만 덜 정확할 뿐
-      });
-    return () => {
-      alive = false;
-    };
-  }, [statuses]);
+  // 오늘 이미 재촉한 사람 — 버튼을 «재촉함» 으로 잠근다. 홈과 모임 상세가 같은 캐시를 쓰므로 한쪽에서 재촉하면 다른 쪽도 잠긴다.
+  // 못 받아와도 서버가 두 번째 재촉을 409 로 막는다 — 버튼만 덜 정확할 뿐이라 실패는 알리지 않는다.
+  const { data: nudged = [] } = useFocusQuery({
+    queryKey: queryKeys.nudgedToday,
+    queryFn: () => friendService.getNudgedToday().then((res) => res.data),
+    enabled: statuses.length > 0,
+  });
+  const markNudged = (id: number) =>
+    queryClient.setQueryData<number[]>(queryKeys.nudgedToday, (old = []) => (old.includes(id) ? old : [...old, id]));
 
   const shown = limit ? statuses.slice(0, limit) : statuses;
 
   const handleNudge = async (target: MemberAttendanceStatus) => {
     try {
       await friendService.nudge(target.memberId);
-      setNudged((prev) => new Set(prev).add(target.memberId));
-      Alert.alert('재촉 완료', `${target.username}님에게 재촉을 보냈어요 🔥`);
+      markNudged(target.memberId);
+      // 버튼이 «재촉함» 으로 바뀌는 것이 결과다 — 알림창으로 또 막지 않는다(#1494).
     } catch (caught) {
       const e = errorShape(caught);
-      if (isConflict(e)) setNudged((prev) => new Set(prev).add(target.memberId));
+      if (isConflict(e)) markNudged(target.memberId);
       Alert.alert('재촉을 보내지 못했어요', errorMessage(e, '재촉을 보내지 못했어요. 잠시 후 다시 시도해주세요.'));
     }
   };
 
   if (shown.length === 0) {
     return (
-      <View style={styles.emptyCard}>
-        <Text style={styles.emptyText}>{emptyText}</Text>
-      </View>
+      <EmptyState title={emptyText} />
     );
   }
 
@@ -89,7 +82,7 @@ export default function FriendStatusList({ statuses, emptyText = '아직 모임 
       {shown.map((s, i) => {
         const label = statusLabel(s);
         const isMe = meId != null && s.memberId === meId;
-        const alreadyNudged = nudged.has(s.memberId);
+        const alreadyNudged = nudged.includes(s.memberId);
         return (
           <View key={s.memberId} style={[styles.row, i < shown.length - 1 && styles.rowDivider]}>
             <View style={styles.avatar}>
@@ -109,7 +102,7 @@ export default function FriendStatusList({ statuses, emptyText = '아직 모임 
                 disabled={alreadyNudged}
                 activeOpacity={0.8}
               >
-                <Text style={[styles.nudgeText, alreadyNudged && styles.nudgeTextDone]}>
+                <Text style={[styles.nudgeText, alreadyNudged && styles.nudgeTextDone]} accessibilityLiveRegion="polite">
                   {alreadyNudged ? '재촉함' : '재촉하기'}
                 </Text>
                 {!alreadyNudged && <Flame size={14} color={COLORS.onAction} strokeWidth={2.25} fill={COLORS.onAction} />}
@@ -130,15 +123,6 @@ const styles = StyleSheet.create({
     borderColor: COLORS.cardBorder,
     paddingHorizontal: SPACING.lg,
   },
-  emptyCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    padding: SPACING.lg,
-    alignItems: 'center',
-  },
-  emptyText: { fontSize: FONT_SIZE.sm, color: COLORS.textMuted },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: SPACING.md, gap: SPACING.md },
   rowDivider: { borderBottomWidth: 1, borderBottomColor: COLORS.divider },
   avatar: {

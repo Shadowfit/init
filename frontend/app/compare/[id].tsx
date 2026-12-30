@@ -22,10 +22,6 @@ function fmtMetric(m: Pick<MetricSummary, 'unit'>, v: number): string {
   return m.unit === '°' ? `${Math.round(v)}°` : `${Math.round(v * 100)}%p`;
 }
 
-function scoreColor(score: number): string {
-  return score >= 75 ? COLORS.syncHigh : score >= 50 ? COLORS.syncMid : COLORS.syncLow;
-}
-
 /** 3D 운동 비교 — 기준 시범 모션과 내 동작을 DTW 로 정렬해 함께 보여 주고, 어디가 얼마나 다른지 알려준다. */
 export default function CompareScreen() {
   const router = useRouter();
@@ -120,7 +116,8 @@ export default function CompareScreen() {
         {comparison && comparison.similarity != null ? (
           <View style={styles.card}>
             <View style={styles.scoreRow}>
-              <Text style={[styles.score, { color: scoreColor(comparison.similarity) }]}>{comparison.similarity}점</Text>
+              {/* 싱크로율이 아니다 — 앱이 기준 시범과 견준 유사도라 싱크로율의 색·말을 쓰지 않는다(#1549) */}
+              <Text style={styles.score}>{comparison.similarity}점</Text>
               <View style={{ flex: 1 }}>
                 <Text style={styles.cardTitle}>기준 시범 대비 동작 유사도</Text>
                 <Text style={styles.muted}>{comparison.analyzed}회 분석{comparison.reps.length > comparison.analyzed ? ` · ${comparison.reps.length - comparison.analyzed}회 제외` : ''}</Text>
@@ -300,7 +297,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.cardBorder, borderRadius: RADIUS.md, padding: SPACING.lg, marginTop: SPACING.md, gap: 6 },
   cardTitle: { color: COLORS.text, fontSize: FONT_SIZE.md, fontWeight: '700' },
   scoreRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.lg },
-  score: { fontSize: 44, fontWeight: '800' },
+  score: { fontSize: 44, fontWeight: '800', color: COLORS.text },
   body: { color: COLORS.text, fontSize: FONT_SIZE.sm, lineHeight: 21 },
   muted: { color: COLORS.textSecondary, fontSize: FONT_SIZE.sm, lineHeight: 20 },
   footnote: { color: COLORS.textMuted, fontSize: FONT_SIZE.xs, lineHeight: 17, marginTop: 4 },

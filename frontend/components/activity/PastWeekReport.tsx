@@ -1,9 +1,11 @@
 import { useCallback } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarDays, Dumbbell, Zap } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
+import EmptyState from '@/components/ui/EmptyState';
 import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
 import { queryClient, queryKeys, STALE } from '@/lib/queryClient';
 import { reportService } from '@/services/reportService';
 import { useReloadOnReconnect } from '@/utils/network';
@@ -34,16 +36,14 @@ export default function PastWeekReport({ weekStart }: { weekStart: string }) {
   if (!data) {
     return isError
       ? <LoadError message="이 주의 기록을 불러오지 못했어요. 네트워크를 확인해주세요." onRetry={reload} />
-      : <ActivityIndicator color={COLORS.progress} style={styles.loading} />;
+      : <Loading />;
   }
 
   const { thisWeek: totals, sentences } = data.summary;
   if (totals.empty) {
     return (
       <View style={styles.section}>
-        <View style={styles.card}>
-          <Text style={styles.empty}>이 주에는 완료한 운동이 없어요</Text>
-        </View>
+        <EmptyState title="이 주에는 완료한 운동이 없어요" message="위 화살표로 다른 주를 볼 수 있어요" />
       </View>
     );
   }
@@ -87,7 +87,6 @@ export default function PastWeekReport({ weekStart }: { weekStart: string }) {
 }
 
 const styles = StyleSheet.create({
-  loading: { paddingVertical: SPACING.xxxl },
   statsRow: { flexDirection: 'row', paddingHorizontal: SPACING.xxl, gap: SPACING.md },
   section: { paddingHorizontal: SPACING.xxl, marginTop: SPACING.xxl },
   sectionTitle: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text, marginBottom: SPACING.md },
@@ -101,5 +100,4 @@ const styles = StyleSheet.create({
   },
   body: { fontSize: FONT_SIZE.md, lineHeight: 23, color: COLORS.text },
   note: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary },
-  empty: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, textAlign: 'center', paddingVertical: SPACING.lg },
 });

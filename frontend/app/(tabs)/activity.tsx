@@ -1,8 +1,8 @@
-import { devError } from '@/utils/devLog';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { Alert } from '@/utils/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -12,38 +12,25 @@ import {
 } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import { reportService } from '@/services/reportService';
+import { queryKeys, STALE } from '@/lib/queryClient';
+import { useFocusQuery } from '@/lib/useFocusQuery';
+import EmptyState from '@/components/ui/EmptyState';
 import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
 import WeeklyStat from '@/components/activity/WeeklyStat';
 import SyncTrendCard from '@/components/activity/SyncTrendCard';
 import PastWeekReport from '@/components/activity/PastWeekReport';
 import { MAX_WEEKS_BACK, weekLabel, weekStartOf } from '@/components/activity/week';
-import { useReloadOnReconnect } from '@/utils/network';
-import type { WeeklyActivityResponse } from '@/types/report';
 
 export default function ActivityScreen() {
   const router = useRouter();
-  const [data, setData] = useState<WeeklyActivityResponse | null>(null);
   // 몇 주 전을 보고 있나. 0 = 이번 주
   const [weeksAgo, setWeeksAgo] = useState(0);
-  const [loading, setLoading] = useState(true);
-  // 실패를 «기록 없음» 과 구분한다 — 안 그러면 네트워크가 끊긴 사용자가 0회·0분 화면을 보고 기록이 사라졌다고 오해한다.
-  const [loadError, setLoadError] = useState(false);
-
-  const load = useCallback(() => {
-    setLoading(true);
-    setLoadError(false);
-    reportService
-      .getWeeklySummary()
-      .then((res) => setData(res.data))
-      .catch((e) => {
-        devError('[weekly-summary] status=', e.response?.status, 'data=', e.response?.data);
-        setLoadError(true);
-      })
-      .finally(() => setLoading(false));
-  }, []);
-
-  useFocusEffect(load);
-  useReloadOnReconnect(loadError && !data, load);
+  const { data, loading, failed, reload } = useFocusQuery({
+    queryKey: queryKeys.weeklyActivity,
+    queryFn: () => reportService.getWeeklySummary().then((res) => res.data),
+    staleTime: STALE.records,
+  });
 
   const weekStart = weekStartOf(weeksAgo);
   const dailyLogs = data?.dailyLogs ?? [];
@@ -76,14 +63,14 @@ export default function ActivityScreen() {
 
         {weeksAgo > 0 ? (
           <PastWeekReport key={weekStart} weekStart={weekStart} />
-        ) : loading && !data ? (
-          <View style={styles.loadingBox}>
-            <ActivityIndicator color={COLORS.progress} />
-          </View>
-        ) : loadError && !data ? (
-          <LoadError message="이번 주 운동 기록을 불러오지 못했어요. 네트워크를 확인해주세요." onRetry={load} />
+        ) : loading ? (
+          <Loading />
+        ) : !data ? (
+          // 실패를 «기록 없음» 과 구분한다 — 안 그러면 끊긴 사용자가 0회·0분을 보고 기록이 사라졌다고 오해한다.
+          <LoadError message="이번 주 운동 기록을 불러오지 못했어요. 네트워크를 확인해주세요." onRetry={reload} />
         ) : (
           <>
+            {failed && <LoadError message="새 기록을 불러오지 못해 전에 받은 기록을 보여드려요." onRetry={reload} />}
             {/* 주간 통계 */}
             <View style={styles.statsRow}>
               <WeeklyStat Icon={Dumbbell} value={String(data?.totalWorkouts ?? 0)} label="완료 횟수" />
@@ -104,8 +91,8 @@ export default function ActivityScreen() {
 
               {/* 바 차트 - dailyLogs 기준 */}
               <View style={styles.chartContainer}>
-                {dailyLogs.length === 0 ? (
-                  <Text style={styles.emptyText}>이번 주 운동 기록이 없어요</Text>
+                {dailyLogs.length === 0 || data.totalWorkouts === 0 ? (
+                  <EmptyState card={false} style={styles.chartEmpty} title="이번 주 운동 기록이 없어요" message="운동을 마치면 요일별 시간이 여기에 보여요" />
                 ) : (
                   dailyLogs.map((d, i) => (
                     <View key={i} style={styles.chartCol}>
@@ -137,9 +124,11 @@ export default function ActivityScreen() {
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>{detailLabel}</Text>
               {(data?.todayDetails ?? []).length === 0 ? (
-                <View style={styles.emptyCard}>
-                  <Text style={styles.emptyText}>오늘 운동 기록이 없어요</Text>
-                </View>
+                <EmptyState
+                  title="오늘 운동 기록이 없어요"
+                  message="운동을 마치면 여기에서 바로 볼 수 있어요"
+                  action={{ label: '운동 시작하기', onPress: () => router.push('/(tabs)/exercise') }}
+                />
               ) : (
                 data!.todayDetails.map((ex) => (
                   <TouchableOpacity
@@ -260,20 +249,5 @@ const styles = StyleSheet.create({
   detailBadge: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
   detailText: { fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.textSecondary },
 
-  loadingBox: {
-    paddingVertical: SPACING.xxxl,
-    alignItems: 'center',
-  },
-  emptyText: {
-    fontSize: FONT_SIZE.sm,
-    color: COLORS.textMuted,
-    textAlign: 'center',
-    paddingVertical: SPACING.xl,
-  },
-  emptyCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-  },
+  chartEmpty: { flex: 1 },
 });

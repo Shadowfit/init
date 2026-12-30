@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import EmptyState from '@/components/ui/EmptyState';
 import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
 import { ChevronLeft } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
 import { markNoticesSeen } from '@/lib/noticeSeen';
@@ -31,11 +33,11 @@ export default function NoticesScreen() {
       </View>
 
       {loading ? (
-        <ActivityIndicator color={COLORS.progress} style={{ marginTop: SPACING.xxxl }} />
+        <Loading style={{ marginTop: SPACING.lg }} />
       ) : (
         <ScrollView contentContainerStyle={styles.list}>
           {failed && <LoadError message="공지사항을 불러오지 못했어요." onRetry={reload} />}
-          {data?.length === 0 && <Text style={styles.empty}>공지사항이 없어요.</Text>}
+          {data?.length === 0 && <EmptyState card={false} title="공지사항이 없어요." message="새 소식이 생기면 마이페이지에 «새 공지» 로 알려드려요" />}
           {data?.map((n) => {
             const open = openId === n.id;
             return (
@@ -72,7 +74,6 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.text },
   list: { paddingHorizontal: SPACING.xxl, paddingTop: SPACING.sm, paddingBottom: SPACING.xxxl },
-  empty: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, textAlign: 'center', marginTop: SPACING.xxxl },
   card: {
     marginBottom: SPACING.md, backgroundColor: COLORS.card,
     borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder,

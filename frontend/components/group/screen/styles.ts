@@ -56,8 +56,6 @@ export const styles = StyleSheet.create({
   calendar: { borderRadius: RADIUS.lg },
   calendarHint: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted, paddingHorizontal: SPACING.md, paddingBottom: SPACING.md },
 
-  emptyCard: { backgroundColor: COLORS.card, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder, padding: SPACING.lg, alignItems: 'center' },
-  emptyText: { fontSize: FONT_SIZE.sm, color: COLORS.textMuted, textAlign: 'center' },
 
   feedCard: { backgroundColor: COLORS.card, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder, padding: SPACING.lg, marginBottom: SPACING.sm, gap: SPACING.sm },
   feedTop: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },

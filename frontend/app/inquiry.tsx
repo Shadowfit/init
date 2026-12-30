@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -14,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Button from '@/components/ui/Button';
 import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
 import { ChevronLeft } from '@/components/ui/icons';
 import { errorText, formatFeedTime } from '@/components/group/screen/groupText';
 import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
@@ -102,7 +102,7 @@ export default function InquiryScreen() {
         {failed && !items ? (
           <LoadError message="문의 내역을 불러오지 못했어요." onRetry={reload} />
         ) : !items ? (
-          <ActivityIndicator color={COLORS.progress} style={{ marginTop: SPACING.xxxl }} />
+          <Loading style={{ marginTop: SPACING.lg }} />
         ) : (
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             {showForm ? (

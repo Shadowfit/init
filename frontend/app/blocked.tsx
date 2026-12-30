@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ChevronLeft } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import CommunityRoute from '@/components/ui/CommunityRoute';
+import EmptyState from '@/components/ui/EmptyState';
 import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
 import { errorText } from '@/components/group/screen/groupText';
 import { queryClient, queryKeys, STALE } from '@/lib/queryClient';
 import { useFocusQuery } from '@/lib/useFocusQuery';
@@ -76,9 +78,9 @@ function BlockedScreen() {
       {failed && !items ? (
         <LoadError message="차단한 사용자를 불러오지 못했어요." onRetry={reload} />
       ) : !items ? (
-        <ActivityIndicator color={COLORS.progress} style={{ marginTop: SPACING.xxxl }} />
+        <Loading style={{ marginTop: SPACING.lg }} />
       ) : items.length === 0 ? (
-        <Text style={styles.empty}>차단한 사용자가 없어요.</Text>
+        <EmptyState card={false} title="차단한 사용자가 없어요." message="차단하면 서로의 글과 응원이 보이지 않아요" />
       ) : (
         <ScrollView contentContainerStyle={styles.list}>
           <Text style={styles.hint}>차단을 풀면 서로의 글과 응원이 다시 보여요.</Text>
@@ -120,7 +122,6 @@ const styles = StyleSheet.create({
   title: { fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.text },
   list: { paddingHorizontal: SPACING.xxl, paddingBottom: SPACING.xxxl },
   hint: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginBottom: SPACING.md },
-  empty: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, textAlign: 'center', marginTop: SPACING.xxxl },
   row: {
     flexDirection: 'row', alignItems: 'center', gap: SPACING.md, padding: SPACING.md, marginBottom: SPACING.sm,
     backgroundColor: COLORS.card, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder,

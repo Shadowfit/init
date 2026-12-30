@@ -8,7 +8,9 @@ import { ChevronLeft, BellRing, Heart } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import { queryClient, queryKeys } from '@/lib/queryClient';
 import { notificationService } from '@/services/notificationService';
+import EmptyState from '@/components/ui/EmptyState';
 import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
 import { useReloadOnReconnect } from '@/utils/network';
 import type { Notification, PageResponse } from '@/types/social';
 import CommunityRoute from '@/components/ui/CommunityRoute';
@@ -136,14 +138,17 @@ function NotificationsScreen() {
         onEndReached={() => { if (hasNextPage && !isFetching && !loadError) void fetchNextPage(); }}
         ListEmptyComponent={
           isFetching ? (
-            <ActivityIndicator color={COLORS.progress} style={{ marginTop: SPACING.xxxl }} />
+            <Loading style={{ marginTop: SPACING.lg }} />
           ) : loadError ? (
             <LoadError message="알림을 불러오지 못했어요. 네트워크를 확인해주세요." onRetry={retry} />
           ) : (
-            <View style={styles.empty}>
-              <Text style={styles.emptyText}>아직 받은 알림이 없어요</Text>
-              <Text style={styles.emptySub}>모임 친구가 재촉하거나 응원하면 여기에 쌓여요</Text>
-            </View>
+            <EmptyState
+              card={false}
+              style={{ marginTop: SPACING.xxxl }}
+              title="아직 받은 알림이 없어요"
+              message="모임 친구가 재촉하거나 응원하면 여기에 쌓여요"
+              action={{ label: '모임 보기', onPress: () => router.push('/(tabs)/groups') }}
+            />
           )
         }
         ListFooterComponent={
@@ -199,9 +204,6 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.text },
   list: { paddingHorizontal: SPACING.xl, paddingBottom: SPACING.xxxl, gap: SPACING.sm },
-  empty: { alignItems: 'center', marginTop: SPACING.xxxl * 2, gap: SPACING.xs },
-  emptyText: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.textSecondary },
-  emptySub: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
