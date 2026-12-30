@@ -9,6 +9,7 @@ deploy.yml 의 notify job 이 부르고, 결과 JSON 을 SNS(알람과 같은 �
   BACKEND·AI·ADMIN  배포한 이미지 태그(비면 «유지»)
   BUILD_NAME  build_failed 일 때 실패한 CD 워크플로 이름
   DOWNTIME    컨테이너를 바꾸는 동안 못 쓴 시간(§1-17). 없으면 뺀다.
+  RECREATED   설정이 그대로인데 다시 만들어진 컨테이너(#1594). 없으면 뺀다.
   RUN_URL     이 배포 실행의 주소
   COMMITS     «#번호 제목» 줄들(직전 성공 배포 뒤 main 에 들어온 PR). 없으면 비운다.
 표준 라이브러리만 쓴다.
@@ -49,6 +50,8 @@ def build(env: dict) -> dict:
 
     if env.get("DOWNTIME"):
         lines.append(f"중단 시간: {env['DOWNTIME']}")
+    if env.get("RECREATED"):
+        lines.append(f"⚠️ 바꾸지 않았는데 다시 만들어진 컨테이너: {env['RECREATED']}")
 
     prs = [l.strip() for l in env.get("COMMITS", "").splitlines() if l.strip()]
     if prs:
