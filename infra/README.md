@@ -329,6 +329,13 @@ python test_rules.py -v   # terraform test 가 못 보는 것 — .tf 파일을 
 | 9 | GitHub 역할은 main 브랜치만 | 둘 다 |
 | 10 | AI 메모리 한도 식 | terraform test |
 
+기성 보안 검사 도구(checkov)의 규칙 18개도 같은 잡에서 돈다. 목록과 고른 기준은 `terraform/.checkov.yaml`.
+
+```bash
+pip install checkov==3.4.20
+cd infra/terraform && checkov -d . --config-file .checkov.yaml   # «Parsing errors» 가 나오면 그 파일은 검사되지 않은 것이다
+```
+
 규칙을 일부러 바꾸는 PR 은 시험도 같이 고친다. 이 시험은 **코드**를 본다 — 콘솔에서 손으로 바꾼 것은
 어긋남 확인(`terraform-drift.yml`)이 본다.
 
