@@ -149,6 +149,7 @@
 
 ## 인프라·운영
 
+- [alarm-triage-llm.md](./alarm-triage-llm.md) — 알람이 오면 LLM 이 원인 후보와 근거 줄을 뒤따라 보낸다, 자동·Gemini·Python (구현, 운영은 꺼짐)
 - [backup-restore-rto-rpo.md](./backup-restore-rto-rpo.md) — 백업·복구에 걸리는 시간 측정 (완료 — #202 측정 완료, 병렬 덤프 등은 다루지 않음)
 - [binlog-shipper-ops.md](./binlog-shipper-ops.md) — 운영용 binlog 반출기: 측정용 스크립트를 운영에서 쓸 수 있게 만들기 (완료 — 2026-12-17 `binlog-shipping.md`로 적용, D1·D3·D4·D6은 추천과 다름)
 - [automation-and-data-pipeline-candidates.md](./automation-and-data-pipeline-candidates.md) — 자동화·데이터 파이프라인 보강 후보: 운영·인프라·모니터링·배포·로그·의존성·Spring·API·FastAPI·데이터·DB·캐시·프론트·QA·테스트·성능·문서에서 아직 사람이 하는 일과 문제가 생겨도 알 수 없는 곳 (보류 — 후보·추천 순서까지, 운영 피드 사진 볼륨 누락은 결함)

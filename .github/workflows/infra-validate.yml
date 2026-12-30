@@ -11,6 +11,7 @@ on:
   pull_request:
     paths:
       - 'infra/terraform/**'
+      - 'infra/triage/**'
       - 'docs/alarm-runbook.md'   # 알람마다 절이 있는지 Lambda 시험이 본다
       - '.github/workflows/infra-validate.yml'
       - '.github/scripts/deploy_notify.py'
@@ -47,6 +48,7 @@ on:
     branches: [main]
     paths:
       - 'infra/terraform/**'
+      - 'infra/triage/**'
       - 'docs/alarm-runbook.md'   # 알람마다 절이 있는지 Lambda 시험이 본다
       - '.github/workflows/infra-validate.yml'
       - '.github/scripts/deploy_notify.py'
@@ -142,7 +144,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: alert_forwarder (Lambda)
-        run: python -m unittest infra/terraform/lambda/test_alert_forwarder.py infra/terraform/lambda/test_recent_changes.py -v
+        run: python -m unittest infra/terraform/lambda/test_alert_forwarder.py infra/terraform/lambda/test_recent_changes.py infra/triage/test_triage.py -v
       - name: deploy_notify
         run: python .github/scripts/test_deploy_notify.py -v
       - name: 같은 커밋 묶음 배포 (§1-16)
