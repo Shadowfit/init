@@ -7,6 +7,7 @@ import { invalidateRecords } from '@/utils/recordsVersion';
 import { WORKOUT_OFFLINE_PROMPT_MS } from '@/utils/offline';
 import { exercisesService } from '@/services/exercisesService';
 import { aiConfigError } from '@/services/aiService';
+import { frameCounts } from '@/lib/devicePose/frameCounts';
 import { motionRecorder } from '@/lib/motion/recorder';
 import { DEFAULT_SYNC_THRESHOLDS, syncThresholdsFrom, type SyncThresholds } from '@/constants/sync';
 import { setPlanFrom, type SetPlan } from '@/utils/workoutSets';
@@ -326,6 +327,7 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
         startedInputRef.current = input;
         setSessionId(res.data.sessionId);
         // 3D 동작 비교용 관절 좌표 기록 시작(스쿼트·런지만 기록한다 — recorder 가 종목을 보고 거른다)
+        frameCounts.start(res.data.sessionId);
         motionRecorder.start(res.data.sessionId, exerciseTypeOf(exerciseId) ?? 'unsupported'); // 기록기는 스쿼트·런지만 받는다
         setSessionNonce(res.data.sessionNonce);
         setAiWorkerIndex(res.data.aiWorkerIndex ?? null);

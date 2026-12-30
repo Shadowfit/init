@@ -184,6 +184,19 @@ message SessionCompleteRequest {
   // 횟수·자세를 판정한 규칙 — «코드 버전-정석 기준-주의 기준», 예: r1-80-60 (2026-12-26, app/core/rule_version.py).
   // 규칙이나 기준을 바꾸면 값이 달라져 앞뒤 기록을 구분할 수 있다. 모르는 구버전 AI 는 빈 문자열.
   string judgement_rule = 11;
+  // 단계마다 몇 건이 지나갔는지(#1454). 안 온 것(구버전 AI, 재시작으로 상태를 잃은 세션)은 «모름» 이다.
+  DeliveryCounts delivery = 12;
+}
+
+// 한 세션이 휴대폰 → AI → Spring → DB 를 지나며 어디서 빠졌는지 맞춰 볼 숫자 (docs/decisions/session-delivery-counts.md).
+// Spring 은 DB 에 없는 회차만 아래 목록에서 찾아 구간을 정한다. 목록에 있어도 DB 에 있으면 잃은 것이 아니다.
+message DeliveryCounts {
+  int32 frames_received = 1;             // 받은 프레임. 앱이 다시 보낸 같은 프레임은 한 번만 센다. 판정에 안 쓴 프레임도 들어간다
+  int32 frames_judged = 2;               // 그중 판정에 쓴 프레임
+  bool frames_whole = 3;                 // 세션 처음부터 셌는가. 재부착한 세션은 false — 앱이 센 수와 비교할 수 없다
+  int32 first_rep_number = 4;            // 이 AI 상태가 처음 센 회차 번호. 그보다 앞 회차의 구간은 모른다
+  // 보냈지만 Spring 의 답을 받지 못한 회차. 여기 없는데 DB 에도 없으면 Spring 이 답을 한 뒤(저장 실패 포함) 빠진 것이다.
+  repeated int32 reps_no_answer = 5;
 }
 
 message SessionCompleteResponse {

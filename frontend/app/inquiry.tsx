@@ -37,6 +37,11 @@ const CATEGORIES: { key: InquiryCategory; label: string }[] = [
   { key: 'OTHER', label: '기타' },
 ];
 const LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label])) as Record<InquiryCategory, string>;
+// 보내기 전에 스스로 풀 수 있는 것(#1472). 찍는 방향은 운동 화면의 카메라 확인(CameraCheckOverlay)과 같다.
+const WORKOUT_TIPS = [
+  '머리부터 발끝까지 화면에 들어오게 휴대폰을 멀리 세워 주세요.',
+  '스쿼트는 몸의 정면에서, 런지는 완전한 옆에서 찍어 주세요.',
+];
 const CONTENT_MAX = 1000; // 서버 InquiryCreateRequestDto.content @Size(max = 1000)
 
 /** 1:1 문의(문서 42) — 마이페이지에서 들어온다. 쓰기와 내 문의·답변 보기. 본인과 관리자만 본다. */
@@ -145,6 +150,13 @@ export default function InquiryScreen() {
                     );
                   })}
                 </View>
+                {category === 'WORKOUT' && (
+                  <Card style={styles.tips} testID="inquiry-tips">
+                    <Text style={styles.label}>횟수가 안 세지나요?</Text>
+                    {WORKOUT_TIPS.map((tip) => <Text key={tip} style={styles.body}>• {tip}</Text>)}
+                    <Text style={styles.hint}>그래도 안 되면 아래에 적어 보내 주세요.</Text>
+                  </Card>
+                )}
                 <TextInput
                   style={styles.input}
                   accessibilityLabel="문의 내용"
@@ -237,6 +249,7 @@ const styles = StyleSheet.create({
   chipOn: { borderColor: COLORS.selected, backgroundColor: COLORS.selectedSurface },
   chipText: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, fontWeight: '600' },
   chipTextOn: { color: COLORS.selected },
+  tips: { marginBottom: SPACING.lg, gap: SPACING.xs },
   input: {
     minHeight: 160, padding: SPACING.lg, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder,
     backgroundColor: COLORS.card, color: COLORS.text, fontSize: FONT_SIZE.md, lineHeight: 22,

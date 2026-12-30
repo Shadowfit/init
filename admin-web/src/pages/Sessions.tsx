@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../api';
+import DeliveryCard from '../components/DeliveryCard';
 import { dt, dtSec, minutesBetween, SESSION_STATUS } from '../format';
 import type { ExerciseListItem, Page, SessionListItem, SessionStatus, SessionTimeline } from '../types';
 import { Badge, ErrorBox, Modal, PageHead, Pager, SortTh, Spinner, Sync, useLoad } from '../ui';
@@ -29,6 +30,7 @@ export default function Sessions() {
   return (
     <>
       <PageHead title="운동 세션" sub="실패·타임아웃 세션을 추적하고 싱크로율·횟수로 정렬할 수 있어요." />
+      <DeliveryCard />
       <div className="card">
         <div className="filters">
           <label className="field"><span>상태</span>

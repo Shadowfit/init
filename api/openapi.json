@@ -505,6 +505,11 @@
             "enum" : [ "ACCOUNT", "WORKOUT", "BUG", "SUGGESTION", "OTHER" ],
             "type" : "string"
           },
+          "cause" : {
+            "description" : "관리자가 고른 원인. null = 아직 안 고름",
+            "enum" : [ "USAGE", "BUG", "REQUEST", "ACCOUNT", "UNKNOWN" ],
+            "type" : [ "string", "null" ]
+          },
           "content" : {
             "type" : "string"
           },
@@ -524,15 +529,24 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "issueNumber" : {
+            "description" : "이어진 GitHub 이슈 번호",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "memberId" : {
             "format" : "int64",
             "type" : "integer"
+          },
+          "resolved" : {
+            "description" : "원인까지 해결됐다",
+            "type" : "boolean"
           },
           "username" : {
             "type" : "string"
           }
         },
-        "required" : [ "answer", "answerRead", "answeredAt", "answeredBy", "category", "content", "createdAt", "diagnostics", "email", "id", "memberId", "username" ],
+        "required" : [ "answer", "answerRead", "answeredAt", "answeredBy", "category", "cause", "content", "createdAt", "diagnostics", "email", "id", "issueNumber", "memberId", "resolved", "username" ],
         "type" : "object"
       },
       "AdminMemberDeleteRequestDto" : {
@@ -981,6 +995,54 @@
         "required" : [ "firstReportedAt", "groupId", "groupName", "imageUrl", "lastReportedAt", "moderationStatus", "ownerId", "ownerSuspendedUntil", "ownerUsername", "reasons", "reportCount", "reportedTexts", "targetExists", "targetId", "targetType", "text" ],
         "type" : "object"
       },
+      "AdminSessionDeliveryDto" : {
+        "description" : "최근 세션이 휴대폰에서 DB 까지 오는 동안 빠진 구간별 세션 수",
+        "properties" : {
+          "aiToBackend" : {
+            "description" : "AI→백엔드에서 빠진 세션",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "backendToDb" : {
+            "description" : "백엔드→DB 에서 빠진 세션",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "days" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lost" : {
+            "description" : "프레임이나 회차가 빠진 세션",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "ok" : {
+            "description" : "빠진 것이 없는 세션",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "phoneToAi" : {
+            "description" : "휴대폰→AI 에서 빠진 세션",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "recent" : {
+            "description" : "빠진 것이 있는 최근 세션",
+            "items" : {
+              "$ref" : "#/components/schemas/LostSession"
+            },
+            "type" : "array"
+          },
+          "unknown" : {
+            "description" : "비교할 숫자가 모자란 세션(옛 앱, 이어하기 등)",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "aiToBackend", "backendToDb", "days", "lost", "ok", "phoneToAi", "recent", "unknown" ],
+        "type" : "object"
+      },
       "AdminSessionListItemDto" : {
         "description" : "관리자 세션 목록 항목",
         "properties" : {
@@ -1394,6 +1456,36 @@
         "required" : [ "name" ],
         "type" : "object"
       },
+      "CauseRow" : {
+        "properties" : {
+          "cause" : {
+            "description" : "null = 아직 안 고름",
+            "enum" : [ "USAGE", "BUG", "REQUEST", "ACCOUNT", "UNKNOWN" ],
+            "type" : [ "string", "null" ]
+          },
+          "count" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "firstAnswerMinutes" : {
+            "description" : "첫 답변까지 걸린 분의 중앙값. 답한 것이 없으면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "resolveMinutes" : {
+            "description" : "해결까지 걸린 분의 중앙값. 해결된 것이 없으면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "unresolved" : {
+            "description" : "아직 해결되지 않은 수",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cause", "count", "firstAnswerMinutes", "resolveMinutes", "unresolved" ],
+        "type" : "object"
+      },
       "CheerRequestDto" : {
         "description" : "응원 보내기 req dto",
         "properties" : {
@@ -1630,6 +1722,26 @@
           }
         },
         "required" : [ "dayOfWeek", "sessionCount" ],
+        "type" : "object"
+      },
+      "EndSessionRequestDto" : {
+        "properties" : {
+          "framesDiscarded" : {
+            "description" : "그중 일부러 버린 수(일시정지·종료 때 남은 것, AI 배정 전에 보낸 것)",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "framesMade" : {
+            "description" : "보내려고 만든 프레임 수",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "framesUncertain" : {
+            "description" : "멈추거나 끝낼 때 보내던 중이라 닿았는지 모르는 수",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
         "type" : "object"
       },
       "Event" : {
@@ -2265,9 +2377,42 @@
             "maxLength" : 1000,
             "minLength" : 0,
             "type" : "string"
+          },
+          "triage" : {
+            "$ref" : "#/components/schemas/InquiryTriageDto",
+            "description" : "원인과 처리 상태. 없으면 지금 값을 그대로 둔다",
+            "type" : "null"
           }
         },
         "required" : [ "answer" ],
+        "type" : "object"
+      },
+      "InquiryCauseStatsDto" : {
+        "properties" : {
+          "causes" : {
+            "description" : "많은 순",
+            "items" : {
+              "$ref" : "#/components/schemas/CauseRow"
+            },
+            "type" : "array"
+          },
+          "issues" : {
+            "description" : "문의가 이어진 GitHub 이슈. 많은 순",
+            "items" : {
+              "$ref" : "#/components/schemas/IssueRow"
+            },
+            "type" : "array"
+          },
+          "month" : {
+            "example" : "2026-12",
+            "type" : "string"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "causes", "issues", "month", "total" ],
         "type" : "object"
       },
       "InquiryCreateRequestDto" : {
@@ -2379,6 +2524,28 @@
         "required" : [ "seenUntil" ],
         "type" : "object"
       },
+      "InquiryTriageDto" : {
+        "properties" : {
+          "cause" : {
+            "description" : "USAGE · BUG · REQUEST · ACCOUNT · UNKNOWN",
+            "enum" : [ "USAGE", "BUG", "REQUEST", "ACCOUNT", "UNKNOWN" ],
+            "type" : "string"
+          },
+          "issueNumber" : {
+            "description" : "이어진 GitHub 이슈 번호",
+            "format" : "int32",
+            "maximum" : 9999999,
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
+          },
+          "resolved" : {
+            "description" : "원인까지 해결됐는가. 버그는 답한 뒤에도 고쳐질 때까지 false 로 둔다",
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "cause" ],
+        "type" : "object"
+      },
       "IntensityTrendResponseDto" : {
         "properties" : {
           "sufficientData" : {
@@ -2439,6 +2606,20 @@
           }
         },
         "required" : [ "inviteCode" ],
+        "type" : "object"
+      },
+      "IssueRow" : {
+        "properties" : {
+          "count" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "issueNumber" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "count", "issueNumber" ],
         "type" : "object"
       },
       "Item" : {
@@ -2579,6 +2760,57 @@
           }
         },
         "required" : [ "accessToken", "refreshToken", "role" ],
+        "type" : "object"
+      },
+      "LostRep" : {
+        "properties" : {
+          "repNumber" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "stage" : {
+            "enum" : [ "PHONE_TO_AI", "AI_TO_BACKEND", "BACKEND_TO_DB", "UNKNOWN" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "repNumber", "stage" ],
+        "type" : "object"
+      },
+      "LostSession" : {
+        "properties" : {
+          "comparedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "framesLost" : {
+            "description" : "휴대폰→AI 에서 잃은 프레임. null = 모름",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "framesMade" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "lostReps" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LostRep"
+            },
+            "type" : "array"
+          },
+          "repsCounted" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "repsSaved" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sessionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "comparedAt", "framesLost", "framesMade", "lostReps", "repsCounted", "repsSaved", "sessionId" ],
         "type" : "object"
       },
       "LungeDepthAnalysisDto" : {
@@ -5376,6 +5608,34 @@
         "tags" : [ "관리자 - 문의" ]
       }
     },
+    "/admin/inquiries/causes" : {
+      "get" : {
+        "description" : "month 는 yyyy-MM. 없으면 이번 달.",
+        "operationId" : "causes",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "month",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InquiryCauseStatsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "한 달 동안 온 문의의 원인별 수와 걸린 시간",
+        "tags" : [ "관리자 - 문의" ]
+      }
+    },
     "/admin/inquiries/{id}/answer" : {
       "put" : {
         "description" : "고친 답변도 회원에게 «답변 도착» 으로 다시 보인다. 없는 문의 404(IQ002).",
@@ -5405,6 +5665,38 @@
           }
         },
         "summary" : "답변 (다시 쓰면 덮어쓴다)",
+        "tags" : [ "관리자 - 문의" ]
+      }
+    },
+    "/admin/inquiries/{id}/triage" : {
+      "put" : {
+        "description" : "답변은 그대로라 회원에게 «답변 도착» 이 다시 뜨지 않는다. 없는 문의 404(IQ002).",
+        "operationId" : "triage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InquiryTriageDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "원인·이슈 번호·해결 여부만 바꾸기",
         "tags" : [ "관리자 - 문의" ]
       }
     },
@@ -6047,6 +6339,36 @@
           }
         },
         "summary" : "세션 목록 조회",
+        "tags" : [ "관리자 - 세션" ]
+      }
+    },
+    "/admin/sessions/delivery" : {
+      "get" : {
+        "description" : "최근 며칠 동안 완료된 세션을 휴대폰→AI→백엔드→DB 구간별로 맞춰 본 결과. days 는 1~90.",
+        "operationId" : "getDelivery",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "default" : 7,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminSessionDeliveryDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "전달 중 빠진 세션 요약",
         "tags" : [ "관리자 - 세션" ]
       }
     },
@@ -8494,7 +8816,7 @@
     },
     "/sessions/{sessionId}/end" : {
       "patch" : {
-        "description" : "클라가 운동 종료 시 호출 → endTime 기록 + AI gRPC 통보. 본인 세션 아니면 403, 이미 종료된 세션 재호출은 멱등 (200 OK).",
+        "description" : "클라가 운동 종료 시 호출 → endTime 기록 + AI gRPC 통보. 본인 세션 아니면 403, 이미 종료된 세션 재호출은 멱등 (200 OK). 본문은 앱이 센 프레임 수이고 없어도 된다.",
         "operationId" : "endSession",
         "parameters" : [ {
           "in" : "path",
@@ -8505,6 +8827,15 @@
             "type" : "integer"
           }
         } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EndSessionRequestDto"
+              }
+            }
+          }
+        },
         "responses" : {
           "200" : {
             "description" : "OK"

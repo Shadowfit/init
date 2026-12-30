@@ -20,7 +20,7 @@
 | 1-1 | 이메일, 닉네임, 비밀번호(암호화), 성별을 가입할 때 받음 | 맞음(시험) | `MemberRequestDto`, `SignupInputValidationTest`, `MemberServiceTest` |
 | 1-2 | 생년월일은 확인만 하고 저장하지 않음 | 맞음(시험) | `SignupAgePolicyTest`. `users` 에 날짜 컬럼이 없음(3절) |
 | 1-3 | 키, 몸무게, 운동 수준, 목표를 온보딩에서 별도 동의로 받음 | **다름** | 동의 화면은 있으나 `consent.enforce` 가 꺼져 있어 동의 없는 저장을 서버가 거절하지 않음. 켜면 거절하는 것은 `ConsentEnforcementIntegrationTest` |
-| 1-4 | 운동 시간, 횟수, 싱크로율, 칼로리, 자세 좌표, 메모, 기분 | 맞음(코드) | `exercise_sessions`, `pose_data`, `daily_logs` |
+| 1-4 | 운동 시간, 횟수, 싱크로율, 칼로리, 자세 좌표, 메모, 기분 | 맞음(코드) | `exercise_sessions`, `session_delivery`, `pose_data`, `daily_logs` |
 | 1-5 | 모임 글·사진·신고·차단. 첫 출시에서는 제공하지 않음 | **다름** | 앱은 가리지만(`communityRoute`) 서버 API 는 열려 있음([서비스 정책](../26-service-policy.md) C-6) |
 | 1-6 | 푸시 토큰은 첫 출시에서 등록하지 않음 | 맞음(시험) | `push.test.tsx`, `app/_layout.tsx` |
 | 1-7 | 판정 오류 신고에 자세 좌표는 포함하지 않음 | 맞음(코드) | `verdict_reports` 에 좌표 컬럼이 없음 |
@@ -86,10 +86,11 @@
 | `health_consent_withdrawals` | `member_id`, `withdrawn_at` | 3절 동의를 거둔 기록 |
 | `member_blocks` | `id`, `blocker_id`, `blocked_id`, `created_at` | 1절 모임 |
 | `member_erasures` | `member_id`, `member_created_at`, `erased_at` | 3절 탈퇴 처리 기록 |
-| `inquiries` | `id`, `member_id`, `category`, `content`, `created_at`, `answer`, `answered_at`, `answered_by`, `answer_read_at`, `diag_app_version`, `diag_os`, `diag_device`, `diag_pose_model`, `diag_fps`, `diag_network`, `diag_error_id` | 1절 문의 |
+| `inquiries` | `id`, `member_id`, `category`, `content`, `created_at`, `answer`, `answered_at`, `answered_by`, `answer_read_at`, `diag_app_version`, `diag_os`, `diag_device`, `diag_pose_model`, `diag_fps`, `diag_network`, `diag_error_id`, `cause`, `issue_number`, `first_answered_at`, `resolved_at` | 1절 문의 |
 | `trainer_assignments` | `id`, `trainer_id`, `user_id`, `created_at` | **없음.** 회원 화면이 없는 기능(담당 트레이너)이라 켤 때 추가 |
 | `exercise_sessions` | `id`, `member_id`, `exercise_id`, `reference_source`, `start_time`, `end_time`, `last_active_at`, `total_reps`, `avg_sync_rate`, `max_sync_rate`, `min_sync_rate`, `calories_burned`, `difficulty_level`, `target_reps_per_set`, `target_sets`, `status`, `version`, `created_at`, `session_nonce`, `ai_instance_endpoint`, `squat_depth_mode`, `measurement_status`, `completed_without_ai`, `analysis_source`, `pose_model`, `judgement_rule` | 1절 운동 기록 |
 | `exercise_session_sets` | `session_id`, `set_no`, `reps`, `avg_sync_rate`, `started_sec`, `ended_sec` | 1절 운동 기록 |
+| `session_delivery` | `session_id`, `result`, `app_frames_made`, `app_frames_discarded`, `app_frames_uncertain`, `ai_frames_received`, `ai_frames_judged`, `frames_lost`, `reps_counted`, `reps_saved`, `reps_lost_to_backend`, `reps_lost_to_db`, `lost_reps`, `compared_at` | 1절 운동 기록(분석이 전달된 개수) |
 | `pose_data` | `id`, `session_id`, `rep_number`, `timestamp_sec`, `joint_coordinates`, `sync_rate`, `smoothed_knee_angle`, `feedback_message`, `created_at`, `lead_leg`, `torso_tilt_deg`, `stagger_ratio` | 1절 운동 기록, 3절 좌표 원본 |
 | `exercise_rejected_attempts` | `id`, `session_id`, `attempt_no`, `reason`, `sync_rate`, `min_knee_angle`, `torso_tilt_deg`, `timestamp_sec`, `joint_coordinates`, `created_at` | 3절 인정하지 않은 동작의 좌표 |
 | `session_feedback_logs` | `id`, `session_id`, `rep_number`, `feedback_type`, `sync_rate_at_trigger`, `occurred_at`, `created_at` | 1절 운동 기록 |

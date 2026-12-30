@@ -369,6 +369,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/inquiries/causes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 한 달 동안 온 문의의 원인별 수와 걸린 시간
+         * @description month 는 yyyy-MM. 없으면 이번 달.
+         */
+        get: operations["causes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/inquiries/{id}/answer": {
         parameters: {
             query?: never;
@@ -382,6 +402,26 @@ export interface paths {
          * @description 고친 답변도 회원에게 «답변 도착» 으로 다시 보인다. 없는 문의 404(IQ002).
          */
         put: operations["answer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inquiries/{id}/triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 원인·이슈 번호·해결 여부만 바꾸기
+         * @description 답변은 그대로라 회원에게 «답변 도착» 이 다시 뜨지 않는다. 없는 문의 404(IQ002).
+         */
+        put: operations["triage"];
         post?: never;
         delete?: never;
         options?: never;
@@ -653,6 +693,26 @@ export interface paths {
          * @description 필터 4종(상태·운동종목·기간·회원검색어)의 임의 조합으로 조회한다. 기본 정렬은 시작시각 최신순이며, 페이지 크기는 최대 100 으로 제한된다.
          */
         get: operations["searchSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/sessions/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 전달 중 빠진 세션 요약
+         * @description 최근 며칠 동안 완료된 세션을 휴대폰→AI→백엔드→DB 구간별로 맞춰 본 결과. days 는 1~90.
+         */
+        get: operations["getDelivery"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2197,7 +2257,7 @@ export interface paths {
         head?: never;
         /**
          * 세션 종료 (사용자 명시 / 목표 달성 자동)
-         * @description 클라가 운동 종료 시 호출 → endTime 기록 + AI gRPC 통보. 본인 세션 아니면 403, 이미 종료된 세션 재호출은 멱등 (200 OK).
+         * @description 클라가 운동 종료 시 호출 → endTime 기록 + AI gRPC 통보. 본인 세션 아니면 403, 이미 종료된 세션 재호출은 멱등 (200 OK). 본문은 앱이 센 프레임 수이고 없어도 된다.
          */
         patch: operations["endSession"];
         trace?: never;
@@ -2622,6 +2682,11 @@ export interface components {
             answeredBy: string | null;
             /** @enum {string} */
             category: "ACCOUNT" | "WORKOUT" | "BUG" | "SUGGESTION" | "OTHER";
+            /**
+             * @description 관리자가 고른 원인. null = 아직 안 고름
+             * @enum {string|null}
+             */
+            cause: "USAGE" | "BUG" | "REQUEST" | "ACCOUNT" | "UNKNOWN" | null;
             content: string;
             /** Format: date-time */
             createdAt: string;
@@ -2630,8 +2695,15 @@ export interface components {
             email: string;
             /** Format: int64 */
             id: number;
+            /**
+             * Format: int32
+             * @description 이어진 GitHub 이슈 번호
+             */
+            issueNumber: number | null;
             /** Format: int64 */
             memberId: number;
+            /** @description 원인까지 해결됐다 */
+            resolved: boolean;
             username: string;
         };
         AdminMemberDeleteRequestDto: {
@@ -2927,6 +2999,43 @@ export interface components {
             /** @description FEED_POST: 캡션, CHEER: 응원 문구, MEMBER: 닉네임 */
             text: string;
         };
+        /** @description 최근 세션이 휴대폰에서 DB 까지 오는 동안 빠진 구간별 세션 수 */
+        AdminSessionDeliveryDto: {
+            /**
+             * Format: int64
+             * @description AI→백엔드에서 빠진 세션
+             */
+            aiToBackend: number;
+            /**
+             * Format: int64
+             * @description 백엔드→DB 에서 빠진 세션
+             */
+            backendToDb: number;
+            /** Format: int32 */
+            days: number;
+            /**
+             * Format: int64
+             * @description 프레임이나 회차가 빠진 세션
+             */
+            lost: number;
+            /**
+             * Format: int64
+             * @description 빠진 것이 없는 세션
+             */
+            ok: number;
+            /**
+             * Format: int64
+             * @description 휴대폰→AI 에서 빠진 세션
+             */
+            phoneToAi: number;
+            /** @description 빠진 것이 있는 최근 세션 */
+            recent: components["schemas"]["LostSession"][];
+            /**
+             * Format: int64
+             * @description 비교할 숫자가 모자란 세션(옛 앱, 이어하기 등)
+             */
+            unknown: number;
+        };
         /** @description 관리자 세션 목록 항목 */
         AdminSessionListItemDto: {
             /**
@@ -3193,6 +3302,30 @@ export interface components {
              */
             name: string;
         };
+        CauseRow: {
+            /**
+             * @description null = 아직 안 고름
+             * @enum {string|null}
+             */
+            cause: "USAGE" | "BUG" | "REQUEST" | "ACCOUNT" | "UNKNOWN" | null;
+            /** Format: int64 */
+            count: number;
+            /**
+             * Format: int64
+             * @description 첫 답변까지 걸린 분의 중앙값. 답한 것이 없으면 null
+             */
+            firstAnswerMinutes: number | null;
+            /**
+             * Format: int64
+             * @description 해결까지 걸린 분의 중앙값. 해결된 것이 없으면 null
+             */
+            resolveMinutes: number | null;
+            /**
+             * Format: int64
+             * @description 아직 해결되지 않은 수
+             */
+            unresolved: number;
+        };
         /** @description 응원 보내기 req dto */
         CheerRequestDto: {
             /**
@@ -3303,6 +3436,23 @@ export interface components {
             dayOfWeek: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
             /** Format: int64 */
             sessionCount: number;
+        };
+        EndSessionRequestDto: {
+            /**
+             * Format: int32
+             * @description 그중 일부러 버린 수(일시정지·종료 때 남은 것, AI 배정 전에 보낸 것)
+             */
+            framesDiscarded?: number;
+            /**
+             * Format: int32
+             * @description 보내려고 만든 프레임 수
+             */
+            framesMade?: number;
+            /**
+             * Format: int32
+             * @description 멈추거나 끝낼 때 보내던 중이라 닿았는지 모르는 수
+             */
+            framesUncertain?: number;
         };
         Event: {
             /** Format: date-time */
@@ -3716,6 +3866,18 @@ export interface components {
         InquiryAnswerRequestDto: {
             /** @description 답변(1000자). 이미 답했으면 덮어쓴다 */
             answer: string;
+            /** @description 원인과 처리 상태. 없으면 지금 값을 그대로 둔다 */
+            triage?: components["schemas"]["InquiryTriageDto"];
+        };
+        InquiryCauseStatsDto: {
+            /** @description 많은 순 */
+            causes: components["schemas"]["CauseRow"][];
+            /** @description 문의가 이어진 GitHub 이슈. 많은 순 */
+            issues: components["schemas"]["IssueRow"][];
+            /** @example 2026-12 */
+            month: string;
+            /** Format: int64 */
+            total: number;
         };
         InquiryCreateRequestDto: {
             /**
@@ -3765,6 +3927,20 @@ export interface components {
              */
             seenUntil: string;
         };
+        InquiryTriageDto: {
+            /**
+             * @description USAGE · BUG · REQUEST · ACCOUNT · UNKNOWN
+             * @enum {string}
+             */
+            cause: "USAGE" | "BUG" | "REQUEST" | "ACCOUNT" | "UNKNOWN";
+            /**
+             * Format: int32
+             * @description 이어진 GitHub 이슈 번호
+             */
+            issueNumber?: number | null;
+            /** @description 원인까지 해결됐는가. 버그는 답한 뒤에도 고쳐질 때까지 false 로 둔다 */
+            resolved?: boolean;
+        };
         IntensityTrendResponseDto: {
             sufficientData: boolean;
             weeklyTrend: components["schemas"]["WeeklyIntensity"][];
@@ -3803,6 +3979,12 @@ export interface components {
         InviteCodeResponseDto: {
             /** @description 코드 참여용 초대 코드 (8자리) */
             inviteCode: string;
+        };
+        IssueRow: {
+            /** Format: int64 */
+            count: number;
+            /** Format: int32 */
+            issueNumber: number;
         };
         /** @description 피드 항목 */
         Item: {
@@ -3893,6 +4075,30 @@ export interface components {
              * @enum {string}
              */
             role: "USER" | "ADMIN" | "TRAINER";
+        };
+        LostRep: {
+            /** Format: int32 */
+            repNumber: number;
+            /** @enum {string} */
+            stage: "PHONE_TO_AI" | "AI_TO_BACKEND" | "BACKEND_TO_DB" | "UNKNOWN";
+        };
+        LostSession: {
+            /** Format: date-time */
+            comparedAt: string;
+            /**
+             * Format: int32
+             * @description 휴대폰→AI 에서 잃은 프레임. null = 모름
+             */
+            framesLost: number | null;
+            /** Format: int32 */
+            framesMade: number | null;
+            lostReps: components["schemas"]["LostRep"][];
+            /** Format: int32 */
+            repsCounted: number;
+            /** Format: int32 */
+            repsSaved: number;
+            /** Format: int64 */
+            sessionId: number;
         };
         LungeDepthAnalysisDto: {
             /** @enum {string} */
@@ -5607,6 +5813,28 @@ export interface operations {
             };
         };
     };
+    causes: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InquiryCauseStatsDto"];
+                };
+            };
+        };
+    };
     answer: {
         parameters: {
             query?: never;
@@ -5619,6 +5847,30 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["InquiryAnswerRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    triage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InquiryTriageDto"];
             };
         };
         responses: {
@@ -6018,6 +6270,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseAdminSessionListItemDto"];
+                };
+            };
+        };
+    };
+    getDelivery: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminSessionDeliveryDto"];
                 };
             };
         };
@@ -7924,7 +8198,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EndSessionRequestDto"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
