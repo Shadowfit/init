@@ -108,6 +108,7 @@ CREATE TABLE flyway_schema_history (installed_rank INT PRIMARY KEY, version VARC
 CREATE TABLE outbox_events (aggregate_id BIGINT, event_type VARCHAR(50), status VARCHAR(20), created_at DATETIME);
 CREATE TABLE exercise_sessions (member_id BIGINT, start_time DATETIME, status VARCHAR(20));
 CREATE TABLE content_reports (created_at DATETIME, status VARCHAR(20));
+CREATE TABLE job_runs (job_name VARCHAR(64), target_date DATE, status VARCHAR(20));
 INSERT INTO users VALUES (1, '2026-01-01', REPEAT(SHA2('a', 512), 10)), (2, '2026-01-02', REPEAT(SHA2('b', 512), 10));
 INSERT INTO member_erasures VALUES (9, '2026-01-01', '2026-02-01');
 INSERT INTO health_consent_withdrawals VALUES (1, '2026-02-01');

@@ -157,7 +157,7 @@ load_health() {
   local db="$1" n
   n="$(sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$db' AND table_name='health_consent_withdrawals'")"
   if [ "$n" != "1" ]; then
-    log "⚠️ '$db' 에 health_consent_withdrawals 가 없다(V58 전의 덤프). 백엔드를 기동해 Flyway 가 표를 만든 뒤 다시: $0 --health-withdrawals $HEALTH --into $db (그다음 백엔드를 다시 시작)"
+    log "⚠️ '$db' 에 health_consent_withdrawals 가 없다(V59 전의 덤프). 백엔드를 기동해 Flyway 가 표를 만든 뒤 다시: $0 --health-withdrawals $HEALTH --into $db (그다음 백엔드를 다시 시작)"
     return 0
   fi
   awk -F'\t' 'BEGIN { print "SET time_zone = '\''+00:00'\'';" }

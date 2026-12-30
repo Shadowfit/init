@@ -42,7 +42,7 @@
 
 ### 건강정보 동의 철회도 같은 길로 (#1512, 2026-12-30)
 
-탈퇴하지 않고 건강정보 동의만 거둔 회원도 백업을 되돌리면 키·몸무게가 돌아옵니다. 같은 구조를 씁니다: `health_consent_withdrawals`(V58) → `erasures/health_withdrawals.tsv` →
+탈퇴하지 않고 건강정보 동의만 거둔 회원도 백업을 되돌리면 키·몸무게가 돌아옵니다. 같은 구조를 씁니다: `health_consent_withdrawals`(V59) → `erasures/health_withdrawals.tsv` →
 `mysql-restore.sh --health-withdrawals` → `HealthWithdrawalReplayService`(기동 직후, 매일 04:50). 다른 점은 회원 행이 남아 있다는 것입니다. 그래서 id와 가입 시각이 모두 같은 회원에게만 넣고,
 다시 동의하면 기록을 지웁니다. 덤프 뒤에 다시 동의한 회원은 복원하면 «거둔 상태»로 돌아가 앱에서 한 번 더 동의해야 합니다(건강정보를 허락 없이 되살리는 쪽보다 안전한 방향입니다).
 

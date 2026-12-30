@@ -265,3 +265,20 @@ describe('운동 화면의 세트와 휴식', () => {
     expect(said()).toEqual(['3회']);
   });
 });
+
+it('쉬는 중에는 자세 안내를 말하지 않고 경고음도 내지 않는다. 화면에는 보인다(#1499)', async () => {
+  jest.useFakeTimers();
+  start({ targetRepsPerSet: 1, targetSets: 3 });
+  const away = '전신을 찾을 수 없습니다. 원위치에서 다시 준비해주세요.';
+  mockDetectFrames
+    .mockResolvedValueOnce(framesOk({ rep_count: 0 }))
+    .mockResolvedValueOnce(framesOk({ rep_count: 1, events: [{ t_ms: 100, type: 'REP_COMPLETED', rep_count: 1, message: 'x' }] }))
+    .mockResolvedValue(framesOk({ rep_count: 1, events: [{ t_ms: 200, type: 'COACHING', message: away }] }));
+  await startWorkout();
+  await run(3000);
+
+  expect(screen.getByTestId('workout-rest')).toBeTruthy();
+  expect(screen.getByText(away)).toBeTruthy();
+  expect(mockSpeak.mock.calls.map(([text]) => text)).toEqual([expect.stringContaining('1세트 끝')]);
+  expect(mockPlayBeep).not.toHaveBeenCalledWith('warning');
+});

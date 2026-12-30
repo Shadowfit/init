@@ -2,7 +2,7 @@
 
 <!-- 손으로 고치지 않는다. 설명은 data-dictionary.json 에서 고치고 `python .github/scripts/data_dictionary.py` 로 다시 만든다. -->
 
-`V59` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 37개, 컬럼 314개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
+`V60` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 38개, 컬럼 322개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
 
 ## 관계도
 
@@ -77,6 +77,7 @@ erDiagram
 | `group_members` | 개인 | group | 탈퇴까지(처리방침 3절). 나간 뒤에도 LEFT 행이 남음 | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `health_consent_withdrawals` | 개인 | member | 다시 동의하거나 탈퇴할 때까지 | 다시 동의하면 삭제. 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `inquiries` | 개인 | inquiry | 탈퇴까지(처리방침 3절). 기간은 [법률 확인] | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
+| `job_runs` | 내부 | jobs | 계속(1년 약 2천 행) | 지우는 작업 없음 |
 | `member_blocks` | 개인 | moderation | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `member_consents` | 개인 | member | 탈퇴까지(처리방침 3절). 동의를 증명하려고 고치지 않음. 법정 보관 의무는 [법률 확인] | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `member_erasures` | 개인 | member | 40일(2026-12-17 사용자 확정). 백업 복원 뒤 다시 지우려고 남김. 기간은 [법률 확인] | ErasureReplayService(매일 04:40) |
@@ -645,6 +646,21 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 | `invite_code` | char(8) |  |  | UNIQUE | 참여 코드 8자리. 모임당 하나, 그룹장이 새로 만들 수 있다 |
 
 ## 서버 운영
+
+### job_runs
+
+하루 한 번 도는 작업의 실행 기록. 같은 날짜를 다시 돌리면 한 줄 더 생긴다.
+
+| 컬럼 | 타입 | NULL | 기본값 | 키·참조 | 설명 |
+|---|---|---|---|---|---|
+| `id` | bigint |  | 자동 증가 | PK | 기본 키 |
+| `job_name` | varchar(64) |  |  | 인덱스 | 작업 이름(DailyJob) |
+| `target_date` | date |  |  |  | 어느 날 치인가(서울 날짜) |
+| `status` | varchar(20) |  |  |  | RUNNING, SUCCESS, FAILED, ABANDONED(시작만 있고 끝이 없다) |
+| `started_at` | datetime(6) |  |  |  | 시작 시각 |
+| `finished_at` | datetime(6) | O |  |  | 끝난 시각. 도중에 죽으면 NULL |
+| `affected_count` | bigint | O |  |  | 처리하거나 찾은 건수. 실패하면 NULL |
+| `error` | varchar(100) | O |  |  | 예외 종류만. 메시지는 남기지 않는다 |
 
 ### outbox_events
 

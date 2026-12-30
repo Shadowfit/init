@@ -186,7 +186,7 @@ q -e "CREATE DATABASE old_schema"
 bash "$RESTORE" --erasures "$WORK/erasures.tsv" --into old_schema >"$WORK/er3.log" 2>&1
 check "표가 없는 DB(V44 전 덤프)에는 붓지 않고 다음 할 일을 알린다" grep -q "member_erasures 가 없다" "$WORK/er3.log"
 bash "$RESTORE" --health-withdrawals "$WORK/hw.tsv" --into old_schema >"$WORK/hw3.log" 2>&1
-check "표가 없는 DB(V58 전 덤프)에는 철회 기록을 붓지 않고 알린다" grep -q "health_consent_withdrawals 가 없다" "$WORK/hw3.log"
+check "표가 없는 DB(V59 전 덤프)에는 철회 기록을 붓지 않고 알린다" grep -q "health_consent_withdrawals 가 없다" "$WORK/hw3.log"
 expect_fail "덤프 없이 파기 기록만 부을 때 --into 가 없으면 거절" 1 bash "$RESTORE" --erasures "$WORK/erasures.tsv"
 
 echo

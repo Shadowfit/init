@@ -106,7 +106,7 @@ LATEST=$(ls -1 /var/backups/shadowfit/shadowfit-*.sql.gz | sort | tail -1)
 7. **백엔드를 켭니다.** GitHub Actions에서 «Deploy — prod 호스트»를 태그 없이 실행합니다. 이전에 쓰던 이미지 버전과 인증서는 S3에서 가져옵니다. 백엔드가 시작되면서 되살아난 탈퇴 회원을 다시 삭제합니다. 로그의 «되살아난 탈퇴 회원 재삭제» 숫자가 5번과 같은지 확인합니다.
 8. **사용자에게 알립니다.** 마지막 전송 이후 최대 5분의 기록이 사라졌다고 안내합니다. binlog를 받지 못했다면 마지막 덤프 이후의 기록이 사라집니다.
 
-덤프가 V44보다 오래됐다면 `member_erasures` 테이블이 없습니다. 이때는 7번에서 백엔드를 켠 뒤 `mysql-restore.sh --erasures member_erasures.tsv --into shadowfit`을 실행하고 백엔드를 다시 시작합니다. V58보다 오래된 덤프의 `health_consent_withdrawals`도 같은 방법으로 `--health-withdrawals`를 씁니다.
+덤프가 V44보다 오래됐다면 `member_erasures` 테이블이 없습니다. 이때는 7번에서 백엔드를 켠 뒤 `mysql-restore.sh --erasures member_erasures.tsv --into shadowfit`을 실행하고 백엔드를 다시 시작합니다. V59보다 오래된 덤프의 `health_consent_withdrawals`도 같은 방법으로 `--health-withdrawals`를 씁니다.
 
 ### 디스크 스냅숏으로 복구
 

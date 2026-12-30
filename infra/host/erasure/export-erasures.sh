@@ -8,7 +8,7 @@
 # 내용이 바뀌었거나 마지막 업로드가 하루를 넘겼을 때만 올린다 — 버킷 수명 주기(mysql/ 접두사, 30일)가 오래 안 바뀐 파일을
 # 지우지 않게, 그리고 버전이 5분마다 쌓이지 않게.
 #
-# 건강정보 동의를 거둔 회원(health_consent_withdrawals, V58)도 같은 폴더의 health_withdrawals.tsv 로 함께 올린다.
+# 건강정보 동의를 거둔 회원(health_consent_withdrawals, V59)도 같은 폴더의 health_withdrawals.tsv 로 함께 올린다.
 #
 # 환경변수(host.env): BACKUP_S3_URI(예: s3://bucket/mysql) — 그 아래 erasures/member_erasures.tsv 에 올린다(인스턴스 역할이
 #   mysql/* 에만 쓸 수 있다). ERASURE_S3_URI 로 바꿀 수 있다. MYSQL_CONTAINER(기본 shadowfit-mysql), STATE_DIR(기본 /var/lib/shadowfit)
@@ -53,11 +53,11 @@ export_table() { # 표 이름, 조회문, 올릴 곳, 상태 파일
 export_table member_erasures "SELECT member_id, member_created_at, erased_at FROM member_erasures ORDER BY member_id" \
   "$URI" erasure-export.state
 
-# 건강정보 동의 철회(#1512, V58) — 백업을 되돌리면 지운 키·몸무게가 돌아온다. 같은 방법으로 다시 지운다.
+# 건강정보 동의 철회(#1512, V59) — 백업을 되돌리면 지운 키·몸무게가 돌아온다. 같은 방법으로 다시 지운다.
 has="$(query "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'health_consent_withdrawals'")"
 if [ "$has" = 1 ]; then
   export_table health_consent_withdrawals "SELECT w.member_id, u.created_at, w.withdrawn_at FROM health_consent_withdrawals w JOIN users u ON u.id = w.member_id ORDER BY w.member_id" \
     "${URI%/*}/health_withdrawals.tsv" health-withdrawal-export.state
 else
-  log "health_consent_withdrawals 가 없다(V58 전의 백엔드) — 건너뛴다"
+  log "health_consent_withdrawals 가 없다(V59 전의 백엔드) — 건너뛴다"
 fi

@@ -47,6 +47,26 @@ export interface paths {
         patch: operations["updateCategory"];
         trace?: never;
     };
+    "/admin/daily-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 작업별 최근 결과
+         * @description 오늘부터 거꾸로 days 일(1~31). 실행이 없던 날은 MISSED 다.
+         */
+        get: operations["recent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/exercises": {
         parameters: {
             query?: never;
@@ -2328,6 +2348,15 @@ export interface components {
              */
             todayNudgeCount: number;
         };
+        /** @description 하루 한 번 도는 작업 하나와 최근 날짜별 결과 (#1453) */
+        AdminDailyJobDto: {
+            /** @description 최근 날짜부터 */
+            days: components["schemas"]["JobDay"][];
+            /** @description 작업 이름 */
+            jobName: string;
+            /** @description 화면에 보일 이름 */
+            label: string;
+        };
         /** @description 관리자 대시보드 — 하루치 추이 */
         AdminDailyStatDto: {
             /**
@@ -3754,6 +3783,29 @@ export interface components {
             /** @description 이벤트 타입 (SESSION_COMPLETED, MEMBER_JOINED, …) */
             type: string;
         };
+        /** @description 하루 치 결과. 여러 번 돌았으면 성공이 있으면 성공, 없으면 마지막 실행 */
+        JobDay: {
+            /**
+             * Format: int64
+             * @description 처리하거나 찾은 건수
+             */
+            affectedCount: number | null;
+            /**
+             * Format: int32
+             * @description 그날 치로 돌린 횟수
+             */
+            attempts: number;
+            /** Format: date */
+            date: string;
+            /** @description 실패한 예외 종류 */
+            error: string | null;
+            /** Format: date-time */
+            finishedAt: string | null;
+            /** Format: date-time */
+            startedAt: string | null;
+            /** @enum {string} */
+            status: "SUCCESS" | "FAILED" | "RUNNING" | "ABANDONED" | "MISSED" | "WAITING" | "UNKNOWN";
+        };
         /** @description 코드로 모임 참여 req dto */
         JoinGroupRequestDto: {
             /** @description 초대 코드 (8자리). 대소문자·앞뒤 공백은 서버가 정규화한다 */
@@ -5007,6 +5059,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CategoryResponseDto"];
+                };
+            };
+        };
+    };
+    recent: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminDailyJobDto"][];
                 };
             };
         };
