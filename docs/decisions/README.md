@@ -82,7 +82,7 @@
 - [feedback-238-review-triage.md](./feedback-238-review-triage.md) — PR #238 리뷰 지적 11건 분류·처리 (확정 — 2026-08-17, A·B와 C-1 방향 반영. 나머지는 각 문서의 열린 질문과 이슈로 넘김)
 - [feedback-argmax-rules.md](./feedback-argmax-rules.md) — argmax 귀속 계산 규칙(#228) (진행중 — 정규화·동점 미결정, 지금 코드는 argmax를 쓰지 않음)
 - [feedback-batch-retransmission.md](./feedback-batch-retransmission.md) — 피드백 배치 재전송 설계(#193) (확정 — 2026-08-28, rep 단위 버퍼로 재전송 §7)
-- [feedback-type-detector.md](./feedback-type-detector.md) — 자세 문제 유형 감지기: 무엇을 근거로 결함을 판단할지(#193 2단계) (진행중 — 추천안 미확정. `BACK_BENT`는 다른 방식으로 구현, 깊이는 운동 중 안내로 처리)
+- [feedback-type-detector.md](./feedback-type-detector.md) — 자세 문제 유형 감지기: 무엇을 근거로 결함을 판단할지(#193 2단계) (임시 기준으로 사용 중 — 실제 사용자 영상으로 확인 전. 깊이는 운동 중 안내로 처리)
 - [pattern-analysis-implementation.md](./pattern-analysis-implementation.md) — 패턴 분석 API 구현 계획(BE-07) (확정 — 9개 항목 구현 완료, 포트폴리오 카드 연결)
 - [pose-frame-base64-cost.md](./pose-frame-base64-cost.md) — `POST /pose` 프레임을 base64로 보내는 비용 측정 (완료 — 사진 경로가 없어져 해상도 제한은 정할 필요 없음)
 - [recommendation-algorithm.md](./recommendation-algorithm.md) — 운동 추천 알고리즘(BE-08): 다음 세션의 강도와 볼륨 (확정 — 강도·볼륨 추천 구현, §11 깊이 단계는 결정 전)
