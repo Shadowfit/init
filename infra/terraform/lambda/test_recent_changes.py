@@ -85,13 +85,20 @@ class ReadersTest(unittest.TestCase):
             rc.terraform(SINCE, FakeTrail([event(i, "TagResource", TF) for i in range(rc.MAX_PAGES * 2 + 1)]))
 
 
+    def test_admin_change_from_json_and_plain_log(self):
+        text = "관리자 설정 변경 #3: 스쿼트 AI 분석 켬 → 끔"
+        prod = json.dumps({"level": "INFO", "message": text, "cid": "a1", "actor": "7"}, ensure_ascii=False)
+        out = rc.admin(SINCE, FakeLogs((5, prod), (6, f"2026-12-30 INFO x : {text}")), "g")
+        self.assertEqual([c.what for c in out], ["#3 스쿼트 AI 분석 켬 → 끔"] * 2)
+
+
 class IncidentTest(unittest.TestCase):
     """네 종류를 바꾸고 그중 하나로 장애를 낸 상황 — 알람 글만 보고 직전 변경을 찾을 수 있는가."""
 
     def readers(self):
         trail = FakeTrail([event(300, "AuthorizeSecurityGroupIngress", TF),
                            event(8, "PutParameter", source="ssm.amazonaws.com", params={"name": "/shadowfit/prod/DB_PASSWORD"})])
-        logs = FakeLogs((120, "2026-12-30 INFO c.s.AdminChangeService : 관리자 설정 변경 #12: 스쿼트 판정 기준(정석/위험) 80/60 → 95/60"))
+        logs = FakeLogs((120, json.dumps({"message": "관리자 설정 변경 #12: 스쿼트 판정 기준(정석/위험) 80/60 → 95/60", "cid": "a1"})))
         return {"배포": lambda s: rc.deploys(s, fetch=lambda: [release(600, "prod-7", "- backend: `sha-1`\n")]),
                 "Terraform": lambda s: rc.terraform(s, trail), "비밀값": lambda s: rc.secrets(s, trail),
                 "관리자 설정": lambda s: rc.admin(s, logs, "g")}

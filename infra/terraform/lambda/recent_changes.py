@@ -1,4 +1,4 @@
-"""운영에서 바뀐 것을 시간순 한 목록으로 모은다 (#1474, docs/42-change-history.md).
+"""운영에서 바뀐 것을 시간순 한 목록으로 모은다 (#1474, docs/46-change-history.md).
 
 사람이 따로 적지 않는다 — 이미 기록이 남는 네 곳을 그때그때 읽는다.
   배포         GitHub 릴리스 prod-* (공개 저장소라 토큰 없이 읽는다)
@@ -119,6 +119,14 @@ def secrets(since: datetime, client=None) -> list[Change]:
     return out
 
 
+def _log_text(line: str) -> str:
+    """운영 로그는 한 줄 JSON 이다(logback-spring.xml). 글자 형식이면 그대로 쓴다."""
+    try:
+        return json.loads(line)["message"]
+    except (ValueError, KeyError, TypeError):
+        return line
+
+
 def admin(since: datetime, client=None, log_group: str = "") -> list[Change]:
     client = client or _aws("logs")
     token, out = None, []
@@ -127,7 +135,7 @@ def admin(since: datetime, client=None, log_group: str = "") -> list[Change]:
         page = client.filter_log_events(logGroupName=log_group, startTime=int(since.timestamp() * 1000),
                                         filterPattern='"관리자 설정 변경"', **kwargs)
         for e in page.get("events", []):
-            m = _ADMIN_LINE.search(e["message"])
+            m = _ADMIN_LINE.search(_log_text(e["message"]))
             if m:
                 out.append(Change(datetime.fromtimestamp(e["timestamp"] / 1000, timezone.utc), "관리자 설정", "관리자 웹 «변경 이력»에서 확인",
                                   f"#{m[1]} {m[2].strip()}", "관리자 웹에서 이전 값으로"))

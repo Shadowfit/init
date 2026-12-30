@@ -12,7 +12,7 @@ Discord 알람의 «대응:» 링크가 이 문서의 해당 절을 엽니다. �
 
 1. **여러 개가 함께 왔는지 봅니다.** `instance-status-check`나 `api-down`이 있으면 그것부터 봅니다. 나머지는 따라온 것일 수 있습니다.
 2. **서버를 일부러 껐는지 확인합니다.** 끄면 `api-down`, `ai-down`, `backup-missing`, `outbox-metric-missing` 등이 옵니다. 정상입니다.
-3. **직전에 바뀐 것을 봅니다.** 알람 글의 «최근 24시간에 바뀐 것»에 배포, Terraform, 비밀값, 관리자 설정이 최근 순서로 나옵니다. «확인 못 함»은 바뀐 것이 없다는 뜻이 아닙니다. 더 오래된 것은 [변경 이력](./42-change-history.md)의 명령으로 봅니다. 배포가 의심되면 GitHub Actions의 «Deploy — prod 호스트»를 확인합니다. 되돌리는 방법은 [롤백](../infra/README.md#롤백)에 있습니다.
+3. **직전에 바뀐 것을 봅니다.** 알람 글의 «최근 24시간에 바뀐 것»에 배포, Terraform, 비밀값, 관리자 설정이 최근 순서로 나옵니다. «확인 못 함»은 바뀐 것이 없다는 뜻이 아닙니다. 더 오래된 것은 [변경 이력](./46-change-history.md)의 명령으로 봅니다. 배포가 의심되면 GitHub Actions의 «Deploy — prod 호스트»를 확인합니다. 되돌리는 방법은 [롤백](../infra/README.md#롤백)에 있습니다.
 4. **전체 상태를 봅니다.** CloudWatch 대시보드 `shadowfit-prod-overview`를 엽니다.
 
 아래 명령은 SSM으로 서버에 접속한 뒤 실행합니다.
