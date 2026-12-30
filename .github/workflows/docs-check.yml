@@ -69,6 +69,8 @@ jobs:
           python loadtest/results_meta.py check --base origin/main
       - name: 불안정 시험 기록 스크립트 시험
         run: python .github/scripts/test_flaky_rerun.py
+      - name: 배포 이미지 다이제스트 스크립트 시험
+        run: python .github/scripts/test_image_digest.py
 
       - name: 로그 개인정보 검사 스크립트 시험
         run: python .github/scripts/test_log_pii_check.py
