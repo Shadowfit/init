@@ -7,6 +7,7 @@ import { currentSessionVersion } from './sessionVersion';
 import { metroProxyOrigin } from './devProxy';
 import { isTransientFailure } from './transientFailure';
 import { suspendedMessage } from './accountSuspended';
+import { noteServerError } from './lastError';
 import { Alert } from '@/utils/alert';
 
 // Expo dev 모드에서는 Metro 가 알려주는 호스트(=PC LAN IP)를 자동으로 사용한다.
@@ -205,7 +206,9 @@ async function endSuspendedSession(message: string): Promise<void> {
 function attachRequestNumber(error: unknown): void {
   const response = (error as Partial<AxiosError<{ message?: unknown }>> | undefined)?.response;
   const id = response?.headers?.['x-request-id'];
-  if (!id || response.status < 500 || typeof response.data?.message !== 'string') return;
+  if (!id || response.status < 500) return;
+  noteServerError(String(id));
+  if (typeof response.data?.message !== 'string') return;
   response.data = { ...response.data, message: `${response.data.message}\n문의 번호: ${id}` };
 }
 

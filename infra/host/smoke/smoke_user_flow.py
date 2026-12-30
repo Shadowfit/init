@@ -100,7 +100,7 @@ def run(spring: str, ai: str, frames: list[list], aspect: float, assign_wait: fl
     try:
         step("가입")
         expect("가입", *call("POST", f"{spring}/member/signup",
-                             {"username": username, "email": email, "password": password, "sex": "MALE"}))
+                             {"username": username, "email": email, "password": password, "sex": "MALE", "birthDate": "2000-01-01"}))
         step("로그인")
         body = expect("로그인", *call("POST", f"{spring}/member/login", {"email": email, "password": password}))
         auth = {"Authorization": f"Bearer {body['accessToken']}"}

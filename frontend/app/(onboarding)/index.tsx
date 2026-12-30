@@ -305,7 +305,7 @@ function StepHeight({
           onView={() => openLegalDocument('privacy')}
         />
         <Text style={styles.healthConsentHint}>
-          운동 강도와 칼로리 계산에만 쓰이고, 탈퇴하면 삭제돼요.
+          운동 강도와 칼로리 계산에만 쓰여요. 마이페이지에서 언제든 동의를 거둘 수 있고, 거두거나 탈퇴하면 삭제돼요.
         </Text>
       </View>
     </View>

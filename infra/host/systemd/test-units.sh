@@ -103,12 +103,14 @@ done
 sql <<'SQL' || exit 1
 CREATE TABLE users (id BIGINT PRIMARY KEY, created_at DATETIME, note VARCHAR(2000));
 CREATE TABLE member_erasures (member_id BIGINT PRIMARY KEY, member_created_at DATETIME, erased_at DATETIME);
+CREATE TABLE health_consent_withdrawals (member_id BIGINT PRIMARY KEY, withdrawn_at DATETIME);
 CREATE TABLE flyway_schema_history (installed_rank INT PRIMARY KEY, version VARCHAR(50), success TINYINT);
 CREATE TABLE outbox_events (aggregate_id BIGINT, event_type VARCHAR(50), status VARCHAR(20), created_at DATETIME);
 CREATE TABLE exercise_sessions (member_id BIGINT, start_time DATETIME, status VARCHAR(20));
 CREATE TABLE content_reports (created_at DATETIME, status VARCHAR(20));
 INSERT INTO users VALUES (1, '2026-01-01', REPEAT(SHA2('a', 512), 10)), (2, '2026-01-02', REPEAT(SHA2('b', 512), 10));
 INSERT INTO member_erasures VALUES (9, '2026-01-01', '2026-02-01');
+INSERT INTO health_consent_withdrawals VALUES (1, '2026-02-01');
 INSERT INTO flyway_schema_history VALUES (1, '54', 1);
 SELECT SLEEP(0.7);
 SQL
@@ -136,6 +138,7 @@ check "덤프는 root 만 읽는다" "$(stat -c '%a %U' /var/backups/shadowfit/*
 run backup            'BackupSucceeded'
 run binlog-ship       'PUT /test-backup/mysql/binlog/'
 run erasure-export    'PUT /test-backup/mysql/erasures/member_erasures.tsv'
+check "건강정보 동의 철회도 보냈다" "$(sent 'PUT /test-backup/mysql/erasures/health_withdrawals.tsv')" 1
 run files-backup      'PUT /test-backup/mysql/files/feed-photos/a.jpg'
 check "기준 영상도 보냈다" "$(sent 'PUT /test-backup/mysql/files/reference-videos/a.jpg')" 1
 run files-backup      'FilesBackupSucceeded'

@@ -22,7 +22,7 @@ docker exec "$MYSQL_CONTAINER" mysqldump -u shadowfit -p"$DB_PASSWORD" --single-
 echo "2) BCrypt 해시 얻기 (임시 가입 → 해시 읽기)"
 TMP_EMAIL="seed-hash-$$@shadowfit.local"
 curl -s -o /dev/null -X POST "$API/member/signup" -H 'Content-Type: application/json' \
-  -d "{\"username\":\"seedhash$$\",\"email\":\"$TMP_EMAIL\",\"password\":\"$PASSWORD\",\"sex\":\"NONE\"}"
+  -d "{\"username\":\"seedhash$$\",\"email\":\"$TMP_EMAIL\",\"password\":\"$PASSWORD\",\"sex\":\"NONE\",\"birthDate\":\"2000-01-01\"}"
 HASH=$(mysql_exec -N -e "SELECT password FROM users WHERE email='$TMP_EMAIL'")
 [ -n "$HASH" ] || { echo "해시를 얻지 못했다 — 백엔드가 떠 있는지 확인"; exit 1; }
 

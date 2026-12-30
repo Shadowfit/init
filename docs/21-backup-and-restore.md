@@ -18,7 +18,7 @@
 |---|---|
 | `scripts/backup/mysql-backup.sh` | 덤프를 만들고 압축 상태와 크기를 확인한 뒤 S3로 전송. 오래된 파일 삭제 |
 | `infra/host/db/ship-binlogs.sh` | 5분마다 binlog를 S3로 전송 |
-| `infra/host/erasure/export-erasures.sh` | 5분마다 탈퇴한 회원 목록을 S3로 전송 |
+| `infra/host/erasure/export-erasures.sh` | 5분마다 탈퇴한 회원 목록과 건강정보 동의를 거둔 회원 목록을 S3로 전송 |
 | `scripts/backup/mysql-restore.sh` | 덤프를 복구하거나, 임시 DB에 넣어 확인 |
 | `scripts/backup/files-backup.sh` | 5분마다 새로 생기거나 바뀐 피드 사진과 기준 영상을 S3로 전송. S3에서 30일 뒤 지워지므로 15일마다 다시 전송 |
 | `scripts/backup/files-restore.sh` | 내려받은 파일 중 DB가 가리키는 것만 복구 |
@@ -86,12 +86,12 @@ LATEST=$(ls -1 /var/backups/shadowfit/shadowfit-*.sql.gz | sort | tail -1)
 
 1. **MySQL만 실행합니다.** 배포 버킷의 최신 번들로 `deploy.sh --mysql-only <번들 키>`를 실행합니다.
 2. **최신 덤프를 내려받습니다.**
-3. **탈퇴한 회원 목록을 내려받습니다.** S3의 `erasures/member_erasures.tsv`입니다. 이 파일이 없으면 덤프 이후에 탈퇴한 회원이 되살아납니다([설계](./decisions/erasure-survives-restore.md)).
+3. **탈퇴한 회원 목록을 내려받습니다.** S3의 `erasures/member_erasures.tsv`입니다. 이 파일이 없으면 덤프 이후에 탈퇴한 회원이 되살아납니다([설계](./decisions/erasure-survives-restore.md)). 같은 폴더의 `health_withdrawals.tsv`도 받습니다. 없으면 덤프 이후에 건강정보 동의를 거둔 회원의 키·몸무게가 되살아납니다.
 4. **binlog를 내려받고 복구합니다.** 덤프에 적힌 `SOURCE_LOG_FILE`이 들어 있는 폴더를 고릅니다.
 
    ```bash
    aws s3 sync <BACKUP_S3_URI>/binlog/<이전 서버 uuid>/ ./binlogs/
-   mysql-restore.sh <덤프> --into shadowfit --binlogs ./binlogs --erasures member_erasures.tsv
+   mysql-restore.sh <덤프> --into shadowfit --binlogs ./binlogs --erasures member_erasures.tsv --health-withdrawals health_withdrawals.tsv
    ```
 
 5. **결과를 확인합니다.** 행 수, Flyway 버전, 되살아난 탈퇴 회원 수를 봅니다.
@@ -106,7 +106,7 @@ LATEST=$(ls -1 /var/backups/shadowfit/shadowfit-*.sql.gz | sort | tail -1)
 7. **백엔드를 켭니다.** GitHub Actions에서 «Deploy — prod 호스트»를 태그 없이 실행합니다. 이전에 쓰던 이미지 버전과 인증서는 S3에서 가져옵니다. 백엔드가 시작되면서 되살아난 탈퇴 회원을 다시 삭제합니다. 로그의 «되살아난 탈퇴 회원 재삭제» 숫자가 5번과 같은지 확인합니다.
 8. **사용자에게 알립니다.** 마지막 전송 이후 최대 5분의 기록이 사라졌다고 안내합니다. binlog를 받지 못했다면 마지막 덤프 이후의 기록이 사라집니다.
 
-덤프가 V44보다 오래됐다면 `member_erasures` 테이블이 없습니다. 이때는 7번에서 백엔드를 켠 뒤 `mysql-restore.sh --erasures member_erasures.tsv --into shadowfit`을 실행하고 백엔드를 다시 시작합니다.
+덤프가 V44보다 오래됐다면 `member_erasures` 테이블이 없습니다. 이때는 7번에서 백엔드를 켠 뒤 `mysql-restore.sh --erasures member_erasures.tsv --into shadowfit`을 실행하고 백엔드를 다시 시작합니다. V58보다 오래된 덤프의 `health_consent_withdrawals`도 같은 방법으로 `--health-withdrawals`를 씁니다.
 
 ### 디스크 스냅숏으로 복구
 
@@ -120,10 +120,10 @@ LATEST=$(ls -1 /var/backups/shadowfit/shadowfit-*.sql.gz | sort | tail -1)
 
 2. **그 스냅숏으로 디스크와 서버를 만듭니다.** `terraform plan -var data_snapshot_id=<스냅숏>`에서 새 디스크의 `snapshot_id`를 확인하고 적용합니다. 옛 디스크가 남아 있으면 이 값은 무시됩니다. 옛 디스크를 지우는 `-replace`는 그 디스크가 필요 없다는 것을 확인한 뒤에만 씁니다.
 3. **MySQL이 떠 있으면 멈춥니다.** 새 서버라면 할 일이 없습니다. 서버는 그대로 두고 디스크만 바꿨다면 `docker stop shadowfit-mysql`을 실행합니다.
-4. **MySQL만 실행하고 탈퇴한 회원 목록을 넣습니다.** `deploy.sh --mysql-only <번들 키>`를 실행합니다. 로그에 «옛 서버 번호를 치웠다»가 나오는지 확인합니다. 나오지 않으면 5번으로 가지 말고 아래 «서버 번호»를 봅니다. 그다음 S3에서 받은 `member_erasures.tsv`를 넣습니다. 빠뜨리면 스냅숏 이후에 탈퇴한 회원이 되살아납니다.
+4. **MySQL만 실행하고 탈퇴한 회원 목록을 넣습니다.** `deploy.sh --mysql-only <번들 키>`를 실행합니다. 로그에 «옛 서버 번호를 치웠다»가 나오는지 확인합니다. 나오지 않으면 5번으로 가지 말고 아래 «서버 번호»를 봅니다. 그다음 S3에서 받은 `member_erasures.tsv`와 `health_withdrawals.tsv`를 넣습니다. 빠뜨리면 스냅숏 이후에 탈퇴한 회원과 동의를 거둔 건강정보가 되살아납니다.
 
    ```bash
-   mysql-restore.sh --erasures member_erasures.tsv --into shadowfit
+   mysql-restore.sh --erasures member_erasures.tsv --health-withdrawals health_withdrawals.tsv --into shadowfit
    ```
 
 5. **위의 7번과 8번을 그대로 합니다.** 스냅숏 이후의 기록이 사라졌다고 안내합니다.

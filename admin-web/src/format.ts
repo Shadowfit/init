@@ -44,6 +44,12 @@ export function dt(v: ServerDate): string {
   return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+/** 초까지 — 운동 시간표처럼 순서가 중요한 곳. */
+export function dtSec(v: ServerDate): string {
+  const d = toDate(v);
+  return d ? `${dt(v)}:${pad(d.getSeconds())}` : '—';
+}
+
 export function day(v: ServerDate): string {
   const d = toDate(v);
   if (!d) return '—';

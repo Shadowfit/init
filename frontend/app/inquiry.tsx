@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -14,13 +14,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Button from '@/components/ui/Button';
 import LoadError from '@/components/ui/LoadError';
-import { ChevronLeft } from '@/components/ui/icons';
+import { Check, ChevronLeft } from '@/components/ui/icons';
 import { errorText, formatFeedTime } from '@/components/group/screen/groupText';
 import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
+import { collectDiagnostics, diagnosticLines } from '@/lib/diagnostics';
 import { queryClient, queryKeys } from '@/lib/queryClient';
 import { useFocusQuery } from '@/lib/useFocusQuery';
 import { inquiryService } from '@/services/inquiryService';
-import type { Inquiry, InquiryCategory } from '@/types/inquiry';
+import type { Inquiry, InquiryCategory, InquiryDiagnostics } from '@/types/inquiry';
 import { Alert } from '@/utils/alert';
 import { devWarn } from '@/utils/devLog';
 import { openSupportEmail, SUPPORT_EMAIL } from '@/utils/support';
@@ -44,6 +45,8 @@ export default function InquiryScreen() {
   const [category, setCategory] = useState<InquiryCategory | null>(null);
   const [content, setContent] = useState('');
   const [sending, setSending] = useState(false);
+  const [diagnostics, setDiagnostics] = useState<InquiryDiagnostics | null>(null);
+  const [attach, setAttach] = useState(true);
 
   // 답변은 서버에서 온다 — 들어올 때마다 새로 받되, 받는 동안 지난 목록을 보여 준다.
   const { data: items, failed, reload } = useFocusQuery({
@@ -65,13 +68,28 @@ export default function InquiryScreen() {
   });
 
   const showForm = writing || items?.length === 0;
+
+  // 쓰기 화면을 열 때 모은다. 보여 준 값을 그대로 보낸다 — 보내는 순간 다시 모으면 회원이 못 본 값이 나갈 수 있다.
+  useEffect(() => {
+    if (!showForm) return undefined;
+    let alive = true;
+    collectDiagnostics()
+      .then((d) => { if (alive) setDiagnostics(d); })
+      .catch((e) => devWarn('[inquiry] diagnostics', (e as Error)?.message)); // 못 모아도 문의는 보낸다
+    return () => { alive = false; };
+  }, [showForm]);
+
   const canSend = category !== null && content.trim().length > 0 && !sending;
 
   const send = async () => {
     if (!category || !canSend) return;
     setSending(true);
     try {
-      const { data } = await inquiryService.create({ category, content: content.trim() });
+      const { data } = await inquiryService.create({
+        category,
+        content: content.trim(),
+        ...(attach && diagnostics ? { diagnostics } : {}),
+      });
       // 받고 있던 옛 목록이 뒤늦게 와서 방금 보낸 문의를 지우지 않게 먼저 취소한다.
       await queryClient.cancelQueries({ queryKey: queryKeys.inquiries });
       queryClient.setQueryData<Inquiry[]>(queryKeys.inquiries, (prev) => [data, ...(prev ?? [])]);
@@ -142,6 +160,26 @@ export default function InquiryScreen() {
                   <Text style={styles.hint}>비밀번호는 적지 마세요.</Text>
                   <Text style={styles.hint}>{content.length}/{CONTENT_MAX}</Text>
                 </View>
+                {diagnostics && (
+                  <TouchableOpacity
+                    style={styles.attach}
+                    onPress={() => setAttach((v) => !v)}
+                    activeOpacity={0.8}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: attach }}
+                    accessibilityLabel={`기기 정보 함께 보내기. ${diagnosticLines(diagnostics).join(', ')}`}
+                    testID="inquiry-attach"
+                  >
+                    <View style={[styles.box, attach && styles.boxOn]}>
+                      {attach && <Check size={14} color={COLORS.onSelected} strokeWidth={3} />}
+                    </View>
+                    <View style={styles.flex}>
+                      <Text style={styles.attachTitle}>기기 정보 함께 보내기</Text>
+                      <Text style={styles.hint}>원인을 찾는 데만 써요. 체크를 풀면 보내지 않아요.</Text>
+                      {diagnosticLines(diagnostics).map((line) => <Text key={line} style={styles.hint}>{line}</Text>)}
+                    </View>
+                  </TouchableOpacity>
+                )}
                 <Button title="보내기" onPress={send} loading={sending} disabled={!canSend} testID="inquiry-send" />
                 {items.length > 0 && (
                   <Button title="취소" variant="ghost" onPress={() => setWriting(false)} disabled={sending} />
@@ -204,6 +242,13 @@ const styles = StyleSheet.create({
   },
   hintRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: SPACING.sm, marginBottom: SPACING.lg },
   hint: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary },
+  attach: { flexDirection: 'row', gap: SPACING.md, marginBottom: SPACING.lg },
+  attachTitle: { fontSize: FONT_SIZE.sm, fontWeight: '600', color: COLORS.text, marginBottom: 2 },
+  box: {
+    width: 22, height: 22, borderRadius: RADIUS.sm, borderWidth: 2, borderColor: COLORS.cardBorder,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  boxOn: { borderColor: COLORS.selected, backgroundColor: COLORS.selected },
   section: { fontSize: FONT_SIZE.md, fontWeight: '800', color: COLORS.text, marginTop: SPACING.xxl, marginBottom: SPACING.md },
   card: {
     padding: SPACING.lg, marginBottom: SPACING.md, backgroundColor: COLORS.card,

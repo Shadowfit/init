@@ -42,7 +42,7 @@ for i in $(seq 1 "$ACCOUNTS"); do
   [ "$i" -eq 1 ] || sleep "$PREP_SLEEP"
   email="${PREFIX}${i}_$(date +%s)@test.local"
   curl -s -o /dev/null -m 30 -X POST "$BASE/member/signup" -H 'Content-Type: application/json' \
-    -d "{\"username\":\"${PREFIX}${i}\",\"email\":\"$email\",\"password\":\"$PASSWORD\",\"sex\":\"MALE\",\"role\":\"USER\"}"
+    -d "{\"username\":\"${PREFIX}${i}\",\"email\":\"$email\",\"password\":\"$PASSWORD\",\"sex\":\"MALE\",\"birthDate\":\"2000-01-01\",\"role\":\"USER\"}"
   tok=$(curl -s -m 30 -X POST "$BASE/member/login" -H 'Content-Type: application/json' \
     -d "{\"email\":\"$email\",\"password\":\"$PASSWORD\"}" \
     | sed -n 's/.*"accessToken":"\([^"]*\)".*/\1/p')

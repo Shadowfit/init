@@ -150,7 +150,8 @@ EXPORT="$HERE/../../infra/host/erasure/export-erasures.sh"
 q shadowfit <<'SQL'
 CREATE TABLE users (id BIGINT PRIMARY KEY, email VARCHAR(50) NOT NULL, created_at TIMESTAMP NULL);
 CREATE TABLE member_erasures (member_id BIGINT NOT NULL PRIMARY KEY, member_created_at TIMESTAMP NULL, erased_at TIMESTAMP NOT NULL);
-INSERT INTO users VALUES (1, 'a@x', '2026-01-01 00:00:00'), (2, 'b@x', '2026-01-02 00:00:00'), (3, 'c@x', NULL);
+CREATE TABLE health_consent_withdrawals (member_id BIGINT NOT NULL PRIMARY KEY, withdrawn_at TIMESTAMP NOT NULL, FOREIGN KEY (member_id) REFERENCES users (id) ON DELETE CASCADE);
+INSERT INTO users VALUES (1, 'a@x', '2026-01-01 00:00:00'), (4, 'd@x', '2026-01-04 00:00:00'), (2, 'b@x', '2026-01-02 00:00:00'), (3, 'c@x', NULL);
 SQL
 BACKUP_DIR="$WORK/e" bash "$BACKUP" >/dev/null 2>&1 || bad "파기 기록 시험용 백업 실패"
 edump="$(ls -1 "$WORK/e"/shadowfit-*.sql.gz | tail -1)"
@@ -158,25 +159,34 @@ edump="$(ls -1 "$WORK/e"/shadowfit-*.sql.gz | tail -1)"
 q shadowfit <<'SQL'
 INSERT INTO member_erasures SELECT id, created_at, NOW() FROM users WHERE id IN (2, 3);
 DELETE FROM users WHERE id IN (2, 3);
+INSERT INTO health_consent_withdrawals VALUES (1, '2026-02-01 00:00:00'), (4, '2026-02-01 00:00:00');
 SQL
 mkdir -p "$WORK/bin"
 printf '#!/bin/sh\n# aws s3 cp <파일> <대상> --only-show-errors 흉내\nshift 2; cp "$1" "$2"\n' > "$WORK/bin/aws"; chmod +x "$WORK/bin/aws"
 PATH="$WORK/bin:$PATH" ERASURE_S3_URI="$WORK/erasures.tsv" STATE_DIR="$WORK/state" bash "$EXPORT" >"$WORK/export.log" 2>&1 \
   && ok "파기 기록 내보내기 성공" || { bad "파기 기록 내보내기 실패"; cat "$WORK/export.log"; }
 check "내보낸 파일에 2건(2·3번)" test "$(wc -l < "$WORK/erasures.tsv" | tr -d ' ')" = 2
+check "건강정보 동의 철회도 같은 폴더에 2건" test "$(wc -l < "$WORK/health_withdrawals.tsv" | tr -d ' ')" = 2
 check "가입 시각이 없는 회원은 NULL 로 적힌다" grep -q "$(printf '^3\tNULL\t')" "$WORK/erasures.tsv"
 PATH="$WORK/bin:$PATH" ERASURE_S3_URI="$WORK/erasures.tsv" STATE_DIR="$WORK/state" bash "$EXPORT" >"$WORK/export2.log" 2>&1
-check "바뀐 게 없으면 다시 올리지 않는다" grep -q "바뀐 것 없음" "$WORK/export2.log"
+check "바뀐 게 없으면 다시 올리지 않는다" test "$(grep -c "바뀐 것 없음" "$WORK/export2.log")" = 2
 
 bash "$RESTORE" "$edump" --erasures "$WORK/erasures.tsv" >"$WORK/er.log" 2>&1 && ok "덤프 + 파기 기록 복원(확인 모드) 성공" || { bad "덤프 + 파기 기록 복원 실패"; cat "$WORK/er.log"; }
 check "되살아난 탈퇴 회원 2명을 센다(가입 시각 NULL 포함)" grep -q "되살아난 탈퇴 회원: 2명" "$WORK/er.log"
 bash "$RESTORE" "$edump" >"$WORK/er2.log" 2>&1
 check "--erasures 없이 복원하면 경고한다" grep -q "파기 기록(--erasures)을 붓지 않았다" "$WORK/er2.log"
+check "--health-withdrawals 없이 복원하면 경고한다" grep -q "철회 기록(--health-withdrawals)을 붓지 않았다" "$WORK/er2.log"
+# 4번은 파일의 가입 시각을 바꿔 «같은 id 를 받은 다른 사람» 으로 만든다 — 1번만 부어져야 한다
+sed 's/^4\t2026-01-04/4\t2025-12-31/' "$WORK/health_withdrawals.tsv" > "$WORK/hw.tsv"
+bash "$RESTORE" "$edump" --into health_restored --health-withdrawals "$WORK/hw.tsv" >"$WORK/hw.log" 2>&1 && ok "덤프 + 동의 철회 기록 복원 성공" || { bad "덤프 + 동의 철회 기록 복원 실패"; cat "$WORK/hw.log"; }
+check "id 와 가입 시각이 모두 같은 회원만, 시각도 그대로 부어진다" test "$(q health_restored -e 'SELECT member_id, withdrawn_at FROM health_consent_withdrawals')" = "$(printf '1\t2026-02-01 00:00:00')"
 printf '2\tnot-a-date\t2026-01-01 00:00:00\n' > "$WORK/bad.tsv"
 expect_fail "형식이 어긋난 파기 기록은 붓지 않는다" 1 bash "$RESTORE" "$edump" --erasures "$WORK/bad.tsv"
 q -e "CREATE DATABASE old_schema"
 bash "$RESTORE" --erasures "$WORK/erasures.tsv" --into old_schema >"$WORK/er3.log" 2>&1
 check "표가 없는 DB(V44 전 덤프)에는 붓지 않고 다음 할 일을 알린다" grep -q "member_erasures 가 없다" "$WORK/er3.log"
+bash "$RESTORE" --health-withdrawals "$WORK/hw.tsv" --into old_schema >"$WORK/hw3.log" 2>&1
+check "표가 없는 DB(V58 전 덤프)에는 철회 기록을 붓지 않고 알린다" grep -q "health_consent_withdrawals 가 없다" "$WORK/hw3.log"
 expect_fail "덤프 없이 파기 기록만 부을 때 --into 가 없으면 거절" 1 bash "$RESTORE" --erasures "$WORK/erasures.tsv"
 
 echo

@@ -6,3 +6,4 @@ type S = components['schemas'];
 export type Inquiry = S['InquiryDto'];
 export type InquiryCreateRequest = S['InquiryCreateRequestDto'];
 export type InquiryCategory = InquiryCreateRequest['category'];
+export type InquiryDiagnostics = S['InquiryDiagnostics'];
