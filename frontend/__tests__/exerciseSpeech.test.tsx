@@ -5,7 +5,7 @@
  * - 미인정이면 AI 가 보낸 이유를 말한다
  * - 마이페이지에서 소리 안내를 끄면 말하지 않는다
  * - 운동을 끝내면 하던 말을 멈춘다
- * - 인터넷이 끊기거나 카메라가 멈추면 말로 알린다
+ * - 인터넷이 끊기거나 카메라가 멈추거나 서버가 답하지 않으면 말로 알린다
  *
  * 응답은 좌표 경로(/pose/frames)의 사건(events)이다 — cueForEvent 가 사진 경로 시절 응답 모양으로 바꿔 같은 규칙을 쓴다.
  *
@@ -255,6 +255,19 @@ describe('횟수를 세지 못하게 됐을 때(#1499)', () => {
     await act(async () => { emitError('CAMERA_FAILED'); });
     await wait(3000);
     expect(said(CAMERA)).toEqual([[CAMERA, 1.3, 'stop']]);
+  });
+
+  it('서버가 계속 답하지 않으면 한 번 말한다. 한 번만 실패하고 이어지면 말하지 않는다', async () => {
+    const SERVER = '연결이 불안정해요. 횟수 세기를 잠시 멈췄어요';
+    mockDetectFrames.mockRejectedValueOnce(new Error('timeout')).mockResolvedValue(framesOk());
+    await startWorkout();
+    await run(5000);
+    expect(mockDetectFrames.mock.calls.length).toBeGreaterThan(1);
+    expect(said(SERVER)).toHaveLength(0);
+
+    mockDetectFrames.mockRejectedValue(new Error('timeout'));
+    await run(15_000);
+    expect(said(SERVER)).toEqual([[SERVER, 1.3, 'stop']]);
   });
 
   it('운동 전이거나 소리 안내를 껐으면 말하지 않는다', async () => {

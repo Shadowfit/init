@@ -19,6 +19,8 @@ import { positionOf, setEndSpeech, type SetPlan } from '@/utils/workoutSets';
 const OUTAGE_SPEECH = {
   offline: '인터넷 연결이 끊겼어요. 횟수 세기를 잠시 멈췄어요',
   camera: '카메라 영상을 가져오지 못했어요. 휴대폰을 확인해주세요',
+  // 인터넷은 있는데 AI 서버가 답하지 않는다
+  server: '연결이 불안정해요. 횟수 세기를 잠시 멈췄어요',
 };
 export type Outage = keyof typeof OUTAGE_SPEECH;
 /** 이만큼(ms) 이어져야 말한다. 잠깐 끊겼다 붙을 때마다 말하면 운동을 방해한다. Claude 선택(사용자 미확정). */
