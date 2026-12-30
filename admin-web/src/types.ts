@@ -39,6 +39,9 @@ export type StatsOverview = S['AdminStatsOverviewDto'];
 export type DailyStat = S['AdminDailyStatDto'];
 
 export type ActivationWeek = S['AdminActivationWeekDto'];
+/** 새벽 정기 작업 기록 — GET /admin/daily-jobs (#1453). */
+export type DailyJob = S['AdminDailyJobDto'];
+export type DailyJobStatus = DailyJob['days'][number]['status'];
 export type CommunityStats = S['AdminCommunityStatsDto'];
 
 /** 정지 기간 — POST /admin/members/{id}/suspend (문서 40 R4). */
