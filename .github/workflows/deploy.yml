@@ -64,9 +64,9 @@ jobs:
       (github.event_name == 'workflow_dispatch' ||
        github.event.workflow_run.conclusion == 'success')
     outputs:
-      backend: ${{ steps.pair.outputs.backend || steps.plan.outputs.backend }}
-      ai: ${{ steps.pair.outputs.ai || steps.plan.outputs.ai }}
-      admin: ${{ steps.plan.outputs.admin }}
+      backend: ${{ steps.image.outputs.backend }}
+      ai: ${{ steps.image.outputs.ai }}
+      admin: ${{ steps.image.outputs.admin }}
       detail: ${{ steps.ssm.outputs.detail }}
       downtime: ${{ steps.ssm.outputs.downtime }}
       recreated: ${{ steps.ssm.outputs.recreated }}
@@ -103,7 +103,7 @@ jobs:
           fi
           # 태그와 ref 는 뒤에서 호스트 셸 명령에 들어간다 — 허용 문자만 통과시킨다.
           for v in "$backend" "$ai" "$admin"; do
-            [[ "$v" =~ ^[A-Za-z0-9._-]*$ ]] || { echo "허용되지 않는 태그 문자: $v"; exit 1; }
+            [[ "$v" =~ ^[A-Za-z0-9._-]*(@sha256:[0-9a-f]{64})?$ ]] || { echo "허용되지 않는 태그 문자: $v"; exit 1; }
           done
           [[ "$ref" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "허용되지 않는 ref: $ref"; exit 1; }
           {
@@ -146,6 +146,25 @@ jobs:
         run: |
           set -o pipefail
           python3 .github/scripts/deploy_pair.py "$RUN_SHA" "$RUN_NAME" | tee -a "$GITHUB_OUTPUT"
+
+      # 태그에 CD 가 남긴 다이제스트를 붙인다(#1390). 옛 ref 로 되돌리는 손 배포에는 스크립트도, 받아 줄 deploy.sh 도 없어 태그 그대로 둔다.
+      - name: 이미지 다이제스트
+        id: image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          BACKEND: ${{ steps.pair.outputs.backend || steps.plan.outputs.backend }}
+          AI: ${{ steps.pair.outputs.ai || steps.plan.outputs.ai }}
+          ADMIN: ${{ steps.plan.outputs.admin }}
+        run: |
+          set -o pipefail
+          if [ ! -f .github/scripts/image_digest.py ]; then
+            printf 'backend=%s\nai=%s\nadmin=%s\n' "$BACKEND" "$AI" "$ADMIN" | tee -a "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          require=()
+          [ "$EVENT" = "workflow_run" ] && require=(--require)
+          python3 .github/scripts/image_digest.py "${require[@]}" "backend=$BACKEND" "ai=$AI" "admin=$ADMIN" | tee -a "$GITHUB_OUTPUT"
 
       - name: AWS 자격 (OIDC)
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
@@ -217,9 +236,9 @@ jobs:
           BUCKET: ${{ vars.DEPLOY_BUCKET }}
           INSTANCE: ${{ steps.host.outputs.id }}
           KEY: ${{ steps.bundle.outputs.key }}
-          BACKEND: ${{ steps.pair.outputs.backend || steps.plan.outputs.backend }}
-          AI: ${{ steps.pair.outputs.ai || steps.plan.outputs.ai }}
-          ADMIN: ${{ steps.plan.outputs.admin }}
+          BACKEND: ${{ steps.image.outputs.backend }}
+          AI: ${{ steps.image.outputs.ai }}
+          ADMIN: ${{ steps.image.outputs.admin }}
         run: |
           # 입력값은 env 로만 받는다 — 스크립트 문자열에 직접 끼워 넣지 않는다.
           cmd="set -euo pipefail; source /opt/shadowfit/host.env; \
@@ -278,9 +297,9 @@ jobs:
         run: |
           {
             echo "## 배포"
-            echo "- backend: \`${{ steps.pair.outputs.backend || steps.plan.outputs.backend || '유지' }}\`"
-            echo "- ai-server: \`${{ steps.pair.outputs.ai || steps.plan.outputs.ai || '유지' }}\`"
-            echo "- admin-web: \`${{ steps.plan.outputs.admin || '유지' }}\`"
+            echo "- backend: \`${{ steps.image.outputs.backend || '유지' }}\`"
+            echo "- ai-server: \`${{ steps.image.outputs.ai || '유지' }}\`"
+            echo "- admin-web: \`${{ steps.image.outputs.admin || '유지' }}\`"
             echo "- 번들: \`${{ steps.bundle.outputs.key }}\`"
             echo "- 중단 시간: ${{ steps.ssm.outputs.downtime || '못 쟀다' }}"
             echo "- 이유 없이 다시 만든 컨테이너: ${{ steps.ssm.outputs.recreated || '없음' }}"
