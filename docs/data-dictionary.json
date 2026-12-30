@@ -18,7 +18,7 @@
         "sex": "성별: MALE, FEMALE, NONE. NULL = 아직 입력 안 함",
         "role": "권한: USER, ADMIN, TRAINER",
         "profile_image_url": "프로필 사진 주소. NULL = 없음",
-        "height": "키(cm). NULL = 입력 안 함",
+        "phone_number": "전화번호(시험용)", "height": "키(cm). NULL = 입력 안 함",
         "weight": "몸무게(kg). NULL = 입력 안 함",
         "workout_level": "운동 숙련도: STARTER, BEGINNER, INTERMEDIATE, ADVANCED, EXPERT. NULL = 온보딩 전",
         "selected_persona": "안내 말투: BEGINNER, ADVANCED, DIET, REHAB. 자세 판정 기준과는 무관",
