@@ -139,6 +139,7 @@
 - [admin-page-scope.md](./admin-page-scope.md) — 관리자 페이지 범위·필터 항목 (확정 — 별도 웹+페이지 번호 등 다수 확정)
 - [admin-role-provisioning.md](./admin-role-provisioning.md) — 관리자 권한을 주는 방법(가입 시 스스로 지정하던 방식 대체) (확정 — 2026-10-09 신청 기능 없이 수동 SQL로만)
 - [attack-surface-review-2026-12-09.md](./attack-surface-review-2026-12-09.md) — 공격받을 수 있는 지점 점검: 입구 셋(api·ai·admin)과 부족한 방어, 코드 밖 보안 자동화 (진행중 — 점검 완료, AI 프레임 요청 제한 등 일부 조치 완료)
+- [ipv6-support.md](./ipv6-support.md) — IPv6 만 있는 망 지원: 변환에 맡길지 서버도 IPv6 를 받을지, 열면 깨지는 요청 제한 (보류 — 가 추천, 시험 망 확인 전)
 - [external-integration-candidates.md](./external-integration-candidates.md) — 외부 통합 후보 비교(OAuth2/S3/푸시/결제/검색) (보류 — 추천만, 이후 S3·푸시는 다른 기능에서 사용)
 - [hash-function-selection.md](./hash-function-selection.md) — 해시·체크섬 함수: 목적별 분류와 고르는 방법 (확정 — 참고용)
 - [app-usage-events.md](./app-usage-events.md) — 앱에서 어디까지 하다 그만두는지: 이벤트 8개, 우리 서버와 외부 도구 비교, 끊김·중복 처리 (보류 — 처리 목적과 동의를 정한 뒤 만듦, #1452)
