@@ -661,6 +661,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/sessions/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 전달 중 빠진 세션 요약
+         * @description 최근 며칠 동안 완료된 세션을 휴대폰→AI→백엔드→DB 구간별로 맞춰 본 결과. days 는 1~90.
+         */
+        get: operations["getDelivery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/sessions/{sessionId}/timeline": {
         parameters: {
             query?: never;
@@ -2197,7 +2217,7 @@ export interface paths {
         head?: never;
         /**
          * 세션 종료 (사용자 명시 / 목표 달성 자동)
-         * @description 클라가 운동 종료 시 호출 → endTime 기록 + AI gRPC 통보. 본인 세션 아니면 403, 이미 종료된 세션 재호출은 멱등 (200 OK).
+         * @description 클라가 운동 종료 시 호출 → endTime 기록 + AI gRPC 통보. 본인 세션 아니면 403, 이미 종료된 세션 재호출은 멱등 (200 OK). 본문은 앱이 센 프레임 수이고 없어도 된다.
          */
         patch: operations["endSession"];
         trace?: never;
@@ -2922,6 +2942,43 @@ export interface components {
             /** @description FEED_POST: 캡션, CHEER: 응원 문구, MEMBER: 닉네임 */
             text: string;
         };
+        /** @description 최근 세션이 휴대폰에서 DB 까지 오는 동안 빠진 구간별 세션 수 */
+        AdminSessionDeliveryDto: {
+            /**
+             * Format: int64
+             * @description AI→백엔드에서 빠진 세션
+             */
+            aiToBackend: number;
+            /**
+             * Format: int64
+             * @description 백엔드→DB 에서 빠진 세션
+             */
+            backendToDb: number;
+            /** Format: int32 */
+            days: number;
+            /**
+             * Format: int64
+             * @description 프레임이나 회차가 빠진 세션
+             */
+            lost: number;
+            /**
+             * Format: int64
+             * @description 빠진 것이 없는 세션
+             */
+            ok: number;
+            /**
+             * Format: int64
+             * @description 휴대폰→AI 에서 빠진 세션
+             */
+            phoneToAi: number;
+            /** @description 빠진 것이 있는 최근 세션 */
+            recent: components["schemas"]["LostSession"][];
+            /**
+             * Format: int64
+             * @description 비교할 숫자가 모자란 세션(옛 앱, 이어하기 등)
+             */
+            unknown: number;
+        };
         /** @description 관리자 세션 목록 항목 */
         AdminSessionListItemDto: {
             /**
@@ -3322,6 +3379,23 @@ export interface components {
             dayOfWeek: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
             /** Format: int64 */
             sessionCount: number;
+        };
+        EndSessionRequestDto: {
+            /**
+             * Format: int32
+             * @description 그중 일부러 버린 수(일시정지·종료 때 남은 것, AI 배정 전에 보낸 것)
+             */
+            framesDiscarded?: number;
+            /**
+             * Format: int32
+             * @description 보내려고 만든 프레임 수
+             */
+            framesMade?: number;
+            /**
+             * Format: int32
+             * @description 멈추거나 끝낼 때 보내던 중이라 닿았는지 모르는 수
+             */
+            framesUncertain?: number;
         };
         Event: {
             /** Format: date-time */
@@ -3944,6 +4018,30 @@ export interface components {
              * @enum {string}
              */
             role: "USER" | "ADMIN" | "TRAINER";
+        };
+        LostRep: {
+            /** Format: int32 */
+            repNumber: number;
+            /** @enum {string} */
+            stage: "PHONE_TO_AI" | "AI_TO_BACKEND" | "BACKEND_TO_DB" | "UNKNOWN";
+        };
+        LostSession: {
+            /** Format: date-time */
+            comparedAt: string;
+            /**
+             * Format: int32
+             * @description 휴대폰→AI 에서 잃은 프레임. null = 모름
+             */
+            framesLost: number | null;
+            /** Format: int32 */
+            framesMade: number | null;
+            lostReps: components["schemas"]["LostRep"][];
+            /** Format: int32 */
+            repsCounted: number;
+            /** Format: int32 */
+            repsSaved: number;
+            /** Format: int64 */
+            sessionId: number;
         };
         LungeDepthAnalysisDto: {
             /** @enum {string} */
@@ -6043,6 +6141,28 @@ export interface operations {
             };
         };
     };
+    getDelivery: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminSessionDeliveryDto"];
+                };
+            };
+        };
+    };
     timeline: {
         parameters: {
             query?: never;
@@ -7945,7 +8065,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EndSessionRequestDto"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
