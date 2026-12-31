@@ -128,6 +128,7 @@
 | `u.expo.dev` | 함 | 앱 업데이트 확인 | 5절 |
 | `storage.googleapis.com` | 함 | 관절 모델 파일 내려받기 | 5절 |
 | `cdn.jsdelivr.net` | 함(웹만) | 웹 분석 파일 내려받기 | 5절 |
+| `shadowpose.com` | 안 함 | 우리 도메인. 앱에 담은 처리방침 초안의 글자(웹에서 계정 삭제하는 주소) | 6절 |
 | `www.youtube.com` | 안 함 | 입력 예시. 앱은 열지 않음 | — |
 | `youtu.be` | 안 함 | 관리자 웹의 입력 예시 | — |
 | `docs.expo.io` | 안 함 | 주석 | — |
