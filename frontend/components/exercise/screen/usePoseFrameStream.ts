@@ -17,7 +17,7 @@ import type { DeviceFrame, PoseFramesResponse } from '@/types/pose';
 import { exerciseTypeOf } from './exerciseType';
 import type { LiveAnalysisActions } from './useLiveAnalysis';
 import { SessionLinkGrace } from '@/lib/sessionLinkGrace';
-import { lowVisibilityCause } from '@/lib/visibilityCause';
+import { LOWER_BODY, PUSH_UP_JOINTS, lowVisibilityCause } from '@/lib/visibilityCause';
 
 type Args = {
   enabled: boolean;
@@ -100,7 +100,7 @@ export function usePoseFrameStream({
     if (r.accepted === 0 && lastSkip && lastSkip !== 'RATE_LIMITED') {
       live.setLastSkip(lastSkip);
       // 폰 방식은 관절 좌표가 기기에 있다 — 가장 최근 프레임으로 «화면 밖 / 흐릿함» 을 가른다(#596)
-      live.setVisibilityCause(lastSkip === 'LOW_VISIBILITY' ? lowVisibilityCause(lastLandmarks.current) : null);
+      live.setVisibilityCause(lastSkip === 'LOW_VISIBILITY' ? lowVisibilityCause(lastLandmarks.current, exerciseType === 'push_up' ? PUSH_UP_JOINTS : LOWER_BODY) : null);
     }
     else if (r.accepted > 0) live.setLastSkip(null);
     if (r.sync_rate != null) live.setSyncRate(Math.round(r.sync_rate));

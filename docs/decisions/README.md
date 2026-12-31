@@ -195,6 +195,7 @@
 - [pool-sizing-10-20-topology-comparison.md](./pool-sizing-10-20-topology-comparison.md) — 커넥션 풀 10~20: 서버 2대와 3대 구성 비교 분석 (분석 완료 — 2026-09-04, 풀 크기는 미결정)
 - [pool-sizing-topology-isolation-design.md](./pool-sizing-topology-isolation-design.md) — 풀 사이징: 커넥션 대기 시간이 10배 넘게 차이 난 원인 찾기 (완료 — 원인은 App 컨테이너 배포, 브리지 네트워크가 그 일부)
 - [pose-json-backfill-query.md](./pose-json-backfill-query.md) — `pose_data.joint_coordinates`로 판정을 다시 검증하는 쿼리: 포트폴리오 사례로 만들 것인가, 무엇을 잴 것인가 (완료 — 측정 완료, 포트폴리오에서의 위치만 미정)
+- [push-up-repetition-counting.md](./push-up-repetition-counting.md) — 푸시업 반복 횟수 측정 (진행중 — 구현했지만 꺼 둠, 실제 영상 확인 전)
 - [r276-lock-root-cause-fix.md](./r276-lock-root-cause-fix.md) — #276 근본 해결: 재시도가 아니라 «중복 하나가 파티션 끝을 잠그는» 원인 없애기 (확정 — READ COMMITTED 적용, 자연키 PK는 비용 측정 후 미결정)
 - [redesign-from-scratch-2026-09-11.md](./redesign-from-scratch-2026-09-11.md) — 처음으로 돌아간다면: 재설계 후보 (2026-09-11) (분석 — 회고, 새 결정 없음)
 - [social-cheer-and-group-feed.md](./social-cheer-and-group-feed.md) — Decision: 친구 현황·재촉하기·모임 피드·출석 캘린더 — 레퍼런스 화면을 어디까지, 어떤 구조로 (미상)
