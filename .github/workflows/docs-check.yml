@@ -39,6 +39,10 @@ jobs:
         # 새 decisions 문서는 docs/decisions/README.md 에 한 줄 추가한다.
         run: python .github/scripts/docs_link_check.py
 
+      # 유스케이스 63개에 위험과 시험 연결이 있고, 가리키는 시험 파일이 실제로 있는지(#1461)
+      - name: 유스케이스와 시험 연결
+        run: node docs/usecase/check-tests.mjs
+
       # 새로 넣은 줄만 본다(§6-16·§6-17) — 파일 끝을 넘는 «파일:줄» 은 실패, 레포에 없는 [[메모]] 링크는 경고.
       - name: 새로 넣은 코드 줄 번호·[[ ]] 링크
         if: github.event_name != 'push'
