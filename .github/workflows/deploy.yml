@@ -196,6 +196,9 @@ jobs:
             infra/host/rollout \
             infra/host/smoke \
             infra/host/standard \
+            infra/host/patch \
+            infra/host/maintenance \
+            infra/host/firewall \
             infra/host/systemd
           aws s3 cp bundle.tgz "s3://$BUCKET/$key" --only-show-errors
           echo "key=$key" >> "$GITHUB_OUTPUT"

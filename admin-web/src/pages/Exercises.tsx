@@ -245,7 +245,7 @@ function ExerciseDrawer({ id, categories, onClose, onChanged }: { id: number; ca
       <div className="card card-pad" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
         <div>
           <div className="cell-main">AI 분석 {x.analysisSupported ? '지원' : '꺼짐'}</div>
-          <div className="cell-sub">켜려면 기준 좌표가 있어야 하고, AI 서버에 이 종목 분석기가 있어야 해요.</div>
+          <div className="cell-sub">켜려면 기준 좌표가 있어야 하고(횟수만 세는 종목은 없어도 돼요), AI 서버에 이 종목 분석기가 있어야 해요.</div>
         </div>
         <button className={`btn btn-sm ${x.analysisSupported ? 'btn-outline' : 'btn-lime'}`} disabled={busy} onClick={toggleAnalysis}>
           {x.analysisSupported ? '끄기' : '켜기'}

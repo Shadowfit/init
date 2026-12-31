@@ -20,7 +20,7 @@
 | 1-1 | 이메일, 닉네임, 비밀번호(암호화), 성별을 가입할 때 받음 | 맞음(시험) | `MemberRequestDto`, `SignupInputValidationTest`, `MemberServiceTest` |
 | 1-2 | 생년월일은 확인만 하고 저장하지 않음 | 맞음(시험) | `SignupAgePolicyTest`. `users` 에 날짜 컬럼이 없음(3절) |
 | 1-3 | 키, 몸무게, 운동 수준, 목표를 온보딩에서 별도 동의로 받음 | **다름** | 동의 화면은 있으나 `consent.enforce` 가 꺼져 있어 동의 없는 저장을 서버가 거절하지 않음. 켜면 거절하는 것은 `ConsentEnforcementIntegrationTest` |
-| 1-4 | 운동 시간, 횟수, 싱크로율, 칼로리, 자세 좌표, 메모, 기분 | 맞음(코드) | `exercise_sessions`, `session_delivery`, `pose_data`, `daily_logs` |
+| 1-4 | 운동 시간, 횟수, 싱크로율, 칼로리, 자세 좌표, 메모, 기분, 자세 인식 모델과 판정 규칙의 종류 | 맞음(코드) | `exercise_sessions`, `session_delivery`, `pose_data`, `daily_logs` |
 | 1-5 | 모임 글·사진·신고·차단. 첫 출시에서는 제공하지 않음 | **다름** | 앱은 가리지만(`communityRoute`) 서버 API 는 열려 있음([서비스 정책](../26-service-policy.md) C-6) |
 | 1-6 | 푸시 토큰은 첫 출시에서 등록하지 않음 | 맞음(시험) | `push.test.tsx`, `app/_layout.tsx` |
 | 1-7 | 판정 오류 신고에 자세 좌표는 포함하지 않음 | 맞음(코드) | `verdict_reports` 에 좌표 컬럼이 없음 |
@@ -28,7 +28,8 @@
 | 1-9 | 주간 목표 | 맞음(코드) | `goals`. 저장하는데 1절에 없어 이번에 추가함 |
 | 1-10 | 카메라 화면은 휴대폰 안에서만 분석하고 보내거나 저장하지 않음 | 맞음(코드) | 사진을 받던 API 를 2026-12-20 에 삭제. AI 서버는 `POST /api/v1/pose/frames` 로 좌표만 받음(`test_pose_frames.py`). 휴대폰의 통신을 가로채 보지는 않음 |
 | 1-11 | 카메라는 안내를 확인하고 허용한 경우에만 사용 | 맞음(코드) | `app/(tabs)/exercise.tsx` 권한 화면 |
-| 2-1 | 이용 목적 여섯 가지 | 맞음(코드) | 광고·분석 도구가 없음(`frontend/package.json`) |
+| 1-12 | 이용 기록은 선택 동의한 이용자의 것만, 정해진 이름과 값만 | 맞음(시험) | `AppEventIntegrationTest`, `AppEventContractTest`, `appEvents.test.cjs` |
+| 2-1 | 이용 목적 일곱 가지 | 맞음(코드) | 광고·분석 도구가 없음(`frontend/package.json`) |
 | 3-1 | 계정, 건강정보, 운동 기록, 모임 활동은 탈퇴 시 삭제 | 맞음(시험) | `MemberDeletionCascadeIntegrationTest`, `GroupWithdrawalIntegrationTest`, `WithdrawalPurgeOutboxIntegrationTest` |
 | 3-2 | 동의를 거둔 기록은 다시 동의하거나 탈퇴하면 삭제 | 맞음(시험) | `HealthConsentWithdrawalRaceTest` |
 | 3-3 | 응원 알림의 문구는 받은 사람이 탈퇴할 때까지 | 맞음(코드) | `notifications.sender_id` 만 비움 |
@@ -41,20 +42,22 @@
 | 3-10 | 운영 기록은 7일, 실패는 90일 | 맞음(시험) | `OutboxRetentionCleanerIntegrationTest` |
 | 3-11 | 운영 로그는 14일 | 맞음(코드) | `infra/terraform/ops.tf` 의 `retention_in_days` |
 | 3-12 | 탈퇴 처리 기록은 40일 | **다름** | DB 는 맞음(`ErasureReplayIntegrationTest`). 같은 내용을 옮겨 둔 S3 파일의 기간은 확인 못 함 |
+| 3-13 | 이용 기록은 90일. 동의를 거두거나 탈퇴하면 바로 | 맞음(시험) | `AppFunnelMySqlTest`, `AppEventIntegrationTest` |
 | 4-1 | 탈퇴하면 글과 사진을 삭제 | 맞음(시험) | `GroupWithdrawalIntegrationTest` |
 | 4-2 | 실패하면 성공할 때까지 다시 시도 | 맞음(시험) | `WithdrawalPurgeOutboxIntegrationTest`. 늦어지면 `member_purge_overdue` 알람 |
 | 4-3 | 그룹장은 먼저 넘겨야 함 | 맞음(시험) | `GroupWithdrawalIntegrationTest` |
 | 4-4 | 건강정보 동의를 거두면 키·몸무게·운동 수준·칼로리 삭제 | 맞음(시험) | `HealthConsentWithdrawalRaceTest`. **목표(페르소나)는 남음** — 문장에도 넣지 않음 |
 | 4-5 | 백업에 최대 37일 남고 복원하면 다시 삭제 | 맞음(시험) | `scripts/backup/test-backup-restore.sh`, `ErasureReplayIntegrationTest`. S3 의 실제 삭제는 보지 못함 |
-| 5-1 | Gemini 에 집계한 숫자만 | 맞음(시험) | `OutboundPayloadTest` |
+| 4-6 | 이용 기록 수집을 끄면 모은 기록을 삭제하고 더 모으지 않음 | 맞음(시험) | `AppEventIntegrationTest`, `usageConsent.test.tsx`. 백업을 되돌린 경우는 [복구 순서](../21-backup-and-restore.md) 5번이 지움 |
 | 5-2 | Expo 에 토큰과 알림 내용 | 맞음(시험) | `OutboundPayloadTest` |
 | 5-3 | 메일 업체에 이메일과 코드 | 맞음(코드) | `PasswordResetMailer`. 업체는 정하지 않음 |
 | 5-4 | AWS 서울 리전 | 맞음(코드) | `infra/terraform` |
-| 5-5 | Sentry 에 식별 정보를 지우고 보냄 | 맞음(시험) | `sentryScrub.test.cjs`. 켜 본 적은 없음 |
+| 5-5 | Sentry 에 식별 정보를 지우고, 서버 요청 번호를 붙여 보냄 | 맞음(시험) | `sentryScrub.test.cjs`, `sentryEvent.test.cjs`. 켜 본 적은 없음 |
 | 5-6 | 앱 업데이트와 파일 내려받기의 접속 | 맞음(코드) | 4절. 실제로 나가는 값은 확인 못 함 |
+| 5-7 | 문의 메일은 Cloudflare 와 Gmail 을 거침 | 맞음(시험) | 2026-12-31에 시험 메일이 도착함(운영자 확인). 코드가 아니라 Cloudflare 설정 |
 | 6-1 | 마이페이지와 온보딩에서 조회·수정 | 맞음(코드) | 이메일·닉네임·성별은 수정 화면이 없음. [요청 절차](../40-privacy-requests.md)로 받음 |
 | 6-2 | 웹에서 이메일과 비밀번호로 삭제 | 맞음(코드) | `/account/delete`(`infra/edge/site`). 정지된 회원은 안 됨 |
-| 6-3 | 요청하면 10일 안에 알림 | 확인 못 함 | 사람이 지키는 약속. 받을 주소가 정해지지 않음 |
+| 6-3 | 요청하면 10일 안에 알림 | 확인 못 함 | 사람이 지키는 약속. 받을 주소로 메일이 오는 것은 확인함 |
 | 7-1 | 비밀번호는 BCrypt, 토큰은 해시 | 맞음(시험) | `MemberServiceTest`, V7 마이그레이션 |
 | 7-2 | 로그인 시도 제한 | 맞음(시험) | `AuthRateLimitTest` |
 | 7-3 | 사진의 촬영 위치를 저장할 때 삭제 | 맞음(시험) | `ImageMetadataStripperTest`, `FeedPhotoStorageTest` |
@@ -62,7 +65,7 @@
 | 7-5 | 접근 권한 통제, 접속 기록 보관 | 확인 못 함 | 관리자 권한은 확인됨. 접속 기록은 [#1404](https://github.com/Shadowfit/init/issues/1404) |
 | 8-1 | 만 14세 미만은 가입할 수 없음 | 맞음(시험) | `SignupAgePolicyTest`. 거짓 날짜는 막지 못함 |
 
-**44개 중 맞음 37(시험 20, 코드 17), 다름 4, 확인 못 함 3.** «다름» 4개는 동작이나 운영을 정해야 합니다.
+**47개 중 맞음 40(시험 23, 코드 17), 다름 4, 확인 못 함 3.** «다름» 4개는 동작이나 운영을 정해야 합니다. 2026-12-31에 Gemini 를 쓰지 않기로 해 5-1을 뺐습니다.
 
 - 1-3: `consent.enforce` 를 언제 켤지([서비스 정책](../26-service-policy.md) 정할 것 2)
 - 1-5: 첫 출시에서 모임 API 도 닫을지
@@ -71,7 +74,7 @@
 
 ## 2. 스토어 등록 정보와 비교
 
-[스토어 자료](../launch/store-listing.md) 4·5절과 맞춰 봤습니다. 생년월일과 문의의 기기 정보가 빠져 있어 추가했습니다. 주간 목표는 «피트니스 정보(목표)» 에 들어 있습니다. IP 를 «대략적인 위치» 로 신고할지는 스토어 자료의 `[확인 필요]` 로 남아 있습니다.
+[스토어 자료](../launch/store-listing.md) 4·5절과 맞춰 봤습니다. 생년월일과 문의의 기기 정보가 빠져 있어 추가했습니다. 2026-12-31에 판정 오류 신고와 운동마다 저장하는 자세 인식 모델도 추가했습니다. 주간 목표는 «피트니스 정보(목표)» 에 들어 있습니다. IP 를 «대략적인 위치» 로 신고할지는 스토어 자료의 `[확인 필요]` 로 남아 있습니다.
 
 ## 3. 회원 정보 컬럼
 
@@ -79,11 +82,12 @@
 
 | 표 | 컬럼 | 처리방침 |
 |---|---|---|
-| `users` | `id`, `email`, `password`, `username`, `sex`, `role`, `profile_image_url`, `height`, `weight`, `workout_level`, `selected_persona`, `preferred_url`, `onboarding_completed`, `tts_enabled`, `tts_speed`, `created_at`, `updated_at`, `suspended_until`, `credentials_changed_at` | 1절 계정·건강정보·음성 안내 |
+| `users` | `id`, `email`, `password`, `username`, `sex`, `role`, `profile_image_url`, `height`, `weight`, `workout_level`, `workout_level_changed_at`, `selected_persona`, `preferred_url`, `onboarding_completed`, `tts_enabled`, `tts_speed`, `created_at`, `updated_at`, `suspended_until`, `credentials_changed_at` | 1절 계정·건강정보·음성 안내 |
 | `refresh_token` | `member_id`, `token`, `token_version`, `rotated_at` | 7절 로그인 유지 토큰 |
 | `password_reset_codes` | `member_id`, `code_hash`, `expires_at`, `attempts` | 5절 재설정 메일 |
 | `member_consents` | `id`, `member_id`, `consent_type`, `version`, `agreed_at`, `withdrawn_at`, `active` | 3절 동의 기록 |
 | `health_consent_withdrawals` | `member_id`, `withdrawn_at` | 3절 동의를 거둔 기록 |
+| `app_events` | `id`, `member_id`, `event_id`, `attempt_id`, `name`, `choice`, `detail`, `ref_id`, `occurred_at`, `received_at`, `app_version` | 1절 이용 기록(선택) |
 | `member_blocks` | `id`, `blocker_id`, `blocked_id`, `created_at` | 1절 모임 |
 | `member_erasures` | `member_id`, `member_created_at`, `erased_at` | 3절 탈퇴 처리 기록 |
 | `inquiries` | `id`, `member_id`, `category`, `content`, `created_at`, `answer`, `answered_at`, `answered_by`, `answer_read_at`, `diag_app_version`, `diag_os`, `diag_device`, `diag_pose_model`, `diag_fps`, `diag_network`, `diag_error_id`, `cause`, `issue_number`, `first_answered_at`, `resolved_at` | 1절 문의 |
@@ -96,7 +100,7 @@
 | `session_feedback_logs` | `id`, `session_id`, `rep_number`, `feedback_type`, `sync_rate_at_trigger`, `occurred_at`, `created_at` | 1절 운동 기록 |
 | `verdict_reports` | `id`, `session_id`, `rep_counted`, `rep_no`, `reason`, `ai_good`, `ai_sync_rate`, `ai_knee_angle`, `ai_feedback`, `ai_reject_reason`, `created_at`, `truth`, `reviewed_at`, `reviewed_by` | 1절 판정 오류 신고 |
 | `daily_logs` | `id`, `member_id`, `log_date`, `memo`, `total_exercise_time`, `total_calories`, `mood`, `created_at`, `updated_at` | 1절 운동 기록(메모·기분) |
-| `session_reports` | `id`, `member_id`, `session_id`, `summary`, `detailed_analysis`, `improvement_tips`, `comparison_with_previous`, `created_at`, `updated_at` | 1절 운동 기록 |
+| `session_reports` | `id`, `member_id`, `session_id`, `detailed_analysis`, `improvement_tips`, `created_at`, `updated_at` | 1절 운동 기록 |
 | `session_report_poses` | `report_id`, `joint_coordinates` | 3절 리포트의 좌표 |
 | `weekly_reports` | `id`, `member_id`, `period_start`, `period_end`, `summary_source`, `summary`, `cited_metrics`, `generation_model`, `prompt_version`, `fallback_reason`, `generated_at`, `created_at` | 1절 운동 기록, 5절 Gemini |
 | `goals` | `id`, `member_id`, `goal_type`, `target_value`, `created_at`, `updated_at` | 1절 운동 기록(주간 목표) |

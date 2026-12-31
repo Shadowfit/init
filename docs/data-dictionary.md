@@ -2,7 +2,7 @@
 
 <!-- 손으로 고치지 않는다. 설명은 data-dictionary.json 에서 고치고 `python .github/scripts/data_dictionary.py` 로 다시 만든다. -->
 
-`V63` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 40개, 컬럼 346개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
+`V67` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 42개, 컬럼 360개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
 
 ## 관계도
 
@@ -10,6 +10,7 @@
 
 ```mermaid
 erDiagram
+    users ||--o{ app_events : "member_id"
     users ||--o{ content_reports : "target_owner_id"
     users ||--o{ content_reports : "reporter_id"
     users ||--o{ daily_logs : "member_id"
@@ -62,6 +63,8 @@ erDiagram
 | 테이블 | 등급 | 책임지는 기능 | 보존 기간과 이유 | 지우는 작업 |
 |---|---|---|---|---|
 | `admin_changes` | 개인 | admin | 기한 없음. 설정 변경 기록 | 지우는 작업 없음 |
+| `app_events` | 개인 | appevent | 90일 | 90일 뒤 삭제(AppFunnelService). 동의를 거두면 바로, 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
+| `app_funnel_daily` | 내부 | appevent | 계속(하루 최대 11행) | 지우는 작업 없음 |
 | `categories` | 공개 | exercise | 기한 없음 — 서비스 설정 값 | 관리자가 지울 때 |
 | `content_reports` | 개인 | moderation | 탈퇴까지(처리방침 3절). 기간은 [법률 확인] | 신고자나 피신고자 탈퇴 |
 | `daily_logs` | 민감 | report | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
@@ -103,6 +106,24 @@ erDiagram
 | `workout_groups` | 개인 | group | 모임이 해산될 때까지 | 모임 해산 |
 
 ## 회원
+
+### app_events
+
+운동 화면에서 어느 단계까지 했는지. 이용 기록 수집에 동의한 회원의 것만 있다.
+
+| 컬럼 | 타입 | NULL | 기본값 | 키·참조 | 설명 |
+|---|---|---|---|---|---|
+| `id` | bigint |  | 자동 증가 | PK | 기본 키 |
+| `member_id` | bigint |  |  | 인덱스, FK → users.id | 회원 |
+| `event_id` | char(36) |  |  |  | 앱이 만든 무작위 번호. 회원 안에서 유일해 다시 보내도 한 번만 저장 |
+| `attempt_id` | char(36) |  |  |  | 운동 화면을 열 때마다 새로 만드는 무작위 번호 |
+| `name` | varchar(40) |  |  |  | 이벤트 이름. api/app-events.json 에 있는 것만 |
+| `choice` | varchar(20) | O |  |  | 정해진 낱말. 예: denied |
+| `detail` | varchar(20) | O |  |  | 카메라 위치 확인의 마지막 안내. 예: OUT_OF_FRAME |
+| `ref_id` | bigint | O |  |  | 종목 번호나 세션 번호. 외래 키 없음 |
+| `occurred_at` | datetime |  |  | 인덱스 | 휴대폰 시각. 받은 시각보다 5분 넘게 앞서면 받은 시각 |
+| `received_at` | datetime |  |  |  | 서버가 받은 시각 |
+| `app_version` | varchar(20) | O |  |  | 앱 버전 |
 
 ### health_consent_withdrawals
 
@@ -248,6 +269,7 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 | `updated_at` | timestamp | O | `CURRENT_TIMESTAMP` |  | 마지막으로 고친 시각 |
 | `suspended_until` | datetime | O |  | 인덱스 | 정지가 풀리는 시각. NULL = 정지된 적 없음, 과거 = 만료, 아주 먼 미래 = 영구 정지 |
 | `credentials_changed_at` | datetime | O |  |  | 비밀번호를 마지막으로 바꾼 시각. 이보다 먼저 발급한 토큰은 거절. NULL = 바꾼 적 없음 |
+| `workout_level_changed_at` | datetime | O |  |  | 운동 수준을 마지막으로 바꾸거나 지운 시각. 추천은 이보다 먼저 시작한 세션의 난이도를 잇지 않음. NULL = 바꾼 적 없음 |
 
 ## 운동
 
@@ -500,10 +522,8 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 | `id` | bigint |  | 자동 증가 | PK | 기본 키 |
 | `member_id` | bigint |  |  | 인덱스, FK → users.id | 회원 |
 | `session_id` | bigint |  |  | UNIQUE, FK → exercise_sessions.id | 세션 |
-| `summary` | text | O |  |  | 앱이 쓰지 않는다. 늘 NULL 이고 다음 배포에서 지운다(#1446) |
 | `detailed_analysis` | json | O |  |  | 상세 분석(JSON). NULL = 조회할 때 다시 계산 |
 | `improvement_tips` | text | O |  |  | AI 안전 리포트 자리. 아직 넣는 코드가 없어 늘 NULL |
-| `comparison_with_previous` | json | O |  |  | 앱이 쓰지 않는다. 늘 NULL 이고 다음 배포에서 지운다(#1446). 응답의 비교 값은 조회할 때 계산한다 |
 | `created_at` | timestamp | O | `CURRENT_TIMESTAMP` |  | 만든 시각 |
 | `updated_at` | datetime | O |  |  | 마지막으로 고친 시각 |
 
@@ -687,6 +707,17 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 | `exercise_id` | bigint |  |  |  | 대상 종목. 종목을 지워도 남도록 외래 키 없음 |
 | `summary` | varchar(300) |  |  |  | 무엇을 무엇으로 바꿨나 |
 | `reason` | varchar(300) | O |  |  | 이유. NULL = 아직 안 적음 |
+
+### app_funnel_daily
+
+운동 화면에서 멈춘 단계의 하루 개수. 회원 번호가 없다.
+
+| 컬럼 | 타입 | NULL | 기본값 | 키·참조 | 설명 |
+|---|---|---|---|---|---|
+| `id` | bigint |  | 자동 증가 | PK | 기본 키 |
+| `counted_on` | date |  |  | 인덱스 | 운동 화면을 연 날(서울 날짜) |
+| `stage` | varchar(30) |  |  |  | 가장 멀리 간 단계(AppFunnelStage) |
+| `attempts` | int |  |  |  | 그날 이 단계까지 간 횟수 |
 
 ### job_runs
 

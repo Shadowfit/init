@@ -174,9 +174,9 @@ export interface paths {
         head?: never;
         /**
          * AI 분석 활성화 여부 변경
-         * @description true 로 바꾸면 이 종목으로 세션을 시작할 수 있게 된다(W007 가드가 열린다). 기준 좌표가 0건이면 400(W012) 으로 거부한다 — 비어 있으면 ai-server 가 경고만 하고 진행해 싱크로율이 전부 0 이 되기 때문이다.
+         * @description true 로 바꾸면 이 종목으로 세션을 시작할 수 있게 된다(W007 가드가 열린다). 기준 좌표가 0건이면 400(W012) 으로 거부한다 — 비어 있으면 ai-server 가 경고만 하고 진행해 싱크로율이 전부 0 이 되기 때문이다. 횟수만 세는 종목은 기준 좌표가 없어도 된다.
          *
-         *     ⚠️ **이 검사는 필요조건이지 충분조건이 아니다.** ai-server 는 현재 exercise_id 를 무시하고 무조건 squat 으로 분석한다(squat-first). 스쿼트가 아닌 종목을 켜면 세션은 열리지만 결과가 조용히 틀린다.
+         *     ⚠️ **이 검사는 필요조건이지 충분조건이 아니다.** ai-server 에 이 종목 코드의 분석기가 없으면 분석 시작이 거절돼 세션이 FAILED 로 닫힌다.
          */
         patch: operations["updateAnalysisSupport"];
         trace?: never;
@@ -801,6 +801,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/stats/exercise-funnel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 운동 화면에서 멈춘 단계
+         * @description 최근 days 일(오늘 포함, 최대 365)에 운동 화면을 연 횟수를 가장 멀리 간 단계별로 센다. 이용 기록 수집에 동의한 회원만 세므로 전체 회원의 비율과 다를 수 있다.
+         */
+        get: operations["getExerciseFunnel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/stats/overview": {
         parameters: {
             query?: never;
@@ -875,6 +895,26 @@ export interface paths {
          */
         put: operations["review"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 모아 둔 이벤트 보내기
+         * @description 한 번에 50개까지. 같은 eventId 는 다시 보내도 한 번만 저장한다. 목록(api/app-events.json)에 없는 이름이나 값, 7일이 지난 것은 그 건만 버리고 나머지는 저장한다. 이용 기록 수집에 동의하지 않은 회원의 것은 저장하지 않고 204 로 답한다.
+         */
+        post: operations["receive"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1668,6 +1708,26 @@ export interface paths {
          * @description 키·몸무게·운동 수준과 지난 운동의 칼로리를 지운다. 운동 횟수·싱크로율·시간은 남고 운동은 계속할 수 있다. 다시 동의하기 전에는 건강정보 저장을 400(U007)으로 거절한다. 여러 번 불러도 같다(멱등).
          */
         delete: operations["withdrawHealthInfo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/member/consents/usage-analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * 이용 기록 수집 동의 거두기
+         * @description 모아 둔 이용 기록을 바로 지우고 더 모으지 않는다. 운동은 똑같이 할 수 있다. 여러 번 불러도 같다(멱등).
+         */
+        delete: operations["withdrawUsage"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2561,6 +2621,20 @@ export interface components {
             /** @description 분석 대상 관절 (JSON 문자열) */
             targetJoints: string | null;
         };
+        /** @description 운동 화면을 연 뒤 어디까지 갔나(선택 동의한 회원만) */
+        AdminExerciseFunnelDto: {
+            /**
+             * Format: int64
+             * @description 지금 이용 기록 수집에 동의한 회원 수
+             */
+            agreedMembers: number;
+            /** Format: date */
+            from: string;
+            /** @description 단계 순서대로. 한 번 연 것은 가장 멀리 간 단계 하나로만 센다 */
+            stages: components["schemas"]["StageCount"][];
+            /** Format: date */
+            to: string;
+        };
         /** @description 관리자 운동 목록 항목 */
         AdminExerciseListItemDto: {
             /** @description AI 분석 지원 여부. false 면 이 종목으로 세션을 시작할 수 없다(W007) */
@@ -3232,13 +3306,54 @@ export interface components {
             /** Format: date-time */
             agreedAt: string;
             /** @enum {string} */
-            type: "TERMS" | "PRIVACY" | "HEALTH_INFO" | "COMMUNITY";
+            type: "TERMS" | "PRIVACY" | "HEALTH_INFO" | "COMMUNITY" | "USAGE_ANALYTICS";
             version: string;
         };
         /** @description AI 분석 활성화 여부 변경 요청 */
         AnalysisSupportUpdateDto: {
             /** @description true 면 이 종목으로 세션을 시작할 수 있게 된다 */
             supported: boolean;
+        };
+        /** @description 앱이 모아 둔 이벤트 묶음 */
+        AppEventBatchDto: {
+            /**
+             * Format: int32
+             * @description 휴대폰에 자리가 없거나 7일이 지나 보내지 못하고 버린 개수. 생략하면 0
+             */
+            dropped?: number;
+            events: components["schemas"]["AppEventItemDto"][];
+        };
+        /** @description 앱 이벤트 한 건. 이름과 값은 api/app-events.json 에 있는 것만 저장한다 */
+        AppEventItemDto: {
+            /**
+             * @description 앱 버전
+             * @example 1.0.0
+             */
+            appVersion?: string;
+            /** @description 운동 화면을 열 때마다 새로 만드는 번호(UUID) */
+            attemptId?: string;
+            /**
+             * @description 위치 확인의 마지막 안내
+             * @example OUT_OF_FRAME
+             */
+            detail?: string;
+            /** @description 앱이 만든 무작위 번호(UUID). 다시 보내도 한 번만 저장한다 */
+            eventId?: string;
+            /**
+             * @description 이벤트 이름
+             * @example camera_permission_result
+             */
+            name?: string;
+            /**
+             * @description 휴대폰 시각(UTC, ISO-8601)
+             * @example 2026-12-30T01:23:45Z
+             */
+            occurredAt?: string;
+            /**
+             * @description 정해진 낱말이나 번호
+             * @example denied
+             */
+            value?: string;
         };
         BlockedMemberDto: {
             /** Format: date-time */
@@ -3349,7 +3464,7 @@ export interface components {
              * @example TERMS
              * @enum {string}
              */
-            type: "TERMS" | "PRIVACY" | "HEALTH_INFO" | "COMMUNITY";
+            type: "TERMS" | "PRIVACY" | "HEALTH_INFO" | "COMMUNITY" | "USAGE_ANALYTICS";
             /**
              * @description 동의한 문서 버전 — 현재 버전과 같아야 한다
              * @example v1
@@ -3368,7 +3483,7 @@ export interface components {
                 [key: string]: string;
             };
             enforced: boolean;
-            missing: ("TERMS" | "PRIVACY" | "HEALTH_INFO" | "COMMUNITY")[];
+            missing: ("TERMS" | "PRIVACY" | "HEALTH_INFO" | "COMMUNITY" | "USAGE_ANALYTICS")[];
         };
         ConsistencyResponseDto: {
             /** Format: int32 */
@@ -5067,6 +5182,12 @@ export interface components {
             /** Format: int64 */
             timeout: number;
         };
+        StageCount: {
+            /** Format: int64 */
+            attempts: number;
+            /** @enum {string} */
+            stage: "OPENED" | "PERMISSION_STOPPED" | "PERMISSION_GRANTED" | "DEVICE_UNSUPPORTED" | "START_PRESSED" | "HEALTH_NOTICE_CANCELLED" | "CAMERA_CHECK_CANCELLED" | "CAMERA_CHECK_DONE" | "SESSION_START_FAILED" | "SESSION_STARTED" | "FIRST_REP";
+        };
         /** @description 싱크로율 판정 기준 변경 */
         ThresholdUpdateDto: {
             /**
@@ -6384,6 +6505,29 @@ export interface operations {
             };
         };
     };
+    getExerciseFunnel: {
+        parameters: {
+            query?: {
+                /** @description 기간 (일, 1~365) */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminExerciseFunnelDto"];
+                };
+            };
+        };
+    };
     getOverview: {
         parameters: {
             query?: never;
@@ -6460,6 +6604,28 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["VerdictReviewRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    receive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppEventBatchDto"];
             };
         };
         responses: {
@@ -7490,6 +7656,26 @@ export interface operations {
         };
     };
     withdrawHealthInfo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConsentStatusDto"];
+                };
+            };
+        };
+    };
+    withdrawUsage: {
         parameters: {
             query?: never;
             header?: never;

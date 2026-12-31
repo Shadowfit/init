@@ -1,3 +1,4 @@
+import { abandonAttempt, trackEvent } from '@/lib/appEvents';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, type AppStateStatus } from 'react-native';
 import { useFocusEffect, type useRouter } from 'expo-router';
@@ -12,7 +13,7 @@ import { motionRecorder } from '@/lib/motion/recorder';
 import { DEFAULT_SYNC_THRESHOLDS, syncThresholdsFrom, type SyncThresholds } from '@/constants/sync';
 import { setPlanFrom, type SetPlan } from '@/utils/workoutSets';
 import type { FeedbackTemplate } from '@/types/feedback';
-import { exerciseTypeOf } from './exerciseType';
+import { exerciseTypeOf, loadExerciseCatalog } from './exerciseType';
 import type { LiveAnalysisActions } from './useLiveAnalysis';
 import type { WorkoutNotice } from '@/components/exercise/WorkoutNoticeCard';
 import { ensureHealthNoticeAcknowledged } from '@/lib/healthNotice';
@@ -129,6 +130,7 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
       }
       if (pendingEnd === active.data.sessionId) {
         // 끝내기를 눌렀는데 알리지 못한 채 앱이 꺼졌던 운동 — 이어 하지 않고 종료를 마저 보낸다.
+        abandonAttempt();
         setSessionId(pendingEnd);
         setEndingId(pendingEnd);
         return;
@@ -136,6 +138,15 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
 
       // 앱이 분석하지 않는 종목의 세션(E7) — 이어받으면 엉뚱하게 채점되거나 AI 가 거절한다. 그렇다고 두면
       // 새 운동 시작이 «이미 진행 중인 운동 세션» (409)으로 막혀, 서버 타임아웃(10분)까지 아무것도 못 한다.
+      if (exerciseTypeOf(active.data.exerciseId) == null) {
+        // 푸시업은 목록을 받아야 안다. 목록을 못 받았으면 «분석하지 않는 종목» 이라고 단정하지 않는다.
+        try {
+          await loadExerciseCatalog();
+        } catch {
+          tellStartFailed();
+          return;
+        }
+      }
       if (exerciseTypeOf(active.data.exerciseId) == null) {
         const staleId = active.data.sessionId;
         Alert.alert(
@@ -160,6 +171,9 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
       try {
         const re = await exercisesService.reattachSession(active.data.sessionId);
         const r = re.data;
+        // 시작의 답만 잃었던 것이면 이번에 시작한 운동이고, 아니면 전에 하던 것이다(#1452).
+        if (startFailureRef.current) trackEvent('session_started', r.sessionId);
+        else abandonAttempt();
         setExerciseId(active.data.exerciseId);
         setSessionId(r.sessionId);
         setSessionNonce(r.sessionNonce);
@@ -296,6 +310,7 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
     // 그걸 막아 «세션은 시작됐는데 카운트가 안 오르는» 상태가 됐다. 원인이 주소라는 단서가
     // 어디에도 없었다. 세션을 만들기 전에 걸러야 DB 에 못 쓸 세션이 안 남는다.
     if (aiConfigError) {
+      trackEvent('session_start_failed', 'config');
       Alert.alert('AI 서버 설정 오류', aiConfigError);
       return false;
     }
@@ -326,6 +341,7 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
         );
         startedInputRef.current = input;
         setSessionId(res.data.sessionId);
+        trackEvent('session_started', res.data.sessionId);
         // 3D 동작 비교용 관절 좌표 기록 시작(스쿼트·런지만 기록한다 — recorder 가 종목을 보고 거른다)
         frameCounts.start(res.data.sessionId);
         motionRecorder.start(res.data.sessionId, exerciseTypeOf(exerciseId) ?? 'unsupported'); // 기록기는 스쿼트·런지만 받는다
@@ -366,6 +382,7 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
     } catch (caught) {
       const e = errorShape(caught);
       devError('[exercise session] status=', e?.response?.status, 'data=', e?.response?.data);
+      if (!isRecording) trackEvent('session_start_failed', e?.response ? 'server_error' : 'offline');
       const inProgress = e?.response?.status === 409 && e?.response?.data?.code === 'W005';
       if (!isRecording && (inProgress || isTransientFailure(e))) {
         // 서버에 진행 중인 세션이 있거나(409), 답만 잃어 만들어졌을 수 있다. 여기서 알리지 않고 이어할 세션부터 찾는다 —

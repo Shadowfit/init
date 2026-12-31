@@ -33,7 +33,7 @@
 - 여기서 회원은 «그달에 실제로 운동하는 사람»입니다. 가입만 한 사람은 세지 않습니다.
 - 서버 가격은 저장소에 있던 추정값입니다([두 서버 구조](./decisions/two-server-architecture.md)). 실제 청구액으로 바꾸는 일은 [#1395](https://github.com/Shadowfit/init/issues/1395)에서 합니다.
 - 회원 1,000명은 붐빌 때 약 19명으로, 지금 서버의 상한(20명)에 거의 닿습니다.
-- Gemini는 약관 문제로 [끄기를 권장](./legal/external-processors.md)한 상태입니다. 끄면 그 줄이 0이 됩니다.
+- Gemini는 약관 문제로 첫 출시에서 [끕니다](./legal/external-processors.md)(2026-12-31 결정). 그 줄은 0입니다.
 
 ## 세 가지 방법
 

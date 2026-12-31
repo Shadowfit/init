@@ -5,6 +5,7 @@ import { Calendar, type DateData } from 'react-native-calendars';
 import { useCallback, useState } from 'react';
 import { Flame, Target, Trophy, ChevronRight, Play } from '@/components/ui/icons';
 import { COLORS } from '@/constants/Colors';
+import { SYNC_LEVEL_LABEL } from '@/constants/sync';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import LoadError from '@/components/ui/LoadError';
@@ -15,7 +16,8 @@ import SyncScore from '@/components/ui/SyncScore';
 import { styles } from '@/components/home/screen/styles';
 import GoalCard from '@/components/home/screen/GoalCard';
 import { FriendsSection, HomeHeader, ShootingGuide, StatCard } from '@/components/home/screen/sections';
-import { buildMarkedDates, localDateString, useCalendarMonth, useDailyActivity } from '@/components/home/screen/useHomeRecords';
+import CalendarDayCell from '@/components/home/screen/CalendarDayCell';
+import { buildMarkedDates, NO_SCORE_SYMBOL, SYNC_LEVEL_SYMBOL, localDateString, useCalendarMonth, useDailyActivity } from '@/components/home/screen/useHomeRecords';
 import DailyLogCard from '@/components/home/DailyLogCard';
 import DailyLogModal from '@/components/home/DailyLogModal';
 import { reportService } from '@/services/reportService';
@@ -142,6 +144,7 @@ export default function HomeScreen() {
           <Calendar
             monthFormat="yyyy년 M월"
             markedDates={markedDates}
+            dayComponent={CalendarDayCell}
             onDayPress={handleDayPress}
             onMonthChange={(d: DateData) => {
               setViewYear(d.year);
@@ -163,6 +166,9 @@ export default function HomeScreen() {
             }}
             style={styles.calendar}
           />
+          <Text style={styles.calendarLegend}>
+            {`${SYNC_LEVEL_SYMBOL.good} ${SYNC_LEVEL_LABEL.good}   ${SYNC_LEVEL_SYMBOL.warn} ${SYNC_LEVEL_LABEL.warn}   ${SYNC_LEVEL_SYMBOL.risk} ${SYNC_LEVEL_LABEL.risk}   ${NO_SCORE_SYMBOL} 점수 없음`}
+          </Text>
         </View>
 
         {/* 선택 날짜 정보 + 일별 운동 목록 */}

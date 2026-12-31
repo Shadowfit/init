@@ -1,0 +1,49 @@
+# 장애 측정 전용 덮어쓰기. run.py 가 `-p shadowfit-fault -f docker-compose.yml -f loadtest/fault/compose.fault.yml` 로 쓴다.
+# 상대 경로는 첫 compose 파일이 있는 저장소 루트 기준이다.
+services:
+  mysql:
+    container_name: shadowfit-fault-mysql
+    ports: !override ["13316:3306"]
+    # 로컬 박스용 — 기본 2G 는 크다. 처리량을 재는 시험이 아니다.
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --innodb-buffer-pool-size=256M
+    # 이 PC 는 빈 볼륨 첫 초기화가 1분을 넘겨 기본 검사(약 70초)에 걸린다(2026-12-31).
+    healthcheck:
+      start_period: 300s
+
+  shadowfit-backend:
+    container_name: shadowfit-fault-backend
+    ports: !override
+      - "18180:8080"
+      - "127.0.0.1:19190:9090"
+    environment:
+      DB_HOST: mysql
+      AI_SERVER_BASE_URL: http://fault-proxy:8000
+      AUTH_RATE_LIMIT_ENABLED: "false"
+
+  shadowfit-ai:
+    container_name: shadowfit-fault-ai
+    environment:
+      BACKEND_HTTP_URL: http://fault-proxy:8080
+      # 운영 compose 와 같게 — 못 보낸 결과를 파일로 남긴다.
+      AI_SPOOL_DIR: /var/spool/shadowfit-ai
+    volumes:
+      - ai_spool:/var/spool/shadowfit-ai
+
+  ai-nginx:
+    container_name: shadowfit-fault-ai-nginx
+    ports: !override ["18100:8000"]
+
+  fault-proxy:
+    image: python:3.12-slim
+    container_name: shadowfit-fault-proxy
+    command: ["python", "-u", "/proxy.py"]
+    volumes:
+      - ./loadtest/fault/proxy.py:/proxy.py:ro
+    networks:
+      - shadowfit-net
+
+volumes:
+  ai_spool:

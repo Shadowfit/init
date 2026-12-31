@@ -122,10 +122,9 @@ SELECT s.id session_id,
 stage_R(){
   echo "## [R] reports (세션당 1건) · daily_logs (회원×날짜)"
   DB -e "
-INSERT IGNORE INTO session_reports (member_id, session_id, summary, detailed_analysis,
+INSERT IGNORE INTO session_reports (member_id, session_id, detailed_analysis,
                             improvement_tips, created_at)
 SELECT s.member_id, s.id,
-       CONCAT('세션 ', s.id, ' 요약'),
        JSON_OBJECT('avgSyncRate', s.avg_sync_rate, 'totalReps', s.total_reps,
                    'worstRep', 1 + (s.id % 25), 'kneeAngleMin', 80 + (s.id % 20)),
        '무릎이 안쪽으로 모이지 않게 유지하세요',

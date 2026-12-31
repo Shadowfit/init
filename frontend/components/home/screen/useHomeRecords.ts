@@ -6,9 +6,15 @@ import { COLORS } from '@/constants/Colors';
 import { SYNC_LEVEL_LABEL, syncColor, syncLevel } from '@/constants/sync';
 import type { CalendarDay } from '@/types/report';
 
+/** 색을 못 보아도 단계를 가르는 달력 기호(#1549). */
+export const SYNC_LEVEL_SYMBOL = { good: '●', warn: '▲', risk: '■' } as const;
+export const NO_SCORE_SYMBOL = '○';
+
+export type HomeMarking = NonNullable<CalendarProps['markedDates']>[string] & { symbol?: string };
+
 // 백엔드 records 를 react-native-calendars 의 markedDates 형식으로 변환
-export function buildMarkedDates(records: CalendarDay[]): NonNullable<CalendarProps['markedDates']> {
-  const marked: NonNullable<CalendarProps['markedDates']> = {};
+export function buildMarkedDates(records: CalendarDay[]): Record<string, HomeMarking> {
+  const marked: Record<string, HomeMarking> = {};
   for (const r of records) {
     if (!r.hasRecord) continue;
     // 정석(≥ 80) 라임 / 교정 필요(≥ 60) 주황 / 위험 빨강 — 기록만 있고 점수가 없는 날은 라임
@@ -17,6 +23,7 @@ export function buildMarkedDates(records: CalendarDay[]): NonNullable<CalendarPr
     marked[r.date] = {
       marked: true,
       dotColor,
+      symbol: sync == null ? NO_SCORE_SYMBOL : SYNC_LEVEL_SYMBOL[syncLevel(sync)],
       // 점 색을 못 보아도 같은 것을 알게 한다. 없으면 «You have entries for this day» 라고 영어로 읽는다(#1422)
       accessibilityLabel: sync == null
         ? '운동 기록 있음'

@@ -309,6 +309,33 @@
         "required" : [ "analysisSupported", "categoryId", "categoryName", "code", "createdAt", "description", "expectedDurationMinutes", "id", "name", "preferredUrl", "referenceVideoPath", "syncGoodThreshold", "syncWarnThreshold", "targetJoints" ],
         "type" : "object"
       },
+      "AdminExerciseFunnelDto" : {
+        "description" : "운동 화면을 연 뒤 어디까지 갔나(선택 동의한 회원만)",
+        "properties" : {
+          "agreedMembers" : {
+            "description" : "지금 이용 기록 수집에 동의한 회원 수",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "stages" : {
+            "description" : "단계 순서대로. 한 번 연 것은 가장 멀리 간 단계 하나로만 센다",
+            "items" : {
+              "$ref" : "#/components/schemas/StageCount"
+            },
+            "type" : "array"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "agreedMembers", "from", "stages", "to" ],
+        "type" : "object"
+      },
       "AdminExerciseListItemDto" : {
         "description" : "관리자 운동 목록 항목",
         "properties" : {
@@ -1316,7 +1343,7 @@
             "type" : "string"
           },
           "type" : {
-            "enum" : [ "TERMS", "PRIVACY", "HEALTH_INFO", "COMMUNITY" ],
+            "enum" : [ "TERMS", "PRIVACY", "HEALTH_INFO", "COMMUNITY", "USAGE_ANALYTICS" ],
             "type" : "string"
           },
           "version" : {
@@ -1335,6 +1362,67 @@
           }
         },
         "required" : [ "supported" ],
+        "type" : "object"
+      },
+      "AppEventBatchDto" : {
+        "description" : "앱이 모아 둔 이벤트 묶음",
+        "properties" : {
+          "dropped" : {
+            "description" : "휴대폰에 자리가 없거나 7일이 지나 보내지 못하고 버린 개수. 생략하면 0",
+            "format" : "int32",
+            "maximum" : 100000,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "events" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AppEventItemDto"
+            },
+            "maxItems" : 50,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "events" ],
+        "type" : "object"
+      },
+      "AppEventItemDto" : {
+        "description" : "앱 이벤트 한 건. 이름과 값은 api/app-events.json 에 있는 것만 저장한다",
+        "properties" : {
+          "appVersion" : {
+            "description" : "앱 버전",
+            "example" : "1.0.0",
+            "type" : "string"
+          },
+          "attemptId" : {
+            "description" : "운동 화면을 열 때마다 새로 만드는 번호(UUID)",
+            "type" : "string"
+          },
+          "detail" : {
+            "description" : "위치 확인의 마지막 안내",
+            "example" : "OUT_OF_FRAME",
+            "type" : "string"
+          },
+          "eventId" : {
+            "description" : "앱이 만든 무작위 번호(UUID). 다시 보내도 한 번만 저장한다",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "이벤트 이름",
+            "example" : "camera_permission_result",
+            "type" : "string"
+          },
+          "occurredAt" : {
+            "description" : "휴대폰 시각(UTC, ISO-8601)",
+            "example" : "2026-12-30T01:23:45Z",
+            "type" : "string"
+          },
+          "value" : {
+            "description" : "정해진 낱말이나 번호",
+            "example" : "denied",
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "BlockedMemberDto" : {
@@ -1523,7 +1611,7 @@
         "properties" : {
           "type" : {
             "description" : "문서 종류",
-            "enum" : [ "TERMS", "PRIVACY", "HEALTH_INFO", "COMMUNITY" ],
+            "enum" : [ "TERMS", "PRIVACY", "HEALTH_INFO", "COMMUNITY", "USAGE_ANALYTICS" ],
             "example" : "TERMS",
             "type" : "string"
           },
@@ -1573,7 +1661,7 @@
           },
           "missing" : {
             "items" : {
-              "enum" : [ "TERMS", "PRIVACY", "HEALTH_INFO", "COMMUNITY" ],
+              "enum" : [ "TERMS", "PRIVACY", "HEALTH_INFO", "COMMUNITY", "USAGE_ANALYTICS" ],
               "type" : "string"
             },
             "type" : "array"
@@ -4404,6 +4492,20 @@
         "required" : [ "timeout" ],
         "type" : "object"
       },
+      "StageCount" : {
+        "properties" : {
+          "attempts" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "stage" : {
+            "enum" : [ "OPENED", "PERMISSION_STOPPED", "PERMISSION_GRANTED", "DEVICE_UNSUPPORTED", "START_PRESSED", "HEALTH_NOTICE_CANCELLED", "CAMERA_CHECK_CANCELLED", "CAMERA_CHECK_DONE", "SESSION_START_FAILED", "SESSION_STARTED", "FIRST_REP" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "attempts", "stage" ],
+        "type" : "object"
+      },
       "ThresholdUpdateDto" : {
         "description" : "싱크로율 판정 기준 변경",
         "properties" : {
@@ -5205,7 +5307,7 @@
     },
     "/admin/exercises/{exerciseId}/analysis-support" : {
       "patch" : {
-        "description" : "true 로 바꾸면 이 종목으로 세션을 시작할 수 있게 된다(W007 가드가 열린다). 기준 좌표가 0건이면 400(W012) 으로 거부한다 — 비어 있으면 ai-server 가 경고만 하고 진행해 싱크로율이 전부 0 이 되기 때문이다.\n\n⚠️ **이 검사는 필요조건이지 충분조건이 아니다.** ai-server 는 현재 exercise_id 를 무시하고 무조건 squat 으로 분석한다(squat-first). 스쿼트가 아닌 종목을 켜면 세션은 열리지만 결과가 조용히 틀린다.",
+        "description" : "true 로 바꾸면 이 종목으로 세션을 시작할 수 있게 된다(W007 가드가 열린다). 기준 좌표가 0건이면 400(W012) 으로 거부한다 — 비어 있으면 ai-server 가 경고만 하고 진행해 싱크로율이 전부 0 이 되기 때문이다. 횟수만 세는 종목은 기준 좌표가 없어도 된다.\n\n⚠️ **이 검사는 필요조건이지 충분조건이 아니다.** ai-server 에 이 종목 코드의 분석기가 없으면 분석 시작이 거절돼 세션이 FAILED 로 닫힌다.",
         "operationId" : "updateAnalysisSupport",
         "parameters" : [ {
           "in" : "path",
@@ -6489,6 +6591,37 @@
         "tags" : [ "관리자 - 통계" ]
       }
     },
+    "/admin/stats/exercise-funnel" : {
+      "get" : {
+        "description" : "최근 days 일(오늘 포함, 최대 365)에 운동 화면을 연 횟수를 가장 멀리 간 단계별로 센다. 이용 기록 수집에 동의한 회원만 세므로 전체 회원의 비율과 다를 수 있다.",
+        "operationId" : "getExerciseFunnel",
+        "parameters" : [ {
+          "description" : "기간 (일, 1~365)",
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "default" : 30,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminExerciseFunnelDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "운동 화면에서 멈춘 단계",
+        "tags" : [ "관리자 - 통계" ]
+      }
+    },
     "/admin/stats/overview" : {
       "get" : {
         "description" : "위젯 5종(오늘 세션 수·상태별 분포·오늘 평균 싱크로율·오늘 신규 가입자·활성 회원)을 한 번에 반환한다. 필터는 없다. 현재는 매 요청 실시간 집계이며, 사전집계·캐시 도입 여부는 실측 후 결정한다.",
@@ -6607,6 +6740,29 @@
         },
         "summary" : "정답 정하기 (다시 정하면 덮어쓴다)",
         "tags" : [ "관리자 - 판정 오류 신고" ]
+      }
+    },
+    "/app-events" : {
+      "post" : {
+        "description" : "한 번에 50개까지. 같은 eventId 는 다시 보내도 한 번만 저장한다. 목록(api/app-events.json)에 없는 이름이나 값, 7일이 지난 것은 그 건만 버리고 나머지는 저장한다. 이용 기록 수집에 동의하지 않은 회원의 것은 저장하지 않고 204 로 답한다.",
+        "operationId" : "receive",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AppEventBatchDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "모아 둔 이벤트 보내기",
+        "tags" : [ "앱 이벤트" ]
       }
     },
     "/attendance/mine" : {
@@ -8005,6 +8161,26 @@
         "tags" : [ "동의" ]
       }
     },
+    "/member/consents/usage-analytics" : {
+      "delete" : {
+        "description" : "모아 둔 이용 기록을 바로 지우고 더 모으지 않는다. 운동은 똑같이 할 수 있다. 여러 번 불러도 같다(멱등).",
+        "operationId" : "withdrawUsage",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConsentStatusDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "이용 기록 수집 동의 거두기",
+        "tags" : [ "동의" ]
+      }
+    },
     "/member/login" : {
       "post" : {
         "description" : "로그인을 할 수 있음",
@@ -9002,6 +9178,9 @@
   }, {
     "description" : "세션 라이프사이클 (시작은 운동 시작 API 에서, 종료는 본 controller)",
     "name" : "운동 세션"
+  }, {
+    "description" : "운동 화면에서 어디까지 갔는지(선택 동의한 회원만)",
+    "name" : "앱 이벤트"
   }, {
     "description" : "게시된 공지 읽기(문서 43)",
     "name" : "공지사항"

@@ -20,6 +20,9 @@ import {
 import { COLORS, SPACING } from '@/constants/Colors';
 import Button from '@/components/ui/Button';
 import { styles } from '@/components/exercise/screen/styles';
+import { PUSH_UP_CODE, exerciseTypeOf, loadExerciseCatalog } from '@/components/exercise/screen/exerciseType';
+import { queryKeys } from '@/lib/queryClient';
+import { useFocusQuery } from '@/lib/useFocusQuery';
 import { useLiveAnalysis } from '@/components/exercise/screen/useLiveAnalysis';
 import { useWorkoutSession } from '@/components/exercise/screen/useWorkoutSession';
 import { useWorkoutCues, type Outage } from '@/components/exercise/screen/useWorkoutCues';
@@ -32,6 +35,8 @@ import { useCameraCheck } from '@/components/exercise/screen/useCameraCheck';
 import { markCameraChecked, needsCameraCheck } from '@/lib/cameraCheckStore';
 import { stopSpeaking } from '@/lib/speechPlayer';
 import { cameraCheckPassSpeech, type CameraCheckStatus } from '@/utils/cameraCheck';
+import { useExerciseEvents } from '@/components/exercise/screen/useExerciseEvents';
+import { trackEvent } from '@/lib/appEvents';
 import { useKeepScreenOn } from '@/components/exercise/screen/useKeepScreenOn';
 import { PoseCameraView, isPoseCameraAvailable, type PoseErrorEvent, type PoseFrameEvent } from '@/modules/pose-camera';
 import type { PoseModelVariant } from '@/lib/devicePose/model';
@@ -63,7 +68,12 @@ export default function ExerciseScreen() {
   const params = useLocalSearchParams<{ exerciseId?: string }>();
   // 운동 종목 — 라우트 param 우선, 기본 1(스쿼트). 추후 종목 선택 UI 추가 시 정리.
   const [exerciseId, setExerciseId] = useState(params.exerciseId === '2' ? 2 : 1);
-  const isLunge = exerciseId === 2;
+  // 푸시업은 서버에서 켜져 있을 때만 고를 수 있다(문턱을 실제 영상으로 확인할 때까지 꺼 둔다 — V67).
+  const catalog = useFocusQuery({ queryKey: queryKeys.exerciseCatalog, queryFn: loadExerciseCatalog, staleTime: 60_000 });
+  const pushUp = catalog.data?.find((x) => x.code === PUSH_UP_CODE && x.analysisSupported);
+  const kind = exerciseTypeOf(exerciseId) ?? 'squat';
+  const isLunge = kind === 'lunge';
+  const isPushUp = kind === 'push_up';
 
   const [permission, requestPermission] = useCameraPermissions();
   const [guideOpen, setGuideOpen] = useState(false);
@@ -102,7 +112,7 @@ export default function ExerciseScreen() {
     }
   }, [params.exerciseId, isRecording, busy, sessionId, live.actions]);
 
-  const readiness = deriveReadiness({ isRecording, ending: session.ending, isLunge, gotResponse, aiError, offline, cameraFailed, lastSkip, visibilityCause, squat, lunge });
+  const readiness = deriveReadiness({ isRecording, ending: session.ending, kind, gotResponse, aiError, offline, cameraFailed, lastSkip, visibilityCause, squat, lunge });
 
   const restSec = useRestSec(isRecording && setPlan != null);
   // 다른 탭을 보고 있으면 휴식이 끝나도 말하지 않는다.
@@ -118,7 +128,7 @@ export default function ExerciseScreen() {
   const canAnnounceOutage = isRecording && !session.ending && session.isForeground && session.isScreenFocused;
   const failure: Outage | null = offline ? 'offline' : cameraFailed ? 'camera' : aiError ? 'server' : null;
   const { beep, say, announce } = useWorkoutCues({
-    isRecording, isLunge, syncRate, thresholds,
+    isRecording, kind, syncRate, thresholds,
     readinessTone: readiness.tone,
     feedbackTemplatesRef: session.feedbackTemplatesRef,
     setPlan, restSec, resting: restLeft != null,
@@ -143,12 +153,13 @@ export default function ExerciseScreen() {
 
   const passCameraCheck = (status: CameraCheckStatus) => {
     setCheckRequested(false);
+    markCheckDone('passed', status);
     // 정면인 채로 시간이 지나 넘어간 것은 통과로 적지 않는다 — 다음에 다시 확인한다.
     if (status === 'OK') void markCameraChecked(exerciseId);
-    announce(cameraCheckPassSpeech(status, isLunge));
+    announce(cameraCheckPassSpeech(status, kind));
     void handleToggleRecord();
   };
-  const cameraCheck = useCameraCheck({ active: checking, isLunge, announce, onPass: passCameraCheck });
+  const cameraCheck = useCameraCheck({ active: checking, kind, announce, onPass: passCameraCheck });
   const cancelCameraCheck = useCallback(() => {
     setCheckRequested(false);
     stopSpeaking();
@@ -157,6 +168,7 @@ export default function ExerciseScreen() {
   const handleStart = async (forceCheck: boolean) => {
     if (busy || preparing.current) return;
     preparing.current = true;
+    trackEvent('start_pressed', exerciseId);
     try {
       if (!forceCheck && !(await needsCameraCheck(exerciseId))) return void handleToggleRecord();
       // 면책 안내는 폰 앞에 있을 때 받는다 — 확인 단계가 끝나고 뜨면 멀리서 누를 수 없다.
@@ -180,6 +192,19 @@ export default function ExerciseScreen() {
   else if (frozenInput.current == null) frozenInput.current = session.takeStartedInput() ?? deviceNow;
   const deviceVariant = (frozenInput.current ?? deviceNow).variant;
   const isForegroundAndFocused = session.isForeground && session.isScreenFocused;
+
+  const markCheckDone = useExerciseEvents({
+    exerciseId, isScreenFocused: session.isScreenFocused,
+    working: isRecording || busy || session.ending,
+    permissionBlocked: permission != null && !permission.granted && !permission.canAskAgain,
+    unsupported: permission?.granted && devicePose.choice === 'unsupported' && sessionId == null ? devicePose.unsupportedReason : null,
+    checking, checkStatus: cameraCheck.status,
+  });
+  const askPermission = async () => {
+    trackEvent('camera_permission_asked');
+    const result = await requestPermission();
+    trackEvent('camera_permission_result', result.granted ? 'granted' : result.canAskAgain ? 'denied' : 'blocked');
+  };
 
   const deviceStream = usePoseFrameStream({
     enabled: devicePose.choice !== 'unsupported', modelVariant: deviceVariant, exerciseId, busy, isRecording,
@@ -226,7 +251,7 @@ export default function ExerciseScreen() {
         <Button
           title={permission.canAskAgain ? '카메라 허용' : '설정 열기'}
           // 영구 거부 뒤에는 requestPermission() 이 아무 일도 하지 않는다 — 버튼이 «눌러도 반응 없음» 이 되지 않게 설정 앱으로 보낸다.
-          onPress={permission.canAskAgain ? requestPermission : () => { void Linking.openSettings(); }}
+          onPress={permission.canAskAgain ? askPermission : () => { void Linking.openSettings(); }}
           testID="exercise-permission-button"
           style={{ marginTop: SPACING.xl }}
         />
@@ -318,7 +343,7 @@ export default function ExerciseScreen() {
               repCount={repCount}
               rejectedCount={rejectedCount}
               justCounted={repFlash != null}
-              isLunge={isLunge}
+              kind={kind}
               lunge={lunge}
               syncRate={syncRate}
               thresholds={thresholds}
@@ -331,16 +356,16 @@ export default function ExerciseScreen() {
         ) : checking ? (
           <CameraCheckOverlay
             status={cameraCheck.status}
-            isLunge={isLunge}
+            kind={kind}
             cameraFailed={cameraFailed}
-            onSkip={() => { cancelCameraCheck(); void handleToggleRecord(); }}
+            onSkip={() => { markCheckDone('skipped', cameraCheck.status); cancelCameraCheck(); void handleToggleRecord(); }}
             onCancel={cancelCameraCheck}
           />
         ) : (
           <>
             {/* 종목 선택과 측정 상태 */}
             <View style={styles.exercisePicker}>
-              {([{ id: 1, name: '스쿼트' }, { id: 2, name: '전방 런지' }]).map((exercise) => (
+              {([{ id: 1, name: '스쿼트' }, { id: 2, name: '전방 런지' }, ...(pushUp ? [{ id: pushUp.id, name: '푸시업' }] : [])]).map((exercise) => (
                 <TouchableOpacity
                   key={exercise.id}
                   accessibilityRole="button"
@@ -379,6 +404,13 @@ export default function ExerciseScreen() {
               </View>
             )}
 
+            {isPushUp && (
+              <View style={styles.lungePanel}>
+                <Text style={styles.lungeTitle}>푸시업 · 횟수 측정</Text>
+                <Text style={styles.guideRow}>지금은 횟수만 세요. 자세 점수는 나오지 않아요.</Text>
+              </View>
+            )}
+
             {/* 촬영 가이드 (접기/펴기) */}
             <TouchableOpacity
               accessibilityRole="button"
@@ -396,18 +428,19 @@ export default function ExerciseScreen() {
             </TouchableOpacity>
             {guideOpen && (
               <View style={styles.guidePanel}>
-                <Text style={styles.guideRow}>{isLunge ? '📐  완전한 측면(옆)에 카메라 고정 · 양쪽 무릎과 발끝이 보여야 해요' : '📐  정면 기준 45° 위치에 카메라 고정'}</Text>
+                <Text style={styles.guideRow}>{isPushUp ? '📐  완전한 측면(옆)에, 바닥 가까이 카메라 고정' : isLunge ? '📐  완전한 측면(옆)에 카메라 고정 · 양쪽 무릎과 발끝이 보여야 해요' : '📐  정면 기준 45° 위치에 카메라 고정'}</Text>
                 {isLunge && <Text style={styles.guideRow}>🦵  다리를 앞뒤로 벌린 자세에서 무릎을 굽혔다 펴주세요</Text>}
+                {isPushUp && <Text style={styles.guideRow}>💪  팔꿈치를 깊이 굽혔다 끝까지 펴야 1회로 세요</Text>}
                 <Text style={styles.guideRow}>🧍  머리부터 발목까지 여백을 두고 촬영</Text>
-                <Text style={styles.guideRow}>⏱️  시작과 종료 때 똑바로 선 자세를 2초 유지</Text>
+                {!isPushUp && <Text style={styles.guideRow}>⏱️  시작과 종료 때 똑바로 선 자세를 2초 유지</Text>}
                 <Text style={styles.guideRow}>💡  밝은 조명, 단색 배경 권장</Text>
-                <Text style={styles.guideRow}>🚫  무릎을 가리는 랙·기구와 여러 사람 환경은 피해주세요</Text>
-                {!isLunge && <Text style={styles.guideRow}>📊  {SYNC_RATE_HELP}</Text>}
+                <Text style={styles.guideRow}>🚫  {isPushUp ? '팔' : '무릎'}을 가리는 랙·기구와 여러 사람 환경은 피해주세요</Text>
+                {kind === 'squat' && <Text style={styles.guideRow}>📊  {SYNC_RATE_HELP}</Text>}
               </View>
             )}
 
             {/* 3D 목각인형 시범 */}
-            {demoOpen && (
+            {demoOpen && !isPushUp && (
               <View style={styles.demoPanel}>
                 <View style={styles.demoHeader}>
                   <Text style={styles.demoTitle}>{isLunge ? '전방 런지' : '스쿼트'} 3D 시범</Text>
@@ -441,8 +474,8 @@ export default function ExerciseScreen() {
                 </TouchableOpacity>
               </View>
 
-              {/* 3D 시범 열기 */}
-              <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: demoOpen }} style={styles.refVideoBtn} activeOpacity={0.7} onPress={() => setDemoOpen((open) => !open)}>
+              {/* 3D 시범 열기 — 푸시업은 시범이 없다. 가운데 버튼이 밀리지 않게 자리는 남긴다 */}
+              <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: demoOpen }} disabled={isPushUp} style={[styles.refVideoBtn, isPushUp && { opacity: 0 }]} accessibilityElementsHidden={isPushUp} importantForAccessibility={isPushUp ? 'no-hide-descendants' : 'auto'} activeOpacity={0.7} onPress={() => setDemoOpen((open) => !open)}>
                 <Box size={18} color={COLORS.action} strokeWidth={2} />
                 <Text style={styles.refVideoText}>3D 시범</Text>
               </TouchableOpacity>
