@@ -206,13 +206,15 @@ gRPC `770d4145` 와 REST `50542428` 을 같은 EC2 2대에서 버림판 1개 뒤
 - 전송 방식과 무관한 것: DB 쿼리·인덱스·파티션·백업, AI 추론 한계(프레임은 앱에서 AI 로 바로 간다), 그룹 WebSocket·SSE, 리포트.
 - gRPC 서버 스레드풀 측정. 그 서버가 없어졌다(Spring→AI 처리는 `internal_analysis.py` 의 별도 스레드풀이 받는다).
 
-### 9-3. 장애 주입 측정 계획 (도구 작성됨, 아직 안 돌림)
+### 9-3. 장애 주입 결과 (2026-12-31, 시나리오당 1판)
 
-도구 `loadtest/fault/` 는 브랜치 `measure/rest-fault-injection` 작업 폴더에 있고 아직 커밋하지 않았다. 문법 확인만 했다.
+도구 [`loadtest/fault`](../../loadtest/fault/README.md), 결과와 조건 [`rest-fault-2026-12-31`](../../loadtest/results/rest-fault-2026-12-31/README.md).
 
-- 시나리오: 장애 없음(대조) · AI→백엔드 끊김 · AI→백엔드 답 7초 지연 · 종료 무렵 백엔드→AI 끊김 · 같은 구간 7초 지연 · AI 워커 SIGKILL · 백엔드 재시작 · AI 재시작.
-- 판정: 모든 세션 `COMPLETED`, `total_reps` = 앱이 본 rep 수, `pose_data` rep 번호에 빠짐 없음, 콜백 `exhausted` 0, 아웃박스 `failed` 0. 시간 기준은 두지 않는다.
-- ⚠️ Claude 선택(사용자 미확정): 세션 18개, 운동 60초, 장애 25~35초, 지연 7초, 시나리오당 1판(실패가 나오면 3판).
+- EC2 에서 7판(대조 포함) 중 6판 통과. 로컬에서 따로 돌린 `callback_down` 도 통과.
+- 모든 판에서 세션 완료, 앱이 받은 rep·피드백이 DB 에 다 있었다.
+- 🔶 `command_down_at_stop` 은 유실 없이 아웃박스 `failed` 36건이 남아 실패. 끝난 세션의 자동 재부착이 `FAILED` 가 된다([#1710](https://github.com/Shadowfit/init/issues/1710)).
+- 남은 것: 연결이 끊긴 동안 끝나는 운동의 완료 콜백, 반복 판. 9-1 의 1순위 중 이 둘만 남았다.
+- ⚠️ Claude 선택(사용자 미확정): 세션 18개, 운동 60초, 장애 25~35초, 지연 7초.
 
 ### 9-4. 측정 말고 고칠 문서
 
