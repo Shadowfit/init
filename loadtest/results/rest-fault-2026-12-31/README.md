@@ -18,6 +18,8 @@
 
 상자에 올린 코드는 `aws/commit.txt` 의 커밋에 당시 커밋하지 않은 `loadtest/fault/` 를 얹은 것이다.
 
+판을 돌린 뒤 리뷰를 받아 도구를 고쳤다(지표 수집 실패는 실패 처리, 판마다 증가분 비교, 중계기의 연결 중 끊김 등). 위 결과는 고치기 전 도구의 것이고, 저장된 결과 9개는 모두 지표가 수집돼 있다.
+
 ## command_down_at_stop
 
 `failed` 36 은 `shadowfit_ai_reattach_result_total{outcome="not-reattachable"}` 36 과 같다. 종료 직전 호출 실패로 서킷이 열려

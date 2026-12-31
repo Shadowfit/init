@@ -234,7 +234,7 @@ def metrics() -> dict:
     import httpx
     out = {"backend": [], "ai": []}
     try:
-        out["backend"] = [line for line in httpx.get(f"{ACTUATOR}/prometheus", timeout=10).text.splitlines()
+        out["backend"] = [line for line in httpx.get(f"{ACTUATOR}/prometheus", timeout=10).raise_for_status().text.splitlines()
                           if line.startswith(("shadowfit_", "resilience4j_circuitbreaker_not_permitted",
                                               "resilience4j_circuitbreaker_state")) and "_bucket" not in line]
     except httpx.HTTPError as exc:
@@ -250,11 +250,15 @@ def metrics() -> dict:
     return out
 
 
-def lost_events(m: dict) -> list[str]:
+def lost_events(m: dict, before: dict) -> list[str]:
+    """이 판에서 늘어난 것만 센다 — `--no-reset` 이면 앞 판의 값이 남아 있다."""
+    base_values = dict(line.rsplit(" ", 1) for line in before["backend"] + before["ai"])
     bad = []
     for line in m["backend"] + m["ai"]:
         name, _, value = line.rpartition(" ")
-        if float(value) > 0 and ('outcome="exhausted"' in name or
+        old = float(base_values.get(name, 0))
+        grown = float(value) - old if float(value) >= old else float(value)  # 줄었으면 프로세스가 다시 뜬 것
+        if grown > 0 and ('outcome="exhausted"' in name or
                                  ("outbox_dispatch_total" in name and 'outcome="failed"' in name)):
             bad.append(line)
     return bad
@@ -267,6 +271,7 @@ async def scenario(name: str, args, out: Path) -> dict:
     fault, events = SCENARIOS[name], []
     for link in ("to_backend", "to_ai"):
         set_link(link, "ok")
+    before = metrics()
     limits = httpx.Limits(max_connections=args.sessions * 2 + 10)
     async with httpx.AsyncClient(timeout=30.0, limits=limits) as http:
         sessions = []
@@ -306,7 +311,7 @@ async def scenario(name: str, args, out: Path) -> dict:
     m = metrics()
     result = {
         "scenario": name, "fault": fault, "events": events, "sessions": len(sessions), "duration": args.duration,
-        "bad_sessions": [r for r in rows if r["problems"]], "lost_events": lost_events(m),
+        "bad_sessions": [r for r in rows if r["problems"]], "lost_events": lost_events(m, before),
         "app_reps": sum(s["rep_count"] for s in sessions), "settled_sec": settled,
         "app_feedback": sum(len(s["feedback"]) for s in sessions),
         "missing_feedback": sum(r["missing_feedback"] for r in rows),
@@ -317,7 +322,8 @@ async def scenario(name: str, args, out: Path) -> dict:
         "rows": rows, "metrics": m,
     }
     # rep 이 0 이면 아무것도 확인하지 못한 판이다.
-    result["passed"] = result["app_reps"] > 0 and not result["bad_sessions"] and not result["lost_events"]
+    collected = bool(m["backend"] and m["ai"]) and not any(k.endswith("_error") for k in m)
+    result["passed"] = collected and result["app_reps"] > 0 and not result["bad_sessions"] and not result["lost_events"]
     (out / f"{name}.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
     return result
 
@@ -342,6 +348,10 @@ def main() -> int:
     unknown = set(args.scenarios) - set(SCENARIOS)
     if unknown:
         p.error(f"모르는 시나리오: {unknown}")
+    for name in args.scenarios or list(SCENARIOS):
+        fault = SCENARIOS[name]
+        if fault and not (-args.duration <= fault["at"] and fault["at"] + fault.get("hold", 0) * (fault["at"] >= 0) < args.duration):
+            p.error(f"{name}: 장애가 운동 시간({args.duration:g}초) 안에 들지 않는다")
     out = args.out or ROOT / "loadtest/results" / f"rest-fault-{datetime.now():%Y-%m-%d-%H%M}"
     out.mkdir(parents=True, exist_ok=True)
     failed = 0

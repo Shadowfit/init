@@ -41,11 +41,17 @@ async def watch(name):
     conns = set()
 
     async def handle(reader, writer):
+        conns.add(writer)  # 상대에 붙는 동안 끊겨도 같이 끊기게
         try:
             up_reader, up_writer = await asyncio.open_connection(host, upstream_port)
         except OSError:
+            conns.discard(writer)
             return writer.close()
-        conns.update((writer, up_writer))
+        if mode(name)[0] == "down":
+            conns.discard(writer)
+            up_writer.close()
+            return writer.close()
+        conns.add(up_writer)
         await asyncio.gather(pump(reader, up_writer), pump(up_reader, writer, name))
         conns.difference_update((writer, up_writer))
 

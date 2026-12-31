@@ -43,7 +43,7 @@ scp -q $O "$S/src.tar.gz" ec2-user@$IP:
 ssh $O ec2-user@$IP 'mkdir -p repo && tar xzf src.tar.gz -C repo && pip3 install -q httpx'
 ssh $O ec2-user@$IP "cd repo && sg docker -c 'python3 loadtest/fault/run.py up' > ../up.log 2>&1" || { ssh $O ec2-user@$IP 'tail -40 up.log'; exit 1; }
 echo BUILD-DONE
-ssh $O ec2-user@$IP "cd repo && nohup sg docker -c 'python3 -u loadtest/fault/run.py run $SCENARIOS --out /home/ec2-user/out; echo ROUND-DONE' > ../run.log 2>&1 &"
+ssh $O ec2-user@$IP "cd repo && nohup sg docker -c 'python3 -u loadtest/fault/run.py run $SCENARIOS --out /home/ec2-user/out; echo ROUND-DONE \$?' > ../run.log 2>&1 &"
 seen=0
 for _ in $(seq 1 260); do
   sleep 30
@@ -51,10 +51,19 @@ for _ in $(seq 1 260); do
   scp -q $O "ec2-user@$IP:out/*.json" "$S/" 2>/dev/null || true
   n=$(grep -cE '^(PASS|FAIL) ' "$S/run.log" 2>/dev/null || true)
   if [ "${n:-0}" -gt "$seen" ]; then grep -E '^(PASS|FAIL) ' "$S/run.log" | tail -n +$((seen + 1)); seen=$n; fi
-  grep -q ROUND-DONE "$S/run.log" 2>/dev/null && break
+  grep -q '^ROUND-DONE' "$S/run.log" 2>/dev/null && break
+done
+# 마지막 판의 결과를 받은 것을 확인하고 끈다.
+fetched=0
+for _ in $(seq 1 5); do
+  scp -q $O "ec2-user@$IP:run.log" "ec2-user@$IP:out/*.json" "$S/" && { fetched=1; break; }
+  sleep 15
 done
 # 실패한 판을 상자 없이 읽을 수 있게 로그도 가져온다(마지막 판의 것만 남아 있다).
 for c in backend ai ai-nginx proxy; do
   ssh $O ec2-user@$IP "sg docker -c 'docker logs shadowfit-fault-$c 2>&1' | tail -3000" > "$S/last-$c.log" || true
 done
 cat "$S/run.log"
+[ "$fetched" = 1 ] || { echo "결과를 다 가져오지 못했다"; exit 1; }
+rc=$(awk '/^ROUND-DONE/{print $2}' "$S/run.log")
+exit "${rc:-1}"
