@@ -7,6 +7,7 @@
  * 카메라·라우터·서버 호출은 가짜로 대체한다 — 여기서 보는 것은 «이 화면의 분기» 이지 카메라나 서버가 아니다.
  * 파일 위치가 app/ 밖인 이유: expo-router 는 app/ 아래 파일을 전부 라우트로 만든다.
  */
+import { useWorkoutUiStore } from '@/stores/workoutUiStore';
 import { BackHandler } from 'react-native';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react-native';
 
@@ -111,6 +112,16 @@ describe('운동 화면 뒤로가기', () => {
     expect(mockAlert).toHaveBeenCalledTimes(1);
     expect(mockAlert.mock.calls[0][0]).toBe('운동을 끝낼까요?');
     expect(mockBack).not.toHaveBeenCalled();
+    expect(mockEndSession).not.toHaveBeenCalled();
+  });
+
+  it('종료 버튼도 먼저 묻는다 — 한 번 잘못 눌러 끝나지 않게. 운동 중에는 탭바를 숨긴다', async () => {
+    await startWorkout();
+    expect(useWorkoutUiStore.getState().immersive).toBe(true);
+
+    await fireEvent.press(screen.getByLabelText('운동 종료'));
+
+    expect(mockAlert.mock.calls[0][0]).toBe('운동을 끝낼까요?');
     expect(mockEndSession).not.toHaveBeenCalled();
   });
 

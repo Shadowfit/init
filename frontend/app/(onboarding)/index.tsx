@@ -6,11 +6,12 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  } from 'react-native';
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
 import { Alert } from '@/utils/alert';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Slider from '@react-native-community/slider';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ChevronLeft,
   Dumbbell,
@@ -27,6 +28,7 @@ import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import Button from '@/components/ui/Button';
 import Checkbox from '@/components/ui/Checkbox';
 import LoadError from '@/components/ui/LoadError';
+import NumberStepper from '@/components/ui/NumberStepper';
 import Loading from '@/components/ui/Loading';
 import { consentService } from '@/services/consentService';
 import { CONSENT_VERSION } from '@/constants/consent';
@@ -42,21 +44,32 @@ import { useAuthStore } from '@/stores/authStore';
 import { errorShape } from '@/utils/apiError';
 
 const TOTAL_STEPS = 4; // 레벨·키·몸무게·페르소나 (기준 영상 선택은 #802 로 없어졌다)
+// 마이페이지에서 한 항목만 고칠 때의 `?field=` 값 — 순서가 단계 번호다.
+const FIELDS = ['level', 'height', 'weight', 'persona'] as const;
+const FIELD_TITLES = ['운동 수준', '키', '현재 몸무게', '트레이너 페르소나'];
+const HEIGHT_RANGE = { min: 100, max: 220 };
+const WEIGHT_RANGE = { min: 30, max: 150 };
+const inRange = (v: number | null, r: { min: number; max: number }) => v !== null && v >= r.min && v <= r.max;
 
 export default function OnboardingScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const userEmail = useAuthStore((s) => s.user?.email);
   const markOnboardingCompleted = useAuthStore((s) => s.markOnboardingCompleted);
-  const [step, setStep] = useState(0);
+  const { field } = useLocalSearchParams<{ field?: string }>();
+  const fieldStep = FIELDS.findIndex((f) => f === field);
+  const single = fieldStep >= 0; // 마이페이지에서 한 항목만 고치러 들어왔다
+  const [step, setStep] = useState(single ? fieldStep : 0);
   const [submitting, setSubmitting] = useState(false);
   // 건강정보(키·몸무게) 수집·이용 동의 — 일반 가입 동의와 분리해 몸 정보를 받기 직전에 따로 받는다.
   const [healthConsent, setHealthConsent] = useState(false);
+  // null = 아직 모름 — 알기 전에 동의 칸을 띄우면 떴다가 사라진다.
+  const [agreedBefore, setAgreedBefore] = useState<boolean | null>(null);
   // 백엔드 OnboardingRequestDto 와 키 이름 일치
   const [data, setData] = useState<OnboardingData>({
     workoutLevel: null,
-    height: 170,
-    weight: 70,
+    height: null,
+    weight: null,
     persona: null,
   });
 
@@ -64,7 +77,8 @@ export default function OnboardingScreen() {
   const [loadAttempt, setLoadAttempt] = useState(0);
 
   // 저장된 값으로 채운 뒤에 고르게 한다. 신규 회원도 서버는 200 과 빈 값으로 답하므로 실패는 정말 못 불러온 것이다.
-  // 그때 기본값(170cm·70kg)을 보여 주면 «완료» 가 이미 저장된 키·몸무게를 덮어쓴다.
+  // 그때 빈 칸을 보여 주면 이미 저장된 키·몸무게를 모른 채 새로 적게 된다.
+  // 없는 값은 비워 둔다 — 기본값을 채워 두면 그대로 넘겨 남의 몸으로 칼로리가 계산된다.
   useEffect(() => {
     if (!userEmail) return;
     let stale = false;
@@ -75,8 +89,8 @@ export default function OnboardingScreen() {
         const existing = res.data;
         setData({
           workoutLevel: existing.workoutLevel ?? null,
-          height: existing.height ?? 170,
-          weight: existing.weight ?? 70,
+          height: existing.height ?? null,
+          weight: existing.weight ?? null,
           persona: existing.selectedPersona ?? null,
         });
         setLoadState('ready');
@@ -96,9 +110,13 @@ export default function OnboardingScreen() {
         const { agreed, current } = res.data;
         if (agreed.some((a) => a.type === 'HEALTH_INFO' && a.version === current.HEALTH_INFO)) {
           setHealthConsent(true);
+          setAgreedBefore(true);
+        } else {
+          setAgreedBefore(false);
         }
       })
       .catch(() => {
+        setAgreedBefore(false);
         // 현황을 못 읽으면 체크 안 된 채로 둔다 — 사용자가 직접 동의하면 된다.
       });
   }, [userEmail]);
@@ -110,15 +128,48 @@ export default function OnboardingScreen() {
 
   const canNext = () => {
     switch (step) {
-      case 0: return data.workoutLevel !== null;
-      case 1: return healthConsent; // 키 (슬라이더, 항상 값 있음) — 건강정보 동의가 있어야 다음
-      case 2: return true; // 몸무게 (슬라이더, 항상 값 있음)
+      case 0: return data.workoutLevel !== null && (!single || healthConsent);
+      case 1: return healthConsent && inRange(data.height, HEIGHT_RANGE); // 키 — 건강정보 동의가 있어야 다음
+      case 2: return (!single || healthConsent) && inRange(data.weight, WEIGHT_RANGE);
       case 3: return data.persona !== null;
       default: return false;
     }
   };
 
+  const closeEdit = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/mypage'));
+
+  const showSaveError = (caught: unknown) => {
+    const e = errorShape(caught);
+    devError('[onboarding patch] status=', e.response?.status, 'data=', e.response?.data);
+    const msg = e.response?.data?.message || '설정을 저장하지 못했어요. 잠시 후 다시 시도해주세요.';
+    Alert.alert(`설정을 저장하지 못했어요 (${e.response?.status ?? 'no-response'})`, msg);
+  };
+
+  // 한 항목만 저장한다 — 서버는 보낸 값만 바꾼다. 트레이너 스타일은 건강정보가 아니라 동의를 묻지 않는다.
+  const handleSaveField = async () => {
+    if (!userEmail) return;
+    setSubmitting(true);
+    try {
+      if (field !== 'persona') {
+        await consentService.record([{ type: 'HEALTH_INFO', version: CONSENT_VERSION.HEALTH_INFO }]);
+      }
+      await memberService.updateOnboarding(userEmail, {
+        ...(field === 'level' && { workoutLevel: data.workoutLevel ?? undefined }),
+        ...(field === 'height' && { height: data.height ?? undefined }),
+        ...(field === 'weight' && { weight: data.weight ?? undefined }),
+        ...(field === 'persona' && { selectedPersona: data.persona ?? undefined }),
+      });
+      queryClient.invalidateQueries({ queryKey: queryKeys.onboardingAll });
+      closeEdit();
+    } catch (caught) {
+      showSaveError(caught);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleNext = async () => {
+    if (single) return handleSaveField();
     if (step < TOTAL_STEPS - 1) {
       setStep(step + 1);
       return;
@@ -130,7 +181,7 @@ export default function OnboardingScreen() {
       router.replace('/(auth)/login');
       return;
     }
-    if (!data.workoutLevel || !data.persona) {
+    if (!data.workoutLevel || !data.persona || data.height === null || data.weight === null) {
       Alert.alert('아직 고르지 않은 항목이 있어요', '모든 항목을 선택해주세요.');
       return;
     }
@@ -151,10 +202,7 @@ export default function OnboardingScreen() {
       markOnboardingCompleted(); // 가드가 (onboarding) 으로 다시 안 빠지게
       router.replace('/(tabs)');
     } catch (caught) {
-      const e = errorShape(caught);
-      devError('[onboarding patch] status=', e.response?.status, 'data=', e.response?.data);
-      const msg = e.response?.data?.message || '설정을 저장하지 못했어요. 잠시 후 다시 시도해주세요.';
-      Alert.alert(`설정을 저장하지 못했어요 (${e.response?.status ?? 'no-response'})`, msg);
+      showSaveError(caught);
     } finally {
       setSubmitting(false);
     }
@@ -164,54 +212,73 @@ export default function OnboardingScreen() {
     if (step > 0) setStep(step - 1);
   };
 
+  // 한 항목 수정에서 아직 건강정보에 동의하지 않았으면(거뒀으면) 그 화면에서 받는다.
+  const askConsentHere = single && agreedBefore === false && (step === 0 || step === 2);
+  const consentBox = <HealthConsent checked={healthConsent} onChange={setHealthConsent} />;
+
   return (
     <SafeAreaView style={styles.container}>
-      {/* 상단 프로그레스 바 + 뒤로가기 */}
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* 상단 — 가입 온보딩은 진행 막대, 한 항목 수정은 제목 */}
       <View style={styles.header}>
-        {step > 0 ? (
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로가기" onPress={handleBack} style={styles.backBtn}>
+        {single || step > 0 ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="뒤로가기"
+            onPress={single ? closeEdit : handleBack}
+            style={styles.backBtn}
+          >
             <ChevronLeft size={20} color={COLORS.text} strokeWidth={2} />
           </TouchableOpacity>
         ) : (
           <View style={styles.backBtn} />
         )}
-        <View style={styles.progressBar}>
-          {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
-            <View
-              key={i}
-              style={[styles.progressDot, i <= step && styles.progressDotActive]}
-            />
-          ))}
-        </View>
-        <Text style={styles.stepText}>{step + 1}/{TOTAL_STEPS}</Text>
+        {single ? (
+          <>
+            <Text style={styles.editTitle} accessibilityRole="header">{FIELD_TITLES[fieldStep]} 수정</Text>
+            <View style={styles.backBtn} />
+          </>
+        ) : (
+          <>
+            <View style={styles.progressBar}>
+              {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
+                <View
+                  key={i}
+                  style={[styles.progressDot, i <= step && styles.progressDotActive]}
+                />
+              ))}
+            </View>
+            <Text style={styles.stepText}>{step + 1}/{TOTAL_STEPS}</Text>
+          </>
+        )}
       </View>
 
       <ScrollView
+        style={styles.flex}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         {loadState === 'loading' && <Loading />}
         {loadState === 'failed' && (
           <LoadError message="저장된 정보를 불러오지 못했어요." onRetry={retryLoad} />
         )}
         {loadState === 'ready' && step === 0 && <StepLevel data={data} setData={setData} />}
-        {step === 1 && (
-          <StepHeight
-            data={data}
-            setData={setData}
-            healthConsent={healthConsent}
-            onHealthConsentChange={setHealthConsent}
-          />
+        {loadState === 'ready' && step === 1 && (
+          <StepHeight data={data} setData={setData}>
+            {(!single || agreedBefore === false) && consentBox}
+          </StepHeight>
         )}
-        {step === 2 && <StepWeight data={data} setData={setData} />}
-        {step === 3 && <StepPersona data={data} setData={setData} />}
+        {loadState === 'ready' && step === 2 && <StepWeight data={data} setData={setData} />}
+        {loadState === 'ready' && step === 3 && <StepPersona data={data} setData={setData} />}
+        {loadState === 'ready' && askConsentHere && consentBox}
       </ScrollView>
 
       {/* 하단 버튼 */}
       {loadState === 'ready' && (
         <View style={[styles.footer, { paddingBottom: SPACING.lg + insets.bottom }]}>
           <Button
-            title={step === TOTAL_STEPS - 1 ? '완료' : '다음'}
+            title={single ? '저장' : step === TOTAL_STEPS - 1 ? '완료' : '다음'}
             onPress={handleNext}
             disabled={!canNext() || submitting}
             loading={submitting}
@@ -219,6 +286,7 @@ export default function OnboardingScreen() {
           />
         </View>
       )}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -276,13 +344,11 @@ function StepLevel({
 function StepHeight({
   data,
   setData,
-  healthConsent,
-  onHealthConsentChange,
+  children,
 }: {
   data: OnboardingData;
   setData: React.Dispatch<React.SetStateAction<OnboardingData>>;
-  healthConsent: boolean;
-  onHealthConsentChange: (v: boolean) => void;
+  children?: React.ReactNode;
 }) {
   return (
     <View>
@@ -294,41 +360,34 @@ function StepHeight({
         정확한 운동 강도와 칼로리 계산에 사용돼요. 외부에 공개되지 않아요.
       </Text>
 
-      <Text style={styles.weightDisplay}>
-        {data.height} <Text style={styles.weightUnit}>cm</Text>
-      </Text>
-
-      <Slider
-        accessibilityLabel="키(cm)"
-        style={styles.slider}
-        minimumValue={100}
-        maximumValue={220}
-        step={1}
+      <NumberStepper
+        label="키(cm)"
+        unit="cm"
+        {...HEIGHT_RANGE}
         value={data.height}
-        onValueChange={(v) => setData({ ...data, height: v })}
-        minimumTrackTintColor={COLORS.progress}
-        maximumTrackTintColor={COLORS.surfaceLight}
-        thumbTintColor={COLORS.action}
+        onChange={(height) => setData((d) => ({ ...d, height }))}
+        testID="onboarding-height-input"
       />
-      <View style={styles.sliderLabels}>
-        <Text style={styles.sliderLabel}>100cm</Text>
-        <Text style={styles.sliderLabel}>220cm</Text>
-      </View>
+      {children}
+    </View>
+  );
+}
 
-      {/* 건강정보 동의 — 키·몸무게는 건강에 관한 정보라 일반 가입 동의와 분리해 받는다 */}
-      <View style={styles.healthConsent}>
-        <Checkbox
-          checked={healthConsent}
-          onToggle={() => onHealthConsentChange(!healthConsent)}
-          label="키·몸무게 등 건강정보 수집·이용에 동의합니다"
-          testID="onboarding-health-consent"
-          tag="필수"
-          onView={() => openLegalDocument('privacy')}
-        />
-        <Text style={styles.healthConsentHint}>
-          운동 강도와 칼로리 계산에만 쓰여요. 마이페이지에서 언제든 동의를 거둘 수 있고, 거두거나 탈퇴하면 삭제돼요.
-        </Text>
-      </View>
+// 건강정보 동의 — 키·몸무게는 건강에 관한 정보라 일반 가입 동의와 분리해 받는다
+function HealthConsent({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <View style={styles.healthConsent}>
+      <Checkbox
+        checked={checked}
+        onToggle={() => onChange(!checked)}
+        label="키·몸무게 등 건강정보 수집·이용에 동의합니다"
+        testID="onboarding-health-consent"
+        tag="필수"
+        onView={() => openLegalDocument('privacy')}
+      />
+      <Text style={styles.healthConsentHint}>
+        운동 강도와 칼로리 계산에만 쓰여요. 마이페이지에서 언제든 동의를 거둘 수 있고, 거두거나 탈퇴하면 삭제돼요.
+      </Text>
     </View>
   );
 }
@@ -351,26 +410,14 @@ function StepWeight({
 
       <Text style={styles.stepDesc}>운동으로 소모한 칼로리를 계산할 때 사용해요. 외부에 공개되지 않아요.</Text>
 
-      <Text style={styles.weightDisplay}>
-        {data.weight} <Text style={styles.weightUnit}>kg</Text>
-      </Text>
-
-      <Slider
-        accessibilityLabel="현재 몸무게(kg)"
-        style={styles.slider}
-        minimumValue={30}
-        maximumValue={150}
-        step={1}
+      <NumberStepper
+        label="현재 몸무게(kg)"
+        unit="kg"
+        {...WEIGHT_RANGE}
         value={data.weight}
-        onValueChange={(v) => setData({ ...data, weight: v })}
-        minimumTrackTintColor={COLORS.progress}
-        maximumTrackTintColor={COLORS.surfaceLight}
-        thumbTintColor={COLORS.action}
+        onChange={(weight) => setData((d) => ({ ...d, weight }))}
+        testID="onboarding-weight-input"
       />
-      <View style={styles.sliderLabels}>
-        <Text style={styles.sliderLabel}>30kg</Text>
-        <Text style={styles.sliderLabel}>150kg</Text>
-      </View>
     </View>
   );
 }
@@ -435,7 +482,9 @@ function StepPersona({
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
-  scrollContent: { flexGrow: 1, paddingHorizontal: SPACING.xxl, paddingBottom: 100 },
+  scrollContent: { flexGrow: 1, paddingHorizontal: SPACING.xxl, paddingBottom: SPACING.xxl },
+  flex: { flex: 1 },
+  editTitle: { flex: 1, textAlign: 'center', fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text },
 
   // Header
   header: {
@@ -444,7 +493,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
   },
-  backBtn: { width: 32 },
+  backBtn: { width: 44, minHeight: 44, justifyContent: 'center' },
   progressBar: { flex: 1, flexDirection: 'row', gap: 6, marginHorizontal: SPACING.md },
   progressDot: {
     flex: 1,
@@ -503,18 +552,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 
-  // Weight
-  weightDisplay: {
-    fontSize: 56,
-    fontWeight: '700',
-    color: COLORS.text,
-    textAlign: 'center',
-    marginBottom: SPACING.lg,
-  },
-  weightUnit: { fontSize: FONT_SIZE.xl, fontWeight: '400', color: COLORS.textSecondary },
-  slider: { width: '100%', height: 40 },
-  sliderLabels: { flexDirection: 'row', justifyContent: 'space-between' },
-  sliderLabel: { fontSize: FONT_SIZE.sm, color: COLORS.textMuted },
   healthConsent: {
     marginTop: SPACING.xxl,
     padding: SPACING.md,
@@ -531,12 +568,8 @@ const styles = StyleSheet.create({
 
   // Footer
   footer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
     paddingHorizontal: SPACING.xxl,
-    paddingVertical: SPACING.lg,
+    paddingTop: SPACING.lg,
     backgroundColor: COLORS.background,
   },
 });

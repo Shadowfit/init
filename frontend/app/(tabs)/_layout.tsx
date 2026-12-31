@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Home, BarChart3, CirclePlay, Users, User, type LucideIcon } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE } from '@/constants/Colors';
 import { COMMUNITY_ENABLED } from '@/constants/features';
+import { useWorkoutUiStore } from '@/stores/workoutUiStore';
 
 function TabIcon({ Icon, color }: { Icon: LucideIcon; color: ColorValue }) {
   return <Icon size={22} color={color} strokeWidth={2} />;
@@ -11,6 +12,7 @@ function TabIcon({ Icon, color }: { Icon: LucideIcon; color: ColorValue }) {
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
+  const immersive = useWorkoutUiStore((s) => s.immersive);
 
   return (
     <Tabs
@@ -25,6 +27,7 @@ export default function TabLayout() {
           height: (Platform.OS === 'web' ? 66 : 60) + insets.bottom,
           paddingBottom: 8 + insets.bottom,
           paddingTop: 4,
+          ...(immersive && { display: 'none' as const }),
         },
         tabBarLabelStyle: {
           fontSize: FONT_SIZE.xs,
