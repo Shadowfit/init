@@ -4,7 +4,7 @@
  */
 import { deriveReadiness } from '@/components/exercise/ReadinessBanner';
 
-const base = { isRecording: true, isLunge: false, gotResponse: true, aiError: false, lastSkip: null, squat: null, lunge: null };
+const base = { isRecording: true, kind: 'squat' as const, gotResponse: true, aiError: false, lastSkip: null, squat: null, lunge: null };
 
 describe('deriveReadiness — 카메라 프레임 실패', () => {
   it('운동 중 카메라 실패는 오류로 알린다', () => {
