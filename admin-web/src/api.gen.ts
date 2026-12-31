@@ -1680,7 +1680,7 @@ export interface paths {
          * 동의 현황
          * @description 현재 문서 버전, 내 동의 이력, 현재 버전에 아직 동의하지 않은 가입 필수 문서(missing)를 돌려준다. 앱은 missing 이 비어 있지 않으면 동의 화면을 띄운다 — 문서가 개정돼 버전이 오른 경우도 여기 잡힌다.
          */
-        get: operations["status"];
+        get: operations["status_1"];
         put?: never;
         /**
          * 동의 기록
@@ -2095,6 +2095,27 @@ export interface paths {
         get: operations["getNextSessionRecommendation"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/record-questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 켜져 있나 */
+        get: operations["status"];
+        put?: never;
+        /**
+         * 내 기록에 묻기
+         * @description 본인 기록만 답한다. 통증·부상·진단 질문에는 답하지 않는다(200, answered=false). 하루 한도를 넘으면 429(RQ002), 꺼져 있거나 AI 가 답하지 못하면 503(RQ001)
+         */
+        post: operations["ask"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5006,6 +5027,19 @@ export interface components {
             /** Format: int32 */
             totalReps: number;
         };
+        RecordAnswerDto: {
+            /** @description 답 또는 답하지 않는 이유 */
+            answer: string;
+            /** @description 기록으로 답했으면 true, 답하지 않는 질문이면 false */
+            answered: boolean;
+        };
+        RecordQuestionRequestDto: {
+            question: string;
+        };
+        RecordQuestionStatusDto: {
+            /** @description false 면 앱이 입구를 숨긴다 */
+            enabled: boolean;
+        };
         /** @description 토큰 재발급 req dto */
         ReissueRequestDto: {
             /** @description 발급받은 리프레시 토큰 */
@@ -7611,7 +7645,7 @@ export interface operations {
             };
         };
     };
-    status: {
+    status_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -8130,6 +8164,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["NextSessionRecommendationResponseDto"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecordQuestionStatusDto"];
+                };
+            };
+        };
+    };
+    ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordQuestionRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecordAnswerDto"];
                 };
             };
         };

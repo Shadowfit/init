@@ -77,6 +77,8 @@ export const queryKeys = {
   inquiries: ['inquiries'] as const,
   /** 안 읽은 문의 답변 수(마이페이지 표시) */
   unreadAnswers: ['inquiries', 'unread-count'] as const,
+  /** «내 기록에 묻기» 가 켜져 있나 */
+  recordQuestion: ['record-question', 'enabled'] as const,
   /** 운동 약속(최근 7일 목표) */
   goals: ['goals'] as const,
   nextSession: ['recommendation', 'next-session'] as const,

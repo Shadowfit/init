@@ -94,6 +94,7 @@
 - [rep-timing-fps-contract.md](./rep-timing-fps-contract.md) — rep 판정에서 시간을 무엇으로 잴 것인가(#143) (대체 — 300ms 상한을 채택했다가 2026-12-20 제거, 지금은 시간 기준으로 판정)
 - [report-aggregation.md](./report-aggregation.md) — 리포트 집계 로직(BE-02, worst 구간·syncRateDetails 등) (확정 — 6개 결정 모두 채택)
 - [report-generation-llm.md](./report-generation-llm.md) — 리포트 문장 생성: LLM을 어디에 쓸 것인가 (보류 — 스키마 초안만, "지금 적용 대상 아님"으로 명시)
+- [record-question.md](./record-question.md) — 내 기록에 묻기: AI 는 조회와 기간만 고르고 답은 서버가 만듦 (진행중 — 시제품은 꺼 둠, 정답률 미측정, 켤지는 사용자 결정)
 - [session-detector-ownership.md](./session-detector-ownership.md) — 검출기를 세션마다 둘지 스레드마다 둘지(#164) (확정 — ㄴ안 채택·구현 뒤, 2026-12-23 사진 경로와 함께 제거)
 - [session-end-trigger.md](./session-end-trigger.md) — 세션 종료 신호를 누가 보낼지 재검토(ET-A vs ET-B) (확정 — ET-H로 정정, 관련 문서 갱신 완료)
 - [session-lifecycle-checklist.md](./session-lifecycle-checklist.md) — 세션 생명주기(상태 관리) 설계 체크리스트 (진행중 — 대부분 구현 완료, `CANCELLED` 상태를 남길지와 reports precompute가 남음)
