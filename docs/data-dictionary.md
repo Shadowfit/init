@@ -2,7 +2,7 @@
 
 <!-- 손으로 고치지 않는다. 설명은 data-dictionary.json 에서 고치고 `python .github/scripts/data_dictionary.py` 로 다시 만든다. -->
 
-`V64` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 42개, 컬럼 361개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
+`V67` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 42개, 컬럼 360개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
 
 ## 관계도
 
@@ -269,6 +269,7 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 | `updated_at` | timestamp | O | `CURRENT_TIMESTAMP` |  | 마지막으로 고친 시각 |
 | `suspended_until` | datetime | O |  | 인덱스 | 정지가 풀리는 시각. NULL = 정지된 적 없음, 과거 = 만료, 아주 먼 미래 = 영구 정지 |
 | `credentials_changed_at` | datetime | O |  |  | 비밀번호를 마지막으로 바꾼 시각. 이보다 먼저 발급한 토큰은 거절. NULL = 바꾼 적 없음 |
+| `workout_level_changed_at` | datetime | O |  |  | 운동 수준을 마지막으로 바꾸거나 지운 시각. 추천은 이보다 먼저 시작한 세션의 난이도를 잇지 않음. NULL = 바꾼 적 없음 |
 
 ## 운동
 
@@ -521,10 +522,8 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 | `id` | bigint |  | 자동 증가 | PK | 기본 키 |
 | `member_id` | bigint |  |  | 인덱스, FK → users.id | 회원 |
 | `session_id` | bigint |  |  | UNIQUE, FK → exercise_sessions.id | 세션 |
-| `summary` | text | O |  |  | 앱이 쓰지 않는다. 늘 NULL 이고 다음 배포에서 지운다(#1446) |
 | `detailed_analysis` | json | O |  |  | 상세 분석(JSON). NULL = 조회할 때 다시 계산 |
 | `improvement_tips` | text | O |  |  | AI 안전 리포트 자리. 아직 넣는 코드가 없어 늘 NULL |
-| `comparison_with_previous` | json | O |  |  | 앱이 쓰지 않는다. 늘 NULL 이고 다음 배포에서 지운다(#1446). 응답의 비교 값은 조회할 때 계산한다 |
 | `created_at` | timestamp | O | `CURRENT_TIMESTAMP` |  | 만든 시각 |
 | `updated_at` | datetime | O |  |  | 마지막으로 고친 시각 |
 

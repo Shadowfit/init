@@ -1,8 +1,11 @@
 import { View, Text, StyleSheet } from 'react-native';
-import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
+import { COLORS, FONT_SIZE, SPACING } from '@/constants/Colors';
 import { syncThresholdsFrom } from '@/constants/sync';
 import type { SessionReportResponse } from '@/types/report';
 import { isCounted } from '@/types/report';
+import type { SessionFeedbackSummary } from '@/types/feedback';
+import { pickNext } from './buildFocusReport';
+import { rejectedSummary } from './screen/reportHtml';
 
 type AxisKey = 'sync' | 'depth' | 'step';
 
@@ -26,13 +29,18 @@ interface Axis {
 
 export interface Coaching {
   tone: 'good' | 'focus';
+  /** 다음에 할 것 하나 */
   headline: string;
-  /** 지금 가장 먼저 고칠 한 가지. 전부 좋으면 null */
-  focus: { label: string; score: number; unit: '점' | '%'; cue: string; provisional: boolean } | null;
+  /** 어떻게 하면 되는지 */
+  detail: string | null;
+  /** 그렇게 말하는 이유 */
+  why: string | null;
+  /** 기준이 실촬영 검증 전인 항목 */
+  provisional: boolean;
   strengths: string[];
   /** 후반부로 갈수록 떨어졌을 때의 한 줄 */
   fatigue: string | null;
-  /** 미인정 시도가 있으면 «N회는 인정되지 않았어요 …» 한 줄 */
+  /** 미인정 시도가 있으면 «N회는 횟수에서 뺐어요» 한 줄 */
   rejected: string | null;
 }
 
@@ -65,9 +73,10 @@ function collectAxes(report: SessionReportResponse): Axis[] {
       key: 'sync', label: '싱크로율', unit: '%', strong: t.good, ok: t.warn, provisional: false,
       score: Math.round(report.avgSyncRate),
       repScores: countedTrend.map((r) => r.syncRate),
+      // 3D 비교 버튼은 좌표가 기기에 남아 있을 때만 있어서 가리키지 않는다. 늘 있는 «가장 낮았던 구간» 을 가리킨다.
       cue: worst
-        ? `시범 동작과 가장 달랐던 건 ${worst.repNumber}회차(${Math.round(worst.syncRate)}%)예요. «내 동작 3D 비교»에서 그 회차가 시범과 어디서 갈라지는지 확인해 보세요.`
-        : '횟수로 센 회차가 없어요. 충분히 앉아 바닥에서 잠깐 멈췄다 일어나 보세요.',
+        ? `${worst.repNumber}회차는 ${Math.round(worst.syncRate)}%였어요.${report.worstSection ? ' 아래 «가장 낮았던 구간»에서 그때 자세를 볼 수 있어요.' : ''}`
+        : '횟수로 센 회차가 없어요.',
     });
   }
 
@@ -119,99 +128,97 @@ function fatigueNote(axis: Axis): string | null {
 }
 
 /**
- * 세션 리포트의 축별 점수를 «지금 가장 먼저 고칠 한 가지» 로 압축한다.
- *
- * 카드마다 따로 흩어져 있는 코멘트를 읽고 사용자가 우선순위를 직접 정해야 했다 — 여기서는
- * 가장 낮은 축 하나만 처방하고, 좋은 축은 «잘한 점» 으로 묶는다. 새 임계값은 없다
- * (축 점수 컷오프 90/75 는 백엔드 gradeOf, 싱크로율은 종목의 정석·위험 기준).
- * 축마다 눈금이 달라서 «가장 약한 축» 은 수준(잘함/괜찮음/고칠 것)으로 먼저 고르고, 같은 수준이면
- * «잘함» 경계에서 가장 많이 모자란 축을 고른다.
+ * 다음에 할 것 하나를 고른다.
+ * 1) 할 동작이 정해지는 것(횟수 제외, 반복된 자세 교정 알림, 깊이·보폭 부족) — 고르는 순서는 buildFocusReport 의 pickNext.
+ * 2) 없으면 축 점수가 가장 낮은 것. 축마다 눈금이 달라서 수준(잘함/괜찮음/고칠 것)으로 먼저 고르고,
+ *    같은 수준이면 «잘함» 경계에서 가장 많이 모자란 축을 고른다. 새 임계값은 없다
+ *    (축 점수 컷오프 90/75 는 백엔드 gradeOf, 싱크로율은 종목의 정석·위험 기준).
  */
-export function buildCoaching(report: SessionReportResponse): Coaching | null {
+export function buildCoaching(report: SessionReportResponse, feedback: SessionFeedbackSummary | null = null): Coaching | null {
   const axes = collectAxes(report);
-  if (axes.length === 0) return null;
   const rejectedN = report.rejectedReps ?? 0;
+  // 센 것도 뺀 것도 없으면 고를 것이 없다 — pickNext 는 그 경우를 받지 않는다.
+  const picked = report.totalReps > 0 || rejectedN > 0 ? pickNext(report, feedback) : null;
+  if (axes.length === 0 && !picked) return null;
+
   const target = report.squatDepthAnalysis?.targetKneeDeg;
+  const reason = `${report.rejectedRepsByReason?.SPLIT_STANCE ? '런지 자세가 섞였거나 ' : ''}바닥 자세가 확인되지 않음`;
+  // 세는 방법은 한 번만 말한다. 위 제목이 이미 말했으면 몇 번을 왜 뺐는지만 남긴다.
   const rejected = rejectedN > 0
-    ? `${rejectedN}회는 횟수에서 뺐어요(${report.rejectedRepsByReason?.SPLIT_STANCE ? '런지 자세가 섞였거나 ' : ''}바닥 자세가 확인되지 않음). `
-      + `${target != null ? `무릎 ${Math.round(target)}° 이하까지 ` : '충분히 '}앉아 바닥에서 잠깐 멈췄다 일어나야 1회로 세요.`
+    ? `${rejectedN}회는 횟수에서 뺐어요(${reason}).`
+      + (picked?.kind === 'rejected' ? '' : ` ${target != null ? `무릎 ${Math.round(target)}° 이하까지 ` : '충분히 '}앉아 바닥에서 잠깐 멈췄다 일어나야 1회로 세요.`)
     : null;
 
   const strengths = axes.filter((a) => levelOf(a) === 2).map((a) => (a.unit === '%'
     ? `${a.label} ${a.score}% · 정석 기준(${a.strong}%) 이상이에요`
     : `${a.label} ${a.score}점 · 안정적이에요`));
-  const weakest = axes.reduce((lo, a) => {
+  const weakest = axes.length === 0 ? null : axes.reduce((lo, a) => {
     const la = levelOf(a), ll = levelOf(lo);
     if (la !== ll) return la < ll ? a : lo;
     return a.score - a.strong < lo.score - lo.strong ? a : lo;
   });
+  const fatigue = weakest && levelOf(weakest) < 2 ? fatigueNote(weakest) : null;
 
-  if (levelOf(weakest) === 2) {
-    // 축 점수가 전부 좋아도 미인정 시도가 있으면 «아주 좋았어요» 라고 하지 않는다 — 그 시도가 오늘 고칠 점이다
-    return rejected
-      ? { tone: 'focus', headline: `대부분 좋았지만 ${rejectedN}회는 횟수에서 뺐어요.`, focus: null, strengths, fatigue: null, rejected }
-      : { tone: 'good', headline: '오늘 자세 아주 좋았어요. 지금 감각을 그대로 유지하세요.', focus: null, strengths, fatigue: null, rejected: null };
+  if (picked) {
+    return {
+      tone: 'focus',
+      headline: picked.next.title,
+      detail: picked.next.how,
+      why: picked.kind === 'rejected' ? null : `${picked.why}.`,
+      provisional: picked.kind === 'step',
+      strengths, fatigue, rejected,
+    };
+  }
+  if (!weakest || levelOf(weakest) === 2) {
+    return { tone: 'good', headline: '오늘 자세 아주 좋았어요. 지금 감각을 그대로 유지하세요.', detail: null, why: null, provisional: false, strengths, fatigue: null, rejected };
   }
 
+  const worstRep = weakest.key === 'sync' ? report.worstSection?.repNumber : undefined;
   return {
     tone: 'focus',
-    headline: levelOf(weakest) === 1
-      ? `전반적으로 좋아요. 다음엔 ${weakest.label}만 더 신경 써보세요.`
-      : `다음 운동에서는 ${weakest.label} 하나만 먼저 고쳐보세요.`,
-    focus: { label: weakest.label, score: weakest.score, unit: weakest.unit, cue: weakest.cue, provisional: weakest.provisional },
-    strengths,
-    fatigue: fatigueNote(weakest),
-    rejected,
+    headline: worstRep != null
+      ? `시범과 가장 달랐던 ${worstRep}회차를 살펴보세요.`
+      : levelOf(weakest) === 1
+        ? `전반적으로 좋아요. 다음엔 ${weakest.label}만 더 신경 써보세요.`
+        : `다음 운동에서는 ${weakest.label} 하나만 먼저 고쳐보세요.`,
+    detail: weakest.cue,
+    why: null,
+    provisional: weakest.provisional,
+    strengths, fatigue, rejected,
   };
 }
 
-export default function CoachingSummary({ report }: { report: SessionReportResponse }) {
-  const coaching = buildCoaching(report);
-  if (!coaching) return null;
-  const accent = coaching.tone === 'good' ? COLORS.success : COLORS.highlight;
-  const accentText = coaching.tone === 'good' ? COLORS.success : COLORS.emphasis;
+/** 화면 맨 위의 코칭. 카드로 두지 않고 제목을 크게 써서 화면에서 가장 먼저 읽히게 한다. */
+export default function CoachingSummary({ report, feedback }: { report: SessionReportResponse; feedback: SessionFeedbackSummary | null }) {
+  const coaching = buildCoaching(report, feedback);
+  // 코칭이 없어도 횟수에서 뺀 것은 알려야 한다.
+  if (!coaching) {
+    const text = rejectedSummary(report);
+    return text ? <View style={styles.wrap}><Text style={[styles.body, styles.warn]}>{text}</Text></View> : null;
+  }
 
   return (
-    <View style={[styles.card, { borderColor: accent }]}>
+    <View style={styles.wrap}>
       <Text style={styles.kicker}>오늘의 코칭</Text>
-      <Text style={styles.headline}>{coaching.headline}</Text>
-
-      {coaching.focus && (
-        <View style={styles.focusBox}>
-          <Text style={[styles.focusLabel, { color: accentText }]}>
-            고칠 점 · {coaching.focus.label} {coaching.focus.score}{coaching.focus.unit}
-          </Text>
-          <Text style={styles.body}>{coaching.focus.cue}</Text>
-          {coaching.focus.provisional && (
-            <Text style={styles.muted}>이 항목의 기준은 아직 검증 중인 값이라 참고로만 봐주세요.</Text>
-          )}
-        </View>
-      )}
-
+      <Text style={styles.headline} accessibilityRole="header" lineBreakStrategyIOS="hangul-word">{coaching.headline}</Text>
+      {coaching.detail && <Text style={styles.detail}>{coaching.detail}</Text>}
+      {coaching.why && <Text style={styles.muted}>{coaching.why}</Text>}
+      {coaching.provisional && <Text style={styles.muted}>이 항목의 기준은 아직 검증 중인 값이라 참고로만 봐주세요.</Text>}
       {coaching.rejected && <Text style={[styles.body, styles.warn]}>{coaching.rejected}</Text>}
       {coaching.fatigue && <Text style={[styles.body, styles.warn]}>{coaching.fatigue}</Text>}
-
       {coaching.strengths.map((line) => (
-        <Text key={line} style={styles.body}>✓ {line}</Text>
+        <Text key={line} style={styles.muted}>✓ {line}</Text>
       ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: COLORS.card,
-    borderWidth: 2,
-    borderRadius: RADIUS.md,
-    padding: SPACING.lg,
-    marginTop: SPACING.md,
-    gap: 6,
-  },
-  kicker: { color: COLORS.textSecondary, fontSize: FONT_SIZE.xs, fontWeight: '700' },
-  headline: { color: COLORS.text, fontSize: FONT_SIZE.lg, fontWeight: '700', lineHeight: 26 },
-  focusBox: { marginTop: SPACING.sm, gap: 4 },
-  focusLabel: { fontSize: FONT_SIZE.md, fontWeight: '700' },
-  body: { color: COLORS.text, fontSize: FONT_SIZE.sm, lineHeight: 21 },
+  wrap: { paddingHorizontal: SPACING.xxl, marginTop: SPACING.lg, gap: SPACING.sm },
+  kicker: { color: COLORS.textSecondary, fontSize: FONT_SIZE.sm },
+  headline: { color: COLORS.text, fontSize: FONT_SIZE.xxl, fontWeight: '700', lineHeight: 34 },
+  detail: { color: COLORS.text, fontSize: FONT_SIZE.md, lineHeight: 23 },
+  body: { fontSize: FONT_SIZE.sm, lineHeight: 21 },
   warn: { color: COLORS.warning },
   muted: { color: COLORS.textSecondary, fontSize: FONT_SIZE.sm, lineHeight: 20 },
 });

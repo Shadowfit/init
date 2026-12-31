@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions } from 'r
 import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
 import { FEEDBACK_TYPE_LABEL } from '@/types/feedback';
 import type { AiFeedbackType, LungeProgress } from '@/types/pose';
+import type { ExerciseKind } from '@/components/exercise/screen/exerciseType';
 import { TONE_COLOR, type Readiness } from './ReadinessBanner';
 import { displayPosition, isAllDone, setLabel, type SetPlan } from '@/utils/workoutSets';
 import type { CoachingNotice } from './screen/useLiveAnalysis';
@@ -112,7 +113,7 @@ interface WorkoutPanelProps {
   rejectedCount: number;
   /** 방금 횟수가 올라갔다(1.2초) — 숫자판을 초록으로 바꿔 멀리서도 «인식됐다» 를 알게 한다 */
   justCounted: boolean;
-  isLunge: boolean;
+  kind: ExerciseKind;
   lunge: LungeProgress | null;
   /** 0 은 «아직 측정 전» */
   syncRate: number;
@@ -126,8 +127,8 @@ interface WorkoutPanelProps {
   bottomInset?: number;
 }
 
-/** 운동 중 하단 숫자판 — 횟수(크게) · 싱크로율(런지는 좌우 횟수) · 종료 버튼 */
-export function WorkoutPanel({ repCount, rejectedCount, justCounted, isLunge, lunge, syncRate, thresholds, busy, setPlan = null, resting = false, onStop, bottomInset = 0 }: WorkoutPanelProps) {
+/** 운동 중 하단 숫자판 — 횟수(크게) · 싱크로율(런지는 좌우 횟수, 푸시업은 없음) · 종료 버튼 */
+export function WorkoutPanel({ repCount, rejectedCount, justCounted, kind, lunge, syncRate, thresholds, busy, setPlan = null, resting = false, onStop, bottomInset = 0 }: WorkoutPanelProps) {
   const { width } = useWindowDimensions();
   const at = setPlan ? displayPosition(setPlan, repCount, resting) : null;
   const shown = at ? at.repInSet : repCount;
@@ -152,7 +153,7 @@ export function WorkoutPanel({ repCount, rejectedCount, justCounted, isLunge, lu
         </View>
 
         <View style={styles.side}>
-          {isLunge ? (
+          {kind === 'push_up' ? null : kind === 'lunge' ? (
             <>
               <Text style={styles.sideText} maxFontSizeMultiplier={1.2}>왼쪽 {lunge?.left_reps ?? 0}</Text>
               <Text style={styles.sideText} maxFontSizeMultiplier={1.2}>오른쪽 {lunge?.right_reps ?? 0}</Text>
@@ -196,7 +197,7 @@ export function WorkoutPanel({ repCount, rejectedCount, justCounted, isLunge, lu
       {setPlan && isAllDone(setPlan, repCount) && (
         <Text style={styles.note}>목표한 {setPlan.sets}세트를 모두 끝냈어요. 종료 버튼을 누르면 리포트를 볼 수 있어요.</Text>
       )}
-      {isLunge && !!lunge?.unassigned_reps && (
+      {kind === 'lunge' && !!lunge?.unassigned_reps && (
         <Text style={styles.note}>이전 {lunge.unassigned_reps}회는 좌우 정보 없이 이어 왔어요.</Text>
       )}
     </View>

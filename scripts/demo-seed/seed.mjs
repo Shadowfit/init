@@ -63,10 +63,9 @@ sql('SET FOREIGN_KEY_CHECKS = 1;');
 sql(`UPDATE exercises SET description = '엉덩이를 뒤로 빼며 허벅지가 바닥과 평행해질 때까지 앉았다 일어나는 하체 기본 운동. ShadowFit 이 실시간으로 깊이와 무릎 방향을 분석합니다.', target_joints = '["hip","knee","ankle"]' WHERE id = 1 AND description IS NULL;`);
 sql(`UPDATE exercises SET description = '한 발을 앞으로 내딛고 양 무릎이 90도가 될 때까지 내려가는 운동. 좌우 반복 측정은 AI 분석기 준비 중입니다.', target_joints = '["hip","knee","ankle"]' WHERE id = 2 AND description IS NULL;`);
 sql(`UPDATE exercises SET description = '팔꿈치와 발끝으로 몸을 일직선으로 버티는 코어 운동. 자세 유지 시간 측정은 준비 중입니다.', target_joints = '["shoulder","hip","ankle"]' WHERE id = 3 AND description IS NULL;`);
-sql(`DELETE FROM exercises WHERE code IN ('PUSH_UP','SHOULDER_PRESS','DEADLIFT','BURPEE','GLUTE_BRIDGE','SIDE_PLANK') AND id NOT IN (SELECT exercise_id FROM exercise_sessions);`);
+sql(`DELETE FROM exercises WHERE code IN ('SHOULDER_PRESS','DEADLIFT','BURPEE','GLUTE_BRIDGE','SIDE_PLANK') AND id NOT IN (SELECT exercise_id FROM exercise_sessions);`);
 const cat = (name) => `(SELECT id FROM categories WHERE name = ${q(name)})`;
 for (const [name, code, c, desc, joints, mins] of [
-  ['푸시업', 'PUSH_UP', 'UPPER', '손을 어깨너비로 짚고 가슴이 바닥에 닿을 듯 내려갔다 밀어 올리는 상체 운동.', '["shoulder","elbow","wrist"]', 10],
   ['숄더 프레스', 'SHOULDER_PRESS', 'UPPER', '덤벨을 어깨 높이에서 머리 위로 밀어 올리는 어깨 운동.', '["shoulder","elbow"]', 12],
   ['데드리프트', 'DEADLIFT', 'BACK', '허리를 곧게 편 채 엉덩이를 접어 바닥의 무게를 들어 올리는 후면 사슬 운동.', '["hip","knee","shoulder"]', 15],
   ['버피', 'BURPEE', 'FULL', '스쿼트·플랭크·점프를 잇는 전신 유산소 운동.', '["hip","knee","shoulder"]', 10],
@@ -214,12 +213,11 @@ for (const u of USERS) {
         : avg >= 75
           ? `${top ? `${FB_LABEL[top]} 순간이 ${fbTypes.filter((x) => x === top).length}번 있었어요. ` : ''}전반적으로 좋은 자세였어요. ${worst.repNumber}회차처럼 피로가 쌓일 때는 세트 사이 휴식을 10초 늘려 보세요.`
           : `${top ? `${FB_LABEL[top]} 자세가 반복됐어요. ` : ''}무리하게 횟수를 채우기보다 거울을 보며 천천히 앉는 연습부터 해 보세요. 통증이 느껴지면 바로 멈추세요.`;
-      const summary = `스쿼트 ${sets}세트 ${reps}회 · 평균 싱크로율 ${avg}% · ${minutes}분`;
       const analysis = JSON.stringify({
         worstSection: { repNumber: worst.repNumber, exerciseName: '스쿼트', timeStamp: worst.timeStamp, reason: `${worst.repNumber}회차 · 싱크로율 ${Math.round(worst.syncRate)}%`, poseDataId: null },
         repTrend: trend,
       });
-      rows.rep.push([u.id, sid, summary, analysis, tips, fmt(addSec(end, 4)), fmt(addSec(end, 4))]);
+      rows.rep.push([u.id, sid, analysis, tips, fmt(addSec(end, 4)), fmt(addSec(end, 4))]);
     }
   }
 }
@@ -228,7 +226,7 @@ insert('exercise_sessions', ['id', 'member_id', 'exercise_id', 'reference_source
   'avg_sync_rate', 'max_sync_rate', 'min_sync_rate', 'calories_burned', 'difficulty_level', 'target_reps_per_set', 'target_sets', 'status',
   'version', 'created_at'], rows.s);
 insert('exercise_session_sets', ['session_id', 'set_no', 'reps', 'avg_sync_rate', 'started_sec', 'ended_sec'], rows.set);
-insert('session_reports', ['member_id', 'session_id', 'summary', 'detailed_analysis', 'improvement_tips', 'created_at', 'updated_at'], rows.rep);
+insert('session_reports', ['member_id', 'session_id', 'detailed_analysis', 'improvement_tips', 'created_at', 'updated_at'], rows.rep);
 insert('session_feedback_logs', ['session_id', 'rep_number', 'feedback_type', 'sync_rate_at_trigger', 'occurred_at', 'created_at'], rows.fb);
 
 /* ───────── 4. 일지 (완료 세션 합계 + 메모·기분) ───────── */

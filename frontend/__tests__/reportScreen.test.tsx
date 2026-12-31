@@ -23,7 +23,6 @@ jest.mock('@/utils/alert', () => ({ Alert: { alert: jest.fn() } }));
 jest.mock('@/utils/network', () => ({ useReloadOnReconnect: jest.fn() }));
 jest.mock('@/lib/motion/recorder', () => ({ motionRecorder: { hasRepsFor: () => false, clear: jest.fn() } }));
 jest.mock('@/components/social/ShareSessionSheet', () => () => null);
-jest.mock('@/components/report/CoachingSummary', () => () => null);
 jest.mock('@/components/report/FeedbackTimeline', () => () => null);
 jest.mock('@/components/report/PoseSnapshot', () => () => null);
 jest.mock('@/services/reportService', () => ({
@@ -61,7 +60,7 @@ const REPORT = {
     { repNumber: 2, syncRate: 63, timeStamp: '00:10', counted: true },
     { repNumber: null, attemptNumber: 1, syncRate: 40, timeStamp: '00:12', counted: false, rejectReason: 'NO_BOTTOM' },
   ],
-  squatDepthAnalysis: { depthScore: 82, depthGrade: 'GOOD', narrative: ['깊이가 충분했어요'], targetKneeDeg: 95 },
+  squatDepthAnalysis: { depthScore: 82, depthGrade: 'GOOD', narrative: ['깊이가 충분했어요'], repDepths: [], targetKneeDeg: 95 },
   lungeDepthAnalysis: null,
   lungeStepLengthAnalysis: null,
   worstSection: { repNumber: 2, exerciseName: '스쿼트', timeStamp: '00:10', reason: '무릎이 안쪽으로 모였어요', jointCoordinates: null },
@@ -81,11 +80,13 @@ it('리포트의 섹션을 모두 그린다', async () => {
 
   await waitFor(() => expect(screen.getByText('평균 싱크로율')).toBeTruthy());
   expect(screen.getByText('센 횟수 · 횟수 제외 1')).toBeTruthy();
-  expect(screen.getByText(/횟수 제외 1회/)).toBeTruthy();
+  expect(screen.getByText(/^1회는 횟수에서 뺐어요/)).toBeTruthy();
   expect(screen.getByText('지난번 대비 싱크로율')).toBeTruthy();
   expect(screen.getByText('스쿼트 깊이 정확도')).toBeTruthy();
   expect(screen.getByText('82점')).toBeTruthy();
-  expect(screen.getByText('종목별 싱크로율')).toBeTruthy();
+  // 종목도 세트도 하나면 평균을 다시 보여 주지 않는다
+  expect(screen.queryByText('종목별 싱크로율')).toBeNull();
+  expect(screen.getByText('오늘의 코칭')).toBeTruthy();
   expect(screen.getByText('회차별 싱크로율')).toBeTruthy();
   expect(screen.getByText(/가장 낮았던 2회차\(63%\)/)).toBeTruthy();
   expect(screen.getByText(/회색 ✕ = 횟수 제외/)).toBeTruthy();

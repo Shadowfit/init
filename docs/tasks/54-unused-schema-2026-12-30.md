@@ -13,13 +13,13 @@
 | 대상 | 상태 | 결정 |
 |---|---|---|
 | `body_records` 표 | 읽고 쓰는 코드 없음. 건강정보를 담는 표 | 지운다 (`V57`) |
-| `session_reports.summary` | 늘 비어 있음 | 코드에서 먼저 빼고, 다음 배포에서 열을 지운다 |
+| `session_reports.summary` | 늘 비어 있음 | 코드에서 먼저 빼고(#1605), 다음 배포에서 열을 지운다(`V66`) |
 | `session_reports.comparison_with_previous` | 늘 비어 있음. 응답의 비교 값은 조회할 때 계산 | 위와 같음 |
 | `session_reports.improvement_tips` | 늘 비어 있지만 앱에 «AI 안전 리포트» 자리가 있음 | 둔다 |
 
-## 쓰기만 하는 컬럼 (아직 정하지 않음)
+## 쓰기만 하는 컬럼 (둔다, 2026-12-31 사용자 결정)
 
-앱 코드는 읽지 않습니다. 추천은 모두 «두고 이유를 적는다» 입니다.
+앱 코드는 읽지 않습니다. 모두 지우지 않고 둡니다. 남길 이유가 «없음» 인 두 컬럼도 이번에는 그대로 둡니다.
 
 | 컬럼 | 남길 만한 이유 |
 |---|---|
@@ -32,13 +32,13 @@
 ## 두 번에 나눠 지우는 순서
 
 1. **이번 배포**: 엔티티에서 `summary`, `comparisonWithPrevious` 를 뺍니다. 열은 남습니다. 이전 버전으로 되돌려도 열이 있어 동작합니다.
-2. **다음 배포**(이번 버전으로 되돌릴 일이 없을 때): `ALTER TABLE session_reports DROP COLUMN summary, DROP COLUMN comparison_with_previous;` 를 새 마이그레이션으로 냅니다. 그 뒤에는 1번 이전 버전으로 되돌릴 수 없습니다.
+2. **다음 배포**(이번 버전으로 되돌릴 일이 없을 때): `ALTER TABLE session_reports DROP COLUMN summary, DROP COLUMN comparison_with_previous;` 를 새 마이그레이션(`V66`)으로 냅니다. 그 뒤에는 1번 이전 버전으로 되돌릴 수 없습니다.
 
 `body_records` 는 어느 버전의 앱도 매핑한 적이 없어 한 번에 지웁니다. PR 의 `rollback-compat` 검사가 `main` 의 코드를 새 스키마 위에서 돌려 확인합니다.
 
 ## 머지 전 (운영 DB, 사람이 함)
 
-`V57` 은 머지해 배포되는 순간 운영에서도 실행되고, `DROP TABLE` 은 되돌릴 수 없습니다.
+`V57`·`V66` 은 머지해 배포되는 순간 운영에서도 실행되고, 지운 것은 되돌릴 수 없습니다. `V57` 은 2026-12-31 배포에서 적용됐습니다(배포 직전 백업 있음, 그 전의 행 수 기록은 찾지 못함). `V66` 을 머지하기 전에는 아래 둘째 줄의 `COUNT(summary)` 와 `COUNT(comparison_with_previous)` 가 0 이어야 합니다.
 
 ```sql
 SELECT COUNT(*) FROM body_records;  -- 0 이어야 한다. 아니면 머지하지 않는다

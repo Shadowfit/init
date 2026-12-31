@@ -32,7 +32,7 @@ const FONT_SIZES = {
   'components/exercise/WorkoutHud.tsx': 5,
   'components/home/DailyLogModal.tsx': 1,
   'components/home/screen/styles.ts': 1,
-  'components/report/screen/styles.ts': 2,
+  'components/report/screen/styles.ts': 1,
 };
 
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
