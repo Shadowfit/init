@@ -153,6 +153,7 @@ services:
       # 이게 없으면 모든 요청의 remote addr 이 Caddy 컨테이너 IP 하나가 되어 로그인 IP 한도가
       # 전역 한도로 무너진다(AuthRateLimitFilter).
       FORWARD_HEADERS_STRATEGY: framework
+      CONCURRENT_REQUESTS_PER_IP: ${CONCURRENT_REQUESTS_PER_IP:-50}   # 한 IP 가 동시에 처리시키는 요청 수 (#1218). 0 이면 끈다
       TZ: Asia/Seoul
       # 컨테이너 힙 옵션 — 위 mem_limit 과 짝이다(#570). 2026-12-27 사용자 확정, 한도 1024m 에서 잰 값이다
       # (docs/tasks/45-book-candidates-2026-12-26.md §3-1).
