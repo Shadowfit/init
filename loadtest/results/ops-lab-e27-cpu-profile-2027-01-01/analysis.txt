@@ -1,0 +1,544 @@
+a1 ai 0.71 backend 0.47 mysql 0.12 ai-nginx 0.05 edge 0.10 호스트 1.53 빼앗김 0.00 | 실행 대기 ai 1.92 backend 1.49 mysql 0.12 | p50 92.2 p95 674.6 오류 0
+a2 ai 0.68 backend 0.43 mysql 0.11 ai-nginx 0.05 edge 0.09 호스트 1.45 빼앗김 0.00 | 실행 대기 ai 1.72 backend 1.56 mysql 0.09 | p50 70.6 p95 652.8 오류 0
+a3 ai 0.71 backend 0.42 mysql 0.12 ai-nginx 0.05 edge 0.10 호스트 1.49 빼앗김 0.00 | 실행 대기 ai 1.90 backend 1.54 mysql 0.11 | p50 90.2 p95 634.4 오류 0
+a4 ai 0.68 backend 0.45 mysql 0.11 ai-nginx 0.05 edge 0.09 호스트 1.45 빼앗김 0.00 | 실행 대기 ai 1.79 backend 1.30 mysql 0.10 | p50 74.1 p95 636.8 오류 0
+a5 ai 0.71 backend 0.47 mysql 0.12 ai-nginx 0.05 edge 0.10 호스트 1.52 빼앗김 0.00 | 실행 대기 ai 2.00 backend 1.54 mysql 0.13 | p50 94.1 p95 658.2 오류 0
+b1 ai 0.74 backend 0.46 mysql 0.12 ai-nginx 0.05 edge 0.09 호스트 1.52 빼앗김 0.00 | 실행 대기 ai 2.00 backend 1.33 mysql 0.13 | p50 101.5 p95 708.6 오류 0
+b2 ai 0.74 backend 0.46 mysql 0.11 ai-nginx 0.05 edge 0.09 호스트 1.54 빼앗김 0.00 | 실행 대기 ai 1.92 backend 1.47 mysql 0.12 | p50 98.8 p95 706.3 오류 0
+b3 ai 0.75 backend 0.44 mysql 0.12 ai-nginx 0.05 edge 0.09 호스트 1.53 빼앗김 0.00 | 실행 대기 ai 1.81 backend 1.53 mysql 0.11 | p50 105.7 p95 697.1 오류 0
+b4 ai 0.73 backend 0.46 mysql 0.11 ai-nginx 0.04 edge 0.09 호스트 1.52 빼앗김 0.00 | 실행 대기 ai 2.00 backend 1.41 mysql 0.10 | p50 93.7 p95 718.3 오류 0
+b5 ai 0.75 backend 0.47 mysql 0.11 ai-nginx 0.04 edge 0.09 호스트 1.54 빼앗김 0.00 | 실행 대기 ai 1.72 backend 1.34 mysql 0.10 | p50 94.6 p95 715.2 오류 0
+c1 ai 0.74 backend 0.44 mysql 0.11 ai-nginx 0.05 edge 0.09 호스트 1.52 빼앗김 0.00 | 실행 대기 ai 2.04 backend 1.29 mysql 0.10 | p50 101.7 p95 707.7 오류 0
+c2 ai 0.77 backend 0.45 mysql 0.12 ai-nginx 0.05 edge 0.10 호스트 1.57 빼앗김 0.00 | 실행 대기 ai 2.14 backend 1.43 mysql 0.10 | p50 113.0 p95 733.5 오류 0
+c3 ai 0.75 backend 0.44 mysql 0.11 ai-nginx 0.05 edge 0.09 호스트 1.53 빼앗김 0.00 | 실행 대기 ai 1.67 backend 1.11 mysql 0.11 | p50 104.5 p95 701.5 오류 0
+c4 ai 0.75 backend 0.45 mysql 0.12 ai-nginx 0.05 edge 0.09 호스트 1.54 빼앗김 0.00 | 실행 대기 ai 1.80 backend 1.32 mysql 0.13 | p50 119.4 p95 734.1 오류 0
+c5 ai 0.76 backend 0.43 mysql 0.11 ai-nginx 0.05 edge 0.10 호스트 1.55 빼앗김 0.00 | 실행 대기 ai 1.81 backend 1.36 mysql 0.13 | p50 113.7 p95 716.0 오류 0
+n1 ai 0.36 backend 0.26 mysql 0.07 ai-nginx 0.03 edge 0.05 호스트 0.84 빼앗김 0.00 | 실행 대기 ai 0.66 backend 0.97 mysql 0.08 | p50 6.2 p95 216.1 오류 0
+n2 ai 0.36 backend 0.26 mysql 0.06 ai-nginx 0.03 edge 0.05 호스트 0.83 빼앗김 0.00 | 실행 대기 ai 0.63 backend 0.85 mysql 0.07 | p50 6.2 p95 182.1 오류 0
+n3 ai 0.38 backend 0.26 mysql 0.07 ai-nginx 0.03 edge 0.05 호스트 0.85 빼앗김 0.00 | 실행 대기 ai 0.66 backend 1.05 mysql 0.08 | p50 6.2 p95 212.8 오류 0
+o1 ai 0.57 backend 0.38 mysql 0.11 ai-nginx 0.03 edge 0.07 호스트 1.68 빼앗김 0.00 | 실행 대기 ai 1.16 backend 1.52 mysql 0.13 | p50 117.6 p95 817.2 오류 0
+o2 ai 0.59 backend 0.39 mysql 0.11 ai-nginx 0.03 edge 0.07 호스트 1.72 빼앗김 0.00 | 실행 대기 ai 1.44 backend 1.71 mysql 0.19 | p50 152.4 p95 843.1 오류 0
+o3 ai 0.59 backend 0.38 mysql 0.11 ai-nginx 0.03 edge 0.07 호스트 1.69 빼앗김 0.00 | 실행 대기 ai 1.79 backend 1.66 mysql 0.19 | p50 119.9 p95 799.4 오류 0
+z1 ai 0.04 backend 0.04 mysql 0.02 ai-nginx 0.00 edge 0.00 호스트 0.13 빼앗김 0.00 | 실행 대기 ai 0.00 backend 0.01 mysql 0.00 | p50 None p95 None 오류 None
+z2 ai 0.04 backend 0.04 mysql 0.01 ai-nginx 0.00 edge 0.00 호스트 0.12 빼앗김 0.00 | 실행 대기 ai 0.00 backend 0.02 mysql 0.00 | p50 None p95 None 오류 None
+z3 ai 0.04 backend 0.04 mysql 0.01 ai-nginx 0.00 edge 0.00 호스트 0.12 빼앗김 0.00 | 실행 대기 ai 0.00 backend 0.01 mysql 0.00 | p50 None p95 None 오류 None
+p1 ai 0.72 backend 0.48 mysql 0.12 ai-nginx 0.05 edge 0.09 호스트 1.52 빼앗김 0.00 | 실행 대기 ai 1.97 backend 1.40 mysql 0.12 | p50 96.6 p95 655.6 오류 0
+p2 ai 0.71 backend 0.45 mysql 0.12 ai-nginx 0.05 edge 0.10 호스트 1.50 빼앗김 0.00 | 실행 대기 ai 1.82 backend 1.56 mysql 0.15 | p50 86.9 p95 650.4 오류 0
+p3 ai 0.65 backend 0.45 mysql 0.11 ai-nginx 0.04 edge 0.09 호스트 1.43 빼앗김 0.00 | 실행 대기 ai 1.81 backend 1.38 mysql 0.10 | p50 50.5 p95 633.8 오류 0
+p4 ai 0.70 backend 0.47 mysql 0.11 ai-nginx 0.05 edge 0.09 호스트 1.49 빼앗김 0.00 | 실행 대기 ai 1.57 backend 1.17 mysql 0.11 | p50 82.4 p95 661.7 오류 0
+p5 ai 0.67 backend 0.42 mysql 0.11 ai-nginx 0.05 edge 0.09 호스트 1.42 빼앗김 0.00 | 실행 대기 ai 1.80 backend 1.41 mysql 0.09 | p50 46.3 p95 630.3 오류 0
+h1 ai 0.63 backend 0.43 mysql 0.11 ai-nginx 0.05 edge 0.09 호스트 1.39 빼앗김 0.00 | 실행 대기 ai 1.58 backend 1.28 mysql 0.12 | p50 33.2 p95 627.8 오류 0
+h2 ai 0.63 backend 0.40 mysql 0.12 ai-nginx 0.05 edge 0.09 호스트 1.35 빼앗김 0.00 | 실행 대기 ai 1.87 backend 1.35 mysql 0.12 | p50 20.0 p95 643.3 오류 0
+h3 ai 0.64 backend 0.41 mysql 0.12 ai-nginx 0.05 edge 0.09 호스트 1.37 빼앗김 0.00 | 실행 대기 ai 1.72 backend 1.26 mysql 0.12 | p50 26.2 p95 641.5 오류 0
+h4 ai 0.63 backend 0.44 mysql 0.11 ai-nginx 0.05 edge 0.09 호스트 1.41 빼앗김 0.00 | 실행 대기 ai 2.00 backend 1.29 mysql 0.11 | p50 49.0 p95 638.3 오류 0
+h5 ai 0.64 backend 0.44 mysql 0.12 ai-nginx 0.05 edge 0.09 호스트 1.42 빼앗김 0.00 | 실행 대기 ai 1.92 backend 1.54 mysql 0.12 | p50 58.8 p95 654.8 오류 0
+y1 ai 0.04 backend 0.04 mysql 0.01 ai-nginx 0.00 edge 0.00 호스트 0.12 빼앗김 0.00 | 실행 대기 ai 0.00 backend 0.02 mysql 0.00 | p50 None p95 None 오류 None
+y2 ai 0.04 backend 0.04 mysql 0.01 ai-nginx 0.00 edge 0.00 호스트 0.11 빼앗김 0.00 | 실행 대기 ai 0.00 backend 0.02 mysql 0.00 | p50 None p95 None 오류 None
+y3 ai 0.04 backend 0.04 mysql 0.01 ai-nginx 0.00 edge 0.00 호스트 0.12 빼앗김 0.00 | 실행 대기 ai 0.00 backend 0.02 mysql 0.00 | p50 None p95 None 오류 None
+y4 ai 0.04 backend 0.04 mysql 0.01 ai-nginx 0.00 edge 0.00 호스트 0.12 빼앗김 0.00 | 실행 대기 ai 0.00 backend 0.01 mysql 0.00 | p50 None p95 None 오류 None
+y5 ai 0.04 backend 0.05 mysql 0.01 ai-nginx 0.00 edge 0.00 호스트 0.12 빼앗김 0.00 | 실행 대기 ai 0.00 backend 0.02 mysql 0.00 | p50 None p95 None 오류 None
+g1 ai 0.01 backend 0.04 mysql 0.01 ai-nginx 0.00 edge 0.00 호스트 0.08 빼앗김 0.00 | 실행 대기 ai 0.00 backend 0.01 mysql 0.00 | p50 None p95 None 오류 None
+g2 ai 0.01 backend 0.04 mysql 0.01 ai-nginx 0.00 edge 0.00 호스트 0.08 빼앗김 0.00 | 실행 대기 ai 0.00 backend 0.01 mysql 0.00 | p50 None p95 None 오류 None
+g3 ai 0.01 backend 0.04 mysql 0.01 ai-nginx 0.00 edge 0.00 호스트 0.11 빼앗김 0.00 | 실행 대기 ai 0.00 backend 0.01 mysql 0.00 | p50 None p95 None 오류 None
+g4 ai 0.01 backend 0.04 mysql 0.01 ai-nginx 0.00 edge 0.00 호스트 0.08 빼앗김 0.00 | 실행 대기 ai 0.00 backend 0.01 mysql 0.00 | p50 None p95 None 오류 None
+g5 ai 0.01 backend 0.04 mysql 0.01 ai-nginx 0.00 edge 0.00 호스트 0.08 빼앗김 0.00 | 실행 대기 ai 0.00 backend 0.02 mysql 0.00 | p50 None p95 None 오류 None
+w1 ai 0.77 backend 0.23 mysql 0.12 ai-nginx 0.05 edge 0.11 호스트 1.37 빼앗김 0.00 | 실행 대기 ai 1.50 backend 0.38 mysql 0.19 | p50 8.6 p95 581.4 오류 0
+w2 ai 0.77 backend 0.16 mysql 0.11 ai-nginx 0.05 edge 0.11 호스트 1.32 빼앗김 0.06 | 실행 대기 ai 1.82 backend 0.25 mysql 0.18 | p50 9.6 p95 525.5 오류 0
+w3 ai 0.75 backend 0.16 mysql 0.11 ai-nginx 0.05 edge 0.10 호스트 1.27 빼앗김 0.01 | 실행 대기 ai 1.52 backend 0.22 mysql 0.25 | p50 8.2 p95 525.0 오류 0
+묶음 중앙값(최소~최대)
+40명 운영 그대로 5 판 ai 0.71(0.68~0.71) backend 0.45(0.42~0.47) mysql 0.12(0.11~0.12) ai-nginx 0.05(0.05~0.05) edge 0.10(0.09~0.10) host 1.49(1.45~1.53) p95 652.80(634.40~674.60)
+40명 준비만 5 판 ai 0.74(0.73~0.75) backend 0.46(0.44~0.47) mysql 0.11(0.11~0.12) ai-nginx 0.05(0.04~0.05) edge 0.09(0.09~0.09) host 1.53(1.52~1.54) p95 708.60(697.10~718.30)
+40명 perf 5 판 ai 0.75(0.74~0.77) backend 0.44(0.43~0.45) mysql 0.11(0.11~0.12) ai-nginx 0.05(0.05~0.05) edge 0.09(0.09~0.10) host 1.54(1.52~1.57) p95 716.00(701.50~734.10)
+20명 perf 3 판 ai 0.36(0.36~0.38) backend 0.26(0.26~0.26) mysql 0.07(0.06~0.07) ai-nginx 0.03(0.03~0.03) edge 0.05(0.05~0.05) host 0.84(0.83~0.85) p95 212.80(182.10~216.10)
+0명 perf 3 판 ai 0.04(0.04~0.04) backend 0.04(0.04~0.04) mysql 0.01(0.01~0.02) ai-nginx 0.00(0.00~0.00) edge 0.00(0.00~0.00) host 0.12(0.12~0.13)
+40명 offcpu 3 판 ai 0.59(0.57~0.59) backend 0.38(0.38~0.39) mysql 0.11(0.11~0.11) ai-nginx 0.03(0.03~0.03) edge 0.07(0.07~0.07) host 1.69(1.68~1.72) p95 817.20(799.40~843.10)
+40명 헬스체크 Python(지금) 5 판 ai 0.70(0.65~0.72) backend 0.45(0.42~0.48) mysql 0.11(0.11~0.12) ai-nginx 0.05(0.04~0.05) edge 0.09(0.09~0.10) host 1.49(1.42~1.52) p95 650.40(630.30~661.70)
+40명 헬스체크 bash 5 판 ai 0.63(0.63~0.64) backend 0.43(0.40~0.44) mysql 0.12(0.11~0.12) ai-nginx 0.05(0.05~0.05) edge 0.09(0.09~0.09) host 1.39(1.35~1.42) p95 641.50(627.80~654.80)
+0명 헬스체크 Python(지금) 5 판 ai 0.04(0.04~0.04) backend 0.04(0.04~0.05) mysql 0.01(0.01~0.01) ai-nginx 0.00(0.00~0.00) edge 0.00(0.00~0.00) host 0.12(0.11~0.12)
+0명 헬스체크 bash 5 판 ai 0.01(0.01~0.01) backend 0.04(0.04~0.04) mysql 0.01(0.01~0.01) ai-nginx 0.00(0.00~0.00) edge 0.00(0.00~0.00) host 0.08(0.08~0.11)
+40명 perf, 5분 데운 뒤 3 판 ai 0.77(0.75~0.77) backend 0.16(0.16~0.23) mysql 0.11(0.11~0.12) ai-nginx 0.05(0.05~0.05) edge 0.11(0.10~0.11) host 1.32(1.27~1.37) p95 525.50(525.00~581.40)
+## 40명 perf — 5판, 바쁜 표본 22635 (= 1.52코어)
+컨테이너: ai  46.8%, backend  29.3%, 컨테이너 밖   8.5%, mysql   6.7%, edge   5.9%, ai-nginx   2.9%
+일의 종류: ai/사용자  42.8%, backend/사용자  27.0%, 컨테이너 밖/사용자   5.8%, mysql/사용자   4.8%, edge/사용자   3.7%, ai/커널: 그 밖   2.4%, 컨테이너 밖/커널: 그 밖   2.2%, ai-nginx/커널: 네트워크   1.5%, ai/커널: 네트워크   1.4%, backend/커널: 그 밖   1.2%, edge/커널: 네트워크   1.1%, backend/커널: 네트워크   1.1%, edge/커널: 그 밖   1.0%, mysql/커널: 그 밖   0.9%
+이름이 안 보이는 표본:  30.4% {'ai': '20.1%', '컨테이너 밖': '4.0%', 'edge': '3.7%', 'mysql': '1.3%', 'backend': '0.7%', 'ai-nginx': '0.5%'}
+-- 함수 상위(그 함수 자체가 쓴 몫)
+   15.7% ai         [이름 없음] libpython3.12.so.1.0
+   10.3% ai         _PyEval_EvalFrameDefault
+    3.7% edge       [이름 없음] caddy
+    2.6% 컨테이너 밖     [이름 없음] libpython3.12.so.1.0
+    2.0% ai         [이름 없음] _pydantic_core.cpython-312-x86_64-linux-gnu.so
+    1.4% ai         [이름 없음] libc.so.6
+    1.1% mysql      [이름 없음] mysqld
+    0.9% ai         __tls_get_addr
+    0.7% ai         _PyType_Lookup
+    0.6% ai         PyUnstable_Code_GetExtra
+    0.6% backend    PhaseChaitin::Split
+    0.6% ai         finish_task_switch.isra.0
+    0.5% ai         _raw_spin_unlock_irqrestore
+    0.5% backend    IndexSetIterator::advance_and_next
+    0.5% ai         [이름 없음] _json.cpython-312-x86_64-linux-gnu.so
+    0.5% backend    vtable chunks
+    0.5% backend    [이름 없음] libc.so.6
+    0.5% ai         PyObject_Vectorcall
+    0.5% ai         _PyObject_GenericGetAttrWithDict
+    0.5% ai         exit_to_user_mode_loop
+    0.5% ai         _PyFunction_Vectorcall
+    0.4% 컨테이너 밖     [이름 없음] containerd-shim-runc-v2
+    0.4% 컨테이너 밖     _raw_spin_unlock_irqrestore
+    0.4% backend    Interpreter
+    0.4% 컨테이너 밖     finish_task_switch.isra.0
+-- 라이브러리 상위
+   34.0% ai         libpython3.12.so.1.0
+   16.2% backend    libjvm.so
+    9.9% backend    JIT 된 Java·Python 코드
+    4.0% ai         커널
+    3.7% edge       caddy
+    3.5% mysql      mysqld
+    3.0% 컨테이너 밖     libpython3.12.so.1.0
+    2.7% 컨테이너 밖     커널
+    2.3% backend    커널
+    2.1% edge       커널
+    2.1% ai         libc.so.6
+    2.0% ai-nginx   커널
+    2.0% ai         _pydantic_core.cpython-312-x86_64-linux-gnu.so
+    1.9% mysql      커널
+-- Python·Java 함수가 부른 것까지 합친 몫
+   20.7% ai         Thread._bootstrap_inner (/usr/local/lib/python3.12/threading.py)
+   20.7% ai         Thread._bootstrap (/usr/local/lib/python3.12/threading.py)
+   15.7% ai         WorkerThread.run (anyio/_backends/_asyncio.py)
+   14.9% ai         _run_sync_endpoint (fastapi/telemetry/_api.py)
+   14.8% ai         detect_pose_frames (app/api/endpoints/pose_frames.py)
+   13.6% ai         wrap_app_handling_exceptions.<locals>.wrapped_app (starlette/_exception_handler.py)
+   13.5% ai         AsyncExitStackMiddleware.__call__ (fastapi/middleware/asyncexitstack.py)
+   13.4% ai         ExceptionMiddleware.__call__ (starlette/middleware/exceptions.py)
+   13.4% ai         Router.__call__ (starlette/routing.py)
+   13.3% ai         APIRouter.app (fastapi/routing.py)
+   13.1% ai         CORSMiddleware.simple_response (starlette/middleware/cors.py)
+   12.8% ai         _IncludedRouter.handle (fastapi/routing.py)
+   12.8% ai         APIRouter.handle (fastapi/routing.py)
+   12.7% ai         _IncludedRouter._handle_selected (fastapi/routing.py)
+   12.7% ai         CORSMiddleware.__call__ (starlette/middleware/cors.py)
+   12.3% ai         APIRoute.handle (fastapi/routing.py)
+   12.3% ai         request_response.<locals>.app (fastapi/routing.py)
+   12.2% ai         InternalAuthMiddleware.__call__ (app/middleware/auth.py)
+   12.2% ai         _process_batch (app/api/endpoints/pose_frames.py)
+   11.7% ai         request_response.<locals>.app.<locals>.app (fastapi/routing.py)
+   11.5% ai         CorrelationHttpMiddleware.__call__ (app/grpc/correlation.py)
+   10.3% ai         AppBodyLimitMiddleware.__call__ (fastapi/_body_limit.py)
+    9.3% ai         get_request_handler.<locals>.app (fastapi/routing.py)
+    8.4% ai         ExceptionTelemetryMiddleware.__call__ (fastapi/telemetry/_asgi.py)
+    7.3% backend    java.lang.Object org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(java.lang.Object, j
+    7.3% backend    java.lang.Object org.springframework.transaction.interceptor.TransactionInterceptor.invoke(org.aopalliance.intercept.Met
+    7.2% backend    java.lang.Object org.springframework.aop.framework.ReflectiveMethodInvocation.proceed()
+    7.2% backend    java.lang.Object org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(java.lang.
+    7.1% backend    void io.micrometer.core.instrument.internal.TimedRunnable.run()
+    7.1% ai         StreamingSquatAnalyzer.process_frame (app/core/squat_analyzer.py)
+    6.6% backend    void com.shadowfit.controller.AiCallbackController.lambda$handle$0(java.lang.Long, java.util.function.Function, java.lan
+    6.0% ai         ServerErrorMiddleware.__call__ (starlette/middleware/errors.py)
+    5.5% ai         SquatCounter.update (app/core/squat_counter.py)
+    5.5% backend    java.lang.Object org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(java.lang.Object, java.lang.ref
+    5.1% ai         Thread.run (/usr/local/lib/python3.12/threading.py)
+    5.1% ai         CallbackPool._run (app/grpc/callback_pool.py)
+    5.0% ai         SessionSendQueue._run_next (app/grpc/session_sender.py)
+    4.9% ai         wrap.<locals>.runner (app/grpc/correlation.py)
+    4.9% ai         Starlette.__call__ (starlette/applications.py)
+    4.9% ai         _send_later.<locals>.<lambda> (app/api/endpoints/frame_common.py)
+    4.6% backend    java.lang.Object jdk.internal.reflect.DirectMethodHandleAccessor.invoke(java.lang.Object, java.lang.Object[])
+    4.2% ai         FastAPI.__call__ (fastapi/applications.py)
+    4.2% ai         BackendStub._call (app/grpc/transport.py)
+    4.2% backend    org.apache.tomcat.util.net.AbstractEndpoint$Handler$SocketState org.apache.coyote.AbstractProtocol$ConnectionHandler.pro
+    4.1% ai         Client.post (httpx/_client.py)
+-- 스레드 이름
+   46.7% ai         uvicorn
+   13.7% backend    C2 CompilerThre
+    5.9% edge       caddy
+    5.3% mysql      connection
+    4.6% backend    http-nio-8080-e
+    3.7% 컨테이너 밖     python
+    2.9% ai-nginx   nginx
+    2.0% 컨테이너 밖     dockerd
+    1.8% backend    C1 CompilerThre
+    1.3% backend    ai-callback-2
+    1.1% backend    ai-callback-4
+    1.0% backend    ai-callback-3
+    1.0% 컨테이너 밖     containerd-shim
+    1.0% backend    VM Thread
+    1.0% backend    ai-callback-5
+    1.0% backend    ai-callback-1
+    1.0% backend    ai-callback-6
+    0.9% backend    ai-callback-7
+    0.6% 컨테이너 밖     runc:[2:INIT]
+    0.5% backend    shadowfit-sched
+    0.3% mysql      ib_log_writer
+    0.3% mysql      ib_log_flush
+## 40명 perf, 5분 데운 뒤 — 3판, 바쁜 표본 11624 (= 1.30코어)
+컨테이너: ai  55.9%, backend  14.2%, 컨테이너 밖  10.3%, edge   8.0%, mysql   7.7%, ai-nginx   3.9%
+일의 종류: ai/사용자  50.7%, backend/사용자  12.1%, 컨테이너 밖/사용자   6.8%, mysql/사용자   5.5%, edge/사용자   5.2%, ai/커널: 그 밖   2.9%, 컨테이너 밖/커널: 그 밖   2.8%, ai/커널: 네트워크   2.2%, ai-nginx/커널: 네트워크   1.7%, edge/커널: 네트워크   1.4%, edge/커널: 그 밖   1.3%, ai-nginx/사용자   1.3%, backend/커널: 네트워크   1.2%, mysql/커널: 그 밖   1.1%
+이름이 안 보이는 표본:  35.9% {'ai': '23.7%', 'edge': '5.2%', '컨테이너 밖': '4.6%', 'mysql': '1.4%', 'ai-nginx': '0.7%', 'backend': '0.3%'}
+-- 함수 상위(그 함수 자체가 쓴 몫)
+   18.6% ai         [이름 없음] libpython3.12.so.1.0
+   11.5% ai         _PyEval_EvalFrameDefault
+    5.2% edge       [이름 없음] caddy
+    2.9% 컨테이너 밖     [이름 없음] libpython3.12.so.1.0
+    2.3% ai         [이름 없음] _pydantic_core.cpython-312-x86_64-linux-gnu.so
+    1.6% ai         [이름 없음] libc.so.6
+    1.3% mysql      [이름 없음] mysqld
+    1.0% ai         __tls_get_addr
+    0.8% ai         PyUnstable_Code_GetExtra
+    0.8% ai         _PyType_Lookup
+    0.7% ai         _raw_spin_unlock_irqrestore
+    0.7% ai         _PyFunction_Vectorcall
+    0.6% ai         [이름 없음] _json.cpython-312-x86_64-linux-gnu.so
+    0.6% ai         finish_task_switch.isra.0
+    0.6% 컨테이너 밖     [이름 없음] containerd-shim-runc-v2
+    0.6% ai         PyObject_Vectorcall
+    0.5% ai         _PyObject_GenericGetAttrWithDict
+    0.5% 컨테이너 밖     finish_task_switch.isra.0
+    0.5% mysql      finish_task_switch.isra.0
+    0.5% 컨테이너 밖     _raw_spin_unlock_irqrestore
+    0.5% edge       finish_task_switch.isra.0
+    0.4% ai-nginx   [이름 없음] nginx
+    0.4% ai         exit_to_user_mode_loop
+    0.4% backend    vtable chunks
+    0.4% mysql      my_sql_parser_parse
+-- 라이브러리 상위
+   40.5% ai         libpython3.12.so.1.0
+    7.5% backend    JIT 된 Java·Python 코드
+    5.3% ai         커널
+    5.2% edge       caddy
+    4.0% backend    libjvm.so
+    3.9% mysql      mysqld
+    3.5% 컨테이너 밖     커널
+    3.3% 컨테이너 밖     libpython3.12.so.1.0
+    2.7% edge       커널
+    2.5% ai-nginx   커널
+    2.3% ai         libc.so.6
+    2.3% ai         _pydantic_core.cpython-312-x86_64-linux-gnu.so
+    2.3% mysql      커널
+    2.1% backend    커널
+-- Python·Java 함수가 부른 것까지 합친 몫
+   24.7% ai         Thread._bootstrap (/usr/local/lib/python3.12/threading.py)
+   24.7% ai         Thread._bootstrap_inner (/usr/local/lib/python3.12/threading.py)
+   18.8% ai         WorkerThread.run (anyio/_backends/_asyncio.py)
+   17.8% ai         _run_sync_endpoint (fastapi/telemetry/_api.py)
+   17.7% ai         detect_pose_frames (app/api/endpoints/pose_frames.py)
+   15.8% ai         wrap_app_handling_exceptions.<locals>.wrapped_app (starlette/_exception_handler.py)
+   15.8% ai         AsyncExitStackMiddleware.__call__ (fastapi/middleware/asyncexitstack.py)
+   15.7% ai         ExceptionMiddleware.__call__ (starlette/middleware/exceptions.py)
+   15.6% ai         Router.__call__ (starlette/routing.py)
+   15.6% ai         APIRouter.app (fastapi/routing.py)
+   15.4% ai         CORSMiddleware.simple_response (starlette/middleware/cors.py)
+   15.1% ai         _IncludedRouter.handle (fastapi/routing.py)
+   15.1% ai         APIRouter.handle (fastapi/routing.py)
+   15.0% ai         _IncludedRouter._handle_selected (fastapi/routing.py)
+   14.9% ai         CORSMiddleware.__call__ (starlette/middleware/cors.py)
+   14.7% ai         APIRoute.handle (fastapi/routing.py)
+   14.6% ai         request_response.<locals>.app (fastapi/routing.py)
+   14.6% ai         _process_batch (app/api/endpoints/pose_frames.py)
+   14.1% ai         InternalAuthMiddleware.__call__ (app/middleware/auth.py)
+   14.0% ai         request_response.<locals>.app.<locals>.app (fastapi/routing.py)
+   13.1% ai         CorrelationHttpMiddleware.__call__ (app/grpc/correlation.py)
+   11.7% ai         AppBodyLimitMiddleware.__call__ (fastapi/_body_limit.py)
+   10.8% ai         get_request_handler.<locals>.app (fastapi/routing.py)
+    9.4% ai         ExceptionTelemetryMiddleware.__call__ (fastapi/telemetry/_asgi.py)
+    8.9% ai         StreamingSquatAnalyzer.process_frame (app/core/squat_analyzer.py)
+    6.9% ai         ServerErrorMiddleware.__call__ (starlette/middleware/errors.py)
+    6.8% ai         SquatCounter.update (app/core/squat_counter.py)
+    6.1% backend    void io.micrometer.core.instrument.internal.TimedRunnable.run()
+    6.1% backend    java.lang.Object org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(java.lang.Object, j
+    6.1% backend    java.lang.Object org.springframework.transaction.interceptor.TransactionInterceptor.invoke(org.aopalliance.intercept.Met
+    6.1% backend    java.lang.Object org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(java.lang.
+    6.1% backend    void com.shadowfit.controller.AiCallbackController.lambda$handle$0(java.lang.Long, java.util.function.Function, java.lan
+    6.0% ai         CallbackPool._run (app/grpc/callback_pool.py)
+    6.0% ai         Thread.run (/usr/local/lib/python3.12/threading.py)
+    5.9% ai         SessionSendQueue._run_next (app/grpc/session_sender.py)
+    5.8% ai         wrap.<locals>.runner (app/grpc/correlation.py)
+    5.8% ai         _send_later.<locals>.<lambda> (app/api/endpoints/frame_common.py)
+    5.6% ai         Starlette.__call__ (starlette/applications.py)
+    5.2% ai         BackendStub._call (app/grpc/transport.py)
+    5.1% ai         Client.post (httpx/_client.py)
+    5.1% ai         Client.request (httpx/_client.py)
+    4.7% ai         FastAPI.__call__ (fastapi/applications.py)
+    4.7% ai         observe_squat (app/core/squat_counter.py)
+    4.4% backend    java.lang.Object org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(java.lang.Object, java.lang.ref
+    4.3% ai         Client.send (httpx/_client.py)
+-- 스레드 이름
+   55.9% ai         uvicorn
+    8.0% edge       caddy
+    6.0% mysql      connection
+    4.0% 컨테이너 밖     python
+    3.9% ai-nginx   nginx
+    3.6% backend    C2 CompilerThre
+    3.4% backend    http-nio-8080-e
+    2.3% 컨테이너 밖     dockerd
+    1.4% 컨테이너 밖     containerd-shim
+    1.0% backend    ai-callback-7
+    1.0% backend    ai-callback-3
+    1.0% backend    ai-callback-2
+    0.9% backend    ai-callback-1
+    0.9% backend    ai-callback-4
+    0.8% backend    ai-callback-5
+    0.7% backend    ai-callback-6
+    0.7% 컨테이너 밖     runc:[2:INIT]
+    0.5% mysql      ib_log_flush
+    0.4% backend    shadowfit-sched
+    0.4% mysql      ib_log_writer
+    0.3% 컨테이너 밖     runc
+    0.2% backend    http-nio-8080-P
+## 20명 perf — 3판, 바쁜 표본 7165 (= 0.80코어)
+컨테이너: ai  39.9%, backend  32.6%, 컨테이너 밖  10.6%, mysql   7.2%, edge   6.1%, ai-nginx   3.5%
+일의 종류: ai/사용자  36.1%, backend/사용자  30.3%, 컨테이너 밖/사용자   7.6%, mysql/사용자   5.0%, edge/사용자   4.0%, 컨테이너 밖/커널: 그 밖   2.5%, ai/커널: 그 밖   2.0%, ai/커널: 네트워크   1.7%, ai-nginx/커널: 네트워크   1.6%, backend/커널: 그 밖   1.3%, mysql/커널: 그 밖   1.3%, ai-nginx/사용자   1.2%, edge/커널: 그 밖   1.1%, edge/커널: 네트워크   1.0%
+이름이 안 보이는 표본:  34.6% {'ai': '22.3%', '컨테이너 밖': '5.7%', 'edge': '4.0%', 'mysql': '1.2%', 'backend': '0.8%', 'ai-nginx': '0.6%'}
+-- 함수 상위(그 함수 자체가 쓴 몫)
+   18.0% ai         [이름 없음] libpython3.12.so.1.0
+    5.8% ai         _PyEval_EvalFrameDefault
+    4.0% edge       [이름 없음] caddy
+    3.2% 컨테이너 밖     [이름 없음] libpython3.12.so.1.0
+    2.6% backend    Interpreter
+    1.6% ai         [이름 없음] libc.so.6
+    1.5% ai         [이름 없음] _pydantic_core.cpython-312-x86_64-linux-gnu.so
+    1.0% mysql      [이름 없음] mysqld
+    0.7% mysql      finish_task_switch.isra.0
+    0.6% backend    I2C/C2I adapters
+    0.6% 컨테이너 밖     [이름 없음] libseccomp.so.2.5.3
+    0.6% 컨테이너 밖     [이름 없음] containerd-shim-runc-v2
+    0.6% backend    [이름 없음] libc.so.6
+    0.5% 컨테이너 밖     [이름 없음] libc.so.6
+    0.5% ai         [이름 없음] _json.cpython-312-x86_64-linux-gnu.so
+    0.5% ai         finish_task_switch.isra.0
+    0.4% ai         PyUnstable_Code_GetExtra
+    0.4% ai         __tls_get_addr
+    0.4% backend    PhaseChaitin::Split
+    0.4% 컨테이너 밖     _raw_spin_unlock_irqrestore
+    0.4% backend    exit_to_user_mode_loop
+    0.4% 컨테이너 밖     finish_task_switch.isra.0
+    0.4% edge       finish_task_switch.isra.0
+    0.4% backend    vtable chunks
+    0.4% ai         exit_to_user_mode_loop
+-- 라이브러리 상위
+   28.2% ai         libpython3.12.so.1.0
+   16.9% backend    libjvm.so
+   12.4% backend    JIT 된 Java·Python 코드
+    4.0% edge       caddy
+    3.8% ai         커널
+    3.5% 컨테이너 밖     libpython3.12.so.1.0
+    3.5% mysql      mysqld
+    3.0% 컨테이너 밖     커널
+    2.3% ai-nginx   커널
+    2.3% backend    커널
+    2.2% mysql      커널
+    2.1% edge       커널
+    2.0% ai         libc.so.6
+    1.5% ai         _pydantic_core.cpython-312-x86_64-linux-gnu.so
+-- Python·Java 함수가 부른 것까지 합친 몫
+   17.6% ai         Thread._bootstrap (/usr/local/lib/python3.12/threading.py)
+   17.6% ai         Thread._bootstrap_inner (/usr/local/lib/python3.12/threading.py)
+   13.0% ai         WorkerThread.run (anyio/_backends/_asyncio.py)
+   12.4% ai         _run_sync_endpoint (fastapi/telemetry/_api.py)
+   12.4% ai         detect_pose_frames (app/api/endpoints/pose_frames.py)
+    9.9% ai         _process_batch (app/api/endpoints/pose_frames.py)
+    9.8% ai         wrap_app_handling_exceptions.<locals>.wrapped_app (starlette/_exception_handler.py)
+    9.8% ai         AsyncExitStackMiddleware.__call__ (fastapi/middleware/asyncexitstack.py)
+    9.8% ai         ExceptionMiddleware.__call__ (starlette/middleware/exceptions.py)
+    9.7% ai         Router.__call__ (starlette/routing.py)
+    9.7% ai         APIRouter.app (fastapi/routing.py)
+    9.6% ai         CORSMiddleware.simple_response (starlette/middleware/cors.py)
+    9.3% ai         _IncludedRouter.handle (fastapi/routing.py)
+    9.3% ai         APIRouter.handle (fastapi/routing.py)
+    9.3% ai         _IncludedRouter._handle_selected (fastapi/routing.py)
+    9.3% ai         CORSMiddleware.__call__ (starlette/middleware/cors.py)
+    9.0% ai         APIRoute.handle (fastapi/routing.py)
+    8.9% ai         request_response.<locals>.app (fastapi/routing.py)
+    8.7% ai         InternalAuthMiddleware.__call__ (app/middleware/auth.py)
+    8.7% backend    java.lang.Object org.springframework.aop.framework.ReflectiveMethodInvocation.proceed()
+    8.7% backend    java.lang.Object org.springframework.transaction.interceptor.TransactionInterceptor.invoke(org.aopalliance.intercept.Met
+    8.7% backend    java.lang.Object org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(java.lang.
+    8.7% backend    java.lang.Object org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(java.lang.Object, j
+    8.6% ai         request_response.<locals>.app.<locals>.app (fastapi/routing.py)
+    8.2% ai         CorrelationHttpMiddleware.__call__ (app/grpc/correlation.py)
+    7.2% ai         AppBodyLimitMiddleware.__call__ (fastapi/_body_limit.py)
+    6.8% backend    java.lang.Object jdk.internal.reflect.DirectMethodHandleAccessor.invoke(java.lang.Object, java.lang.Object[])
+    6.7% backend    java.lang.Object org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(java.lang.Object, java.lang.ref
+    6.5% ai         get_request_handler.<locals>.app (fastapi/routing.py)
+    6.2% ai         StreamingSquatAnalyzer.process_frame (app/core/squat_analyzer.py)
+    5.8% ai         ExceptionTelemetryMiddleware.__call__ (fastapi/telemetry/_asgi.py)
+    4.9% ai         SquatCounter.update (app/core/squat_counter.py)
+    4.8% backend    void org.apache.tomcat.util.net.SocketProcessorBase.run()
+    4.7% backend    org.apache.tomcat.util.net.AbstractEndpoint$Handler$SocketState org.apache.coyote.AbstractProcessorLight.process(org.apa
+    4.7% backend    void org.apache.tomcat.util.net.NioEndpoint$SocketProcessor.doRun()
+    4.6% ai         CallbackPool._run (app/grpc/callback_pool.py)
+    4.6% ai         Thread.run (/usr/local/lib/python3.12/threading.py)
+    4.6% backend    org.apache.tomcat.util.net.AbstractEndpoint$Handler$SocketState org.apache.coyote.AbstractProtocol$ConnectionHandler.pro
+    4.6% ai         SessionSendQueue._run_next (app/grpc/session_sender.py)
+    4.5% ai         ServerErrorMiddleware.__call__ (starlette/middleware/errors.py)
+    4.5% backend    void org.apache.catalina.core.ApplicationFilterChain.doFilter(jakarta.servlet.ServletRequest, jakarta.servlet.ServletRes
+    4.5% ai         _send_later.<locals>.<lambda> (app/api/endpoints/frame_common.py)
+    4.5% ai         wrap.<locals>.runner (app/grpc/correlation.py)
+    4.5% backend    void org.springframework.web.filter.OncePerRequestFilter.doFilter(jakarta.servlet.ServletRequest, jakarta.servlet.Servle
+    4.1% backend    void org.springframework.web.filter.CompositeFilter$VirtualFilterChain.doFilter(jakarta.servlet.ServletRequest, jakarta.
+-- 스레드 이름
+   39.7% ai         uvicorn
+   12.9% backend    C2 CompilerThre
+    6.1% edge       caddy
+    5.6% backend    http-nio-8080-e
+    5.1% mysql      connection
+    4.6% 컨테이너 밖     python
+    4.0% backend    C1 CompilerThre
+    3.5% ai-nginx   nginx
+    2.0% 컨테이너 밖     dockerd
+    1.3% backend    ai-callback-5
+    1.3% backend    ai-callback-4
+    1.3% backend    ai-callback-1
+    1.2% backend    ai-callback-7
+    1.2% backend    ai-callback-3
+    1.1% backend    ai-callback-2
+    1.1% backend    shadowfit-sched
+    1.0% backend    ai-callback-6
+    1.0% 컨테이너 밖     runc:[2:INIT]
+    1.0% 컨테이너 밖     containerd-shim
+    0.9% mysql      ib_log_files_g
+    0.3% 컨테이너 밖     runc
+    0.3% mysql      ib_log_flush
+## 0명 perf — 3판, 바쁜 표본 963 (= 0.11코어)
+컨테이너: 컨테이너 밖  50.5%, backend  35.4%, mysql  10.9%, ai   3.0%, edge   0.2%
+일의 종류: 컨테이너 밖/사용자  40.8%, backend/사용자  32.9%, 컨테이너 밖/커널: 그 밖   8.2%, mysql/사용자   5.9%, mysql/커널: 그 밖   4.2%, ai/사용자   2.4%, backend/커널: 그 밖   1.7%, 컨테이너 밖/커널: 디스크   1.0%, backend/커널: 네트워크   0.8%, mysql/커널: 네트워크   0.6%, ai/커널: 그 밖   0.6%, 컨테이너 밖/커널: 네트워크   0.4%, edge/사용자   0.2%, mysql/커널: 디스크   0.2%
+이름이 안 보이는 표본:  39.3% {'컨테이너 밖': '35.2%', 'backend': '1.7%', 'ai': '1.2%', 'mysql': '0.9%', 'edge': '0.2%'}
+-- 함수 상위(그 함수 자체가 쓴 몫)
+   23.5% 컨테이너 밖     [이름 없음] libpython3.12.so.1.0
+    4.4% 컨테이너 밖     [이름 없음] libseccomp.so.2.5.3
+    4.4% backend    Interpreter
+    2.4% 컨테이너 밖     [이름 없음] runc
+    1.6% mysql      finish_task_switch.isra.0
+    1.5% backend    [이름 없음] libc.so.6
+    1.2% 컨테이너 밖     [이름 없음] containerd
+    1.1% 컨테이너 밖     [이름 없음] containerd-shim-runc-v2
+    1.0% ai         [이름 없음] libpython3.12.so.1.0
+    1.0% 컨테이너 밖     [이름 없음] libc.so.6
+    0.8% 컨테이너 밖     [이름 없음] libcrypto.so.3
+    0.8% mysql      [이름 없음] mysqld
+    0.8% 컨테이너 밖     finish_task_switch.isra.0
+    0.7% backend    I2C/C2I adapters
+    0.7% 컨테이너 밖     do_user_addr_fault
+    0.6% 컨테이너 밖     _PyEval_EvalFrameDefault
+    0.6% 컨테이너 밖     __tls_get_addr
+    0.6% mysql      __GI___lll_lock_wait
+    0.5% 컨테이너 밖     [이름 없음] ld-linux-x86-64.so.2
+    0.5% backend    PhaseChaitin::Split
+    0.5% backend    PhaseChaitin::elide_copy
+    0.4% 컨테이너 밖     _dl_relocate_object_no_relro
+    0.4% mysql      __strftime_internal
+    0.4% backend    ciObjectFactory::get_metadata
+    0.4% backend    PhaseLive::compute
+-- 라이브러리 상위
+   26.1% 컨테이너 밖     libpython3.12.so.1.0
+   18.8% backend    libjvm.so
+   12.1% backend    JIT 된 Java·Python 코드
+    9.7% 컨테이너 밖     커널
+    5.0% mysql      커널
+    4.4% 컨테이너 밖     libseccomp.so.2.5.3
+    3.6% mysql      mysqld
+    2.5% backend    커널
+    2.4% 컨테이너 밖     runc
+    2.2% mysql      libc.so.6
+    2.0% 컨테이너 밖     ld-linux-x86-64.so.2
+    1.8% 컨테이너 밖     libc.so.6
+    1.7% backend    libc.so.6
+    1.6% ai         libpython3.12.so.1.0
+-- Python·Java 함수가 부른 것까지 합친 몫
+   12.9% backend    void java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run()
+   11.9% backend    boolean java.util.concurrent.FutureTask.runAndReset()
+   11.1% backend    java.lang.Object java.lang.reflect.Method.invoke(java.lang.Object, java.lang.Object[])
+   10.4% backend    java.lang.Object org.springframework.aop.framework.ReflectiveMethodInvocation.proceed()
+   10.3% backend    java.lang.Object org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(java.lang.
+    8.8% backend    java.lang.Object jdk.internal.reflect.DirectMethodHandleAccessor.invoke(java.lang.Object, java.lang.Object[])
+    8.6% backend    java.lang.Object org.springframework.transaction.interceptor.TransactionInterceptor.invoke(org.aopalliance.intercept.Met
+    7.5% backend    java.lang.Object org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(java.lang.Object, java.lang.ref
+    7.3% backend    java.lang.Object org.springframework.aop.framework.JdkDynamicAopProxy.invoke(java.lang.Object, java.lang.reflect.Method,
+    5.2% backend    java.lang.Object java.util.concurrent.Executors$RunnableAdapter.call()
+    4.8% backend    java.lang.Object org.springframework.data.jpa.repository.support.CrudMethodMetadataPostProcessor$CrudMethodMetadataPopul
+    4.2% backend    java.lang.Object java.lang.invoke.LambdaForm$MH/0x00007f0abe6a8c00.invoke(java.lang.Object, java.lang.Object)
+    3.6% backend    java.sql.ResultSetMetaData org.hibernate.sql.results.jdbc.internal.AbstractResultSetAccess.getResultSetMetaData()
+    3.4% backend    java.lang.Object java.lang.invoke.LambdaForm$MH/0x00007f24fa6a8c00.invoke(java.lang.Object, java.lang.Object)
+    3.3% backend    java.lang.Object java.lang.invoke.LambdaForm$MH/0x00007fcebe6a4c00.invoke(java.lang.Object, java.lang.Object)
+    3.2% backend    void org.hibernate.sql.results.jdbc.internal.DeferredResultSetAccess.executeQuery()
+    3.1% backend    java.lang.Object java.lang.invoke.LambdaForm$DMH/0x00007f0abe14c000.invokeVirtual(java.lang.Object, java.lang.Object, ja
+    2.2% backend    java.lang.Object java.lang.invoke.LambdaForm$DMH/0x00007fcebe14c000.invokeVirtual(java.lang.Object, java.lang.Object, ja
+    2.2% backend    java.lang.Object java.lang.invoke.LambdaForm$DMH/0x00007f24fa14c000.invokeVirtual(java.lang.Object, java.lang.Object, ja
+    2.2% backend    java.lang.Object org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(org.aopalliance.inter
+    2.2% backend    java.util.List org.hibernate.query.spi.AbstractSelectionQuery.list()
+    2.1% backend    com.mysql.cj.protocol.Resultset com.mysql.cj.NativeSession.execSQL(com.mysql.cj.Query, java.lang.String, int, com.mysql.
+    2.0% backend    com.mysql.cj.protocol.Resultset com.mysql.cj.protocol.a.NativeProtocol.sendQueryPacket(com.mysql.cj.Query, com.mysql.cj.
+    1.9% backend    java.util.List org.hibernate.sql.exec.spi.JdbcSelectExecutor.list(org.hibernate.sql.exec.spi.JdbcSelect, org.hibernate.s
+    1.8% backend    com.mysql.cj.protocol.a.NativePacketPayload com.mysql.cj.protocol.a.NativeProtocol.sendCommand(com.mysql.cj.protocol.Mes
+    1.6% backend    java.util.concurrent.RunnableScheduledFuture java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take()
+    1.6% backend    java.lang.Runnable java.util.concurrent.ThreadPoolExecutor.getTask()
+    1.6% backend    java.lang.Object java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take()
+    1.1% backend    org.springframework.transaction.TransactionStatus org.springframework.transaction.support.AbstractPlatformTransactionMan
+    1.1% backend    org.springframework.transaction.interceptor.TransactionAspectSupport$TransactionInfo org.springframework.transaction.int
+    1.0% backend    void org.springframework.transaction.interceptor.TransactionAspectSupport.commitTransactionAfterReturning(org.springfram
+    0.9% backend    java.sql.PreparedStatement com.mysql.cj.jdbc.ConnectionImpl.clientPrepareStatement(java.lang.String, int, int, boolean)
+    0.9% backend    void com.mysql.cj.jdbc.ClientPreparedStatement.<init>(com.mysql.cj.jdbc.JdbcConnection, java.lang.String, java.lang.Stri
+    0.9% backend    java.sql.ResultSet com.mysql.cj.jdbc.ClientPreparedStatement.executeQuery()
+    0.8% ai         Server.serve (uvicorn/server.py)
+    0.8% ai         Server._serve (uvicorn/server.py)
+    0.8% ai         Server.main_loop (uvicorn/server.py)
+    0.8% backend    org.springframework.transaction.TransactionStatus org.springframework.transaction.support.AbstractPlatformTransactionMan
+    0.8% backend    com.mysql.cj.protocol.a.NativePacketPayload com.mysql.cj.protocol.a.NativeProtocol.readMessage(com.mysql.cj.protocol.a.N
+    0.8% backend    void org.springframework.orm.jpa.JpaTransactionManager.doBegin(java.lang.Object, org.springframework.transaction.Transac
+    0.8% backend    void com.mysql.cj.protocol.a.NativeProtocol.send(com.mysql.cj.protocol.Message, int)
+    0.8% backend    void com.mysql.cj.protocol.a.TimeTrackingPacketSender.send(byte[], int, byte)
+    0.7% backend    long java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(long)
+    0.7% backend    com.mysql.cj.protocol.a.NativePacketPayload com.mysql.cj.protocol.a.NativeProtocol.checkErrorMessage(int)
+    0.7% backend    void com.mysql.cj.protocol.ReadAheadInputStream.fill(int)
+-- 스레드 이름
+   31.2% 컨테이너 밖     python
+   12.1% backend    C2 CompilerThre
+   11.5% backend    shadowfit-sched
+    7.1% backend    C1 CompilerThre
+    6.7% 컨테이너 밖     runc:[2:INIT]
+    5.3% mysql      ib_log_files_g
+    3.3% backend    Catalina-utilit
+    2.7% mysql      connection
+    2.6% 컨테이너 밖     runc
+    2.5% ai         uvicorn
+    1.9% 컨테이너 밖     containerd
+    1.7% 컨테이너 밖     containerd-shim
+    1.2% 컨테이너 밖     dockerd
+    0.8% mysql      ib_log_wr_notif
+    0.7% backend    VM Periodic Tas
+    0.6% 컨테이너 밖     mysqladmin
+    0.6% 컨테이너 밖     entrypoint.sh
+    0.5% ai         entrypoint.sh
+    0.4% mysql      ib_log_fl_notif
+    0.4% 컨테이너 밖     wget
+    0.4% 컨테이너 밖     curl
+    0.4% 컨테이너 밖     setup-policy-ro
+## 기다린 시간 — 3판 평균, 스레드·초 / 초
+  uvicorn          락(futex) 36.44, 일감 기다림(epoll·poll·sleep) 1.62, CPU 차례 기다림(밀려남) 0.91, 디스크 0.00, 그 밖 0.00
+  containerd-shim  락(futex) 10.87, 일감 기다림(epoll·poll·sleep) 2.80, 그 밖 0.00, CPU 차례 기다림(밀려남) 0.00
+  connection       일감 기다림(epoll·poll·sleep) 8.62, 락(futex) 0.08, 디스크 0.06, CPU 차례 기다림(밀려남) 0.00, 그 밖 0.00
+  http-nio-8080-e  락(futex) 5.73, CPU 차례 기다림(밀려남) 0.05
+  shadowfit-sched  락(futex) 5.69, CPU 차례 기다림(밀려남) 0.00, 일감 기다림(epoll·poll·sleep) 0.00
+  caddy            락(futex) 3.81, 일감 기다림(epoll·poll·sleep) 0.96, CPU 차례 기다림(밀려남) 0.00, 그 밖 0.00
+  dockerd          락(futex) 3.44, 일감 기다림(epoll·poll·sleep) 0.97, 그 밖 0.07, CPU 차례 기다림(밀려남) 0.00, 디스크 0.00
+  Catalina-utilit  락(futex) 3.76, CPU 차례 기다림(밀려남) 0.00
+  containerd       락(futex) 2.44, 일감 기다림(epoll·poll·sleep) 0.93, CPU 차례 기다림(밀려남) 0.00, 그 밖 0.00
+  nginx            일감 기다림(epoll·poll·sleep) 1.95, CPU 차례 기다림(밀려남) 0.00
+  rcu_preempt      CPU 차례 기다림(밀려남) 1.00
+  VM Periodic Tas  락(futex) 1.00, CPU 차례 기다림(밀려남) 0.00
+  ib_log_files_g   락(futex) 1.00
+  ib_clone_gtid    락(futex) 1.00
+  ksoftirqd/1      그 밖 1.00
+  ib_log_wr_notif  락(futex) 1.00
+  ksoftirqd/0      그 밖 1.00
+  ib_srv_purge     락(futex) 1.00, 그 밖 0.00, 디스크 0.00
+  ib_log_fl_notif  락(futex) 1.00, CPU 차례 기다림(밀려남) 0.00
+  ib_log_writer    락(futex) 0.99, 디스크 0.01, CPU 차례 기다림(밀려남) 0.00
+  kworker/1:1H     그 밖 0.99
+  Monitor Deflati  락(futex) 0.99
+## 헬스체크 판정 시험
+정상: 새 것 0, 예전 것 0 (0 정상, 그 밖 실패)
+워커 하나가 멈춤: 새 것 1, 예전 것 1 (0 정상, 그 밖 실패)
+되살림: 새 것 0, 예전 것 0 (0 정상, 그 밖 실패)
+워커 하나가 없음: 새 것 1, 예전 것 1
+503: 새 것 1, 예전 것 1

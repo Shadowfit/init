@@ -1,0 +1,7 @@
+# systemd-oomd 가 볼 묶음. 묶음 안에서만 고르므로 dockerd·sshd 는 대상이 아니다
+services:
+  shadowfit-ai: {cgroup_parent: shadowfit.slice}
+  shadowfit-backend: {cgroup_parent: shadowfit.slice}
+  mysql: {cgroup_parent: shadowfit.slice}
+  ai-nginx: {cgroup_parent: shadowfit.slice}
+  edge: {cgroup_parent: shadowfit.slice}
