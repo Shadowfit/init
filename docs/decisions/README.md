@@ -182,7 +182,7 @@
 - [architecture-improvement-candidates.md](./architecture-improvement-candidates.md) — 아키텍처·설계 개선 후보: 서버 한 대 구조와 코드 설계에서 무엇을 언제 바꿀지 (보류 — 항목별 결정, 일부 구현. RDS는 쓰지 않기로 확정)
 - [complete-callback-late-retry.md](./complete-callback-late-retry.md) — CompleteAnalysis 콜백 유실 — «느린 재시도» (#799), 회차 좌표의 늦은 재시도 (확정 — 구현됨)
 - [failover-app-reconnect.md](./failover-app-reconnect.md) — DB 페일오버 때 앱이 새 DB에 다시 연결하는 방법: 후보와 측정 (측정 완료 — 2026-11-08, 운영에 쓸 방법은 미결정)
-- [friend-status-streak-fanout-experiment-design.md](./friend-status-streak-fanout-experiment-design.md) — 친구 현황의 연속 출석(streak) 쿼리 N+1 측정 설계: `GET /friends` · `GET /groups/{id}/members/status` (진행중 — 로컬 1차 측정 완료, EC2 측정과 채택은 미정)
+- [friend-status-streak-fanout-experiment-design.md](./friend-status-streak-fanout-experiment-design.md) — 친구 현황의 연속 출석(streak) 쿼리 N+1 측정 설계: `GET /friends` · `GET /groups/{id}/members/status` (구현 — 쿼리 수가 인원과 무관한 방식으로 바꿈 2027-01-01, 사용자 확인. EC2 측정은 하지 않음)
 - [goal-domain-design.md](./goal-domain-design.md) — 운동 목표(Goal) 도메인 설계 (BE-06) (확정 — 2026-08-30, 최근 7일 rolling window)
 - [group-full-user-journey-scenario.md](./group-full-user-journey-scenario.md) — 그룹 사용자의 전체 흐름(가입~이벤트 발행) 부하 측정 (완료 — 300연결에서 실패 0, 로컬 실패는 개발 서버의 한계)
 - [group-websocket-capacity-deep-dive.md](./group-websocket-capacity-deep-dive.md) — 그룹 WebSocket 캐파시티 깊이 파기 — 지금 짠 코드가 실제로 어떻게 동작하나 (미상)
