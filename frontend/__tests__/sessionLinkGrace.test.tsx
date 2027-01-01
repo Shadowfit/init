@@ -1,7 +1,7 @@
 /**
  * «세션 없음» 판정(lib/sessionLinkGrace.ts) — 시작 직후 경쟁은 기다리고, 오래 가면 재부착을 불러 보고, 그래도 안 되면 멈춘다.
  */
-import { MAX_RELINKS, SESSION_LINK_GRACE_MS, SessionLinkGrace } from '@/lib/sessionLinkGrace';
+import { MAX_RELINKS, SESSION_LINK_GRACE_MS, SessionLinkGrace, UNREACHABLE_RELINK_MS } from '@/lib/sessionLinkGrace';
 
 const G = SESSION_LINK_GRACE_MS;
 
@@ -67,4 +67,36 @@ it('세션이 바뀌면(reset) 기다리던 시간을 잊는다', () => {
   g.onSkip('SESSION_NOT_FOUND', 0);
   g.reset();
   expect(g.onSkip('SESSION_NOT_FOUND', G + 10)).toBe('continue');
+});
+
+describe('502 가 이어질 때 (#1559)', () => {
+  const U = UNREACHABLE_RELINK_MS;
+
+  it('잠깐이면 기다리고, 오래가면 재부착을 부르고, 계속되면 같은 간격으로 다시 부른다', () => {
+    const g = new SessionLinkGrace();
+    expect(g.onSendFailed(502, 0)).toBe(false);
+    expect(g.onSendFailed(502, U - 1)).toBe(false);
+    expect(g.onSendFailed(502, U)).toBe(true);
+    expect(g.onSendFailed(502, U + 1000)).toBe(false);
+    expect(g.onSendFailed(502, U * 2)).toBe(true);
+  });
+
+  it('중간에 응답이 오거나 다른 실패면 처음부터 다시 센다', () => {
+    const g = new SessionLinkGrace();
+    g.onSendFailed(502, 0);
+    g.onOk();
+    expect(g.onSendFailed(502, U)).toBe(false);
+    g.onSkip('NO_POSE', U + 1);
+    expect(g.onSendFailed(502, U * 2)).toBe(false);
+    expect(g.onSendFailed(undefined, U * 2 + 1)).toBe(false);
+    expect(g.onSendFailed(502, U * 3 + 1)).toBe(false);
+  });
+
+  it('망 끊김·시간 초과·429 로는 부르지 않는다', () => {
+    const g = new SessionLinkGrace();
+    for (const s of [undefined, 429, 500, 503, 504]) {
+      expect(g.onSendFailed(s, 0)).toBe(false);
+      expect(g.onSendFailed(s, U * 5)).toBe(false);
+    }
+  });
 });
