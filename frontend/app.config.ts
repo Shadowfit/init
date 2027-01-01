@@ -21,8 +21,8 @@ const AD_PERMISSIONS = [
  *   올리면 옛 앱은 새 업데이트를 받지 않는다(스토어 업데이트가 필요). 받은 업데이트는 **다음 실행 때** 적용된다
  *   (`fallbackToCacheTimeout: 0` — 켤 때 다운로드를 기다리지 않는다). 채널은 eas.json 의 빌드 프로파일이 정한다.
  * - **화면 흐름 시험용 안드로이드 패키지 이름**: `E2E_ANDROID_PACKAGE` 가 있을 때만. `expo prebuild` 는 패키지 이름이
- *   없으면 멈추는데, 실제 bundle id·package 는 아직 미정이다(문서 39 D-2). 그래서 CI 의 시험 빌드(app-e2e.yml)만
- *   시험 전용 이름을 넘긴다 — 스토어에 올라갈 이름이 아니다. 정해지면 app.json 의 `android.package` 에 넣고 이 분기는 지운다.
+ *   없으면 멈추는데, 시험 빌드에는 실제 package(`com.shadowpose.app`, eas.json)를 쓰지 않는다(문서 39 D-2). 그래서 CI 의 시험 빌드(app-e2e.yml)만
+ *   시험 전용 이름을 넘긴다 — 스토어에 올라갈 이름이 아니다. 실제 값은 eas.json 의 preview·production env 에 있다.
  * - **Google Analytics(Firebase)**: `GOOGLE_SERVICES_JSON`(설정 파일 경로, EAS 파일 비밀 값)이 있을 때만, Android 만.
  *   없으면 네이티브 모듈도 빠진다(react-native.config.js). 보내는 것은 `EXPO_PUBLIC_GA4=1` 이 정한다. 기본은 꺼짐.
  */
@@ -42,12 +42,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   // Android 패키지·iOS 번들 id(결정 D-2) — 스토어 식별자라 한 번 올리면 못 바꾼다. 값은 eas.json 프로파일 env 에서 온다.
   // 시험 빌드(Maestro)는 E2E_ANDROID_PACKAGE 가 앞선다. 릴리스 빌드에서 비어 있으면 scripts/check-release-env.cjs 가 빌드를 멈춘다.
   const androidPackage = process.env.E2E_ANDROID_PACKAGE?.trim() || process.env.ANDROID_PACKAGE?.trim();
-  // iOS 앱 ID 는 아직 정하지 않았다(스토어 등록 전). 빌드 프로파일이 넘길 때만 쓴다 — 지금은 시뮬레이터 컴파일 확인용뿐(eas.json ios-simulator).
+  // iOS 번들 id 도 빌드 프로파일이 넘길 때만 쓴다(eas.json).
   const iosBundleId = process.env.IOS_BUNDLE_IDENTIFIER?.trim();
 
   return {
     ...config,
-    name: config.name ?? 'ShadowFit',
+    name: config.name ?? 'Shadowpose',
     slug: config.slug ?? 'shadowfit',
     plugins,
     android: {

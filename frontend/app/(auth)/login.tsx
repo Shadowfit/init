@@ -72,7 +72,7 @@ export default function LoginScreen() {
             <View style={styles.logoIconWrap}>
               <Dumbbell size={42} color={COLORS.brand} strokeWidth={2.2} />
             </View>
-            <Text style={styles.logoTitle}>ShadowFit</Text>
+            <Text style={styles.logoTitle}>Shadowpose</Text>
             <Text style={styles.logoSubtitle}>AI 자세 교정 트레이너</Text>
           </View>
 
