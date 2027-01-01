@@ -32,7 +32,12 @@ sudo /opt/shadowfit/bin/capture-state.sh
 
 끝에 저장한 폴더가 나옵니다. 메모리는 `02-processes`, 디스크는 `03-process-io`와 `11-big-files`, 커널이 죽인 프로세스는 `06-kernel`을 봅니다. 비밀번호와 쿼리 속 값, 회원 IP는 넣지 않지만 서버의 약점이 보일 수 있으니 공개 이슈에 붙이지 않습니다. 시험용 컨테이너에서만 확인했고 실제 장애에는 아직 써 보지 않았습니다.
 
-로그가 많이 쏟아진 때에는 일부가 CloudWatch에 없을 수 있습니다. 로그 전송이 밀리면 앱을 멈추지 않고 로그를 버리게 되어 있습니다. 서버에서 `docker logs`도 함께 봅니다.
+CloudWatch에 로그가 비어 있어도 앱이 멈춘 것이 아닐 수 있습니다. 전송이 막히면 앱을 멈추지 않고 로그를 버리게 되어 있습니다. 로그가 적을 때도 그렇습니다([측정](../infra/ops-lab/d3-log-loss/README.md)). 같은 로그가 서버에는 남아 있습니다.
+
+```bash
+docker logs --since 2h shadowfit-backend > /tmp/backend.log 2>&1        # 컨테이너를 지우거나 다시 배포하기 전에 먼저 저장한다
+sudo journalctl -u docker --since "2 hours ago" | grep PutLogEvents     # 전송이 거절된 기록. 답이 없던 경우에는 남지 않는다
+```
 
 ## 서비스가 안 됨
 
