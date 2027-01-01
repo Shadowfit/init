@@ -108,6 +108,8 @@ export default function ModerationSheet({
   const forgetBlockCaches = () => {
     queryClient.removeQueries({ queryKey: queryKeys.blocked });
     queryClient.removeQueries({ queryKey: queryKeys.notifications });
+    // 보고 있지 않은 다른 모임의 글·현황도 — 열려 있는 모임은 화면이 그 사람만 걷어 낸다.
+    queryClient.removeQueries({ queryKey: queryKeys.groupAll, predicate: (q) => q.getObserversCount() === 0 });
   };
   const submitBlock = () => void run(
     () => moderationService.block(target.memberId),

@@ -135,6 +135,7 @@ it('신고가 실패하면 글을 남기고 서버 문구를 창 안에 보인�
 });
 
 it('차단 — 그 사람의 글·응원·현황이 빠지고, 멤버 줄에는 «차단함» 으로 남는다', async () => {
+  queryClient.setQueryData(['group', 99, 'feed'], { items: [], nextBeforeSeq: null }); // 보고 있지 않은 다른 모임
   await open();
   await fireEvent.press(screen.getByLabelText('두리님 글 신고·차단'));
   await fireEvent.press(screen.getByText('이 사용자 차단하기'));
@@ -148,6 +149,7 @@ it('차단 — 그 사람의 글·응원·현황이 빠지고, 멤버 줄에는 
   expect(screen.getByText('내 글')).toBeTruthy();
   expect(screen.getByText('현황:3')).toBeTruthy();
   expect(screen.getByLabelText('두리, 차단함')).toBeTruthy();
+  expect(queryClient.getQueryData(['group', 99, 'feed'])).toBeUndefined(); // 다른 모임에 남은 그 사람 글도 지운다
 });
 
 it('이미 차단한 멤버는 해제할 수 있고, 풀면 피드를 다시 받는다', async () => {
