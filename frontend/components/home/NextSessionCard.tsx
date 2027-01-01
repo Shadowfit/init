@@ -7,7 +7,7 @@ import Button from '@/components/ui/Button';
 import LoadError from '@/components/ui/LoadError';
 import { recommendationService } from '@/services/recommendationService';
 import { toNextSessionView } from '@/utils/nextSession';
-import { queryKeys } from '@/lib/queryClient';
+import { queryKeys, STALE } from '@/lib/queryClient';
 import { useFocusQuery } from '@/lib/useFocusQuery';
 
 interface Props {
@@ -31,6 +31,7 @@ export default function NextSessionCard({ enabled }: Props) {
     queryKey: queryKeys.nextSession,
     queryFn: () => recommendationService.getNextSession().then((res) => res.data),
     enabled,
+    staleTime: STALE.records,
   });
 
   if (!enabled) return null;

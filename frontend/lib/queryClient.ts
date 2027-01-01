@@ -47,6 +47,7 @@ export const STALE = {
 // 키 한 곳에 모아 둔다 — 호출부와 무효화 지점이 같은 키를 써야 한다.
 export const queryKeys = {
   exerciseCatalog: ['exercises', 'catalog'] as const,
+  feedbackTemplates: (exerciseId: number) => ['exercises', 'feedback-templates', exerciseId] as const,
   calendar: (year: number, month: number) => ['report', 'calendar', year, month] as const,
   daily: (date: string) => ['report', 'daily', date] as const,
   /** 이번 주 활동(활동 탭) */
@@ -62,7 +63,9 @@ export const queryKeys = {
   groupStatuses: (groupId: number) => ['group', groupId, 'statuses'] as const,
   /** 모임 피드에서 지금까지 불러온 글(첫 페이지 + «더 보기») */
   groupFeed: (groupId: number) => ['group', groupId, 'feed'] as const,
-  /** 모임 전체(상세·현황·피드 포함) 무효화용 접두 */
+  /** 모임 출석 달력 한 달치 */
+  groupAttendance: (groupId: number, year: number, month: number) => ['group', groupId, 'attendance', year, month] as const,
+  /** 모임 전체(상세·현황·피드·출석 포함) 무효화용 접두 */
   groupAll: ['group'] as const,
   /** 내가 속한 모임 목록 — `group` 접두를 쓰지 않는다: 모임 상세를 무효화할 때 떠 있는 목록까지 받지 않게 */
   myGroups: ['groups', 'mine'] as const,

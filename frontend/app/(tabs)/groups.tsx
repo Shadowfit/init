@@ -75,6 +75,7 @@ function GroupsScreen() {
     setSubmitting(true);
     try {
       const res = await groupService.create({ name: name.trim(), description: description.trim() || undefined });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.myGroups });
       closeSheet();
       // 초대 코드는 바로 여는 모임 화면에 크게 보인다 — 알림창으로 한 번 더 막지 않는다.
       router.push(`/group/${res.data.id}`);
@@ -96,6 +97,7 @@ function GroupsScreen() {
       const res = await groupService.join(code.trim());
       // 모임 상세는 60초 캐시된다 — 예전에 나갔다 다시 들어온 모임이면 «비멤버» 상태가 남아 있을 수 있다.
       queryClient.invalidateQueries({ queryKey: queryKeys.groupAll });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.myGroups });
       closeSheet();
       router.push(`/group/${res.data.id}`);
     } catch (caught) {
@@ -110,6 +112,7 @@ function GroupsScreen() {
       if (accept) {
         await groupService.acceptInvitation(inv.id);
         queryClient.invalidateQueries({ queryKey: queryKeys.groupAll });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.myGroups });
       } else {
         await groupService.declineInvitation(inv.id);
       }

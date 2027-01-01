@@ -5,7 +5,7 @@ import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
 import Button from '@/components/ui/Button';
 import Dialog from '@/components/ui/Dialog';
 import { errorText } from '@/components/group/screen/groupText';
-import { queryClient, queryKeys } from '@/lib/queryClient';
+import { queryClient, queryKeys, STALE } from '@/lib/queryClient';
 import { useFocusQuery } from '@/lib/useFocusQuery';
 import { reportService } from '@/services/reportService';
 import { isCounted, type RepSyncRate, type VerdictReason, type VerdictReport as Sent } from '@/types/report';
@@ -36,6 +36,8 @@ export default function VerdictReport({ sessionId, reps }: { sessionId: number; 
   const { data: sent } = useFocusQuery({
     queryKey: queryKeys.verdictReports(sessionId),
     queryFn: () => reportService.getVerdictReports(sessionId).then((res) => res.data),
+    // 보내면 아래 시트가 캐시를 고친다. 밖에서 바뀌는 것은 관리자의 «검토됨» 뿐이라 5분.
+    staleTime: STALE.profile,
   });
   if (!sent) return null;
 
