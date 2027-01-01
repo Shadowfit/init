@@ -152,7 +152,7 @@ function GroupDetailScreen() {
 
   const shareCode = () => {
     if (!detail) return;
-    Share.share({ message: `ShadowFit 모임 «${detail.name}» 초대 코드: ${detail.inviteCode}` });
+    Share.share({ message: `Shadowpose 모임 «${detail.name}» 초대 코드: ${detail.inviteCode}` });
   };
 
   const regenerateCode = () => {

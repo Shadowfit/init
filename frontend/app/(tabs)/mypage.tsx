@@ -236,7 +236,7 @@ export default function MyPageScreen() {
           </View>
           <View>
             <Text style={styles.email}>{profile?.username || user?.email || ''}</Text>
-            <Text style={styles.memberLabel}>{user?.email || 'ShadowFit 회원'}</Text>
+            <Text style={styles.memberLabel}>{user?.email || 'Shadowpose 회원'}</Text>
           </View>
         </Card>
         {profileQuery.failed && !profile && (
