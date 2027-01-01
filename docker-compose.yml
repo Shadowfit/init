@@ -146,6 +146,10 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       # 주간 리포트 LLM 문장(report-generation-llm.md §14). 없으면 템플릿만 — 기동은 된다
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      # LLM 제공자와 하루 상한(#1680) — 닿으면 템플릿 문장으로 내려간다
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      LLM_DAILY_CALLS: ${LLM_DAILY_CALLS:-500}
+      LLM_DAILY_COST_MICRO_USD: ${LLM_DAILY_COST_MICRO_USD:-1000000}
       EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
       # 데드락 재시도 상한 (#276 ②). 기본 5 는 팔당 6판 재측정으로 재확정한 값이다(2026-08-26
       # 사용자 confirm, r276-ceiling-rank-aws-2026-08-26: 잔여 실패율 3=8.0% > 4=5.9% > 5=2.5%,

@@ -546,6 +546,107 @@
         }
       ],
       "id": 107
+    },
+    {
+      "type": "timeseries",
+      "title": "LLM 비용 (최근 24시간, 달러)",
+      "description": "토큰 수 × application.yml 의 단가다 — 실제 청구액이 아니다. 하루 상한은 llm.budget.daily-cost-micro-usd(#1680).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shadowfit-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 79
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (provider, use) (increase(shadowfit_llm_cost_usd_total{application=\"shadowfit\"}[24h]))",
+          "legendFormat": "{{provider}} {{use}}"
+        }
+      ],
+      "id": 108
+    },
+    {
+      "type": "timeseries",
+      "title": "LLM 호출 결과 (최근 1시간)",
+      "description": "budget 은 하루 상한에 닿아 부르지 않은 것이다. transport-error 는 다시 시도하고 rejected 는 템플릿으로 내려간다.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shadowfit-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 79
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (provider, outcome) (increase(shadowfit_llm_call_total{application=\"shadowfit\"}[1h]))",
+          "legendFormat": "{{provider}} {{outcome}}"
+        }
+      ],
+      "id": 109
+    },
+    {
+      "type": "timeseries",
+      "title": "LLM 응답 시간 (제공자별)",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shadowfit-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 79
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "shadowfit_llm_latency_seconds{application=\"shadowfit\", quantile=\"0.5\"}",
+          "legendFormat": "{{provider}} p50"
+        },
+        {
+          "refId": "B",
+          "expr": "shadowfit_llm_latency_seconds{application=\"shadowfit\", quantile=\"0.95\"}",
+          "legendFormat": "{{provider}} p95"
+        }
+      ],
+      "id": 110
     }
   ]
 }
