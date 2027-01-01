@@ -58,7 +58,11 @@ export const queryKeys = {
   /** 운동 기록에서 파생된 조회 전체(캘린더·일별) 무효화용 접두 — 기록이 바뀌면 이 아래를 전부 낡은 것으로 본다 */
   reportAll: ['report'] as const,
   groupDetail: (groupId: number) => ['group', groupId, 'detail'] as const,
-  /** 모임 전체(상세 포함) 무효화용 접두 */
+  /** 모임 안 멤버 운동 현황 */
+  groupStatuses: (groupId: number) => ['group', groupId, 'statuses'] as const,
+  /** 모임 피드에서 지금까지 불러온 글(첫 페이지 + «더 보기») */
+  groupFeed: (groupId: number) => ['group', groupId, 'feed'] as const,
+  /** 모임 전체(상세·현황·피드 포함) 무효화용 접두 */
   groupAll: ['group'] as const,
   /** 내가 속한 모임 목록 — `group` 접두를 쓰지 않는다: 모임 상세를 무효화할 때 떠 있는 목록까지 받지 않게 */
   myGroups: ['groups', 'mine'] as const,
