@@ -145,6 +145,7 @@
 - [ipv6-support.md](./ipv6-support.md) — IPv6 만 있는 망 지원: 변환에 맡길지 서버도 IPv6 를 받을지, 열면 깨지는 요청 제한 (보류 — 가 추천, 시험 망 확인 전)
 - [external-integration-candidates.md](./external-integration-candidates.md) — 외부 통합 후보 비교(OAuth2/S3/푸시/결제/검색) (닫음 — S3·푸시 채택, OAuth2·결제·검색 보류)
 - [hash-function-selection.md](./hash-function-selection.md) — 해시·체크섬 함수: 목적별 분류와 고르는 방법 (확정 — 참고용)
+- [pii-column-encryption.md](./pii-column-encryption.md) — 키·몸무게 컬럼 암호화(이메일은 제외): 방식과 배포 순서 (진행중 — 3단계 중 1단계 구현)
 - [app-usage-events.md](./app-usage-events.md) — 앱에서 어디까지 하다 그만두는지: 이벤트 9개, 우리 서버와 외부 도구 비교, 끊김·중복 처리 (확정 — 선택 동의한 회원만, 우리 서버에 90일, #1452)
 - [oauth-implementation-considerations.md](./oauth-implementation-considerations.md) — OAuth2 소셜 로그인 (확정 2026-12-30 — 구글·카카오, 비밀번호 확인 후 연결, §9)
 - [token-lifecycle.md](./token-lifecycle.md) — 토큰 수명 설계: #135·#137·#136 (확정 — 1인 1세션·재사용 탐지·블랙리스트 제거·access 30분, 구현 완료)

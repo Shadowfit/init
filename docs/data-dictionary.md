@@ -2,7 +2,7 @@
 
 <!-- 손으로 고치지 않는다. 설명은 data-dictionary.json 에서 고치고 `python .github/scripts/data_dictionary.py` 로 다시 만든다. -->
 
-`V71` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 45개, 컬럼 377개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
+`V71` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 45개, 컬럼 379개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
 
 ## 관계도
 
@@ -288,6 +288,8 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 | `suspended_until` | datetime | O |  | 인덱스 | 정지가 풀리는 시각. NULL = 정지된 적 없음, 과거 = 만료, 아주 먼 미래 = 영구 정지 |
 | `credentials_changed_at` | datetime | O |  |  | 비밀번호를 마지막으로 바꾼 시각. 이보다 먼저 발급한 토큰은 거절. NULL = 바꾼 적 없음 |
 | `workout_level_changed_at` | datetime | O |  |  | 운동 수준을 마지막으로 바꾸거나 지운 시각. 추천은 이보다 먼저 시작한 세션의 난이도를 잇지 않음. NULL = 바꾼 적 없음 |
+| `height_enc` | varchar(100) | O |  |  | height 의 암호문(AES-256-GCM, v1: 접두). 지금은 쓰기만 한다 |
+| `weight_enc` | varchar(100) | O |  |  | weight 의 암호문(AES-256-GCM, v1: 접두). 지금은 쓰기만 한다 |
 
 ## 운동
 
