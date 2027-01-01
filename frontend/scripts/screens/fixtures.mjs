@@ -54,6 +54,7 @@ const FULL = {
   '/invitations/mine': [],
   '/notifications/unread-count': { count: 2 },
   '/inquiries/unread-count': { count: 0 },
+  '/record-questions': { enabled: false }, // 기본은 꺼짐
   '/notices': [{ id: 1, title: '점검 안내', content: '새벽에 잠시 멈춰요.', pinned: true, publishedAt: `${day(10)}T09:00:00` }],
   '/reports/session/7': report,
   '/reports/session/7/verdict-reports': [],
