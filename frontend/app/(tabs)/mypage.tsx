@@ -34,7 +34,7 @@ import { memberService } from '@/services/memberService';
 import { consentService } from '@/services/consentService';
 import { preferenceService } from '@/services/preferenceService';
 import type { TtsPreference } from '@/types/preference';
-import { COMMUNITY_ENABLED } from '@/constants/features';
+import { COMMUNITY_ENABLED, GA4_ENABLED, GA4_NOTICE } from '@/constants/features';
 import { inquiryService } from '@/services/inquiryService';
 import { noticeService } from '@/services/noticeService';
 import { hasNewNotice } from '@/lib/noticeSeen';
@@ -347,7 +347,7 @@ export default function MyPageScreen() {
                   <View style={styles.usageLabel}>
                     <Text style={styles.ttsTitle}>이용 기록 수집</Text>
                     <Text style={styles.ttsDesc}>
-                      운동 화면에서 어느 단계까지 했는지 기록해 시작 과정을 고치는 데만 써요. 끄면 지금까지 모은 기록을 지우고, 운동은 똑같이 할 수 있어요.
+                      운동 화면에서 어느 단계까지 했는지 기록해 시작 과정을 고치는 데만 써요. 끄면 지금까지 모은 기록을 지우고, 운동은 똑같이 할 수 있어요.{GA4_ENABLED ? GA4_NOTICE : ''}
                     </Text>
                   </View>
                 </View>
