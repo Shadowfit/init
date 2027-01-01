@@ -21,7 +21,7 @@ done
 DB_HOST=127.0.0.1 DB_PORT="$db_port" DB_USERNAME=root DB_PASSWORD=latency FLYWAY_USERNAME=root FLYWAY_PASSWORD=latency \
 JWT_SECRET=latency-only-secret-latency-only-secret-latency-only-secret-0000 JWT_EXPIRATION_TIME=7200 \
 INTERNAL_API_TOKEN=latency-internal-token HEALTH_DATA_KEY="$(openssl rand -base64 32)" AUTH_RATE_LIMIT_ENABLED=false \
-SERVER_PORT="$port" MANAGEMENT_SERVER_PORT="$mgmt" \
+SERVER_PORT="$port" MANAGEMENT_SERVER_PORT="$mgmt" SPRING_GRPC_SERVER_PORT="$((port + 1000))" \
 FEED_PHOTO_DIR="$work/photos" REFERENCE_VIDEO_DIR="$work/videos" \
   nohup java -Xms1g -Xmx1g -Duser.timezone=Asia/Seoul -jar "$jar" > "$work/app.log" 2>&1 &
 
