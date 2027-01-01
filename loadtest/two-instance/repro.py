@@ -20,7 +20,9 @@ RESULT = {}
 def sql(q):
     r = subprocess.run(["docker", "exec", "shadowfit-mysql", "sh", "-c",
                         f'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" shadowfit -N -e "{q}"'],
-                       capture_output=True, text=True, check=True)
+                       capture_output=True, text=True)
+    if r.returncode:
+        raise RuntimeError(r.stderr.strip()[-300:])
     return r.stdout.strip()
 
 
@@ -29,7 +31,7 @@ async def user(http, name):
     r = await http.post(f"{A}/member/signup", json={"username": name, "email": email, "password": PW,
                                                      "sex": "MALE", "birthDate": "2000-01-01"})
     r.raise_for_status()
-    uid = int(sql(f"SELECT id FROM member WHERE email='{email}'"))
+    uid = int(sql(f"SELECT id FROM users WHERE email='{email}'"))
     return {"email": email, "id": uid, **await login(http, email)}
 
 
@@ -90,17 +92,17 @@ async def group_tests(http):
     await asyncio.sleep(1)
     (await http.delete(f"{B}/groups/{gid}/members/me", headers=m1["auth"])).raise_for_status()
     await asyncio.sleep(3)
-    stay_a.got.clear()
+    stay_a.got.clear(); on_a.got.clear()
     (await http.post(f"{A}/groups/join", json={"inviteCode": code}, headers=m2["auth"])).raise_for_status()
     await asyncio.sleep(3)
     report("4_leave_disconnect", stay_b.closed, not stay_a.closed and "MEMBER_JOINED" in stay_a.types(),
            {"left_via": "B", "socket_B_closed": stay_b.closed, "socket_A_closed": stay_a.closed,
-            "socket_A_received_after_leave": stay_a.types()})
+            "socket_A_received_after_leave": stay_a.types(), "owner_socket_A_received": on_a.types()})
 
 
 async def trainer_test(http):
     trainer, athlete = await user(http, "trainer"), None
-    sql(f"UPDATE member SET role='TRAINER' WHERE id={trainer['id']}")
+    sql(f"UPDATE users SET role='TRAINER' WHERE id={trainer['id']}")
     trainer.update(await login(http, trainer["email"]))
     athlete = await open_session(http, A, f"tr{int(time.time()) % 100000}")
     uid = int(sql(f"SELECT member_id FROM exercise_sessions WHERE id={athlete['id']}"))
@@ -147,7 +149,7 @@ async def login_limit_test(http):
 
 async def cache_test(http):
     admin = await user(http, "cacheadmin")
-    sql(f"UPDATE member SET role='ADMIN' WHERE id={admin['id']}")
+    sql(f"UPDATE users SET role='ADMIN' WHERE id={admin['id']}")
     admin.update(await login(http, admin["email"]))
 
     async def start(base, name):
@@ -171,6 +173,7 @@ async def cache_test(http):
 async def main():
     async with httpx.AsyncClient(timeout=30) as http:
         for test in (group_tests, trainer_test, login_limit_test, cache_test):
+            await asyncio.sleep(65)  # 서버의 IP당 분당 60회 제한에 앞 항목이 섞이지 않게
             try:
                 await test(http)
             except Exception as e:  # 한 항목이 깨져도 나머지는 본다

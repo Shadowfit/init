@@ -1,0 +1,4 @@
+좌표 198장 / 한 바퀴 13.2초 @ 15fps
+{"sessions": 0, "wall_sec": 1.0, "cpu_cores": {"shadowfit-iso-ai": 0.0, "shadowfit-iso-backend": 0.0, "shadowfit-iso-mysql": 0.0, "shadowfit-iso-ai-nginx": 0.0}, "mem_mib_end": {"shadowfit-iso-ai": 0.0, "shadowfit-iso-backend": 0.0, "shadowfit-iso-mysql": 0.0, "shadowfit-iso-ai-nginx": 0.0}, "cpu_cores_total": 0.0}
+DRIVE-START 1798810671.7456439
+{"sessions": 33, "wall_sec": 120.5, "requests_ok": 11880, "errors": 0, "error_samples": [], "reps_completed": 1485, "skipped": {}, "latency_ms": {"p50": 9.6, "p95": 205.6, "p99": 293.6, "mean": 52.6}, "cpu_cores": {"shadowfit-iso-ai": 0.0, "shadowfit-iso-backend": 0.0, "shadowfit-iso-mysql": 0.0, "shadowfit-iso-ai-nginx": 0.0}, "cpu_cores_total": 0.0, "mem_mib_end": {"shadowfit-iso-ai": 0.0, "shadowfit-iso-backend": 0.0, "shadowfit-iso-mysql": 0.0, "shadowfit-iso-ai-nginx": 0.0}}
