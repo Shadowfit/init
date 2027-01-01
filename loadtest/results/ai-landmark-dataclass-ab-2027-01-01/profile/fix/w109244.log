@@ -1,0 +1,4 @@
+py-spy> Sampling process 100 times a second for 90 seconds. Press Control-C to exit.
+
+py-spy> Wrote raw flamegraph data to '/home/ec2-user/prof/fix/w109244.txt'. Samples: 2844 Errors: 590
+py-spy> You can use the flamegraph.pl script from https://github.com/brendangregg/flamegraph to generate a SVG
