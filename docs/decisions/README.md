@@ -162,7 +162,7 @@
 - [rpo-rto-targets.md](./rpo-rto-targets.md) — RPO·RTO 목표 정하기 (확정 — 백업+binlog는 서버 밖에 저장, 리플리카 보류, 반동기 미채택, 목표 RTO 확정. 반출 주기는 60초로 정했다가 운영에서 5분으로 적용(binlog-shipping.md))
 - [reverse-proxy-and-tls.md](./reverse-proxy-and-tls.md) — 리버스 프록시·TLS 종료: nginx를 넣어야 하나 (확정 — 앞단 Caddy로 구현, 본문은 배포 서버가 없던 때의 검토)
 - [failure-bottleneck-checks.md](./failure-bottleneck-checks.md) — 장애·병목 상황 점검: 탈퇴 삭제·로그인 몰림·멈춘 AI 워커의 결과와 남은 10가지 (진행중 — 3개 확인, 로그인 동시 2개는 사용자 미확정)
-- [server-image.md](./server-image.md) — 서버 이미지를 미리 만들 것인가: 줄어드는 시간은 최대 58초, GitHub에서 받는 파일만 S3에도 두기를 추천 (보류 — 사용자 결정 대기)
+- [server-image.md](./server-image.md) — 서버 이미지를 미리 만들 것인가: EC2에서 재 보니 서버 준비가 약 62초 줄어듦, GitHub에서 받는 파일만 S3에도 두기를 추천 (보류 — 사용자 결정 대기)
 - [image-sbom-provenance.md](./image-sbom-provenance.md) — 이미지의 출처 기록과 패키지 목록(SBOM): 출처 기록은 이미 남고 SBOM은 만들지 않기를 추천 (보류 — 사용자 결정 대기)
 - [minimum-app-version.md](./minimum-app-version.md) — 최소 앱 버전 확인: 너무 오래된 앱에 업데이트 안내 (확정 — 서버 파일·버전 문자열·강제만, 구현. 운영·실기기 미확인)
 
