@@ -45,6 +45,7 @@ jest.mock('@/services/appEventService', () => ({ appEventService: { send: (b: un
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import ExerciseScreen from '@/app/(tabs)/exercise';
+import { pressStop } from '@/testing/pressStop';
 import { APP_EVENTS_KEY, resetAppEventsForTest, setUsageAgreed } from '@/lib/appEvents';
 import { needsCameraCheck } from '@/lib/cameraCheckStore';
 import { HEALTH_NOTICE_KEY } from '@/lib/healthNotice';
@@ -118,7 +119,7 @@ it('세션을 시작하면 세션 번호가 남고, 운동이 끝난 뒤에 보�
   await waitFor(() => expect(screen.getByLabelText('운동 종료')).toBeTruthy());
   expect(await recorded()).toEqual(['exercise_opened:1', 'start_pressed:1', 'session_started:7']);
   expect(mockSend).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByLabelText('운동 종료'));
+  await pressStop(mockAlert);
   await waitFor(() => expect(mockSend).toHaveBeenCalledTimes(1));
   expect(await recorded()).toEqual(['exercise_opened:1', 'start_pressed:1', 'session_started:7']);
 });
@@ -132,7 +133,7 @@ it('이벤트 주소가 500 을 주고 저장소가 고장 나도 운동은 시�
   await render(<ExerciseScreen />);
   await fireEvent.press(screen.getByLabelText('운동 시작'));
   await waitFor(() => expect(screen.getByLabelText('운동 종료')).toBeTruthy());
-  await fireEvent.press(screen.getByLabelText('운동 종료'));
+  await pressStop(mockAlert);
   await waitFor(() => expect(svc.endSession).toHaveBeenCalledWith(7));
   await waitFor(() => expect(screen.getByLabelText('운동 시작')).toBeTruthy());
   expect(mockAlert).not.toHaveBeenCalled();
