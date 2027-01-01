@@ -112,11 +112,11 @@ jobs:
       # 커밋본을 import 한다 — 원본만 고치고 재생성을 빠뜨리면 «테스트는 옛 계약, 이미지는 새 계약»
       # 이 된다. 예전 proto-sync-check.yml(두 .proto 의 diff)이 하던 역할을 이 검사가 잇는다.
       # 생성 결과가 grpcio-tools 버전에 묶이므로 requirements.txt 가 그 버전을 고정한다.
-      - name: Check committed protobuf stubs match proto/
+      - name: Check committed gRPC stubs match proto/
         working-directory: ai-server
         run: |
           bash ./scripts/gen_proto.sh
-          if ! git diff --exit-code -- exercise_pb2.py; then
+          if ! git diff --exit-code -- exercise_pb2.py exercise_pb2_grpc.py; then
             echo "::error::ai-server/exercise_pb2*.py 가 proto/exercise.proto 와 다릅니다 — cd ai-server && ./scripts/gen_proto.sh 로 재생성해서 커밋하세요."
             exit 1
           fi

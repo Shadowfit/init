@@ -299,6 +299,7 @@
 ## P2: 서비스 규모를 키울 때
 
 - **다중 인스턴스**: AI 서버 어피니티 라우팅 방식 미결정, 인메모리 rate limiter·WebSocket 레지스트리가 단일 인스턴스 전제(`FixedWindowCounter.java:22`, `GroupSocketRegistry.java:21-22`), nginx map이 워커 0~9만 지원
+- **백엔드 2대(배포 겹침 구간 포함)** 🔶: 실시간 전달·그룹 연결 끊기·시도 제한·로컬 캐시가 서버마다 따로입니다(2027-01-01 코드로만 확인, [`spring-two-instances.md`](../decisions/spring-two-instances.md))
 - **전송 구간 암호화**: gRPC 평문(`ExerciseAnalysisService.java:116`, `ai-server/app/grpc/server.py:93`), DB `useSSL=false`(`application.yml:43`). 같은 도커 네트워크 안이면 허용 가능한 선택일 수 있으나 결정을 문서로 남길 것
 - gRPC reflection 기본 ON(`application.yml:159`), CORS `*`(`WebConfig.java:84`, `ai-server/config.py:108`), AI `DEBUG` 기본 True(`config.py:7`)
 - 가입 입력 검증(이메일 형식·비밀번호 정책·username 길이)이 `@NotBlank`뿐(`MemberRequestDto.java`), 앱도 6자 이상만 확인(`login.tsx:210`)
@@ -350,6 +351,8 @@
 **갱신 (2027-01-01) 추가분.** ❓ 2026-12-31 EC2 에서 135세션 p95 가 약 520ms 였습니다(c7i.xlarge, 프로파일을 켠 1판). 12-17 의 175ms 보다 나쁜데 원인은 확인하지 않았습니다. 🔶 #1703 의 `Landmark` 일괄 생성은 서버에서 효과를 확인하지 못했습니다([12-31 프로파일](../../loadtest/results/ai-cpu-profile-2026-12-31/README.md)).
 
 **갱신 (2027-01-01) 추가분.** 🔶 기준 영상 추출이 도는 동안 운동 판정 p95 가 약 300~500ms 까지 올라갑니다(c7i.xlarge·126세션, #1476). AI 메모리는 최고 611MiB 로 한도 1,024MiB 안이었습니다. ❓ 추출 성공 경로의 메모리는 재지 않았습니다. 상세는 [`ai-load-budget.md` §9](../decisions/ai-load-budget.md).
+
+**갱신 (2027-01-02) 추가분.** ✅ 탈퇴 회원의 좌표를 지우는 동안 다른 회원의 저장이 최대 34.7초 밀리던 것을 0.38초로 줄였습니다(#1361). ✅ 로그인이 초당 20건을 넘으면 운동 저장과 조회가 밀려, 비밀번호 계산을 동시에 2개로 막았습니다(#1360, PR #1755. 값은 사용자 미확정). ❓ 운영 서버에서는 재지 않았습니다. 남은 점검 10가지와 상세는 [`failure-bottleneck-checks.md`](../decisions/failure-bottleneck-checks.md).
 
 - 앱·서버·테스트를 **실행하지 않았습니다.** 테스트 개수(AI 약 279개, 백엔드 `@Test` 1,136개)는 grep 집계이고 통과 여부는 미확인
 - AI 서버가 업로드 프레임을 디스크에 저장하는지(grep에선 없었으나 전수 조사 아님), EAS 빌드 산출물의 실제 권한 문구, 릴리스 빌드의 라우팅 가드·실기기 성능

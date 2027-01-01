@@ -113,7 +113,7 @@ epoch        cpu_pct  load_ai_pct  ghz_pct  load1
 
 ## 6. 원문
 
-`coresidency.tsv`(8행 + `loader_cpus` 열) · `ghz.tsv`(p50/p95/p99) · `side.tsv` ·
+`coresidency.tsv`(8행 + `loader_cpus` 열) · `ghz.tsv`(p50/p95/p99) · `side.tsv.gz` ·
 `caps.tsv`(12행) · **`probe_rtt.tsv`(8행 — 1차엔 헤더뿐이었다)** · `loader_*.tsv`(8판) ·
 `probe_req_*.tsv` · `req_*.tsv` · `stats_*.tsv` · `run_all.log`.
 
