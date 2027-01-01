@@ -47,7 +47,7 @@ export function reportHtml(r: SessionReportResponse, fb: SessionFeedbackSummary 
       }${lines.map((l) => `<p>${esc(l)}</p>`).join('')}`).join('')
     : '';
   const feedback = fb && fb.totalCount > 0
-    ? `<h2>자세 교정 알림 · 총 ${fb.totalCount}회</h2><table><tr><th>종류</th><th>횟수</th><th>평균 · 최저 싱크로율</th></tr>${fb.byType
+    ? `<h2>자세 교정 알림 · 총 ${fb.totalCount}회</h2><table><tr><th>종류</th><th>횟수</th><th>알림 순간 평균 · 최저 싱크로율</th></tr>${fb.byType
         .map((b) => `<tr><td>${esc(FEEDBACK_TYPE_LABEL[b.feedbackType] ?? b.feedbackType)}</td><td>${b.count}회</td><td class="n">${Number(b.avgSyncRate).toFixed(1)}% · ${Number(b.minSyncRate).toFixed(1)}%</td></tr>`)
         .join('')}</table>`
     : '';

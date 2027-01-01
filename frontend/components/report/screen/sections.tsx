@@ -262,7 +262,7 @@ export function FeedbackSection({ summary, sessionId, hasScore }: {
           </View>
           {hasScore && (
             <Text style={styles.feedbackBucketStat}>
-              평균 싱크로율 {Number(bucket.avgSyncRate).toFixed(1)}%
+              알림 순간 평균 싱크로율 {Number(bucket.avgSyncRate).toFixed(1)}%
               {'  '}·{'  '}최저 {Number(bucket.minSyncRate).toFixed(1)}%
             </Text>
           )}
