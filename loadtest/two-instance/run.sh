@@ -29,6 +29,9 @@ DB_PASSWORD=$DBPW
 JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')
 INTERNAL_API_TOKEN=$(R)
 MYSQL_EXPORTER_PASSWORD=$(R)
+AI_CPU_LIMIT=2
+BACKEND_CPU_LIMIT=2
+BACKEND_MEM_LIMIT=1536m
 ENV
 mkdir -p backend/data/feed-photos backend/data/reference-videos; chmod 777 backend/data/*
 DC="docker compose -f docker-compose.yml -f loadtest/two-instance/compose.override.yml"
