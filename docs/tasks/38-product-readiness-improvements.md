@@ -347,6 +347,8 @@
 
 **갱신 (2026-12-31) 추가분.** ✅ Spring↔AI HTTP 전환(ADR-0015) 뒤 장애 주입을 1판씩 돌려 데이터 유실은 보지 못했습니다(완료 콜백이 끊긴 채 끝나는 경우는 ❓). 🔶 끝난 세션의 자동 재부착이 아웃박스 `FAILED` 로 남아 헛알람이 날 수 있습니다([#1710](https://github.com/Shadowfit/init/issues/1710)). 근거: [`grpc-vs-webclient.md`](../decisions/grpc-vs-webclient.md) §9-3.
 
+**갱신 (2027-01-01) 추가분.** ❓ 2026-12-31 EC2 에서 135세션 p95 가 약 520ms 였습니다(c7i.xlarge, 프로파일을 켠 1판). 12-17 의 175ms 보다 나쁜데 원인은 확인하지 않았습니다. 🔶 #1703 의 `Landmark` 일괄 생성은 서버에서 효과를 확인하지 못했습니다([12-31 프로파일](../../loadtest/results/ai-cpu-profile-2026-12-31/README.md)).
+
 - 앱·서버·테스트를 **실행하지 않았습니다.** 테스트 개수(AI 약 279개, 백엔드 `@Test` 1,136개)는 grep 집계이고 통과 여부는 미확인
 - AI 서버가 업로드 프레임을 디스크에 저장하는지(grep에선 없었으나 전수 조사 아님), EAS 빌드 산출물의 실제 권한 문구, 릴리스 빌드의 라우팅 가드·실기기 성능
 - GitHub 브랜치 보호·Secrets 설정, prod compose의 healthcheck·리소스 제한, `cd-backend.yml` 전체
