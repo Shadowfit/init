@@ -291,7 +291,7 @@
 | # | 항목 | 근거 |
 |---|---|---|
 | G1 | 프로덕션 배포 구성 없음(정적 호스팅·`/api` 라우팅·compose 서비스 0). 빌드가 `frontend/` 소스에 의존 | `admin-web/src/api.ts:57`, `components/MannequinReferenceModal.tsx:2` |
-| G2 | 토큰이 localStorage(XSS 노출), CSP 미확인 | `admin-web/src/api.ts:59-85` |
+| G2 | 🔶 토큰이 localStorage(XSS 노출). CSP는 2027-01-02에 **기록만** 하는 헤더(Report-Only)를 넣음. 아직 막지는 않음: 3D 시범의 인라인 스크립트를 따로 뗀 뒤 막기로 바꿈 | `admin-web/src/api.ts`, `admin-web/Caddyfile` |
 | G3 | 회원 정지·권한 변경, 공지·QnA 관리, 신고 처리, 감사 로그 없음 | `admin-web/src/App.tsx:352-359` |
 
 ---
