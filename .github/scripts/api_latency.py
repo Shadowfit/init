@@ -162,6 +162,23 @@ def seed_sql(heavy_id: int, today: date) -> str:
 
 # ── 요청 ─────────────────────────────────────────────────────────────────
 
+class Refused(SystemExit):
+    """요청이 오류로 끝났다. 잡지 않으면 측정이 멈춘다."""
+
+
+def has(api: "Api", warm) -> bool:
+    """몸을 풀면서 이 커밋에 그 API 가 있는지 본다. 이전 커밋에 없던 API 는 견줄 것이 없을 뿐 오류가 아니다.
+    여기서 멈추면 기준 커밋이 앞으로 못 나가 매주 같은 곳에서 멈춘다. 지금 커밋에서 안 되면 오류다."""
+    try:
+        warm()
+        return True
+    except Refused as e:
+        if api.side == "head":
+            raise
+        print(f"비교 안 함: {e}")
+        return False
+
+
 class Api:
     def __init__(self, side: str, port: int):
         self.side, self.conn, self.token = side, http.client.HTTPConnection("127.0.0.1", port, timeout=30), ""
@@ -176,7 +193,7 @@ class Api:
         raw = r.read()
         ms = (time.perf_counter() - t0) * 1000
         if r.status not in (200, 201):   # 오류 응답은 빨라서 «좋아졌다» 로 보인다 — 바로 멈춘다
-            raise SystemExit(f"{self.side} {method} {path}: HTTP {r.status} {raw[:300].decode(errors='replace')}")
+            raise Refused(f"{self.side} {method} {path}: HTTP {r.status} {raw[:300].decode(errors='replace')}")
         return ms, raw
 
     def login(self) -> None:
@@ -245,30 +262,26 @@ def save(api: Api, sids: list[int]) -> tuple[list[float], list[float]]:
 def measure(apis: dict[str, Api], heavy_id: int, today: date) -> dict:
     result: dict = {}
     for name, path in reads(heavy_id, today).items():
-        row = result[name] = {s: {} for s in SIDES}
-        ms: dict[str, list[float]] = {s: [] for s in SIDES}
-        for s in SIDES:
-            for _ in range(WARMUP):
-                apis[s].call("GET", path)
+        sides = [s for s in SIDES if has(apis[s], lambda: [apis[s].call("GET", path) for _ in range(WARMUP)])]
+        row = result[name] = {s: {"ms": []} for s in sides}
         for r in range(ROUNDS):
-            for s in (SIDES if r % 2 == 0 else SIDES[::-1]):   # 늘 같은 쪽이 먼저면 그쪽만 손해를 본다
-                ms[s] += [apis[s].call("GET", path)[0] for _ in range(PER_ROUND)]
-        for s in SIDES:
+            for s in (sides if r % 2 == 0 else sides[::-1]):   # 늘 같은 쪽이 먼저면 그쪽만 손해를 본다
+                row[s]["ms"] += [apis[s].call("GET", path)[0] for _ in range(PER_ROUND)]
+        for s in sides:
             mysql(s, RESET)
             for _ in range(COUNTED):
                 apis[s].call("GET", path)
-            row[s] = {"ms": ms[s], "sql": per_request(mysql(s, DIGESTS), COUNTED)}
+            row[s]["sql"] = per_request(mysql(s, DIGESTS), COUNTED)
 
     first_saver = heavy_id + 1 + CREW + OTHERS
-    rows = {name: {s: {"ms": []} for s in SIDES} for name in SAVE}
-    for s in SIDES:
-        save(apis[s], open_sessions(s, first_saver, WARMUP))
+    sides = [s for s in SIDES if has(apis[s], lambda: save(apis[s], open_sessions(s, first_saver, WARMUP)))]
+    rows = {name: {s: {"ms": []} for s in sides} for name in SAVE}
     for r in range(ROUNDS):
-        for s in (SIDES if r % 2 == 0 else SIDES[::-1]):
+        for s in (sides if r % 2 == 0 else sides[::-1]):
             got = save(apis[s], open_sessions(s, first_saver, PER_ROUND))
             for name, ms_list in zip(SAVE, got):
                 rows[name][s]["ms"] += ms_list
-    for s in SIDES:   # 둘을 나눠 세려고 좌표를 전부 보낸 뒤 완료를 보낸다
+    for s in sides:   # 둘을 나눠 세려고 좌표를 전부 보낸 뒤 완료를 보낸다
         bodies = [save_bodies(sid) for sid in open_sessions(s, first_saver, COUNTED)]
         mysql(s, RESET)
         for batches, _ in bodies:
@@ -280,6 +293,8 @@ def measure(apis: dict[str, Api], heavy_id: int, today: date) -> dict:
             apis[s].call("POST", "/internal/ai/complete", done, PROTO, TOKEN)
         rows[SAVE[1]][s]["sql"] = per_request(mysql(s, DIGESTS), COUNTED)
     result.update(rows)
+    if not any("base" in row for row in result.values()):
+        raise SystemExit("이전 커밋에서 잰 API 가 하나도 없다 — 비교가 아니다")
     return result
 
 
@@ -290,11 +305,26 @@ def summary(side: dict) -> tuple[int, float, float]:
     return round(sum(c for c, _ in sql)), round(sum(r for _, r in sql), 1), round(statistics.median(side["ms"]), 2)
 
 
-def more_queries(row: dict) -> list[str]:
-    """head 에서 늘어난 문장. 값이 지워진 형태(digest)라 공개 이슈에 실어도 된다."""
-    base, head = row["base"]["sql"], row["head"]["sql"]
-    up = [(c - base.get(t, [0, 0])[0], t) for t, (c, _) in head.items()]
-    return [f"요청당 +{d:g}번: `{t[:200]}`" for d, t in sorted(up, reverse=True) if d >= 0.5][:3]
+def by_shape(side: dict) -> dict[str, tuple[float, float]]:
+    """조회 문장에서 열 목록을 뗀다. 표에 열이 하나 늘면 같은 조회가 새 문장으로 보이고, 이슈에서는 열만 보이다 잘린다."""
+    out: dict[str, tuple[float, float]] = {}
+    for text, (count, rows) in side["sql"].items():
+        at = text.find(" FROM ")
+        shape = "SELECT …" + text[at:] if text.startswith("SELECT") and at > 0 else text
+        c, r = out.get(shape, (0, 0))
+        out[shape] = (c + count, r + rows)
+    return out
+
+
+def worse_statements(row: dict) -> list[str]:
+    """head 에서 횟수나 읽은 행이 늘어난 문장. 값이 지워진 형태(digest)라 공개 이슈에 실어도 된다."""
+    base = by_shape(row["base"])
+    up = []
+    for text, (c, r) in by_shape(row["head"]).items():
+        bc, br = base.get(text, (0, 0))
+        if c - bc >= 0.5 or r - br >= ROWS_MIN:
+            up.append((c - bc, r - br, f"{bc:g} → {c:g}번, {br:g} → {r:g}행: `{text.replace('`', '')[:300]}`"))
+    return [line for *_, line in sorted(up, reverse=True)[:3]]
 
 
 def judge(row: dict) -> list[str]:
@@ -314,11 +344,15 @@ def report(result: dict, commits: list[str], base: str, head: str) -> tuple[str,
              "| API | 쿼리 수 | 읽은 행 | 시간(ms) | 판정 |", "|---|---:|---:|---:|---|"]
     bad, detail = [], []
     for name, row in result.items():
+        if "base" not in row:
+            hq, hr, ht = summary(row["head"])
+            lines.append(f"| {name} | {hq} | {hr:g} | {ht} | ⚪ 비교 안 함(이전 커밋에서 안 됨) |")
+            continue
         (bq, br, bt), (hq, hr, ht) = summary(row["base"]), summary(row["head"])
         why = judge(row)
         if why:
             bad.append(name)
-            detail += [f"- **{name}**: {', '.join(why)}", *(f"  - {t}" for t in more_queries(row))]
+            detail += [f"- **{name}**: {', '.join(why)}", *(f"  - {t}" for t in worse_statements(row))]
         ratio = ht / bt if bt else 0
         lines.append(f"| {name} | {bq} → {hq} | {br:g} → {hr:g} | {bt} → {ht} ({ratio:.2f}배) | {'🔴 ' + ', '.join(why) if why else '✅'} |")
     if bad:

@@ -27,7 +27,14 @@ class Judge(unittest.TestCase):
     def test_one_more_query(self):
         row = {"base": side({SESSIONS: [1, 30]}), "head": side({SESSIONS: [1, 30], SETS: [20, 3]})}
         self.assertEqual(a.judge(row), ["쿼리 수"])
-        self.assertIn("+20번", a.more_queries(row)[0])
+        self.assertEqual(len(a.worse_statements(row)), 1)
+        self.assertIn("0 → 20번", a.worse_statements(row)[0])
+
+    def test_added_column_is_not_a_new_query(self):
+        """첫 main 비교에서 표에 열이 늘었을 뿐인 조회가 «+1번» 으로 나왔다."""
+        row = {"base": side({"SELECT `id` FROM `users` WHERE `id` = ?": [1, 3]}),
+               "head": side({"SELECT `id` , `goal` FROM `users` WHERE `id` = ?": [1, 40]})}
+        self.assertEqual(a.worse_statements(row), ["1 → 1번, 3 → 40행: `SELECT … FROM users WHERE id = ?`"])
 
     def test_rows_need_both_ratio_and_amount(self):
         base = side({SESSIONS: [1, 10]})
@@ -52,6 +59,22 @@ class Report(unittest.TestCase):
         self.assertEqual(bad, ["홈"])
         for part in ("1 → 3", "30 → 90", "abc1234", "`aaaaaaaa` → `bbbbbbbb`"):
             self.assertIn(part, text)
+
+    def test_api_missing_in_base_is_shown_but_not_bad(self):
+        text, bad = a.report({"새 API": {"head": side({SESSIONS: [3, 90]})}}, [], "a" * 40, "b" * 40)
+        self.assertEqual(bad, [])
+        self.assertIn("비교 안 함", text)
+
+
+class Has(unittest.TestCase):
+    def refuse(self):
+        raise a.Refused("HTTP 404")
+
+    def test_base_may_lack_an_api_but_head_may_not(self):
+        self.assertFalse(a.has(a.Api("base", 1), self.refuse))
+        self.assertTrue(a.has(a.Api("base", 1), lambda: None))
+        with self.assertRaises(SystemExit):
+            a.has(a.Api("head", 1), self.refuse)
 
 
 class Seed(unittest.TestCase):
