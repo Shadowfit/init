@@ -11,7 +11,7 @@ export const LEGAL_DRAFTS: Record<LegalDocument, LegalBlock[]> = {
     },
     {
       "type": "text",
-      "text": "이 약관은 ShadowFit(이하 «서비스»)이 제공하는 AI 자세 분석 운동 코칭 서비스의 이용 조건과 절차, 운영자와 이용자의 권리와 의무를 정합니다. 운영자: [미정: 운영자 명칭·연락처]"
+      "text": "이 약관은 Shadowpose(이하 «서비스»)가 제공하는 AI 자세 분석 운동 코칭 서비스의 이용 조건과 절차, 운영자와 이용자의 권리와 의무를 정합니다. 운영자: [미정: 운영자 명칭·연락처]"
     },
     {
       "type": "heading",
@@ -161,7 +161,7 @@ export const LEGAL_DRAFTS: Record<LegalDocument, LegalBlock[]> = {
   "privacy": [
     {
       "type": "text",
-      "text": "ShadowFit(이하 «서비스»)은 이용자의 개인정보를 다음과 같이 처리합니다."
+      "text": "Shadowpose(이하 «서비스»)는 이용자의 개인정보를 다음과 같이 처리합니다."
     },
     {
       "type": "heading",

@@ -214,7 +214,7 @@ export default function InquiryScreen() {
                 <Text style={styles.body}>{i.content}</Text>
                 {i.answer && (
                   <View style={styles.answer}>
-                    <Text style={styles.meta}>ShadowFit 답변 · {formatFeedTime(i.answeredAt ?? '')}</Text>
+                    <Text style={styles.meta}>Shadowpose 답변 · {formatFeedTime(i.answeredAt ?? '')}</Text>
                     <Text style={styles.body}>{i.answer}</Text>
                   </View>
                 )}
