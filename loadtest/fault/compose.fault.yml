@@ -20,13 +20,13 @@ services:
       - "127.0.0.1:19190:9090"
     environment:
       DB_HOST: mysql
-      AI_SERVER_BASE_URL: http://fault-proxy:8000
+      AI_SERVER_HOST: fault-proxy
       AUTH_RATE_LIMIT_ENABLED: "false"
 
   shadowfit-ai:
     container_name: shadowfit-fault-ai
     environment:
-      BACKEND_HTTP_URL: http://fault-proxy:8080
+      BACKEND_GRPC_ADDRESS: fault-proxy:6565
       # 운영 compose 와 같게 — 못 보낸 결과를 파일로 남긴다.
       AI_SPOOL_DIR: /var/spool/shadowfit-ai
     volumes:

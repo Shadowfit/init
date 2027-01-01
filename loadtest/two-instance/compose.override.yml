@@ -1,0 +1,21 @@
+# 백엔드 2대 재현용. docker-compose.yml 위에 겹친다. A=8080, B=8081.
+# AI 콜백은 서비스 이름 shadowfit-backend(=A)로만 간다.
+services:
+  shadowfit-backend:
+    image: sf-backend:repro
+  shadowfit-backend2:
+    extends:
+      file: docker-compose.yml
+      service: shadowfit-backend
+    image: sf-backend:repro
+    container_name: shadowfit-backend2
+    ports: !override
+      - "8081:8080"
+    volumes:
+      - ./backend/data/feed-photos:/data/feed-photos
+      - ./backend/data/reference-videos:/data/reference-videos
+    depends_on:
+      shadowfit-backend:
+        condition: service_started
+    networks:
+      - shadowfit-net

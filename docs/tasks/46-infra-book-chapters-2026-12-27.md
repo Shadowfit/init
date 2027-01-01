@@ -23,7 +23,7 @@
 | 『리눅스 커널 이야기』 5장 swap, 메모리 증설의 포인트 | 스왑 2GB와 알람(1절 2번) | 스왑이 없으면 12판 모두 서버 전체가 96~165초 멈췄고, 2GB를 켠 6판은 멈추지 않음. 메모리를 한 번 쓰고 다시 건드리지 않는 유리한 조건이었으므로 계속 새는 상황까지 막는다는 뜻은 아님 |
 | 『유닉스·리눅스 시스템 관리 핸드북』 28.8 보안 모니터링, 27.12 사이트가 공격당했을 때 | 감사 기록(1절 3번) | 기록할 범위와 보존 기간은 정하지 않음 |
 | 『데이터 중심 애플리케이션 설계』 2판 8.2.3 갱신 유실 방지, 8.2.4 쓰기 쏠림과 허상 효과 | `READ_COMMITTED`로 낮춘 곳에서 동시 요청이 규칙을 깨지 않는지 점검 | `ExerciseAnalysisService`, `PoseDataService`, `GroupFeedService` 세 곳. 낮춘 이유는 [#276 문서](../decisions/r276-lock-root-cause-fix.md)에 있음. 문제가 발견된 것은 아님 |
-| 『리눅스 커널 이야기』 7.8 keepalive, 7.10 nginx upstream에서 발생하는 TIME_WAIT | AI 앞단 nginx가 연결을 재사용하는지 재고, 필요하면 설정 | `nginx-ai/default.conf`에 `keepalive` 설정이 없음. 실제로 문제가 되는지는 재지 않음 |
+| 『리눅스 커널 이야기』 7.8 keepalive, 7.10 nginx upstream에서 발생하는 TIME_WAIT | AI 앞단 nginx가 연결을 재사용하는지 재고, 필요하면 설정 | `nginx-ai/default.conf`에 `keepalive` 설정이 없음. 2027-01-01 측정: 초당 480 연결로 TIME_WAIT 상한에 닿아도 실패 0이라 [지금은 고칠 이유 없음](../../loadtest/results/ops-lab-e28-conn-limits-2027-01-01/README.md) |
 | 『Real MySQL 8.0』 2권 11.7.6 인덱스 변경, 18.7.5 미사용 인덱스, 18.7.6 중복 인덱스 | 인덱스를 숨겨 보고 안전하게 지우기 | [#1223](https://github.com/Shadowfit/init/issues/1223). 미사용 인덱스 조회는 주간 보고에 이미 있음 |
 | 『사이트 신뢰성 엔지니어링』 15장 Postmortem Culture, 부록 D | 실제 사고 1건을 장애 회고 문서로 쓰기 | 사고 한 건을 다룬 회고 문서를 찾지 못함. «배포마다 MySQL이 다시 만들어지던 문제»를 소재로 제안 |
 | 『Systems Performance』 9장 Disks, 『리눅스 커널 이야기』 10장 dirty page | 부하 중 서버 전체가 함께 멈춘 원인 찾기 | [#603](https://github.com/Shadowfit/init/issues/603). 디스크 크레딧 소진은 아직 의심 단계 |

@@ -226,7 +226,7 @@ Session session = sessionRepository.findByIdAndMemberId(sessionId, currentMember
 
 ## 4. 백엔드·AI 내부 호출 에러
 
-백엔드와 AI 서버 사이의 HTTP 호출은 실패하면 `X-Rpc-Status` 헤더에 상태 이름을 싣습니다. 이름은 gRPC 상태 코드와 같습니다. AI 서버는 잠시 후 성공할 수 있는 상태 코드만 다시 시도합니다.
+백엔드와 AI 서버 사이의 gRPC 호출은 실패하면 gRPC 상태 코드를 돌려줍니다. AI 서버는 잠시 후 성공할 수 있는 상태 코드만 다시 시도합니다.
 
 | 상황 | 상태 | 재시도 |
 |---|---|:---:|
@@ -240,7 +240,7 @@ Session session = sessionRepository.findByIdAndMemberId(sessionId, currentMember
 | 요청한 쪽이 이미 취소함 | `CANCELLED` | |
 | 그 밖의 서버 오류 | `INTERNAL` | |
 
-변환 규칙은 [`AiCallbackService.java`](../backend/src/main/java/com/shadowfit/service/exercise/AiCallbackService.java)에 있습니다.
+변환 규칙은 [`ExerciseGrpcService.java`](../backend/src/main/java/com/shadowfit/service/exercise/ExerciseGrpcService.java)에 있습니다.
 
 ## 5. 남은 일
 

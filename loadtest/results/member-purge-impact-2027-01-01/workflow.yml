@@ -1,0 +1,19 @@
+# 측정에 쓴 임시 워크플로. 다시 재려면 .github/workflows/ 로 옮긴다.
+name: 임시 — 탈퇴 삭제 영향
+on:
+  push:
+    branches: [tmp/purge-impact]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{ sessions: 1, rounds: 5 }, { sessions: 27, rounds: 5 }, { sessions: 130, rounds: 5 }]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo pip install --break-system-packages -q pymysql cryptography
+      - run: sudo python3 -u loadtest/results/member-purge-impact-2027-01-01/measure.py ${{ matrix.sessions }} ${{ matrix.rounds }}

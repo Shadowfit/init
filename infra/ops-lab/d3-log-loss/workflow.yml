@@ -1,0 +1,19 @@
+# CloudWatch 로 가는 길이 막힐 때의 로그 유실 (#1216). 다시 돌리려면 .github/workflows/ 에 복사하고 브랜치 이름을 맞춰 푸시한다.
+name: log-loss
+on:
+  push:
+    branches: [tmp/log-loss]
+permissions: { contents: read }
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { mode: [drop, refuse], block: [30, 150] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: 도커 데몬에 가짜 자격 증명을 준다
+        run: |
+          sudo mkdir -p /etc/systemd/system/docker.service.d
+          printf '[Service]\nEnvironment=AWS_ACCESS_KEY_ID=lab AWS_SECRET_ACCESS_KEY=lab\n' | sudo tee /etc/systemd/system/docker.service.d/lab.conf
+          sudo systemctl daemon-reload && sudo systemctl restart docker && docker version --format '{{.Server.Version}}'
+      - run: python3 -u infra/ops-lab/d3-log-loss/run.py ${{ matrix.mode }} ${{ matrix.block }}

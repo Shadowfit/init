@@ -597,6 +597,8 @@ EOF
 else
   log "실패 — 로그 마지막 줄:"
   docker logs --tail 40 shadowfit-backend 2>&1 || true
+  # 마이그레이션이 실패하면 컨테이너가 다시 뜨면서 마지막 줄이 «실패한 기록이 있다» 로만 채워진다. 처음 실패한 SQL 을 따로 보인다(#1219).
+  docker logs shadowfit-backend 2>&1 | grep -m 6 -E '^(SQL State|Error Code|Message|Location|Line|Statement) +:' || true
   if [ -n "$CUR_BACKEND_TAG" ] && [ -n "$CUR_AI_TAG" ]; then
     log "직전 태그로 롤백: backend=$CUR_BACKEND_TAG ai=$CUR_AI_TAG admin-web=${CUR_ADMIN_TAG:-없음}"
     if rollout "$CUR_BACKEND_TAG" "$CUR_AI_TAG" "$CUR_ADMIN_TAG"; then

@@ -296,3 +296,6 @@ IP와 스킴을 위조**할 수 있습니다. 즉 **켜 두는 쪽이 안 켜는
 - 2027-01-01: 앞단에서 앱 API 의 JSON 응답을 gzip 으로 압축합니다. 코칭 스트림(SSE) 때문에 `api.` 전체에서 꺼 두었던
   것을 JSON 에만 켰습니다. 진행은 사용자 승인이고, «gzip 하나, 1KiB 이상만» 은 Claude 선택(사용자 미확정)입니다.
   [측정](../../loadtest/results/api-json-compression-2027-01-01/README.md): 큰 응답이 50~93% 줄었습니다.
+- 2027-01-02: Caddy 대신 nginx 하나로 합치는 안을 쟀습니다([측정](../../loadtest/results/ops-lab-e28-conn-limits-2027-01-01/README.md)). 같은 메모리에서 nginx 가 더 버티고,
+  인증서 자동 발급·관리자 페이지·안내 페이지도 옮겨집니다. 지금 구조의 첫 한계는 Caddy 메모리 상한 128MB(연결 약 1,500개)입니다.
+  🔶 **미결정:** ㄱ. Caddy 상한을 256MB 로 · ㄴ. 여기에 `worker_connections` 4096 · ㄷ. nginx 하나로. Claude 추천은 지금 ㄱ, 나중에 ㄷ 입니다.

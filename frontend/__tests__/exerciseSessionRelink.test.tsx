@@ -130,6 +130,23 @@ describe('세션 도중 워커 재시작', () => {
     expect(mockReattach).not.toHaveBeenCalled();
   });
 
+  it('쓰던 워커가 없어져 502 만 오면 재부착으로 새 워커 번호를 받아 이어 센다 (#1559)', async () => {
+    jest.useFakeTimers();
+    await startWorkout();
+    await run(1000);
+    mockDetectFrames.mockImplementation((_body: unknown, worker: number) =>
+      worker === 2 ? Promise.resolve(OK(3)) : Promise.reject({ response: { status: 502 } }));
+    mockReattach.mockResolvedValue({ data: { ...REATTACHED.data, aiWorkerIndex: 2 } });
+    await run(8000);
+    expect(mockReattach).not.toHaveBeenCalled(); // 재시작이면 이 안에 풀린다
+    await run(8000);
+
+    expect(mockReattach).toHaveBeenCalledTimes(1);
+    expect(mockDetectFrames.mock.calls.at(-1)?.[1]).toBe(2);
+    expect(screen.queryByText('운동 세션 연결 끊김')).toBeNull();
+    expect(screen.getByLabelText('운동 종료')).toBeTruthy();
+  });
+
   it('재부착을 해도 안 풀리면 몇 번 뒤에 «연결 끊김» 으로 멈춘다', async () => {
     jest.useFakeTimers();
     mockDetectFrames.mockResolvedValue(LOST);

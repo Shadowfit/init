@@ -1,0 +1,22 @@
+# 백엔드 → AI gRPC 의 답만 늦추는 중계(A4 의 proxy.py). 8585 → AI 0, 8586 → AI 1. 코드는 rig.sh 가 configmap 으로 넣는다.
+apiVersion: v1
+kind: Service
+metadata: { name: ai-slow, namespace: shadowfit }
+spec: { selector: { app: ai-slow }, ports: [{ name: a, port: 8585 }, { name: b, port: 8586 }] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ai-slow, namespace: shadowfit }
+spec:
+  selector: { matchLabels: { app: ai-slow } }
+  template:
+    metadata: { labels: { app: ai-slow } }
+    spec:
+      nodeSelector: { lab: ai }
+      containers:
+        - name: p
+          image: shadowfit-lab/ai:dev
+          imagePullPolicy: Never
+          command: ["python", "/code/proxy.py"]
+          volumeMounts: [{ name: code, mountPath: /code }, { name: ctl, mountPath: /ctl }]
+      volumes: [{ name: code, configMap: { name: ai-slow } }, { name: ctl, emptyDir: {} }]

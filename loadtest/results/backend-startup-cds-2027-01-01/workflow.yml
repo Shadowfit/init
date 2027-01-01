@@ -1,0 +1,29 @@
+# 측정에 쓴 임시 워크플로. 다시 재려면 .github/workflows/ 로 옮긴다.
+name: 임시 — 백엔드 기동 시간
+on:
+  push:
+    branches: [tmp/startup-cds]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          docker build -q -t app:cds -f backend/Dockerfile . || docker build --progress=plain -t app:cds -f backend/Dockerfile . 2>&1 | grep -v Skipping | tail -150 | cut -c1-600
+          docker image inspect app:cds >/dev/null
+          python3 - <<'PY'
+          import re
+          s = open("backend/Dockerfile").read()
+          s = s.replace("COPY --from=cds /app/app.jsa ./\n", "").replace("-XX:SharedArchiveFile=app.jsa ", "")
+          open("backend/Dockerfile.base", "w").write(s)
+          PY
+          docker build -q -t app:base -f backend/Dockerfile.base .
+      - run: |
+          docker network create m
+          image="$(grep -om1 'mysql:8[^ ]*@sha256:[0-9a-f]*' docker-compose.prod.yml)"
+          docker run -d --name db --network m -e MYSQL_ROOT_PASSWORD=latency -e MYSQL_DATABASE=shadowfit "$image" --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+          for _ in $(seq 60); do docker exec -e MYSQL_PWD=latency db mysqladmin ping -h127.0.0.1 -uroot --silent && break; sleep 2; done
+      - run: python3 -u loadtest/results/backend-startup-cds-2027-01-01/measure.py

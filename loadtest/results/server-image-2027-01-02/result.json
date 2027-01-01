@@ -1,0 +1,287 @@
+{
+ "type": "t3.medium",
+ "commit": "d30287f0d1bf694642379236a507dc8e931efaa4",
+ "started": "2027-01-02T02:31:09+0900",
+ "base": "al2023-ami-2023.12.20261219.0-kernel-6.1-x86_64",
+ "builder": {
+  "arm": "builder",
+  "marks": {
+   "script_start": {
+    "sec": 32.5,
+    "up": 9.76
+   },
+   "docker_done": {
+    "sec": 102.8,
+    "up": 78.79
+   },
+   "compose_done": {
+    "sec": 103.9,
+    "up": 79.89
+   },
+   "tools_ready": {
+    "sec": 103.9,
+    "up": 79.9
+   },
+   "machine": {
+    "sec": 104.5,
+    "up": 80.52,
+    "note": "c7583d40d175"
+   },
+   "ready": {
+    "sec": 104.5,
+    "up": 80.53
+   },
+   "clean_start": {
+    "sec": 104.5,
+    "up": 80.53
+   },
+   "left": {
+    "sec": 105.7,
+    "up": 81.71,
+    "note": "hostkeys=0,authkeys=0,machineid=0,opt=0,dockerlogin=0,history=0,bigfiles_log=0"
+   },
+   "cleaned": {
+    "sec": 105.8,
+    "up": 81.81
+   }
+  },
+  "ok": true
+ },
+ "image_sec": 112.2,
+ "runs": [
+  {
+   "arm": "now-1",
+   "marks": {
+    "script_start": {
+     "sec": 24.1,
+     "up": 8.83
+    },
+    "docker_done": {
+     "sec": 90.8,
+     "up": 73.97
+    },
+    "compose_done": {
+     "sec": 94.5,
+     "up": 77.59
+    },
+    "tools_ready": {
+     "sec": 94.5,
+     "up": 77.6
+    },
+    "machine": {
+     "sec": 95.1,
+     "up": 78.23,
+     "note": "e73d7ebc83ac"
+    },
+    "ready": {
+     "sec": 95.1,
+     "up": 78.24
+    }
+   },
+   "ok": true
+  },
+  {
+   "arm": "now-2",
+   "marks": {
+    "script_start": {
+     "sec": 33.4,
+     "up": 9.02
+    },
+    "docker_done": {
+     "sec": 99.4,
+     "up": 73.74
+    },
+    "compose_done": {
+     "sec": 100.9,
+     "up": 75.17
+    },
+    "tools_ready": {
+     "sec": 100.9,
+     "up": 75.18
+    },
+    "machine": {
+     "sec": 101.5,
+     "up": 75.77,
+     "note": "0dd14ba60ba5"
+    },
+    "ready": {
+     "sec": 101.5,
+     "up": 75.78
+    }
+   },
+   "ok": true
+  },
+  {
+   "arm": "now-3",
+   "marks": {
+    "script_start": {
+     "sec": 28.9,
+     "up": 8.99
+    },
+    "docker_done": {
+     "sec": 95.8,
+     "up": 74.49
+    },
+    "compose_done": {
+     "sec": 96.6,
+     "up": 75.31
+    },
+    "tools_ready": {
+     "sec": 96.6,
+     "up": 75.33
+    },
+    "machine": {
+     "sec": 97.3,
+     "up": 75.94,
+     "note": "68c40c0537a1"
+    },
+    "ready": {
+     "sec": 97.3,
+     "up": 75.95
+    }
+   },
+   "ok": true
+  },
+  {
+   "arm": "now-blocked",
+   "marks": {
+    "script_start": {
+     "sec": 30.6,
+     "up": 9.13
+    },
+    "failed": {
+     "sec": 752.5,
+     "up": 731.05
+    }
+   },
+   "ok": false
+  },
+  {
+   "arm": "image-1",
+   "marks": {
+    "script_start": {
+     "sec": 29.5,
+     "up": 13.76
+    },
+    "docker_done": {
+     "sec": 38.5,
+     "up": 21.48
+    },
+    "compose_done": {
+     "sec": 45.9,
+     "up": 28.86
+    },
+    "tools_ready": {
+     "sec": 45.9,
+     "up": 28.87
+    },
+    "machine": {
+     "sec": 46.5,
+     "up": 29.46,
+     "note": "9b206aa76ea5"
+    },
+    "ready": {
+     "sec": 46.5,
+     "up": 29.46
+    }
+   },
+   "ok": true
+  },
+  {
+   "arm": "image-2",
+   "marks": {
+    "script_start": {
+     "sec": 25.7,
+     "up": 10.65
+    },
+    "docker_done": {
+     "sec": 27.6,
+     "up": 12.59
+    },
+    "compose_done": {
+     "sec": 35.1,
+     "up": 20.14
+    },
+    "tools_ready": {
+     "sec": 35.2,
+     "up": 20.15
+    },
+    "machine": {
+     "sec": 35.7,
+     "up": 20.74,
+     "note": "6f1d440f4f64"
+    },
+    "ready": {
+     "sec": 35.7,
+     "up": 20.74
+    }
+   },
+   "ok": true
+  },
+  {
+   "arm": "image-3",
+   "marks": {
+    "script_start": {
+     "sec": 23.0,
+     "up": 10.12
+    },
+    "docker_done": {
+     "sec": 23.8,
+     "up": 10.84,
+     "note": "'"
+    },
+    "compose_done": {
+     "sec": 26.1,
+     "up": 13.2
+    },
+    "tools_ready": {
+     "sec": 26.1,
+     "up": 13.21
+    },
+    "machine": {
+     "sec": 26.7,
+     "up": 13.81,
+     "note": "b6a296ecdb04'"
+    },
+    "ready": {
+     "sec": 26.7,
+     "up": 13.81
+    }
+   },
+   "ok": true
+  },
+  {
+   "arm": "image-blocked",
+   "marks": {
+    "script_start": {
+     "sec": 25.1,
+     "up": 10.46
+    },
+    "docker_done": {
+     "sec": 27.2,
+     "up": 12.6
+    },
+    "compose_done": {
+     "sec": 30.9,
+     "up": 14.8,
+     "note": "'"
+    },
+    "tools_ready": {
+     "sec": 30.9,
+     "up": 14.81
+    },
+    "machine": {
+     "sec": 31.5,
+     "up": 15.39,
+     "note": "96b71c6d5864"
+    },
+    "ready": {
+     "sec": 31.5,
+     "up": 15.4
+    }
+   },
+   "ok": true
+  }
+ ],
+ "left": []
+}

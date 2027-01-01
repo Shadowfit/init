@@ -1,0 +1,10 @@
+services:
+  edge:
+    image: nginx:1.31.11-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
+    cap_add: [CHOWN, SETGID, SETUID]
+    tmpfs: ["/var/cache/nginx:size=128m", "/run:size=1m"]
+    volumes: !override
+      - /root/e28/one/nginx.conf:/etc/nginx/nginx.conf:ro
+      - /root/e28/one/one.conf:/etc/nginx/conf.d/default.conf:ro
+      - /root/e28/one/tls:/tls:ro
+    networks: [front, internal-ai]

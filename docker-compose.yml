@@ -82,6 +82,7 @@ services:
     restart: unless-stopped
     ports:
       - "8080:8080"
+      - "6565:6565"
       # 관리 포트(9090) — **dev 에서만** 호스트에 연다.
       # docker-compose.prod.yml 에는 이 매핑이 없다. 그게 포트를 분리한 이유 자체다
       # (외부에 지표를 안 내보낸다, application.yml [6]).
@@ -128,6 +129,7 @@ services:
       # 필수 여부는 AI 서비스 쪽 같은 키에 걸어 뒀다 (#430 주석 참고).
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN}
       AI_SERVER_HOST: shadowfit-ai
+      AI_SERVER_GRPC_PORT: 8585
       # AI 채널 풀 크기 — shadowfit-ai 의 AI_WORKER_COUNT 와 같은 값이어야 한다(ai-channel-pool-hardening.md).
       # 소스는 여기 하나(${AI_WORKER_COUNT}) 뿐이고, 아래 shadowfit-ai 서비스도 같은 변수를 읽는다.
       AI_CHANNEL_POOL_SIZE: ${AI_WORKER_COUNT:-3}
@@ -184,6 +186,7 @@ services:
       # ip-per-window(60/분) 한도에 걸려 세션 60개를 넘는 트라이얼이 전부 setup_fail로
       # 죽는다 — coresidency 라운드에서만 false로 꺼서 우회한다.
       AUTH_RATE_LIMIT_ENABLED: ${AUTH_RATE_LIMIT_ENABLED:-true}
+      CONCURRENT_REQUESTS_PER_IP: ${CONCURRENT_REQUESTS_PER_IP:-50}   # 한 IP 가 동시에 처리시키는 요청 수 (#1218). 0 이면 끈다
       # 비밀번호 재설정 메일(SMTP) — 비어 있으면 재설정 요청이 503 이고 나머지는 그대로 돈다(docs/tasks/41-password-reset.md).
       MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-587}
@@ -229,6 +232,9 @@ services:
       - "8000"
       - "8001"
       - "8002"
+      - "8585"
+      - "8586"
+      - "8587"
     # 메모리 한도 — 옆 컨테이너를 굶기지 않는 상한(#212).
     #
     # 한도가 없으면 AI 가 무한정 커질 수 있고, 호스트가 바닥나면 커널 OOM killer 가
@@ -303,7 +309,12 @@ services:
     healthcheck:
       # 워커 0(8000)만 보던 것을 AI_WORKER_COUNT 만큼 전부 확인하도록 확장 (#580).
       # 워커가 안 죽고 행(hang)에 걸린 경우 이전에는 워커 0만 응답하면 계속 healthy 였다.
-      test: ["CMD", "python", "-c", "import os,urllib.request; [urllib.request.urlopen(f'http://localhost:{8000+i}/health', timeout=2) for i in range(int(os.environ.get('AI_WORKER_COUNT', 3)))]"]
+      # Python 대신 bash 로 묻는 이유는 docker-compose.prod.yml 의 같은 자리에 적었다. 두 파일의 명령은 같아야 한다.
+      test:
+        - CMD
+        - bash
+        - -c
+        - 'for ((i=0; i<$${AI_WORKER_COUNT:-3}; i++)); do exec 3<>/dev/tcp/127.0.0.1/$$((8000+i)) || exit 1; printf "GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3; read -r -t 2 l <&3 || exit 1; [[ $$l == *" 200 "* ]] || exit 1; exec 3>&-; done'
       interval: 10s
       timeout: 15s # 워커별 순차 체크(최대 9개 x 2s)를 덮도록 5s에서 상향
       retries: 5

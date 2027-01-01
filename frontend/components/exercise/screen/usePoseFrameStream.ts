@@ -156,10 +156,11 @@ export function usePoseFrameStream({
     if (generation === ctx.current.generation) {
       live.setAiError(true);
       lostFrames.current += batch.frames.length;
+      if (linkGrace.current.onSendFailed(e?.response?.status, Date.now())) relink();
     }
     devWarn('[ai pose/frames] status=', e?.response?.status, e?.message,
       `attempts=${result.attempts} lost=${lostFrames.current}`);
-  }, [apply, live, modelVariant]);
+  }, [apply, live, modelVariant, relink]);
 
   // 한 번에 한 묶음씩 보내고, 그 사이 쌓인 게 있으면 이어서 보낸다(자기 자신을 다시 부르지 않고 돈다 — useCallback 안에서
   // 만드는 중인 자기 자신을 부르면 그 렌더의 함수에 묶인다).
