@@ -304,7 +304,12 @@ services:
     healthcheck:
       # 워커 0(8000)만 보던 것을 AI_WORKER_COUNT 만큼 전부 확인하도록 확장 (#580).
       # 워커가 안 죽고 행(hang)에 걸린 경우 이전에는 워커 0만 응답하면 계속 healthy 였다.
-      test: ["CMD", "python", "-c", "import os,urllib.request; [urllib.request.urlopen(f'http://localhost:{8000+i}/health', timeout=2) for i in range(int(os.environ.get('AI_WORKER_COUNT', 3)))]"]
+      # Python 대신 bash 로 묻는 이유는 docker-compose.prod.yml 의 같은 자리에 적었다. 두 파일의 명령은 같아야 한다.
+      test:
+        - CMD
+        - bash
+        - -c
+        - 'for ((i=0; i<$${AI_WORKER_COUNT:-3}; i++)); do exec 3<>/dev/tcp/127.0.0.1/$$((8000+i)) || exit 1; printf "GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3; read -r -t 2 l <&3 || exit 1; [[ $$l == *" 200 "* ]] || exit 1; exec 3>&-; done'
       interval: 10s
       timeout: 15s # 워커별 순차 체크(최대 9개 x 2s)를 덮도록 5s에서 상향
       retries: 5

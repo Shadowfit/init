@@ -343,7 +343,13 @@ services:
     healthcheck:
       # 워커 0(8000)만 보던 것을 AI_WORKER_COUNT 만큼 전부 확인한다 — dev(docker-compose.yml, #580)와 같다.
       # entrypoint.sh 가 죽은 워커만 다시 띄우므로(D5), 워커 0 만 보면 다른 워커가 못 뜨는 상태가 healthy 로 숨는다(#430).
-      test: ["CMD", "python", "-c", "import os,urllib.request; [urllib.request.urlopen(f'http://localhost:{8000+i}/health', timeout=2) for i in range(int(os.environ.get('AI_WORKER_COUNT', 3)))]"]
+      # Python 을 새로 띄워 묻지 않고 bash 로 직접 묻는다 — 10초마다 띄우는 Python 이 40명 부하에서 서버 CPU 의 약 7% 를 썼다
+      # (loadtest/results/ops-lab-e27-cpu-profile-2027-01-01). 보는 것은 같다: 워커마다 2초 안에 200 인가(503·응답 없음은 실패).
+      test:
+        - CMD
+        - bash
+        - -c
+        - 'for ((i=0; i<$${AI_WORKER_COUNT:-3}; i++)); do exec 3<>/dev/tcp/127.0.0.1/$$((8000+i)) || exit 1; printf "GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3; read -r -t 2 l <&3 || exit 1; [[ $$l == *" 200 "* ]] || exit 1; exec 3>&-; done'
       interval: 10s
       timeout: 5s
       retries: 5
