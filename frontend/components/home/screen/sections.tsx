@@ -73,25 +73,6 @@ export function HomeHeader() {
   );
 }
 
-export function StatCard({ Icon, value, label, highlight }: {
-  Icon: LucideIcon;
-  value: string;
-  label: string;
-  highlight?: boolean;
-}) {
-  return (
-    <Card style={[styles.statCard, highlight && styles.statCardHighlight]} accessible accessibilityLabel={`${label} ${value === '-' ? '기록 없음' : value}`}>
-      <Icon
-        size={20}
-        color={highlight ? COLORS.emphasis : COLORS.textSecondary}
-        strokeWidth={2}
-      />
-      <Text style={[styles.statValue, highlight && styles.statValueHighlight]}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </Card>
-  );
-}
-
 /** 내 모임 친구 운동 현황 — GET /friends (오늘 완료 → 진행 중 → 기록 없음 순) */
 export function FriendsSection() {
   const router = useRouter();

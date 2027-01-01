@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import Card from '@/components/ui/Card';
+import ListRow from '@/components/ui/ListRow';
 import { useAuthStore } from '@/stores/authStore';
 import { queryClient, queryKeys, STALE } from '@/lib/queryClient';
 import { useFocusQuery } from '@/lib/useFocusQuery';
@@ -384,20 +385,15 @@ export default function MyPageScreen() {
           { Icon: FileText, label: '개인정보 처리방침', onPress: () => { void openLegalDocument('privacy'); } },
           ...(hasHealthInfo ? [{ Icon: HeartPulse, label: '건강정보 동의 거두기', onPress: handleWithdrawHealth }] : []),
         ] as { Icon: LucideIcon; label: string; badge?: string; onPress: () => void }[]).map(({ Icon, label, badge, onPress }) => (
-          <Card
+          <ListRow
             key={label}
             style={styles.menuItem}
-            activeOpacity={0.7}
+            Icon={Icon}
+            title={label}
+            badge={badge}
             onPress={onPress}
             accessibilityLabel={badge ? `${label}, ${badge}` : label}
-          >
-            <View style={styles.menuLeft}>
-              <Icon size={18} color={COLORS.decor} strokeWidth={2} />
-              <Text style={styles.menuText}>{label}</Text>
-              {badge && <Text style={styles.menuBadge}>{badge}</Text>}
-            </View>
-            <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
-          </Card>
+          />
         ))}
         {healthWithdrawn && !hasHealthInfo && (
           <Text style={styles.withdrawn} accessibilityLiveRegion="polite">
@@ -442,7 +438,7 @@ function InfoCard({ Icon, label, title, desc, onPress }: {
         <Text style={styles.infoTitle}>{title}</Text>
         {desc && <Text style={styles.infoDesc}>{desc}</Text>}
       </View>
-      <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
+      <ChevronRight size={16} color={COLORS.textMuted} strokeWidth={2} />
     </Card>
   );
 }
@@ -458,7 +454,7 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text },
 
-  profileCard: { flexDirection: 'row', alignItems: 'center', gap: SPACING.lg, marginHorizontal: SPACING.xxl, marginTop: SPACING.md, padding: SPACING.xl, borderRadius: RADIUS.lg },
+  profileCard: { flexDirection: 'row', alignItems: 'center', gap: SPACING.lg, marginHorizontal: SPACING.xxl, marginTop: SPACING.md, padding: SPACING.xl },
   avatar: {
     width: 56,
     height: 56,
@@ -496,7 +492,7 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   ttsSpeedLabel: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, fontWeight: '600' },
-  ttsSpeedValue: { fontSize: FONT_SIZE.sm, color: COLORS.emphasis, fontWeight: '700' },
+  ttsSpeedValue: { fontSize: FONT_SIZE.sm, color: COLORS.text, fontWeight: '700' },
   ttsSlider: { width: '100%', height: 32 },
   ttsSpeedScale: { flexDirection: 'row', justifyContent: 'space-between' },
   ttsSpeedScaleText: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted },
@@ -521,19 +517,8 @@ const styles = StyleSheet.create({
   infoTitle: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
   infoDesc: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, marginTop: 2 },
 
-  menuItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: SPACING.xxl, marginBottom: SPACING.md },
-  menuLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-  },
+  menuItem: { marginHorizontal: SPACING.xxl, marginBottom: SPACING.sm },
   withdrawn: { marginHorizontal: SPACING.xxl, marginBottom: SPACING.md, fontSize: FONT_SIZE.sm, color: COLORS.textSecondary },
-  menuBadge: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.highlight },
-  menuText: {
-    fontSize: FONT_SIZE.md,
-    fontWeight: '600',
-    color: COLORS.text,
-  },
 
   logoutBtn: {
     flexDirection: 'row',

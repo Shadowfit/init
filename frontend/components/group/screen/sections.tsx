@@ -22,9 +22,9 @@ export function GroupInfoCard({ detail, memberCount, isOwner, onShare, onRegener
       <View style={styles.badges}>
         <View style={styles.badge}><Text style={styles.badgeText}>멤버 {memberCount}명</Text></View>
         {isOwner && (
-          <View style={[styles.badge, styles.badgeOwner]}>
-            <Crown size={12} color={COLORS.onHighlight} strokeWidth={2.5} />
-            <Text style={[styles.badgeText, styles.badgeOwnerText]}>그룹장</Text>
+          <View style={styles.badge}>
+            <Crown size={12} color={COLORS.decor} strokeWidth={2.5} />
+            <Text style={styles.badgeText}>그룹장</Text>
           </View>
         )}
       </View>
@@ -74,7 +74,7 @@ export function MemberRow({ members, meId, blockedIds, onPressMember, onInvite }
             <View style={styles.memberAvatar}>
               <Text style={styles.memberAvatarText}>{m.username.slice(0, 1)}</Text>
               {m.role === 'OWNER' && (
-                <View style={styles.crown}><Crown size={10} color={COLORS.onHighlight} strokeWidth={2.5} /></View>
+                <View style={styles.crown}><Crown size={10} color={COLORS.decor} strokeWidth={2.5} /></View>
               )}
             </View>
             <Text style={styles.memberName} numberOfLines={1}>

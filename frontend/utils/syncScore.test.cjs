@@ -16,7 +16,17 @@ assert.equal(syncLevel(79.4), 'warn');
 assert.equal(syncLevel(70, { good: 70, warn: 50 }), 'good');
 assert.equal(syncLevel(49, { good: 70, warn: 50 }), 'risk');
 
-// 관리자 웹도 같은 말
+// 낮은 점수는 오류의 빨강이 아니다
+const colors = fs.readFileSync(path.join(__dirname, '..', 'constants', 'Colors.ts'), 'utf8');
+const hex = (name) => colors.match(new RegExp(`^\\s*${name}: '(#\\w{6})'`, 'm'))[1].toUpperCase();
+assert.notEqual(hex('syncLow'), hex('error'));
+
+// 깊이·보폭 등급은 경계가 달라 싱크로율의 색을 쓰지 않는다
+const sections = fs.readFileSync(path.join(__dirname, '..', 'components', 'report', 'screen', 'sections.tsx'), 'utf8');
+const axis = sections.slice(sections.indexOf('function AxisCard('), sections.indexOf('function AxisCards('));
+assert.ok(axis.length > 100 && !/COLORS\.|syncColor/.test(axis), '채점 축이 점수 색을 쓴다');
+
+// 관리자 웹도 같은 말, 같은 반올림
 const admin = fs.readFileSync(path.join(__dirname, '..', '..', 'admin-web', 'src', 'format.ts'), 'utf8');
 const line = admin.match(/export const syncLabel = .*/)?.[0] ?? '';
 assert.deepEqual([...line.matchAll(/'([^']+)'/g)].map((m) => m[1]), [SYNC_LEVEL_LABEL.good, SYNC_LEVEL_LABEL.warn, SYNC_LEVEL_LABEL.risk]);

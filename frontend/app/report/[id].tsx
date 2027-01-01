@@ -211,7 +211,7 @@ export default function ReportScreen() {
         )}
 
         {/* 요약 수치 */}
-        <Summary report={report} hasScore={hasScore} rejected={rejected} />
+        <Summary report={report} hasScore={hasScore} rejected={rejected} thresholds={thresholds} />
         {hasScore && <Text style={styles.zeroNote}>{SYNC_RATE_HELP}.</Text>}
 
         {report.totalReps === 0 && rejected === 0 && (
