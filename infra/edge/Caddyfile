@@ -95,11 +95,6 @@ api.{$SITE_DOMAIN} {
 	handle @admin {
 		respond 404
 	}
-	# AI→백엔드 콜백 — compose 네트워크 안에서만 쓴다. 내부 토큰 앞의 한 겹이다.
-	@internal path /internal /internal/* /internal;*
-	handle @internal {
-		respond 404
-	}
 	# 점검 안내(#1470). 백엔드가 꺼져도 앱이 읽게 앞단이 직접 내보낸다. 파일이 없으면 404 이고, 그것이 평소다.
 	# 쓰고 지우는 것은 infra/host/maintenance/maintenance.py. 웹 빌드도 읽게 출처를 막지 않는다(비밀이 아니다).
 	handle /service-status.json {
@@ -116,7 +111,7 @@ api.{$SITE_DOMAIN} {
 ai.{$SITE_DOMAIN} {
 	import hide_server
 	# 지표는 밖에 내보내지 않는다(문서 38 C2: nginx `location /` 가 /metrics 까지 통과시키던 문제).
-	@internal path /metrics /metrics/* /internal /internal/* /internal;*
+	@internal path /metrics /metrics/*
 	respond @internal 404
 
 	# nginx-ai/default.conf 의 client_max_body_size 21m 과 같은 값. 앞단이 더 작으면 앱의 상한이 죽은 설정이 된다.

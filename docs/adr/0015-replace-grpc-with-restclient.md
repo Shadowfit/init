@@ -1,7 +1,7 @@
 # ADR-0015: Spring↔AI 통신을 gRPC 에서 RestClient + nginx 라우팅으로 바꾼다
 
 작성일: 2026-12-30
-상태: Accepted
+상태: Superseded by ADR-0016 (구현 전)
 근거 문서: [`../decisions/grpc-vs-webclient.md`](../decisions/grpc-vs-webclient.md)
 
 ## Context
@@ -10,7 +10,7 @@ Spring 과 AI 서버는 gRPC 로 통신하고, 워커 고정 라우팅을 위해
 
 ## Decision
 
-양방향 모두 HTTP 로 바꾼다. Spring → AI 는 `RestClient` 로 `ai-nginx` 의 `X-AI-Worker` 라우팅을 쓰고, AI → Spring 콜백은 `httpx` 로 `/internal/ai/*` 를 부른다. 본문은 지금 쓰는 protobuf 메시지를 그대로 싣는다. 두 방향을 한 번에 바꾼다.
+Spring → AI 호출을 `RestClient` 로 바꾸고 `ai-nginx` 의 `X-AI-Worker` 라우팅을 쓴다. AI → Spring 콜백까지 바꿀지는 아직 정하지 않았다.
 
 ## Consequences
 
@@ -20,6 +20,9 @@ Spring 과 AI 서버는 gRPC 로 통신하고, 워커 고정 라우팅을 위해
 
 ## Alternatives considered
 
-- JSON 본문 — 형식 계약이 없어지고 AI 서버의 CPU 가 더 든다([측정](../../loadtest/results/pose-batch-encode-cpu-aws-2026-12-30/README.md)).
 - gRPC 유지 — 이미 동작하고 지연이 더 작다. 새로 설계할 때의 단순함을 택했다.
 - WebClient — 백엔드가 Spring MVC(동기)라 논블로킹 이점을 쓸 자리가 적다.
+
+## 이후 변경
+
+2027-01-01: [ADR-0016](0016-restore-grpc-between-spring-and-ai.md) 으로 대체했다.
