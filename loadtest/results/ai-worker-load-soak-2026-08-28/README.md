@@ -171,7 +171,7 @@ rig: [`../../measure_ai_worker_load_soak.sh`](../../measure_ai_worker_load_soak.
   (컨테이너 캡이 아니라 **호스트 전체** 메모리 부족으로 커널이 개입했다는 뜻) |
 | 09:44:18 | 이전 부팅 저널의 마지막 항목(새 부팅 시작 직전) |
 | 09:44:32 | SSH 복구(재부팅 요청 후 **약 1.5분** — 1차의 4.5분보다 빠름) |
-| 09:45 | 진단 로그 회수(`innodb_status_poll.log` 848KB·`backend_threaddumps.log` 6.8MB) |
+| 09:45 | 진단 로그 회수(`innodb_status_poll.log` 848KB·`backend_threaddumps.log` 6.8MB, 저장소에는 `.gz` 로 둠) |
 | 09:47 · 09:47 | 대상·부하기 인스턴스 둘 다 terminate 확인 |
 
 ### 6-3. 사고 직전 MySQL의 실제 상태 — 반증 증거
