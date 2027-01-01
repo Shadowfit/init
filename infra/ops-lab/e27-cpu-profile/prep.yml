@@ -1,0 +1,4 @@
+# 함수 이름이 보이게 하는 준비. Java 는 프레임 포인터를 남기고, Python 3.12 는 함수마다 작은 트램펄린을 둔다
+services:
+  shadowfit-backend: {environment: {JAVA_OPTS: "${LAB_JAVA_OPTS} -XX:+PreserveFramePointer"}}
+  shadowfit-ai: {environment: {PYTHONPERFSUPPORT: "1"}}

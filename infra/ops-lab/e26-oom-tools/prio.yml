@@ -1,0 +1,7 @@
+# 커널이 고르는 순서: AI → 백엔드 → DB. 값은 Claude 선택(사용자 미확정)
+services:
+  shadowfit-ai: {oom_score_adj: 500}
+  shadowfit-backend: {oom_score_adj: 0}
+  mysql: {oom_score_adj: -500}
+  ai-nginx: {oom_score_adj: -300}
+  edge: {oom_score_adj: -300}
