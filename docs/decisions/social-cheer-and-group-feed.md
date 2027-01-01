@@ -114,7 +114,7 @@ streak 계산 창(지금 100일)은 근거가 문서화돼 있지 않습니다. 
 
 > ✅ **결정(2026-09-11, 사용자 확인): C.** 읽는 양이 데이터 나이가 아니라 **답의 크기**에 비례합니다. «필요한 만큼만 읽는다». 캘린더·친구 현황·출석은 새 계산기 하나로 모으고, `/patterns/consistency`의 28일 streak는 «최근 4주 안에서의 연속»이라는 별개 정의(08-30 확인)라 **그대로 둡니다.** 구현은 셋이 아니라 둘이 되고 둘의 정의 차이(창 유무)는 여기 명시. `calculateConsecutiveDays`는 새 계산기로 대체되며 status 전부 → COMPLETED로 바뀌어 내 캘린더 `consecutiveDays` 숫자가 바뀔 수 있습니다(3-B에서 수용).
 >
-> **2027-01-01**: 친구 현황·모임 회원 현황은 N명을 N쿼리로 읽지 않고 전원을 기간 단위로 한 번에 읽습니다. 읽는 양이 답의 크기에 비례하는 것은 같습니다([`friend-status-streak-fanout-experiment-design.md`](./friend-status-streak-fanout-experiment-design.md) §10, 사용자 확인 전).
+> **2027-01-01**: 친구 현황·모임 회원 현황은 N명을 N쿼리로 읽지 않고 전원을 기간 단위로 한 번에 읽습니다. 읽는 양이 답의 크기에 비례하는 것은 같습니다([`friend-status-streak-fanout-experiment-design.md`](./friend-status-streak-fanout-experiment-design.md) §10, 사용자 확인).
 
 ### 3-C. 재촉하기·응원보내기: 저장과 전달
 

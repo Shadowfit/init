@@ -1,7 +1,7 @@
 # 친구 현황의 연속 출석(streak) 쿼리 N+1 측정 설계: `GET /friends` · `GET /groups/{id}/members/status`
 
 작성: 2026-09-15
-상태: 🛠️ **쿼리 수가 인원과 무관한 방식(후보 d)을 구현했습니다(2027-01-01, §10. ⚠️ Claude 선택, 사용자 미확정). EC2 2차 측정은 하지 않았습니다.** 로컬 1차 측정은 §9(2026-09-15)입니다. §7의 질문은 사용자 지시(«rig 만들어»)에 따라 추천대로 진행했습니다(① b 포함 · ② 로컬→EC2 · ③ N 값 그대로 · ④ Q3는 EC2 · ⑤ streak 보조 측정은 로컬). 측정 스크립트는 `loadtest/measure_friend_status_fanout.py`, 후보 b는 `AttendanceService.currentStreaks` + `attendance.streak-strategy`입니다(1차 측정 때는 기본 `per-member`, 실험할 때만 `batch`. 지금 `batch`는 후보 d이고 기본값입니다).
+상태: 🛠️ **쿼리 수가 인원과 무관한 방식(후보 d)을 구현했습니다(2027-01-01, §10. 기본값으로 켜는 것을 사용자가 확인). EC2 2차 측정은 하지 않았습니다.** 로컬 1차 측정은 §9(2026-09-15)입니다. §7의 질문은 사용자 지시(«rig 만들어»)에 따라 추천대로 진행했습니다(① b 포함 · ② 로컬→EC2 · ③ N 값 그대로 · ④ Q3는 EC2 · ⑤ streak 보조 측정은 로컬). 측정 스크립트는 `loadtest/measure_friend_status_fanout.py`, 후보 b는 `AttendanceService.currentStreaks` + `attendance.streak-strategy`입니다(1차 측정 때는 기본 `per-member`, 실험할 때만 `batch`. 지금 `batch`는 후보 d이고 기본값입니다).
 먼저 볼 문서: [`social-cheer-and-group-feed.md`](./social-cheer-and-group-feed.md) §3-B(출석·streak 정의)·§3-G(노출 항목), [`recommendation-algorithm.md`](./recommendation-algorithm.md) §10(같은 인덱스를 거꾸로 읽는 쿼리 한 번이 0.4ms), [`pool-sizing-10-20-experiment-design.md`](./pool-sizing-10-20-experiment-design.md) §3(라틴 방격·버리는 1회), [`slo-baseline.md`](./slo-baseline.md) §5-1(차이 판정 규칙)
 
 ---
@@ -211,4 +211,4 @@ i3-6100 · 같은 호스트의 docker(RTT≈0) · c=1 · 조합당 요청 200 ·
 - 2026-09-15: 시험 실행(요청 20회, 수치는 믿지 않음)의 `explain.txt`에서 §0-2의 문제를 발견해 #761을 열었습니다. §1의 «세션 표 크기» 전제를 취소하고 §4에 계정 크기 보조 측정을 추가했습니다.
 - 2026-09-15: 로컬 1차 측정(31회, 23분), §9. 기울기 1.80 ms/멤버(DB 0.93 + 그 밖 0.87), b는 기울기가 없고, a−b는 N≥30에서 반복 차이보다 큽니다. §0 표와 달리 고정 쿼리는 약 6개, 요청당 체크아웃은 약 2회였습니다.
 - 2026-09-23: #761의 후보 1을 구현했습니다. 한 명씩 조회하는 경로의 첫 페이지에서 `start_time < :before`를 뺐습니다(§0-2 갱신). 후보 b는 그대로입니다.
-- 2027-01-01: 후보 d를 구현하고 기본값으로 켰습니다(§10). 후보 b의 코드는 지웠습니다. ⚠️ Claude 선택, 사용자 미확정.
+- 2027-01-01: 후보 d를 구현하고 기본값으로 켰습니다(§10). 후보 b의 코드는 지웠습니다. 기본값으로 켠 채 PR을 올리는 것을 사용자가 확인했습니다.
