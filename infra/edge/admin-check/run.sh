@@ -45,6 +45,7 @@ api. 점 경로 차단|$A/x/../admin/members| 404
 api. 경로 매개변수 차단|$A/admin;x=1/members| 404
 api. 비슷한 이름은 통과|$A/administrator|path=/administrator
 api. 점검 안내는 백엔드를 거치지 않음|$A/service-status.json|"endsAt"
+api. 앱 최소 버전은 백엔드를 거치지 않음|$A/app-version.json|"android"
 api. 큰 JSON 은 압축|$A/big/json|Content-Encoding: gzip
 api. 실시간 스트림은 압축 안 함|$A/big/sse|!Content-Encoding
 api. 사진은 압축 안 함|$A/big/photo|!Content-Encoding

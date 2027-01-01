@@ -9,6 +9,8 @@ import { decideAuthRoute } from '@/utils/authGuard';
 import { useAuthStore } from '@/stores/authStore';
 import { useReduceMotion } from '@/utils/useReduceMotion';
 import OfflineBanner from '@/components/ui/OfflineBanner';
+import UpdateRequired from '@/components/UpdateRequired';
+import { useUpdateRequired } from '@/lib/appVersionGate';
 import { useServiceStatusWatcher } from '@/lib/serviceStatus';
 import { API_BASE_URL } from '@/services/api';
 import { ErrorBoundary as RouterErrorBoundary, type ErrorBoundaryProps } from 'expo-router';
@@ -70,6 +72,9 @@ function RootLayoutNav() {
   useServiceStatusWatcher(API_BASE_URL);
   const reduceMotion = useReduceMotion();
   const segments = useSegments();
+  const updateRequired = useUpdateRequired(API_BASE_URL);
+  // 하던 운동을 잃지 않게 운동 탭에서는 덮지 않는다. 나오면 덮는다.
+  const onExercise = (segments as string[])[1] === 'exercise';
   // 마이페이지 «정보 수정» 은 `/(onboarding)?edit=1` 로 들어온다 — 그 표시가 있을 때만 온보딩에 머문다(아래 4번).
   const { edit: onboardingEdit } = useGlobalSearchParams<{ edit?: string }>();
   const { isAuthenticated, isLoading, onboardingCompleted, consentMissing, restoreSession } =
@@ -125,6 +130,7 @@ function RootLayoutNav() {
         <Stack.Screen name="legal/[doc]" />
       </Stack>
       <OfflineBanner />
+      {updateRequired && !onExercise ? <UpdateRequired /> : null}
     </ThemeProvider>
   );
 }
