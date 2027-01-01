@@ -3,7 +3,7 @@ import { api } from '../api';
 import ActivationCard from '../components/ActivationCard';
 import DailyJobsCard from '../components/DailyJobsCard';
 import ExerciseFunnelCard from '../components/ExerciseFunnelCard';
-import { day, dt, SESSION_STATUS, toDate } from '../format';
+import { day, dt, SESSION_STATUS, syncLabel, toDate } from '../format';
 import type { CommunityStats, DailyStat, Page, SessionListItem, SessionStatus, StatsOverview } from '../types';
 import { Badge, ErrorBox, PageHead, Spinner, Sync, useLoad } from '../ui';
 
@@ -40,7 +40,7 @@ export default function Dashboard() {
         <div className="card kpi">
           <span className="label">오늘 평균 싱크로율</span>
           <span className="value">{o.todayAverageSyncRate == null ? '—' : o.todayAverageSyncRate.toFixed(1)}<small>{o.todayAverageSyncRate == null ? '' : '%'}</small></span>
-          <span className="sub">완료된 세션 기준</span>
+          <span className="sub">{o.todayAverageSyncRate == null ? '' : `${syncLabel(o.todayAverageSyncRate)} · `}완료된 세션 기준</span>
         </div>
         <div className="card kpi">
           <span className="label">활성 회원</span>

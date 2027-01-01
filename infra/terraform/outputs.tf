@@ -36,7 +36,7 @@ output "ssm_param_prefix" {
 output "derived_limits" {
   description = "호스트에 주입되는 컨테이너 한도 (variables.tf 의 근거 참고)"
   value = {
-    ai_mem_mib      = local.ai_mem_mib
+    ai_mem_mib      = var.ai_mem_mib
     backend_mem_mib = var.backend_mem_mib
   }
 }

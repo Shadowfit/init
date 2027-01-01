@@ -57,7 +57,7 @@ export default function PastWeekReport({ weekStart }: { weekStart: string }) {
       <View style={styles.statsRow}>
         <WeeklyStat Icon={CalendarDays} value={`${totals.activeDays}일`} label="운동한 날" />
         <WeeklyStat Icon={Dumbbell} value={`${totals.totalReps}회`} label={`${totals.sessions}번 운동`} />
-        <WeeklyStat Icon={Zap} value={sync == null ? '–' : `${Math.round(sync)}%`} label="평균 싱크로율" />
+        <WeeklyStat Icon={Zap} sync={sync ?? null} label="평균 싱크로율" />
       </View>
 
       {aiSummary ? (
