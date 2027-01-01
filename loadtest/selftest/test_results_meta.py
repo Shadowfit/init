@@ -38,7 +38,7 @@ class Meta(unittest.TestCase):
 
     def test_too_big(self):
         sizes = {"a.json": 1_000_001, "b.json": 1_000_000, "c.json.gz": 9_000_000}
-        self.assertEqual(results_meta.too_big(sizes, sizes.get), [("a.json", 1_000_001)])
+        self.assertEqual(r.too_big(sizes, sizes.get), [("a.json", 1_000_001)])
 
     def test_write(self):
         with tempfile.TemporaryDirectory() as d:
