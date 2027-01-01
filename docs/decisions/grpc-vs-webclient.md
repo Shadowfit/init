@@ -2,6 +2,8 @@
 
 작성일: 2026-08-26
 상태: ✅ **결정 (2026-12-30, 사용자): RestClient + nginx `X-AI-Worker` 라우팅으로 전환.** 구현 전. §2~§7 은 결정 전 분석이다(§8, [ADR-0015](../adr/0015-replace-grpc-with-restclient.md))
+> **2027-01-01에 [ADR-0016](../adr/0016-restore-grpc-between-spring-and-ai.md)이 이 결정을 대체해 Spring↔AI 는 다시 gRPC 입니다.** 아래 본문은 그 전의 기록입니다.
+
 관련 문서: [`./ai-sticky-routing.md`](./ai-sticky-routing.md)(별도 주제. AI를 여러 서버로 늘릴지, 아직 미결정) ·
 [`./ai-sticky-routing-probe.md`](./ai-sticky-routing-probe.md)(이 문서에서 인용하는 2026-08-26 측정) ·
 `project_keep_server_ai_architecture.md`(memory) · `feedback_decision_doc.md`(memory)
