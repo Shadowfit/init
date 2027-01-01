@@ -175,6 +175,8 @@ services:
       AI_CHANNEL_POOL_SIZE: ${AI_WORKER_COUNT:-3}
       # 폴백 없음 — dev compose 와 의도적으로 다르다 (위 3번)
       JWT_SECRET: ${JWT_SECRET:?운영 배포에는 필수. Base64 32바이트 이상}
+      # 키·몸무게 암호화 키. 잃으면 되살릴 수 없으므로 SSM 밖에도 한 부 보관한다(docs/19-deployment.md §2.1)
+      HEALTH_DATA_KEY: ${HEALTH_DATA_KEY:?운영 배포에는 필수. Base64 32바이트}
       # 서명 키를 바꾸는 동안만 넣는다(docs/19-deployment.md §2.2)
       JWT_SECONDARY_SECRET: ${JWT_SECONDARY_SECRET:-}
       JWT_SECONDARY_SECRET_UNTIL: ${JWT_SECONDARY_SECRET_UNTIL:-}

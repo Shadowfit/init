@@ -132,6 +132,8 @@ services:
       # 소스는 여기 하나(${AI_WORKER_COUNT}) 뿐이고, 아래 shadowfit-ai 서비스도 같은 변수를 읽는다.
       AI_CHANNEL_POOL_SIZE: ${AI_WORKER_COUNT:-3}
       JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-jwt-secret-never-use-in-prod-0000}
+      # 키·몸무게 암호화 키. 아래 기본값은 로컬 전용이다.
+      HEALTH_DATA_KEY: ${HEALTH_DATA_KEY:-ZGV2LW9ubHktaGVhbHRoLWtleS1kby1ub3QtdXNlISE=}
       JWT_SECONDARY_SECRET: ${JWT_SECONDARY_SECRET:-}
       JWT_SECONDARY_SECRET_UNTIL: ${JWT_SECONDARY_SECRET_UNTIL:-}
       # access token 수명(초). application.yml 이 ${JWT_EXPIRATION_TIME:1800} 로 읽는데
