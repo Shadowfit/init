@@ -135,6 +135,7 @@
 - [r276-retry-followup.md](./r276-retry-followup.md) — #276 재시도 후속: 남은 실험 목록에 적힌 것보다 남은 일이 적음 (진행중 — 백오프도 이미 측정돼 있음, 남은 실험은 할지 미결정)
 - [redis-adoption.md](./redis-adoption.md) — Redis를 도입할지, 도입한다면 어디에 쓸지 (닫음 — 도입하지 않음, ADR-0008 유지)
 - [redis-introduction.md](./redis-introduction.md) — Redis 도입: MySQL로 부족한지 확인 (확정 — 쓰지 않기로 결론, 면접 자료로 활용)
+- [spring-two-instances.md](./spring-two-instances.md) — Spring 을 2대로 늘리면 깨지는 곳: 실시간 전달·연결 끊기·시도 제한·캐시, 배포 겹침 구간에도 해당 (분석 — 채택 없음, 2대 실행 확인 안 함)
 
 ## 인증·계정·보안
 
