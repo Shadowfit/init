@@ -20,6 +20,7 @@
 | Expo 업데이트(`u.expo.dev`) | `EAS_PROJECT_ID` 를 넣어 만든 앱이 켜질 때 | 접속 주소(IP), 앱·OS 정보. 라이브러리가 만드는 요청이라 칸을 직접 재지는 않음 | 회원 정보를 넣는 코드 없음 | 코드만 읽음 |
 | Sentry | DSN 을 넣은 배포용 앱에서 오류가 났을 때 | 오류 종류·위치, 기기·OS·앱 버전, 요청의 메서드·상태·경로. 접속 주소(IP)는 연결 자체로 전달됨 | 이용자 식별, 요청 본문, 토큰, 이메일, 사진 | `utils/sentryScrub.test.cjs` |
 | 메일 업체 | 비밀번호 재설정을 요청할 때 | 가입한 이메일, 여섯 자리 코드 | 닉네임, 운동 기록 | `PasswordResetIntegrationTest`, `PasswordResetMailer` |
+| 구글·카카오 로그인 | 소셜 로그인할 때, 카카오 회원이 탈퇴할 때 | 앱이 제공자에게서 받은 토큰(카카오는 서버가 그 토큰으로 조회), 탈퇴 때 카카오 회원번호 | 운동 기록, 닉네임, 건강정보 | `SocialTokenVerifierTest`, `SocialAuthIntegrationTest` |
 | AWS(서울) | 항상 | 서비스 데이터 전체, 백업, 로그 | — | `infra/terraform` |
 | Google 파일 서버(`storage.googleapis.com`) | 앱이 관절 모델 파일을 처음 받을 때 | 접속 주소(IP) | 회원 정보 없음(파일 내려받기) | `lib/devicePose/model.ts` |
 | jsDelivr | **웹으로 열었을 때만** 분석 파일을 받음 | 접속 주소(IP) | 회원 정보 없음 | `PoseCameraView.web.tsx` |

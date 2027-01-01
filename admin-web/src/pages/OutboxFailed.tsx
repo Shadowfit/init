@@ -11,6 +11,7 @@ const TYPES: Record<string, { label: string; effect: string }> = {
   REATTACH_ANALYSIS: { label: '분석 재부착', effect: 'AI 에 이 세션을 다시 붙이라고 알립니다.' },
   PUSH_NOTIFICATION: { label: '푸시 알림', effect: '이 알림을 다시 보냅니다. 늦게 도착할 수 있습니다.' },
   SESSION_COMPLETED: { label: '운동 완료 피드', effect: '완료 피드 글을 다시 만듭니다(이미 있으면 건너뜁니다).' },
+  UNLINK_KAKAO: { label: '카카오 연결 해제', effect: '탈퇴 회원의 카카오 연결 해제를 다시 시도합니다.' },
   PURGE_MEMBER_DATA: { label: '탈퇴 데이터 정리', effect: '탈퇴 회원의 자세 데이터·사진 삭제를 다시 시도합니다.' },
   GENERATE_WEEKLY_REPORT: { label: '주간 리포트 생성', effect: '이미 템플릿 리포트로 대체돼 다시 보내지 않습니다.' },
 };

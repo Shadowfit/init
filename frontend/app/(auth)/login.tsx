@@ -18,10 +18,11 @@ import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import TabSwitch from '@/components/ui/TabSwitch';
 import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
-import Checkbox from '@/components/ui/Checkbox';
+import SexPicker, { type SexOption } from '@/components/auth/SexPicker';
+import SignupConsent from '@/components/auth/SignupConsent';
+import SocialLoginButtons from '@/components/auth/SocialLoginButtons';
 import { CONSENT_VERSION } from '@/constants/consent';
 import { parseBirthDate } from '@/utils/birthDate';
-import { openLegalDocument } from '@/utils/legalLinks';
 import { useAuthStore } from '@/stores/authStore';
 import {
   Mail,
@@ -85,6 +86,8 @@ export default function LoginScreen() {
           <View style={styles.formArea}>
             {activeTab === 0 ? <LoginForm /> : <SignupForm />}
           </View>
+
+          <SocialLoginButtons />
 
           {/* 개발용 바로가기 */}
           {__DEV__ && (
@@ -197,14 +200,6 @@ function LoginForm() {
 }
 
 // ─── 회원가입 폼 ──────────────────────────────────
-type SexOption = 'MALE' | 'FEMALE' | 'NONE';
-
-const SEX_OPTIONS: { key: SexOption; label: string }[] = [
-  { key: 'MALE', label: '남성' },
-  { key: 'FEMALE', label: '여성' },
-  { key: 'NONE', label: '선택안함' },
-];
-
 function SignupForm() {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -356,72 +351,17 @@ function SignupForm() {
       />
       <Text style={styles.birthDateHint}>만 14세 이상인지 확인하는 데만 쓰고 저장하지 않아요.</Text>
 
-      <Text style={styles.fieldLabel}>성별</Text>
-      <View style={styles.sexRow}>
-        {SEX_OPTIONS.map((opt) => (
-          <TouchableOpacity
-            accessibilityRole="radio"
-            accessibilityLabel={`성별 ${opt.label}`}
-            accessibilityState={{ checked: sex === opt.key }}
-            key={opt.key}
-            style={[styles.sexChip, sex === opt.key && styles.sexChipActive]}
-            onPress={() => setSex(opt.key)}
-            activeOpacity={0.7}
-          >
-            <Text
-              style={[
-                styles.sexChipLabel,
-                sex === opt.key && styles.sexChipLabelActive,
-              ]}
-            >
-              {opt.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <SexPicker value={sex} onChange={setSex} />
 
-      <View style={styles.consentBox}>
-        <Checkbox
-          checked={agreeTerms && agreePrivacy}
-          onToggle={() => {
-            const next = !(agreeTerms && agreePrivacy);
-            setAgreeTerms(next);
-            setAgreePrivacy(next);
-          }}
-          label="필수 항목에 모두 동의합니다"
-          testID="signup-consent-all"
-        />
-        <View style={styles.consentDivider} />
-        <Checkbox
-          checked={agreeTerms}
-          onToggle={() => setAgreeTerms((v) => !v)}
-          label="이용약관에 동의합니다"
-          tag="필수"
-          onView={() => openLegalDocument('terms')}
-          error={!!errors.consent}
-        />
-        <Checkbox
-          checked={agreePrivacy}
-          onToggle={() => setAgreePrivacy((v) => !v)}
-          label="개인정보 수집·이용에 동의합니다"
-          tag="필수"
-          onView={() => openLegalDocument('privacy')}
-          error={!!errors.consent}
-        />
-        {errors.consent ? <Text style={styles.consentError}>{errors.consent}</Text> : null}
-        <View style={styles.consentDivider} />
-        <Checkbox
-          checked={agreeUsage}
-          onToggle={() => setAgreeUsage((v) => !v)}
-          label="이용 기록 수집에 동의합니다"
-          tag="선택"
-          onView={() => openLegalDocument('privacy')}
-          testID="signup-consent-usage"
-        />
-        <Text style={styles.consentHint}>
-          운동 화면에서 어느 단계까지 했는지 기록해, 시작 과정의 불편한 곳을 고치는 데만 써요. 90일 뒤 지워요. 동의하지 않아도 운동은 똑같이 할 수 있고, 마이페이지에서 언제든 끌 수 있어요.
-        </Text>
-      </View>
+      <SignupConsent
+        terms={agreeTerms}
+        privacy={agreePrivacy}
+        usage={agreeUsage}
+        onTerms={setAgreeTerms}
+        onPrivacy={setAgreePrivacy}
+        onUsage={setAgreeUsage}
+        error={errors.consent}
+      />
 
       <Button
         title="회원가입"
@@ -498,66 +438,6 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZE.sm,
     color: COLORS.textSecondary,
     textDecorationLine: 'underline',
-  },
-
-  // 약관 동의
-  consentBox: {
-    marginTop: SPACING.xl,
-    padding: SPACING.md,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    backgroundColor: COLORS.surface,
-  },
-  consentDivider: {
-    height: 1,
-    backgroundColor: COLORS.cardBorder,
-    marginVertical: SPACING.xs,
-  },
-  consentError: {
-    marginTop: SPACING.xs,
-    fontSize: FONT_SIZE.xs,
-    color: COLORS.error,
-  },
-  consentHint: {
-    marginTop: SPACING.xs,
-    fontSize: FONT_SIZE.xs,
-    color: COLORS.textMuted,
-  },
-
-  // 성별 선택
-  fieldLabel: {
-    fontSize: FONT_SIZE.sm,
-    color: COLORS.textSecondary,
-    fontWeight: '600',
-    marginBottom: SPACING.sm,
-  },
-  sexRow: {
-    flexDirection: 'row',
-    gap: SPACING.sm,
-    marginBottom: SPACING.lg,
-  },
-  sexChip: {
-    flex: 1,
-    paddingVertical: SPACING.md,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
-    alignItems: 'center',
-  },
-  sexChipActive: {
-    borderColor: COLORS.selected,
-    backgroundColor: COLORS.selectedSurface ?? COLORS.surface,
-  },
-  sexChipLabel: {
-    fontSize: FONT_SIZE.sm,
-    color: COLORS.textSecondary,
-    fontWeight: '600',
-  },
-  sexChipLabelActive: {
-    color: COLORS.selected,
-    fontWeight: '700',
   },
 
   // DEV 바로가기

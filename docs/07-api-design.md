@@ -38,6 +38,9 @@ access 토큰은 30분, refresh 토큰은 7일 동안 유효합니다. 로그인
 | `POST /member/signup` | 회원가입 |
 | `POST /member/login` | 로그인 |
 | `POST /member/reissue` | 토큰 재발급 |
+| `POST /member/oauth/login` | 구글·카카오 로그인. 처음이면 `SIGNUP_REQUIRED`, 같은 이메일의 계정이 있으면 `LINK_REQUIRED` |
+| `POST /member/oauth/signup` | 소셜 첫 가입. 닉네임·생년월일·약관 동의를 받음 |
+| `POST /member/oauth/link` | 비밀번호를 확인한 뒤 기존 계정에 소셜 연결 |
 | `POST /member/password/reset-request` | 비밀번호 재설정 코드를 메일로 요청 |
 | `POST /member/password/reset` | 코드로 비밀번호 변경. 모든 기기에서 로그아웃 |
 | `POST /member/logout` | 로그아웃 |

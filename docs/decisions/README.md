@@ -144,7 +144,7 @@
 - [external-integration-candidates.md](./external-integration-candidates.md) — 외부 통합 후보 비교(OAuth2/S3/푸시/결제/검색) (닫음 — S3·푸시 채택, OAuth2·결제·검색 보류)
 - [hash-function-selection.md](./hash-function-selection.md) — 해시·체크섬 함수: 목적별 분류와 고르는 방법 (확정 — 참고용)
 - [app-usage-events.md](./app-usage-events.md) — 앱에서 어디까지 하다 그만두는지: 이벤트 9개, 우리 서버와 외부 도구 비교, 끊김·중복 처리 (확정 — 선택 동의한 회원만, 우리 서버에 90일, #1452)
-- [oauth-implementation-considerations.md](./oauth-implementation-considerations.md) — OAuth2 소셜 로그인을 넣기 전에 정할 것 (보류 — OAuth를 할지(D1)부터 미결정, 구현 없음)
+- [oauth-implementation-considerations.md](./oauth-implementation-considerations.md) — OAuth2 소셜 로그인 (확정 2026-12-30 — 구글·카카오, 비밀번호 확인 후 연결, §9)
 - [token-lifecycle.md](./token-lifecycle.md) — 토큰 수명 설계: #135·#137·#136 (확정 — 1인 1세션·재사용 탐지·블랙리스트 제거·access 30분, 구현 완료)
 
 ## 인프라·운영

@@ -23,6 +23,13 @@ export type Sex = SignupRequest['sex'];
 // 응답은 LoginResponse 와 같은 모양이다 — access·refresh 가 **둘 다** 새 값으로 온다(회전).
 export type ReissueRequest = Schemas['ReissueRequestDto'];
 
+// 구글·카카오 로그인. token 은 구글이면 ID 토큰, 카카오면 액세스 토큰이다.
+export type SocialProvider = Schemas['SocialLoginRequestDto']['provider'];
+export type SocialLoginRequest = Schemas['SocialLoginRequestDto'];
+export type SocialSignupRequest = Schemas['SocialSignupRequestDto'];
+export type SocialLinkRequest = Schemas['SocialLinkRequestDto'];
+export type SocialLoginResponse = Schemas['SocialLoginResponseDto'];
+
 // 클라이언트에서 보관하는 사용자 식별 정보
 // 백엔드에 getMe 엔드포인트가 없어서 토큰에 담긴 정보로만 구성
 export interface AuthUser {
