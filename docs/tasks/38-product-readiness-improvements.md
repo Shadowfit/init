@@ -1,6 +1,6 @@
 # 제품 수준(Product-level) 개선사항: 코드 점검 결과
 
-2026-12-11 기준으로 **출시 전에 꼭 필요한 P0는 약 73%, 베타 전에 필요한 P1은 약 63%** 끝났습니다. 남은 P0는 대부분 도메인, bundle id, 법률 검토처럼 사람이 정해야 하는 일입니다. 최신 상태는 «현재 상태» 표에 있고, 그 아래 P0~§8은 11-18에 점검한 내용입니다.
+2026-12-11 기준으로 **출시 전에 꼭 필요한 P0는 약 73%, 베타 전에 필요한 P1은 약 63%** 끝났습니다. 남은 P0는 대부분 도메인, 법률 검토처럼 사람이 정해야 하는 일입니다. 최신 상태는 «현재 상태» 표에 있고, 그 아래 P0~§8은 11-18에 점검한 내용입니다.
 
 작성: 2026-11-18
 갱신: **2026-12-11**(«현재 상태» 표에 12-06 이후 머지 반영) · 2026-12-07(«2026-12-07 추가 점검» 절 추가) · 2026-12-06(`origin/main` `baedb048` 기준, 직전 갱신 12-04 `6ac1c8f5`)
@@ -36,7 +36,7 @@
 
 11-26에 적은 P0는 ✅ 9 · 🔶 7 · ❌ 3 · ❓ 3이었습니다. 그때 **A3를 «부분»으로 본 것은 틀렸습니다.** #860(11-19)으로 이미 해결돼 있었는데 `MemberService` 안에서만 찾았습니다.
 
-> ⚠️ **코드가 있다고 바로 출시할 수 있는 것은 아닙니다.** 12-05에 운영 호스트(EC2 1대)를 만들었고, 자동 배포·공개 TLS·알람·복구 훈련이 실제 AWS에서 동작했습니다(C1·C2·C3·C4, 12-06). 하지만 **실제 도메인(지금은 sslip.io 임시 주소), bundle id, 처리방침 법률 검토, Sentry DSN**은 사람이 정해야 하고, 스토어 제출과 베타는 아직 하지 않았습니다. 위 퍼센트는 코드와 인프라만 센 값이라 실제 출시 준비는 이보다 덜 되어 있습니다.
+> ⚠️ **코드가 있다고 바로 출시할 수 있는 것은 아닙니다.** 12-05에 운영 호스트(EC2 1대)를 만들었고, 자동 배포·공개 TLS·알람·복구 훈련이 실제 AWS에서 동작했습니다(C1·C2·C3·C4, 12-06). 하지만 **실제 도메인(지금은 sslip.io 임시 주소), 처리방침 법률 검토, Sentry DSN**은 사람이 정해야 하고, 스토어 제출과 베타는 아직 하지 않았습니다. 위 퍼센트는 코드와 인프라만 센 값이라 실제 출시 준비는 이보다 덜 되어 있습니다.
 
 ### P0
 
@@ -45,10 +45,10 @@
 | A1 | 🔶 | 동의 화면(`consent.tsx`)·`V36`·`ConsentService`·`HEALTH_INFO` 동의·처리방침/약관 **초안**(`docs/legal/`)이 있습니다. 처리방침은 «초안 — 법률 검토 전, 게시·배포 금지», `[확인 필요]` 남음. 스토어 제출용 공개 URL 없음 |
 | A2 | ✅ | 마이페이지 탈퇴 연결(`mypage.tsx`) |
 | A3 | ✅ | **#860(11-19)**: 그룹 생성자 CASCADE 차단·그룹장 양도 가드·작성 글·사진 삭제, `MemberPurgeService`로 pose_data·사진 삭제를 outbox에 같은 트랜잭션으로 적재(재시도). 11-24 `GroupWithdrawalIntegrationTest` 5건·`MemberPurgeServiceTest` 9건 통과 확인. 남은 것: outbox 페이로드 PII 여부 미확인, 삭제 FAILED 알람은 코드만(C4) |
-| A4 | 🔶 | `eas.json`(development·preview·production, `autoIncrement`)·`name`/`slug`/`scheme` ✅. **`bundleIdentifier`·`package` 미정**(문서 39 D-2) |
+| A4 | 🔶 | `eas.json`(development·preview·production, `autoIncrement`)·`name`/`slug`/`scheme` ✅. `bundleIdentifier`·`package`는 `com.shadowpose.app`로 정함(2026-12-31, `91b4786e`) |
 | A5 | ✅ | 카메라 권한 문구 + 영구 거부 시 `Linking.openSettings`(`exercise.tsx:545`) |
 | A6 | 🔶 | 빌드 때 `EXPO_PUBLIC_API_BASE_URL` 주입·릴리스 http 차단(#877), 가짜 `api.shadowfit.com` 제거. **운영 도메인은 `shadowpose.com`(2026-12-31), 서버 연결 전** |
-| A7 | ✅ | 가짜 재설정 화면·진입 링크 제거(`reset-password.tsx` 없음). 12-11: 마이페이지 «문의하기»(`utils/support.ts`, 메일 주소는 `EXPO_PUBLIC_SUPPORT_EMAIL` — **주소 미정**). 2026-12-24 앱 안 1:1 문의([문서 42](42-inquiry.md)) |
+| A7 | ✅ | 가짜 재설정 화면·진입 링크 제거(`reset-password.tsx` 없음). 12-11: 마이페이지 «문의하기»(`utils/support.ts`, 메일 주소는 `EXPO_PUBLIC_SUPPORT_EMAIL` — 주소는 `support@shadowpose.com`으로 정함(2026-12-31), 빌드 값에는 아직 안 넣음). 2026-12-24 앱 안 1:1 문의([문서 42](42-inquiry.md)) |
 | A8 | 🔶 | **#960(12-02)**: `@sentry/react-native`·`expo-updates` 도입(`frontend/lib/sentry.ts`). 익명 에러만(`sendDefaultPii: false`, 세션 추적·화면 캡처 끔, `utils/sentryScrub`가 본문·토큰·이메일·사진 제거). **`EXPO_PUBLIC_SENTRY_DSN`이 없으면 꺼진 채 빌드됩니다. 계정·DSN은 2026-12-31에 만들었지만 그 값으로 빌드한 적이 없어 실제로는 켜져 있지 않습니다.** 처리방침 위탁·국외이전 항목에 Sentry 추가 필요(39 D-7) (12-04) |
 | B1 | ✅ | `JwtUtil` `typ` claim, `JwtAuthFilter`가 refresh를 거부 |
 | B2 | ✅ | 계정 없음·비밀번호 불일치를 같은 코드로, 더미 해시로 응답 시간도 맞춤(`MemberService`) |
@@ -369,11 +369,11 @@
 
 아래 11-18 목록의 1·2·3번은 대부분 끝났습니다(B1~B3·B6·D1·E3 ✅, A1~A3·A5·A7 ✅/🔶). 남은 것:
 
-1. **사람이 정할 것(정해야 다음 작업을 할 수 있습니다)**: 운영 **도메인 이름**·**bundle id**(A4·A6·C2보다 먼저 필요), IAM 권한이 있는 AWS 자격 준비(현재 PC의 자격은 부하 테스트용 임시 사용자라 IAM 조회조차 막혀 `terraform apply` 불가).
+1. **사람이 정할 것(정해야 다음 작업을 할 수 있습니다)**: 운영 **도메인 이름** 연결(A6·C2보다 먼저 필요. bundle id는 2026-12-31에 정함), IAM 권한이 있는 AWS 자격 준비(현재 PC의 자격은 부하 테스트용 임시 사용자라 IAM 조회조차 막혀 `terraform apply` 불가).
 2. **사람이 확인할 것**: B7·B8 토큰 폐기·교체, 처리방침 `[확인 필요]` 항목과 법률 검토.
 3. **운영 호스트 최초 프로비저닝(C1)**: `terraform plan`으로 EC2 신규 생성 확인 → apply → 시크릿 → 첫 배포. 이때 **#915 알람(C4)이 같이 적용**됩니다.
 4. **TLS·프록시(C2)**: Caddy + `forward-headers-strategy` + rate limit 통합 테스트를 한 묶음으로.
-5. **빌드·관측(A4·A8)**: bundle id 확정 후 EAS 빌드, Sentry(개인정보 마스킹 포함).
+5. **빌드·관측(A4·A8)**: EAS 빌드(bundle id는 정함), Sentry(개인정보 마스킹 포함).
 6. **AI 인증 마무리(B4·B5)**: 정적 공개 토큰 제거 3단계, 세션 없는 `/pose` 경로.
 7. **앱 마무리**: 푸시 알림(`expo-notifications` 미설치: 친구 재촉·응원이 폰에 안 옵니다), 마이페이지·출석 달력 로딩 실패, 운동 중 연결 끊김, 문의 메일 주소(문의는 문서 42, 공지는 문서 43).
 8. **병행**: 알람 범위 확대(백업 실패·백엔드 다운·pending 적체), 베타 10명 모집 → E 계열 정확도 데이터.
