@@ -71,6 +71,12 @@ const aiApi = axios.create({
 // 🔴 여기에 어떤 토큰도 다시 붙이지 말 것. 특히 INTERNAL_API_TOKEN 을 붙이면 앱에서 추출한 값으로
 //    Spring 내부 gRPC 까지 칠 수 있게 된다(이슈 #134).
 
+// 좌표를 압축해 보낸다(#1547, 15분에 12.3 → 3.8MB). React Native 는 이 헤더를 보면 본문을 네이티브에서 gzip 한다
+// (안드로이드 NetworkingModule·iOS RCTNetworking). 브라우저는 해 주지 않으므로 웹은 그대로 보낸다.
+// 서버나 중간 장비가 못 받으면 압축 없이 다시 보내고, 앱을 다시 켤 때까지 끈다 — 압축 때문에 운동이 막히면 안 된다.
+let compressFrames = Platform.OS !== 'web';
+const COMPRESSION_REFUSED = [400, 415, 422];
+
 export const aiService = {
   // 이 경로를 쓸 수 있는 상태인가. false 면 aiConfigError 에 이유가 있다.
   isConfigured: () => aiConfigError === null,
@@ -81,8 +87,19 @@ export const aiService = {
   // workerIndex: 세션 시작 응답(aiWorkerIndex)을 그대로 되돌려준다. AI를 프로세스 여러 개로 나눈 뒤(2026-08-26, GIL 병목 회피),
   // 세션 상태가 프로세스 로컬 메모리에만 있어 앞단 nginx가 X-AI-Worker 헤더로 항상 같은 워커에 고정 라우팅해야 한다 — 안 주면
   // nginx가 워커 0으로 기본 전달하는데, 세션이 다른 워커에서 시작됐으면 NO_LEASE로 거절된다.
-  detectPoseFrames: (data: PoseFramesRequest, workerIndex?: number | null) =>
-    aiApi.post<PoseFramesResponse>('/pose/frames', data, {
-      headers: workerIndex != null ? { 'X-AI-Worker': String(workerIndex) } : {},
-    }),
+  detectPoseFrames: async (data: PoseFramesRequest, workerIndex?: number | null) => {
+    const worker = workerIndex != null ? { 'X-AI-Worker': String(workerIndex) } : {};
+    const post = (headers: Record<string, string>) =>
+      aiApi.post<PoseFramesResponse>('/pose/frames', data, { headers: { ...worker, ...headers } });
+    if (!compressFrames) return post({});
+    try {
+      return await post({ 'Content-Encoding': 'gzip' });
+    } catch (e) {
+      const status = axios.isAxiosError(e) ? e.response?.status : undefined;
+      if (status == null || !COMPRESSION_REFUSED.includes(status)) throw e;
+      const sent = await post({});
+      compressFrames = false;
+      return sent;
+    }
+  },
 };
