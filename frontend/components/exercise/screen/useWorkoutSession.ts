@@ -7,6 +7,7 @@ import { devError } from '@/utils/devLog';
 import { invalidateRecords } from '@/utils/recordsVersion';
 import { WORKOUT_OFFLINE_PROMPT_MS } from '@/utils/offline';
 import { exercisesService } from '@/services/exercisesService';
+import { queryClient, queryKeys, STALE } from '@/lib/queryClient';
 import { aiConfigError } from '@/services/aiService';
 import { frameCounts } from '@/lib/devicePose/frameCounts';
 import { motionRecorder } from '@/lib/motion/recorder';
@@ -351,9 +352,14 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
         setSetPlan(setPlanFrom(res.data));
         // 멘트 프리로드는 실패해도 운동은 진행(그동안은 화면 라벨로 말한다). 이전 운동 종목의 문장은 먼저 비운다.
         feedbackTemplatesRef.current = [];
-        exercisesService
-          .getFeedbackTemplates(exerciseId)
-          .then((tpl) => { feedbackTemplatesRef.current = tpl.data; })
+        // 멘트는 서버에서 고칠 때만 바뀐다 — 30분 안에 다시 시작하면 받은 것을 쓴다.
+        queryClient
+          .fetchQuery({
+            queryKey: queryKeys.feedbackTemplates(exerciseId),
+            queryFn: () => exercisesService.getFeedbackTemplates(exerciseId).then((tpl) => tpl.data),
+            staleTime: STALE.immutable,
+          })
+          .then((tpl) => { feedbackTemplatesRef.current = tpl; })
           .catch(() => {});
         setIsRecording(true);
       } else {

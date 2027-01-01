@@ -32,6 +32,7 @@ jest.mock('@/services/reportService', () => ({
 
 import ActivityScreen from '@/app/(tabs)/activity';
 import { queryClient } from '@/lib/queryClient';
+import { invalidateRecords } from '@/utils/recordsVersion';
 import { MAX_WEEKS_BACK, weekLabel, weekStartOf } from '@/components/activity/week';
 
 const totals = { activeDays: 3, sessions: 4, totalReps: 52, repWeightedSyncRate: 78.4, sessionWeightedSyncRate: 77, empty: false };
@@ -116,9 +117,12 @@ it('이전 주를 누르면 그 주를 묻고, 다음 주로 돌아온다', asyn
   await fireEvent.press(screen.getByLabelText('다음 주'));
   await waitFor(() => expect(screen.getByText('이번 주 범위')).toBeTruthy());
   expect(screen.getByLabelText('다음 주').props.accessibilityState.disabled).toBe(true);
-  // 처음 1번 + 돌아와서 1번. 마운트와 포커스가 각각 요청하면 3번이 된다.
+  // 30초 안에 돌아오면 다시 받지 않는다.
   await waitFor(() => expect(screen.getByText('81%')).toBeTruthy());
-  expect(mockTrend).toHaveBeenCalledTimes(2);
+  expect(mockTrend).toHaveBeenCalledTimes(1);
+  // 운동을 끝내거나 지우면 바로 다시 받는다.
+  await act(async () => { invalidateRecords(); });
+  await waitFor(() => expect(mockTrend).toHaveBeenCalledTimes(2));
 });
 
 it('이번 주에서는 끝난 주 리포트를 묻지 않는다', async () => {

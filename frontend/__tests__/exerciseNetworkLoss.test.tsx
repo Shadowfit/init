@@ -311,8 +311,8 @@ describe('못 알린 종료가 뒤에서 닿았을 때', () => {
     await pressStop(mockAlert);
     const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
     await run(5000);
-    expect(invalidate).toHaveBeenCalledTimes(1);
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.reportAll });
+    // 기록·목표·추천, 한 번의 종료에 한 번씩.
+    expect(invalidate.mock.calls.map(([f]) => f?.queryKey)).toEqual([queryKeys.reportAll, queryKeys.goals, queryKeys.nextSession]);
     invalidate.mockRestore();
   });
 });

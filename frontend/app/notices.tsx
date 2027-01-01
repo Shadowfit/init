@@ -9,14 +9,14 @@ import { ChevronLeft } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING } from '@/constants/Colors';
 import Card from '@/components/ui/Card';
 import { markNoticesSeen } from '@/lib/noticeSeen';
-import { queryKeys } from '@/lib/queryClient';
+import { queryKeys, STALE } from '@/lib/queryClient';
 import { useFocusQuery } from '@/lib/useFocusQuery';
 import { noticeService } from '@/services/noticeService';
 
 /** 공지사항(문서 43) — 마이페이지에서 들어온다. 읽기만 한다. 쓰는 곳은 관리자 웹이다. */
 export default function NoticesScreen() {
   const router = useRouter();
-  const { data, loading, failed, reload } = useFocusQuery({ queryKey: queryKeys.notices, queryFn: noticeService.list });
+  const { data, loading, failed, reload } = useFocusQuery({ queryKey: queryKeys.notices, queryFn: noticeService.list, staleTime: STALE.profile });
   const [openId, setOpenId] = useState<number | null>(null);
 
   useEffect(() => {
