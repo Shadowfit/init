@@ -93,7 +93,7 @@ it('4주 추세를 보이고, 점수 없는 주는 0% 가 아니라 기록 없�
   expect(screen.getByText('64%')).toBeTruthy();
   expect(screen.getByText('기록 없음')).toBeTruthy();
   expect(screen.queryByText('0%')).toBeNull();
-  expect(screen.getByLabelText('이번 주, 평균 싱크로율 81%, 20분 운동')).toBeTruthy();
+  expect(screen.getByLabelText('이번 주, 평균 싱크로율 81%, 좋아요, 20분 운동')).toBeTruthy();
 });
 
 it('추세 조회가 실패하면 다시 시도를 보이고, 누르면 다시 받는다', async () => {

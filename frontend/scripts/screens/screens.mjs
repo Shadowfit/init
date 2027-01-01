@@ -1,5 +1,5 @@
 // 화면 캡처와 비교(#1500, #1493). 서버와 휴대폰 없이 웹 번들에 가짜 응답을 붙여 찍는다. 쓰는 법은 docs/38-screen-compare.md.
-//   node scripts/screens/screens.mjs shoot   <웹 번들 폴더> <저장할 폴더> [--only 이름조각]
+//   node scripts/screens/screens.mjs shoot   <웹 번들 폴더> <저장할 폴더> [--only 이름조각] [--contrast]
 //   node scripts/screens/screens.mjs compare <이전 폴더> <지금 폴더> <결과 폴더>
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -55,7 +55,42 @@ function serve(dist) {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
-async function shootOne(browser, origin, shot, missing) {
+/**
+ * 그려진 화면에서 글자마다 실제 바탕과의 명암비를 잰다(#1550). 작은 글자 4.5, 큰 글자(24px, 굵으면 18.66px) 3.
+ * 못 누르는 상태의 글자는 뺀다(WCAG 1.4.3 의 예외). 그림·카메라 위의 글자는 바탕색을 알 수 없어 재지 못한다.
+ */
+function lowContrast() {
+  const parse = (c) => { const m = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]; return [m[0], m[1], m[2], m[3] ?? 1]; };
+  const over = (top, under) => top.slice(0, 3).map((v, i) => v * top[3] + under[i] * (1 - top[3]));
+  const lum = (rgb) => rgb.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const hex = (rgb) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+  const found = new Map();
+  let measured = 0;
+  const measure = (el, color, text) => {
+    const box = el.getBoundingClientRect(), s = getComputedStyle(el);
+    if (!box.width || !box.height || s.visibility === 'hidden' || el.closest('[aria-disabled="true"],[disabled]')) return;
+    const chain = [];
+    let alpha = 1;
+    for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e); chain.push(parse(c.backgroundColor)); alpha *= Number(c.opacity); }
+    const bg = chain.reverse().reduce((under, top) => over(top, under), [255, 255, 255]);
+    const ink = parse(color);
+    const fg = over([ink[0], ink[1], ink[2], ink[3] * alpha], bg);
+    const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a);
+    const ratio = (hi + 0.05) / (lo + 0.05), px = parseFloat(s.fontSize);
+    const min = px >= 24 || (px >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5;
+    measured++;
+    if (ratio < min) found.set(`${hex(fg)}/${hex(bg)}/${text}`, { text: text.slice(0, 30), fg: hex(fg), bg: hex(bg), ratio: Number(ratio.toFixed(2)), min });
+  };
+  for (const el of document.querySelectorAll('body *')) {
+    const text = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join('');
+    if (text) measure(el, getComputedStyle(el).color, text);
+    if (el.placeholder && !el.value) measure(el, getComputedStyle(el, '::placeholder').color, el.placeholder);
+  }
+  return { measured, low: [...found.values()] };
+}
+
+async function shootOne(browser, origin, shot, missing, contrast, asked) {
   const { path, state = 'normal', viewport = NORMAL, bigText = false } = shot;
   const context = await browser.createBrowserContext();
   try {
@@ -88,6 +123,7 @@ async function shootOne(browser, origin, shot, missing) {
       if (url.hostname !== 'api.test') return req.abort(); // 바깥으로 나가는 요청은 없다
       const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': '*, Authorization, Content-Type', 'Access-Control-Allow-Methods': '*', 'Access-Control-Allow-Credentials': 'true' };
       if (req.method() === 'OPTIONS') return req.respond({ status: 204, headers: cors });
+      asked.add(url.pathname);
       const a = answer(decodeURIComponent(url.pathname), state);
       if (a === 'hang') return undefined;
       if (a === 'abort') return req.abort('internetdisconnected');
@@ -99,6 +135,7 @@ async function shootOne(browser, origin, shot, missing) {
     await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}' });
     await page.evaluate(() => document.fonts.ready);
     let png = await settle(page);
+    contrast.set(shot.name, await page.evaluate(lowContrast));
     if (bigText) {
       // 웹에는 휴대폰의 글자 크기 설정이 없다 — 다 그려진 뒤 글자만 키워 어림한다.
       await page.evaluate((k) => {
@@ -136,24 +173,31 @@ async function settle(page) {
   throw new Error('화면이 멈추지 않는다');
 }
 
-async function shoot(dist, out, only) {
+async function shoot(dist, out, only, failOnContrast) {
   if (!existsSync(dist)) throw new Error(`번들이 없다: ${dist}`);
   await mkdir(out, { recursive: true });
   const server = await serve(dist);
   const origin = `http://localhost:${server.address().port}`;
   const browser = await launch();
   const queue = SHOTS.filter((s) => !only || s.name.includes(only));
-  const total = queue.length, failed = [], missing = new Set();
+  const total = queue.length, failed = [], missing = new Set(), contrast = new Map(), asked = new Set();
   const worker = async () => {
     for (let shot = queue.shift(); shot; shot = queue.shift()) {
-      try { await writeFile(join(out, `${shot.name}.png`), await shootOne(browser, origin, shot, missing)); }
+      try { await writeFile(join(out, `${shot.name}.png`), await shootOne(browser, origin, shot, missing, contrast, asked)); }
       catch (e) { failed.push(`${shot.name}: ${e.message}`); }
     }
   };
   try { await Promise.all([worker(), worker(), worker()]); } finally { await browser.close(); server.close(); }
+  // 주소가 빠진 번들은 모든 화면이 «불러오지 못했어요» 로 찍힌다. 빌드 캐시가 옛 주소를 쓰면 생긴다 — expo export --clear
+  if (!only && !asked.size) throw new Error('번들이 https://api.test 를 부르지 않는다 — 환경 변수를 넣고 --clear 로 다시 만든다');
   if (missing.size) console.log(`가짜 응답이 없는 조회: ${[...missing].join(', ')}`);
   if (failed.length) throw new Error(`${failed.length}장을 찍지 못했다\n${failed.join('\n')}`);
   console.log(`${total}장 → ${out}`);
+  const measured = [...contrast.values()].reduce((n, c) => n + c.measured, 0);
+  const low = [...contrast].flatMap(([name, c]) => c.low.map((l) => `  ${name}: «${l.text}» ${l.fg} / ${l.bg} = ${l.ratio} (기준 ${l.min})`));
+  console.log(`명암비: 글자 ${measured}곳 가운데 기준 아래 ${low.length}곳`);
+  if (low.length) console.log(low.sort().join('\n'));
+  if (failOnContrast && (low.length || !measured)) throw new Error('읽기 어려운 글자가 있다(docs/29-app-colors.md)');
 }
 
 /** 색이 이만큼(0~255) 넘게 다르면 다른 점, 그런 점이 이보다 많으면 바뀐 화면. */
@@ -209,6 +253,7 @@ async function compare(beforeDir, afterDir, out) {
 }
 
 const [cmd, ...args] = process.argv.slice(2);
-if (cmd === 'shoot' && args.length >= 2) await shoot(args[0], args[1], args[2] === '--only' ? args[3] : undefined);
+const only = args.indexOf('--only');
+if (cmd === 'shoot' && args.length >= 2) await shoot(args[0], args[1], only > 0 ? args[only + 1] : undefined, args.includes('--contrast'));
 else if (cmd === 'compare' && args.length === 3) await compare(...args);
-else { console.error('쓰는 법: shoot <번들> <저장 폴더> [--only 이름] | compare <이전> <지금> <결과>'); process.exit(2); }
+else { console.error('쓰는 법: shoot <번들> <저장 폴더> [--only 이름] [--contrast] | compare <이전> <지금> <결과>'); process.exit(2); }

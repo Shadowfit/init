@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, TextInput, StyleSheet } from 'react-native';
-import { Ban, ChevronRight, Crown, ShieldAlert } from '@/components/ui/icons';
+import { Ban, Crown, ShieldAlert } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import Button from '@/components/ui/Button';
 import Dialog from '@/components/ui/Dialog';
+import ListRow from '@/components/ui/ListRow';
 import { queryClient, queryKeys } from '@/lib/queryClient';
 import { moderationService } from '@/services/moderationService';
 import { errorText } from '@/components/group/screen/groupText';
@@ -179,13 +180,13 @@ export default function ModerationSheet({
       {step === 'menu' && (
         <View>
           {onTransfer && (
-            <MenuRow Icon={Crown} label="그룹장 넘기기" onPress={() => go('transfer')} />
+            <ListRow card={false} Icon={Crown} title="그룹장 넘기기" onPress={() => go('transfer')} />
           )}
-          <MenuRow Icon={ShieldAlert} label={REPORT_LABEL[target.type]} onPress={() => go('report')} />
+          <ListRow card={false} Icon={ShieldAlert} title={REPORT_LABEL[target.type]} onPress={() => go('report')} />
           {isBlocked ? (
-            <MenuRow Icon={Ban} label={busy ? '차단 푸는 중…' : '차단 해제'} disabled={busy} onPress={submitUnblock} />
+            <ListRow card={false} Icon={Ban} title={busy ? '차단 푸는 중…' : '차단 해제'} disabled={busy} onPress={submitUnblock} />
           ) : (
-            <MenuRow Icon={Ban} label="이 사용자 차단하기" onPress={() => go('block')} />
+            <ListRow card={false} Icon={Ban} title="이 사용자 차단하기" onPress={() => go('block')} />
           )}
         </View>
       )}
@@ -242,25 +243,6 @@ export default function ModerationSheet({
         <Text style={styles.body} accessibilityLiveRegion="polite">이제 {target.username}님의 글과 응원이 보이지 않아요.</Text>
       )}
     </Dialog>
-  );
-}
-
-function MenuRow({ Icon, label, disabled, onPress }: {
-  Icon: typeof Ban; label: string; disabled?: boolean; onPress: () => void;
-}) {
-  return (
-    <TouchableOpacity
-      style={styles.row}
-      onPress={onPress}
-      disabled={disabled}
-      activeOpacity={0.7}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: !!disabled }}
-    >
-      <Icon size={18} color={COLORS.decor} strokeWidth={2} />
-      <Text style={styles.rowText}>{label}</Text>
-      <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
-    </TouchableOpacity>
   );
 }
 

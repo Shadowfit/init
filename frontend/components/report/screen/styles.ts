@@ -34,7 +34,8 @@ export const styles = StyleSheet.create({
 
   // Summary
   summary: { paddingHorizontal: SPACING.xxl, marginTop: SPACING.xxl, gap: SPACING.lg },
-  summaryRate: { fontSize: FONT_SIZE.hero, fontWeight: '700', color: COLORS.text, fontVariant: ['tabular-nums'] },
+  summaryRate: { fontSize: FONT_SIZE.hero, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  summaryLevel: { fontSize: FONT_SIZE.md },
   summaryLabel: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginTop: 4 },
   statRow: { flexDirection: 'row', gap: SPACING.sm },
   stat: { flex: 1 },
@@ -50,7 +51,7 @@ export const styles = StyleSheet.create({
   // 자세 채점 축
   axisScoreRow: { flexDirection: 'row', alignItems: 'baseline', gap: SPACING.sm, marginBottom: SPACING.sm },
   axisScore: { color: COLORS.text, fontSize: FONT_SIZE.title, fontWeight: '700' },
-  axisGradeText: { fontWeight: '500', fontSize: FONT_SIZE.md },
+  axisGradeText: { color: COLORS.textSecondary, fontWeight: '500', fontSize: FONT_SIZE.md },
   axisSub: { color: COLORS.textSecondary, fontSize: FONT_SIZE.sm, lineHeight: 20, marginBottom: 4 },
   axisLine: { color: COLORS.text, fontSize: FONT_SIZE.sm, lineHeight: 21, marginTop: 4 },
 

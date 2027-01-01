@@ -9,9 +9,10 @@ import {
 import { Alert } from '@/utils/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Users, Plus, KeyRound, ChevronRight, Mail, X } from '@/components/ui/icons';
+import { Users, Plus, KeyRound, Mail, X } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import Card from '@/components/ui/Card';
+import ListRow from '@/components/ui/ListRow';
 import Button from '@/components/ui/Button';
 import Dialog from '@/components/ui/Dialog';
 import EmptyState from '@/components/ui/EmptyState';
@@ -164,20 +165,14 @@ function GroupsScreen() {
             <EmptyState Icon={Users} title="아직 참여한 모임이 없어요" message="모임을 만들거나 친구의 초대 코드로 참여해보세요" />
           ) : (
             groups?.map((g) => (
-              <Card
+              <ListRow
                 key={g.id}
                 style={styles.groupCard}
+                Icon={Users}
+                title={g.name}
+                sub={g.description}
                 onPress={() => router.push(`/group/${g.id}`)}
-              >
-                <View style={styles.groupIcon}>
-                  <Users size={20} color={COLORS.decor} strokeWidth={2} />
-                </View>
-                <View style={styles.groupInfo}>
-                  <Text style={styles.groupName} numberOfLines={1}>{g.name}</Text>
-                  {!!g.description && <Text style={styles.groupDesc} numberOfLines={1}>{g.description}</Text>}
-                </View>
-                <ChevronRight size={18} color={COLORS.textMuted} strokeWidth={2} />
-              </Card>
+              />
             ))
           )}
         </View>
@@ -254,11 +249,7 @@ const styles = StyleSheet.create({
   inviteBtn: { backgroundColor: COLORS.action, borderRadius: RADIUS.full, paddingHorizontal: SPACING.md, paddingVertical: 6 },
   inviteBtnText: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.onAction },
 
-  groupCard: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, marginBottom: SPACING.sm },
-  groupIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.decorSurface, alignItems: 'center', justifyContent: 'center' },
-  groupInfo: { flex: 1 },
-  groupName: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
-  groupDesc: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginTop: 2 },
+  groupCard: { marginBottom: SPACING.sm },
 
   actions: { paddingHorizontal: SPACING.xxl, marginTop: SPACING.xl, gap: SPACING.sm },
 
