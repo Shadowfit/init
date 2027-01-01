@@ -15,9 +15,9 @@ import SyncScore from '@/components/ui/SyncScore';
 import { styles } from './styles';
 
 /** 요약 수치 — 싱크로율 하나만 크게, 나머지는 한 줄. 화면 읽기는 «이름 값» 으로 읽는다 */
-export function Summary({ report, hasScore, rejected }: { report: SessionReportResponse; hasScore: boolean; rejected: number }) {
-  const rate = hasScore ? `${report.avgSyncRate}%` : '—';
-  const rateLabel = hasScore ? '평균 싱크로율' : '싱크로율 미측정';
+export function Summary({ report, hasScore, rejected, thresholds }: {
+  report: SessionReportResponse; hasScore: boolean; rejected: number; thresholds: SyncThresholds;
+}) {
   const stats = [
     { value: `${report.totalReps}회`, label: rejected > 0 ? `센 횟수 · 횟수 제외 ${rejected}` : '총 운동 횟수' },
     { value: `${report.workoutMinutes}분`, label: '운동 시간' },
@@ -27,9 +27,16 @@ export function Summary({ report, hasScore, rejected }: { report: SessionReportR
   ];
   return (
     <View style={styles.summary}>
-      <View accessible accessibilityLabel={`${rateLabel} ${rate}`}>
-        <Text style={styles.summaryRate}>{rate}</Text>
-        <Text style={styles.summaryLabel}>{rateLabel}</Text>
+      <View>
+        {/* AI 결과를 못 받아 저장된 기록으로 계산한 점수는 «참고용» 이다 */}
+        <SyncScore
+          rate={hasScore ? report.avgSyncRate : null}
+          thresholds={thresholds}
+          rough={report.completedWithoutAi}
+          style={styles.summaryRate}
+          labelStyle={styles.summaryLevel}
+        />
+        <Text style={styles.summaryLabel}>평균 싱크로율</Text>
       </View>
       <View style={styles.statRow}>
         {stats.map((s) => (
@@ -57,7 +64,7 @@ export function Delta({ label, value, unit, redBelow }: { label: string; value: 
     );
   }
   const bigDrop = redBelow != null && value < redBelow;
-  const color = value > 0 ? COLORS.good : bigDrop ? COLORS.error : COLORS.textSecondary;
+  const color = value > 0 ? COLORS.good : bigDrop ? COLORS.syncLow : COLORS.textSecondary;
   const shown = Number.isInteger(value) ? value : Math.round(value * 10) / 10;
   return (
     <View style={styles.delta}>
@@ -67,23 +74,17 @@ export function Delta({ label, value, unit, redBelow }: { label: string; value: 
   );
 }
 
-// 축 점수 색 — 백엔드 gradeOf 컷오프와 맞춘다: 75 이상(좋아요·매우 정확) 라임 · 60~74(양호) 주황 · 60 미만 빨강.
-// 예전엔 점수와 상관없이 라임이라 64점 «양호해요» 도 만점처럼 보였다.
-function axisColor(score: number): string {
-  if (score >= 75) return COLORS.good;
-  if (score >= 60) return COLORS.warning;
-  return COLORS.error;
-}
-
-/** 자세 채점 축 — 점수 + 등급 + 회차별 코멘트 */
+/**
+ * 자세 채점 축 — 점수 + 등급 + 회차별 코멘트.
+ * 등급의 경계(90·75·60)가 싱크로율(80·60)과 달라 싱크로율의 색을 쓰지 않는다 — 78 이 한 화면에서 두 가지 색이 된다(#1549).
+ */
 export function AxisCard({ title, score, grade, lines, sub }: { title: string; score: number; grade: string; lines: string[]; sub?: string }) {
-  const color = axisColor(score);
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{title}</Text>
       <View style={styles.axisScoreRow}>
         <Text style={styles.axisScore}>{score}점</Text>
-        <Text style={[styles.axisGradeText, { color }]}>{grade}</Text>
+        <Text style={styles.axisGradeText}>{grade}</Text>
       </View>
       {sub ? <Text style={styles.axisSub}>{sub}</Text> : null}
       {lines.map((line, i) => (

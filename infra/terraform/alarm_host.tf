@@ -325,7 +325,7 @@ locals {
     }
     oom = {
       metric      = "OomKills"
-      description = "커널이 메모리 부족으로 프로세스를 죽였다. 확인: journalctl -k | grep -i 'out of memory' (어느 컨테이너·프로세스인지), docker stats --no-stream. 반복되면 한도(variables.tf backend_mem_mib·ai_worker_count·concurrent_sessions)나 인스턴스 크기를 본다"
+      description = "커널이 메모리 부족으로 프로세스를 죽였다. 확인: journalctl -k | grep -i 'out of memory' (어느 컨테이너·프로세스인지), docker stats --no-stream. 반복되면 한도(variables.tf backend_mem_mib·ai_mem_mib·ai_worker_count)나 인스턴스 크기를 본다"
     }
   }
 }

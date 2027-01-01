@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api';
 import { SuspendModal, TargetActions } from '../components/MemberModeration';
-import { day, dt, LEVEL, PERSONA, SESSION_STATUS, suspension } from '../format';
+import { day, dt, LEVEL, PERSONA, SESSION_STATUS, suspension, syncLabel } from '../format';
 import type { MemberDetail, MemberListItem, Page, Persona, WorkoutLevel } from '../types';
 import { Badge, Drawer, ErrorBox, Modal, PageHead, Pager, RowButton, SortTh, Spinner, Sync, useLoad, useToast } from '../ui';
 import { errorMessage } from '../errors';
@@ -109,7 +109,7 @@ function MemberDrawer({ id, onClose, onChanged, onDeleted }: { id: number; onClo
           <div className="mini-stats">
             <div className="card"><b>{m.sessionCount}</b><span>전체 세션</span></div>
             <div className="card"><b>{m.completedSessionCount}</b><span>완료</span></div>
-            <div className="card"><b>{m.averageSyncRate == null ? '—' : `${m.averageSyncRate}%`}</b><span>평균 싱크로율</span></div>
+            <div className="card"><b>{m.averageSyncRate == null ? '—' : `${m.averageSyncRate}%`}</b><span>평균 싱크로율{m.averageSyncRate == null ? '' : ` · ${syncLabel(m.averageSyncRate)}`}</span></div>
           </div>
           <div>
             <h4 className="section-title">프로필</h4>

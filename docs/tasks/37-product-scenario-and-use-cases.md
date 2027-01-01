@@ -102,6 +102,49 @@ PDF 5쪽에 적은 목표는 *«오프라인 PT 의 고비용과 홈트의 부�
 | X-3 | 모임 화면 열어둔 채 재촉 받기 → WS 즉시 표시 | F-03 | ❌ 프론트 WS 클라이언트 없음 → 알림함으로 대체 |
 | X-4 | 직접 초대·수락, 그룹장 위임, 모임 탈퇴, 세션 삭제, 회원 탈퇴 | E-03·E-13·E-12·B-10·A-07 | 백엔드 ✅ · 화면은 E-03(받기)·E-12 만 (시연 안 함) |
 
+### 2-1. 자동 시험과 사람 확인 (2027-01-01)
+
+위 표의 «상태» 열은 2026-09-23 시연 준비 때 적은 것입니다. 이 표는 각 단계를 지금 무엇이 확인하는지 정리합니다. **일주일 시험**은 백엔드의 `WeekScenarioMySqlTest`입니다. 토요일(민호)부터 다음 주 월요일(지난주 총평)까지를 실제 MySQL에서 한 번에 따라가며, 날짜는 기다리지 않고 시험용 시계로 옮깁니다. 백엔드 PR과 머지 큐에서 매번 돕니다.
+
+| 단계 | 일주일 시험이 보는 것 | 이미 있던 시험 | 사람이나 실기기로 볼 것 |
+|---|---|---|---|
+| P-1·P-3 | — | `AdminExerciseCrudIntegrationTest`, `AdminConsoleIntegrationTest` | — |
+| P-2 | — | `ReferenceVideoUploadIntegrationTest` | 실제 영상에서 뽑은 기준 좌표가 쓸 만한지 |
+| P-4 | 모임 만들기, 민호의 지난 운동 | — | 초대 코드 인쇄·전달 |
+| 0-1·0-2 | 가입, 로그인, 온보딩 | `smoke_user_flow.py`, Maestro 01·02 | 스토어·배포본 설치 |
+| 0-3·0-4 | 빈 달력, 코드 참여, 모임·친구 목록 | `SocialJourneyIntegrationTest` | 첫 화면이 비어 보일 때 무엇을 할지 아는지 |
+| 0-5 | 토큰 등록 API | `PushTokenIntegrationTest`, `push.test.tsx` | 권한 창이 뜨고 허용되는지 |
+| 0-6 | 음성 설정 저장 | — | — |
+| 1-1 | 세션 시작, 앱과 AI에 같은 비밀값 | `full_stack_check.sh`(실제 AI까지) | — |
+| 1-2 | — | `cameraCheck.test.tsx` | 실제 카메라로 전신이 잡히는지, 안내가 들리는지 |
+| 1-3 | 저장된 반복과 점수 | `full_stack_check.sh`(녹화 좌표로 횟수 세기) | 실제 스쿼트의 횟수·색이 맞는지 |
+| 1-4 | 지적 기록, 지적별 문장 | `exerciseSpeech.test.tsx` | 소리가 들리고 제때 나오는지 |
+| 1-5 | 종료 → AI 중단 통보 → 완료 | `ExerciseSessionFlowIntegrationTest` | — |
+| 1-6 | 평균·시간·칼로리·추이·worst 회차, 첫 세션은 비교 없음 | `reportScreen.test.tsx` | 운동한 사람의 느낌과 worst 구간이 맞는지 |
+| 1-7·1-8 | 자동 글, 리액션 수 | `SocialJourneyIntegrationTest`, `GroupFeedReactionIntegrationTest` | — |
+| 2-1·2-1′ | 날이 바뀌면 «오늘 안 함», 재촉 하루 1회, 응원 | `NudgeNotificationIntegrationTest` | — |
+| 2-2 | Expo에 넘기는 내용 | `NudgePushOutboxIntegrationTest` | **폰에 푸시가 뜨는지** |
+| 2-3 | 알림함, 읽음 | `notificationsScreen.test.tsx` | — |
+| 2-4 | 지난번 대비 점수·시간 | `reportDelta.test.tsx` | — |
+| 3-1 | 다시 켠 앱이 세션을 되찾음, 중복 시작 거절 | `SessionReattachTest`, `exerciseSessionRelink.test.tsx` | 전화가 온 뒤 돌아왔을 때 카메라가 다시 켜지는지 |
+| 3-2 | 미완료 세션은 실패, 출석 안 생김 | `SessionTimeoutSchedulerTest` | 실패한 이유를 사용자가 이해하는지 |
+| 3-3 | — | `AutoReattachTest`, `full_stack_check.sh`(워커 강제 종료) | — |
+| 7-1 | 이번 주 횟수·일수·평균·문장 | `activityScreen.test.tsx` | — |
+| 7-2 | 현재·최장 연속, 7칸, 달력 | `MyAttendanceIntegrationTest` | — |
+| 7-3 | 주가 끝나기 전 거절, 월요일에 총평(가짜 LLM) | `WeeklyReportLlmOutboxIntegrationTest` | 실제 LLM 문장이 읽을 만한지 |
+| 7-4 | 날짜별 인원 | `GroupAttendanceCalendarIntegrationTest` | 칸 색이 인원과 맞아 보이는지 |
+| 7-5·7-6·7-7 | 목표 달성, 꾸준함, 지금 난이도로 한 운동의 평균에 따른 추천, 메모·기분 | `PatternAnalysisControllerIntegrationTest`, `RecommendationServiceTest` | 추천 난이도가 몸에 맞는지 |
+| X | — | `TrainerStream*`, `NudgeWebSocketRelay*`, `GroupWithdrawal*` 등 기능별 시험 | 시연하지 않음 |
+
+시험이 문서와 다르게 하는 것:
+
+- **7-3은 일요일이 아니라 다음 날 월요일입니다.** 지난주 리포트는 주가 끝나야 만들 수 있어, 일요일에는 400이 정상입니다.
+- 3-2는 수요일이 아니라 목요일에 둡니다. 같은 날 완료한 운동이 있으면 «출석 안 생김»을 볼 수 없습니다.
+- 금·토 운동은 문서에 없습니다. 연속 기록이 한 번 끊겼다가 다시 이어지는 것을 보려고 넣었습니다.
+- AI·Expo·LLM은 가짜입니다. 실제 AI까지 이은 확인은 `full-stack-daily.yml`이 매일 합니다.
+
+**고친 동작 (2027-01-01)**: 7-1 활동 화면의 «완료 횟수»와 «운동 시간(분)»(`totalWorkouts`·`totalMinutes`)은 시간 초과로 실패한 세션까지 더하고 있었습니다. 이제 같은 응답의 `summary.thisWeek`처럼 측정된 완료 세션만 셉니다. 시험은 두 값을 모두 봅니다.
+
 ---
 
 ## 3. 시나리오에서 뽑은 유스케이스

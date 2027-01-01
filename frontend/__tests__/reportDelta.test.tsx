@@ -9,7 +9,7 @@ const colorOf = (text: string) => StyleSheet.flatten(screen.getByText(text).prop
 it.each([
   [3, '+3%p', COLORS.good],
   [-5, '-5%p', COLORS.textSecondary],
-  [-5.1, '-5.1%p', COLORS.error],
+  [-5.1, '-5.1%p', COLORS.syncLow],
 ])('싱크로율 변화 %s', async (value, text, color) => {
   await render(<Delta label="싱크로율" value={value} unit="%p" redBelow={-5} />);
   expect(colorOf(text)).toBe(color);

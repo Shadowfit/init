@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, SPACING } from '@/constants/Colors';
 import Card from '@/components/ui/Card';
+import ListRow from '@/components/ui/ListRow';
 import { reportService } from '@/services/reportService';
 import { queryKeys, STALE } from '@/lib/queryClient';
 import { useFocusQuery } from '@/lib/useFocusQuery';
@@ -88,7 +89,6 @@ export default function ActivityScreen() {
                 <Text style={styles.summaryText}>
                   {data?.totalWorkouts ?? 0}회 완료 · {data?.totalMinutes ?? 0}분 운동
                 </Text>
-                <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
               </Card>
 
               {/* 바 차트 - dailyLogs 기준 */}
@@ -106,7 +106,7 @@ export default function ActivityScreen() {
                               height: d.workoutMinutes > 0
                                 ? Math.max((d.workoutMinutes / maxMin) * 80, 8)
                                 : 0,
-                              backgroundColor: d.today ? COLORS.warning : COLORS.progress,
+                              backgroundColor: d.today ? COLORS.progress : COLORS.decor,
                             },
                           ]}
                         />
@@ -133,25 +133,18 @@ export default function ActivityScreen() {
                 />
               ) : (
                 data!.todayDetails.map((ex) => (
-                  <Card
+                  <ListRow
                     key={ex.sessionId}
                     style={styles.exerciseCard}
-                    activeOpacity={0.7}
+                    title={ex.exerciseName}
+                    sub={ex.setSummary}
+                    right={<Text style={styles.detailText}>{ex.measured === false ? '측정 안 됨' : ex.scoreAvailable === false ? '횟수 기록' : '기록 보기'}</Text>}
                     // 측정된 것이 없는 세션은 리포트로 보낸다 — 거기에 «전신이 보이게 다시 시도» 안내가 있다.
                     // 횟수만 재는 종목(측정은 됐고 점수만 없음)은 기존대로 알림만 띄운다.
                     onPress={() => ex.measured !== false && ex.scoreAvailable === false
                       ? Alert.alert(ex.exerciseName, `${ex.setSummary}\n자세 점수는 재지 않았어요.`)
                       : router.push(`/report/${ex.sessionId}`)}
-                  >
-                    <View style={styles.exerciseInfo}>
-                      <Text style={styles.exerciseName}>{ex.exerciseName}</Text>
-                      <Text style={styles.exerciseSets}>{ex.setSummary}</Text>
-                    </View>
-                    <View style={styles.detailBadge}>
-                      <Text style={styles.detailText}>{ex.measured === false ? '측정 안 됨' : ex.scoreAvailable === false ? '횟수 기록' : '기록 보기'}</Text>
-                      <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
-                    </View>
-                  </Card>
+                  />
                 ))
               )}
             </View>
@@ -205,7 +198,7 @@ const styles = StyleSheet.create({
   section: { paddingHorizontal: SPACING.xxl, marginTop: SPACING.xxl },
   sectionTitle: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text, marginBottom: SPACING.md },
 
-  summaryCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.lg },
+  summaryCard: { marginBottom: SPACING.lg },
   summaryText: { fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.text },
 
   chartContainer: {
@@ -219,17 +212,12 @@ const styles = StyleSheet.create({
   barWrapper: { height: 80, justifyContent: 'flex-end' },
   bar: {
     width: 20,
-    backgroundColor: COLORS.progress,
     borderRadius: 4,
   },
   chartLabel: { fontSize: FONT_SIZE.xs, color: COLORS.textMuted, marginTop: 4 },
-  chartLabelToday: { color: COLORS.warning, fontWeight: '700' },
+  chartLabelToday: { color: COLORS.text, fontWeight: '700' },
 
-  exerciseCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.sm },
-  exerciseInfo: { flex: 1 },
-  exerciseName: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
-  exerciseSets: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, marginTop: 2 },
-  detailBadge: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  exerciseCard: { marginBottom: SPACING.sm },
   detailText: { fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.textSecondary },
 
   chartEmpty: { flex: 1 },

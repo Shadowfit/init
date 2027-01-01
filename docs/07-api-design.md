@@ -224,6 +224,8 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 
 오늘이 속한 월요일부터 일요일까지 집계합니다. 날짜는 받지 않습니다. 운동 기록이 없어도 빈 집계와 안내 문장을 200으로 돌려줍니다.
 
+`totalWorkouts`·`totalMinutes`·`totalCalories`·`dailyLogs`와 `summary`는 모두 측정된 완료 세션만 셉니다. 오늘 시작한 세션 중 진행 중이거나 실패했거나 측정되지 않은 것은 `todayDetails`에만 나옵니다.
+
 ### GET /reports/weekly-report
 
 `week`에는 조회할 주에 포함된 날짜를 넣습니다. 비우면 지난주입니다. 이번 주나 미래의 주는 400(`R002`)입니다.
