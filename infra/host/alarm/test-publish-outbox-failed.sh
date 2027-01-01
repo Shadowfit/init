@@ -23,7 +23,7 @@ mkdir -p "$WORK/bin"
 cat > "$WORK/bin/docker" <<'EOF'
 #!/usr/bin/env bash
 case "$*" in
-  "logs "*shadowfit-ai-nginx) echo "$*" >> "$FAKE_DIR/logs.args"; cat "$FAKE_DIR/nginx" 2>/dev/null; exit ;;
+  "logs "*shadowfit-ai-nginx) echo "$*" >> "$FAKE_DIR/logs.args"; cat "$FAKE_DIR/nginx.err" >&2 2>/dev/null; cat "$FAKE_DIR/nginx" 2>/dev/null; exit ;;
 esac
 case "$*" in *shadowfit-ai*) cat "$FAKE_DIR/ai" 2>/dev/null; exit ;; esac
 v="$(cat "$FAKE_DIR/value")"
@@ -156,7 +156,7 @@ rm -f "$WORK/rules"
 
 echo "8-2. AI 가 늦게 답한 좌표 요청"
 rm -f "$WORK/nginx" "$WORK"/app-AiSlowAt.last; run
-want AiSlowRequests "" "로그를 못 읽으면 건너뜀"; want OutboxFailed 0 "그래도 나머지는 올린다"
+want AiSlowRequests "" "로그를 못 읽으면 건너뜀"; want AiRateLimited "" "로그를 못 읽으면 건너뜀"; want OutboxFailed 0 "그래도 나머지는 올린다"
 line() { echo "10.0.0.1 [30/Dec/2026:22:00:00 +0900] \"$1 HTTP/1.1\" $2 512 rt=$3 urt=$4 worker=\"0\" \"okhttp/4\""; }
 F="POST /api/v1/pose/frames"
 : > "$WORK/nginx"; run; want AiSlowRequests 0 "느린 줄이 없으면 0 을 올린다"
@@ -170,6 +170,12 @@ printf '#!/usr/bin/env bash\nexit 1\n' > "$WORK/bin/aws"; t0="$(cat "$WORK/app-A
 cp "$WORK/aws.ok" "$WORK/bin/aws"; [ "$(cat "$WORK/app-AiSlowAt.last")" = "$t0" ] && ok "전송에 실패하면 같은 구간을 다시 센다" || bad "창이 옮겨졌다"
 echo 1000 > "$WORK/app-AiSlowAt.last"; : > "$WORK/logs.args"; run
 read -r _ _ a _ b _ < "$WORK/logs.args"; [ $((b - a)) -eq 60 ] && ok "오래 멈췄으면 지난 1분만" || bad "창 $((b - a))초"
+{ line "$F" 200 3.012 3.010; line "GET /a*1_limiting_requests" 404 0.001 0.001; } > "$WORK/nginx"
+limit() { echo "2027/01/01 07:00:00 [$1] 30#30: *$2 $3, client: 203.0.113.7, server: , request: \"$4 HTTP/1.1\", host: \"ai\""; }
+{ limit error 11 'limiting requests, excess: 200.100 by zone "ai_frames"' "$F"; limit error 12 'limiting connections by zone "ai_conns"' "$F"
+  limit warn 13 'a client request body is buffered' "$F"; limit error 14 'open() failed' 'GET /[error] 1#1: *1 limiting requests'; } > "$WORK/nginx.err"
+run; want AiRateLimited 2 "요청·연결 제한만(다른 오류와 주소에 적은 글자는 뺀다)"; want AiSlowRequests 1 "두 출력이 섞여도 느린 요청은 그대로"
+rm -f "$WORK/nginx.err"; run; want AiRateLimited 0 "막힌 것이 없으면 0 을 올린다"
 # 로그 형식이 바뀌면 조용히 0 이 된다 — nginx 설정에 이 스크립트가 읽는 칸이 있는지 본다
 grep -q "urt=\$upstream_response_time" "$HERE/../../../nginx-ai/default.conf" && ok "nginx 로그에 urt 가 있다" || bad "nginx-ai/default.conf 의 로그 형식이 바뀌었다"
 rm -f "$WORK/nginx"

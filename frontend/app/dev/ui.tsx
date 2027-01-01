@@ -9,6 +9,7 @@ import Dialog from '@/components/ui/Dialog';
 import EmptyState from '@/components/ui/EmptyState';
 import Input from '@/components/ui/Input';
 import LoadError from '@/components/ui/LoadError';
+import ListRow from '@/components/ui/ListRow';
 import Loading from '@/components/ui/Loading';
 import SyncScore from '@/components/ui/SyncScore';
 import TabSwitch from '@/components/ui/TabSwitch';
@@ -78,6 +79,14 @@ function UiCatalog() {
           </View>
         </Section>
 
+        <Section title="ListRow">
+          <ListRow title="눌리는 줄" sub="설명 한 줄" Icon={Users} onPress={noop} />
+          <ListRow title="표시와 값" badge="새 답변" right={<Text style={styles.sub}>값</Text>} onPress={noop} />
+          <ListRow title="누르지 않는 줄" sub="> 가 붙지 않아요" />
+          <ListRow title={LONG + LONG} sub={LONG + LONG + LONG} right={<SyncScore rate={59} />} onPress={noop} />
+          <ListRow card={false} title="창 안의 줄" Icon={Users} onPress={noop} />
+        </Section>
+
         <Section title="EmptyState · LoadError · Loading">
           <EmptyState Icon={Users} title="아직 없어요" message="언제 채워지는지 적어요" action={{ label: '다음 할 일', onPress: noop }} />
           <LoadError onRetry={noop} />
@@ -87,6 +96,8 @@ function UiCatalog() {
         <Section title="SyncScore">
           <View style={styles.row}>
             {[92, 80, 79, 60, 59, null].map((rate) => <SyncScore key={String(rate)} rate={rate} style={styles.score} />)}
+            <SyncScore rate={72} rough style={styles.score} />
+            <SyncScore rate={null} emptyLabel="측정 전" />
           </View>
         </Section>
 

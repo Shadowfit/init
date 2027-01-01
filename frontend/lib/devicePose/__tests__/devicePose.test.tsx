@@ -126,4 +126,11 @@ describe('사건 재생·좌표 정리', () => {
     expect(frame.lm?.[0]).toEqual([1.5, -0.5, 10, 1]);
     expect(toDeviceFrame(5, null).lm).toBeNull();
   });
+
+  it('z 와 신뢰도는 2자리로 줄이고, 신뢰도는 서버 기준을 넘지 않게 내린다 (#1547)', () => {
+    const send = (v: number) => toDeviceFrame(0, [[0.12345, 0.5, -0.12345, v]]).lm![0];
+    expect(send(0.9)).toEqual([0.1235, 0.5, -0.12, 0.9]);
+    expect(send(0.6499)[3]).toBe(0.64); // 반올림이면 0.65 가 되어 기준(0.65)을 넘는다
+    for (let i = 0; i <= 100; i++) expect(send(i / 100)[3]).toBe(i / 100); // 이미 2자리인 값은 그대로
+  });
 });

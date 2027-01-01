@@ -1,14 +1,16 @@
 """Spring ↔ AI 사이의 TCP 중계 — 방향별로 끊거나 답을 늦춘다.
 
-  8080  AI → 백엔드(`/internal/ai/*`)        제어 파일 /tmp/to_backend
-  8000  백엔드 → ai-nginx(`/internal/analysis/*`) 제어 파일 /tmp/to_ai
+  6565       AI → 백엔드(gRPC 콜백)                제어 파일 /tmp/to_backend
+  8585~8587  백엔드 → AI(gRPC 명령, 워커마다 한 포트)  제어 파일 /tmp/to_ai
 
 제어 파일 내용: `ok`(기본) · `down`(듣기를 멈추고 붙어 있던 연결도 끊는다) · `delay <초>`(상대의 답만 늦춘다 —
 요청은 제때 도착해 처리되므로, 호출자가 먼저 포기한 뒤의 중복 처리를 볼 수 있다). 프레임 경로(앱→AI)는 지나지 않는다.
 """
 import asyncio
 
-LINKS = {"to_backend": (8080, "shadowfit-backend", 8080), "to_ai": (8000, "ai-nginx", 8000)}
+# 방향 → (듣는 포트, 넘길 호스트, 넘길 포트) 목록. AI 워커 3개(AI_WORKER_COUNT) 기준이다.
+LINKS = {"to_backend": [(6565, "shadowfit-backend", 6565)],
+         "to_ai": [(port, "shadowfit-ai", port) for port in (8585, 8586, 8587)]}
 
 
 def mode(name):
@@ -23,21 +25,36 @@ def mode(name):
 
 
 async def pump(reader, writer, name=None):
+    # gRPC 는 연결 하나에 여러 호출이 겹쳐 오간다. 조각마다 «받은 시각 + 지연» 에 내보내야 지연이 쌓이지 않는다.
+    loop = asyncio.get_running_loop()
+    queue = asyncio.Queue()
+
+    async def receive():
+        try:
+            while data := await reader.read(65536):
+                kind, seconds = mode(name) if name else ("ok", 0.0)
+                queue.put_nowait((loop.time() + (seconds if kind == "delay" else 0.0), data))
+        except (ConnectionError, OSError):
+            pass
+        queue.put_nowait((0.0, b""))
+
+    receiver = asyncio.create_task(receive())
     try:
-        while data := await reader.read(65536):
-            if name:
-                kind, seconds = mode(name)
-                if kind == "delay":
-                    await asyncio.sleep(seconds)
+        while True:
+            due, data = await queue.get()
+            if not data:
+                break
+            await asyncio.sleep(max(0.0, due - loop.time()))
             writer.write(data)
             await writer.drain()
     except (ConnectionError, OSError):
         pass
+    finally:
+        receiver.cancel()
     writer.close()
 
 
-async def watch(name):
-    port, host, upstream_port = LINKS[name]
+async def watch(name, port, host, upstream_port):
     conns = set()
 
     async def handle(reader, writer):
@@ -69,7 +86,8 @@ async def watch(name):
 
 
 async def main():
-    await asyncio.gather(*(watch(name) for name in LINKS))
+    await asyncio.gather(*(watch(name, *link) for name, links in LINKS.items() for link in links))
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

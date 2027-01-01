@@ -181,6 +181,15 @@ docker run --rm --network none --cap-drop ALL --user 10001:10001 --memory 700m -
 4. 방금 배포했으면 롤백을 먼저 생각합니다.
 5. `capture-state.sh`로 상태를 남긴 뒤 `docker restart shadowfit-ai`로 다시 띄울 수 있습니다. 진행 중인 세션은 백엔드가 다시 연결합니다.
 
+### ai-rate-limited
+
+AI 앞단이 한 주소에서 온 요청을 너무 많다고 보고 돌려보내고 있습니다(429). 1분에 10건 이상, 2분째입니다. 정상이면 0건입니다. 막힌 쪽이 회원이면 운동 횟수가 빠집니다.
+
+1. `docker logs --since 5m shadowfit-ai-nginx 2>&1 | grep limiting | grep -o 'client: [^,]*' | sort | uniq -c | sort -rn | head`로 어느 주소인지 봅니다.
+2. 같은 줄의 `request:`가 `POST /api/v1/pose/frames`이고 주소가 한두 개면, 같은 와이파이나 통신사 주소를 쓰는 회원이 많은 것일 수 있습니다. `AiActiveSessions` 지표로 운동 중인 사람 수를 함께 봅니다.
+3. 회원이 맞으면 `nginx-ai/default.conf`의 `rate`·`burst`·`limit_conn`을 올립니다. 지금 값은 한 주소에 40명 기준입니다. 서버가 그만큼 버티는지도 `cpu-high`와 `ai-slow-requests`로 확인합니다.
+4. 다른 경로를 두드리거나 운동 중인 사람이 거의 없으면 공격일 수 있습니다. 제한이 막고 있으므로 급하지 않습니다. 계속되면 보안 그룹이나 네트워크 ACL에서 그 주소를 막습니다.
+
 ### slow-response
 
 평균 응답이 1초를 넘는 주소가 2분째 있습니다. 서버 오류가 하나도 없어도 울립니다.
@@ -371,7 +380,8 @@ python3 infra/host/db/disk_forecast.py --members 100 --sessions-per-member-per-w
 1. 백엔드 로그에서 «데이터 규칙 위반»을 찾아 어떤 규칙인지 봅니다.
 2. 탈퇴 회원 삭제가 늦어진 것이면 먼저 처리합니다.
 3. **DB를 직접 고치기 전에 백업합니다.**
-4. `daily_job_missed`이면 어제 새벽 작업 중 끝내지 못한 것이 있습니다. 관리자 웹 대시보드의 «새벽 정기 작업»에서 어떤 작업인지 봅니다. 서버가 10분마다 찾아 다시 돌리지만 날짜마다 세 번까지만 합니다. 여섯 작업 모두 다음 새벽 차례가 밀린 일을 함께 처리합니다.
+4. `daily_job_missed`이면 어제 새벽 작업 중 끝내지 못한 것이 있습니다. 관리자 웹 대시보드의 «새벽 정기 작업»에서 어떤 작업인지 봅니다. 서버가 10분마다 찾아 다시 돌리지만 날짜마다 세 번까지만 합니다. 모든 작업은 다음 새벽 차례가 밀린 일을 함께 처리합니다.
+5. `session_value_mismatch`, `daily_log_mismatch`이면 저장한 합계가 원본과 다릅니다. 관리자 웹 «합계값 대조»에서 무엇이 다른지 보고, 원인을 찾은 뒤에 다시 계산합니다. [합계값 대조](52-derived-values.md)
 
 ### orphan-files
 

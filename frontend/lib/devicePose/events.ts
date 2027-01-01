@@ -36,14 +36,20 @@ export function cueForEvent(ev: FrameEvent): PoseDetectResponse {
   }
 }
 
-/** 서버가 받는 범위(DeviceFrame 검사)로 자르고 소수 4자리로 줄인다. 범위 밖 값 하나로 묶음 전체가 422 가 되지 않게. */
+/**
+ * 서버가 받는 범위(DeviceFrame 검사)로 자르고 자릿수를 줄인다. 범위 밖 값 하나로 묶음 전체가 422 가 되지 않게.
+ * x·y 는 4자리. z 는 판정에 안 쓰여 2자리. 신뢰도는 2자리로 «내린다» — 반올림하면 0.646 이 0.65 가 되어 서버의 기준을 넘는다 (#1547).
+ */
 export function toDeviceFrame(tMs: number, pose: DeviceLandmarkTuple[] | null): DeviceFrame {
   const r4 = (v: number) => Math.round(v * 10000) / 10000;
+  const r2 = (v: number) => Math.round(v * 100) / 100;
+  // 4자리로 맞춘 정수에서 내린다 — 0.57 * 100 은 56.99… 라 바로 내리면 0.56 이 된다.
+  const floor2 = (v: number) => Math.floor(Math.round(v * 10000) / 100) / 100;
   const clamp = (v: number, lo: number, hi: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo);
   return {
     t_ms: Math.max(0, Math.round(tMs)),
     lm: pose
-      ? pose.map(([x, y, z, v]) => [r4(clamp(x, -0.5, 1.5)), r4(clamp(y, -0.5, 1.5)), r4(clamp(z, -10, 10)), r4(clamp(v, 0, 1))])
+      ? pose.map(([x, y, z, v]) => [r4(clamp(x, -0.5, 1.5)), r4(clamp(y, -0.5, 1.5)), r2(clamp(z, -10, 10)), floor2(clamp(v, 0, 1))])
       : null,
   };
 }

@@ -1746,6 +1746,49 @@
         "required" : [ "date", "memo", "mood", "sessions", "totalWorkouts" ],
         "type" : "object"
       },
+      "DailyLogAuditDto" : {
+        "properties" : {
+          "diffs" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DerivedValueDiffDto"
+            },
+            "type" : "array"
+          },
+          "more" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "diffs", "more" ],
+        "type" : "object"
+      },
+      "DailyLogFixRequestDto" : {
+        "properties" : {
+          "days" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DailyLogKey"
+            },
+            "maxItems" : 100,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "days" ],
+        "type" : "object"
+      },
+      "DailyLogKey" : {
+        "properties" : {
+          "logDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "memberId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "logDate", "memberId" ],
+        "type" : "object"
+      },
       "DailyLogRequestDto" : {
         "properties" : {
           "logDate" : {
@@ -1810,6 +1853,63 @@
           }
         },
         "required" : [ "dayOfWeek", "sessionCount" ],
+        "type" : "object"
+      },
+      "DerivedValueDiffDto" : {
+        "properties" : {
+          "fields" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DerivedValueField"
+            },
+            "type" : "array"
+          },
+          "logDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "memberId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "sessionId" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "fields", "logDate", "memberId", "sessionId" ],
+        "type" : "object"
+      },
+      "DerivedValueField" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "recomputed" : {
+            "type" : [ "string", "null" ]
+          },
+          "stored" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "name", "recomputed", "stored" ],
+        "type" : "object"
+      },
+      "DerivedValueFixResultDto" : {
+        "properties" : {
+          "changed" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "failed" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "unchanged" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "changed", "failed", "unchanged" ],
         "type" : "object"
       },
       "EndSessionRequestDto" : {
@@ -2009,12 +2109,20 @@
           "setSummary" : {
             "type" : "string"
           },
+          "syncGoodThreshold" : {
+            "format" : "double",
+            "type" : "number"
+          },
           "syncRate" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "syncWarnThreshold" : {
             "format" : "double",
             "type" : "number"
           }
         },
-        "required" : [ "exerciseName", "measured", "measurementStatus", "scoreAvailable", "sessionId", "setSummary", "syncRate" ],
+        "required" : [ "exerciseName", "measured", "measurementStatus", "scoreAvailable", "sessionId", "setSummary", "syncGoodThreshold", "syncRate", "syncWarnThreshold" ],
         "type" : "object"
       },
       "ExerciseSyncRateDto" : {
@@ -4474,6 +4582,49 @@
         "required" : [ "avgSyncRate", "endedSec", "reps", "setNo", "startedSec" ],
         "type" : "object"
       },
+      "SessionValueAuditDto" : {
+        "properties" : {
+          "diffs" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DerivedValueDiffDto"
+            },
+            "type" : "array"
+          },
+          "nextAfterId" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "rawSince" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "scanned" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "uncheckable" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "diffs", "nextAfterId", "rawSince", "scanned", "uncheckable" ],
+        "type" : "object"
+      },
+      "SessionValueFixRequestDto" : {
+        "properties" : {
+          "sessionIds" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "maxItems" : 100,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "sessionIds" ],
+        "type" : "object"
+      },
       "SignupResponseDto" : {
         "properties" : {
           "username" : {
@@ -5156,6 +5307,142 @@
         },
         "summary" : "작업별 최근 결과",
         "tags" : [ "관리자 - 정기 작업" ]
+      }
+    },
+    "/admin/derived-values/daily-logs" : {
+      "get" : {
+        "description" : "바꾸지 않는다. from·to 포함 최대 92일, 결과 최대 100건.",
+        "operationId" : "dailyLogs",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DailyLogAuditDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "일지 합계 미리 보기",
+        "tags" : [ "관리자 - 합계값 대조" ]
+      }
+    },
+    "/admin/derived-values/daily-logs/recalculate" : {
+      "post" : {
+        "description" : "최대 100개. 남은 완료 세션으로 시간·칼로리를 다시 센다.",
+        "operationId" : "fixDailyLogs",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DailyLogFixRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DerivedValueFixResultDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "고른 일지 다시 계산",
+        "tags" : [ "관리자 - 합계값 대조" ]
+      }
+    },
+    "/admin/derived-values/sessions" : {
+      "get" : {
+        "description" : "바꾸지 않는다. 좌표가 남은 세션만 id 순으로 최대 100개. nextAfterId 가 null 이 될 때까지 이어서 부른다.",
+        "operationId" : "sessions",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "afterId",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 100,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionValueAuditDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "세션 값 미리 보기",
+        "tags" : [ "관리자 - 합계값 대조" ]
+      }
+    },
+    "/admin/derived-values/sessions/recalculate" : {
+      "post" : {
+        "description" : "최대 100개. 하나씩 저장하며 다시 실행해도 결과가 같다. 바뀐 값은 기록에 남는다.",
+        "operationId" : "fixSessions",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SessionValueFixRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DerivedValueFixResultDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "고른 세션 다시 계산",
+        "tags" : [ "관리자 - 합계값 대조" ]
       }
     },
     "/admin/exercises" : {
@@ -9236,6 +9523,9 @@
   }, {
     "description" : "모임 피드·리액션",
     "name" : "그룹"
+  }, {
+    "description" : "저장해 둔 점수·세트·일지 합계가 원본과 맞는지 보고, 고른 것만 다시 계산 (운영자 전용, #1410)",
+    "name" : "관리자 - 합계값 대조"
   }, {
     "description" : "TTS 등 사용자별 환경설정",
     "name" : "사용자 환경설정"

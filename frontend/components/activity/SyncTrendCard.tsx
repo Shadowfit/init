@@ -7,6 +7,8 @@ import Card from '@/components/ui/Card';
 import EmptyState from '@/components/ui/EmptyState';
 import LoadError from '@/components/ui/LoadError';
 import Loading from '@/components/ui/Loading';
+import SyncScore from '@/components/ui/SyncScore';
+import { SYNC_LEVEL_LABEL, syncColor, syncLevel } from '@/constants/sync';
 import { queryClient, queryKeys } from '@/lib/queryClient';
 import { reportService } from '@/services/reportService';
 import { useReloadOnReconnect } from '@/utils/network';
@@ -60,12 +62,12 @@ export default function SyncTrendCard() {
                     style={styles.col}
                     accessible
                     accessibilityLabel={`${current ? '이번 주' : weekLabel(w.weekStart)}, ${
-                      rate == null ? '기록 없음' : `평균 싱크로율 ${rate}%, ${w.totalMinutes}분 운동`}`}
+                      rate == null ? '기록 없음' : `평균 싱크로율 ${rate}%, ${SYNC_LEVEL_LABEL[syncLevel(rate)]}, ${w.totalMinutes}분 운동`}`}
                   >
                     <View style={styles.plot}>
-                      <Text style={rate == null ? styles.none : styles.value}>{rate == null ? '기록 없음' : `${rate}%`}</Text>
+                      {rate == null ? <Text style={styles.none}>기록 없음</Text> : <SyncScore rate={rate} style={styles.value} stacked />}
                       {rate != null && (
-                        <View style={[styles.bar, { height: Math.max(2, (Math.min(100, rate) / 100) * PLOT_HEIGHT) }]} />
+                        <View style={[styles.bar, { height: Math.max(2, (Math.min(100, rate) / 100) * PLOT_HEIGHT), backgroundColor: syncColor(rate) }]} />
                       )}
                     </View>
                     <Text style={styles.label}>{current ? '이번 주' : `${shortDate(w.weekStart)}~`}</Text>
@@ -88,17 +90,17 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: FONT_SIZE.lg, fontWeight: '700', color: COLORS.text, marginBottom: SPACING.md },
   chart: { flexDirection: 'row' },
   col: { flex: 1, alignItems: 'center' },
-  // 막대 위 숫자 자리 24 를 더 둔다 — 100% 여도 숫자가 잘리지 않게
+  // 막대 위 숫자와 말의 자리 40 을 더 둔다 — 100% 여도 잘리지 않게
   plot: {
-    height: PLOT_HEIGHT + 24,
+    height: PLOT_HEIGHT + 40,
     alignSelf: 'stretch',
     alignItems: 'center',
     justifyContent: 'flex-end',
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
-  bar: { width: 24, backgroundColor: COLORS.progress, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  value: { fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.text, marginBottom: 4 },
+  bar: { width: 24, marginTop: 4, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
+  value: { fontSize: FONT_SIZE.sm, fontWeight: '700' },
   none: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginBottom: 4 },
   label: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginTop: 6 },
   note: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginTop: SPACING.md },

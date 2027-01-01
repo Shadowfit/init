@@ -373,3 +373,8 @@ AI 서버에 세션이 남아 있는 채로 웹을 새로고침하거나 기기�
 - 전환 뒤에 추가한 전달 수(`delivery`)는 남깁니다. AI 서버는 gRPC 상태 코드가 `UNAVAILABLE`·`DEADLINE_EXCEEDED`·`CANCELLED`·`UNKNOWN` 이면 «답이 없었다»로 셉니다.
 - 백엔드와 AI 서버는 함께 배포해야 합니다.
 - 이유: [ADR-0016](../adr/0016-restore-grpc-between-spring-and-ai.md).
+
+## 2027-01-01 — 종료와 재연결 요청이 탈퇴 삭제를 기다리지 않게 함
+
+- 탈퇴 회원의 좌표·사진 삭제(`PURGE_MEMBER_DATA`)를 `MemberPurgeOutboxPublisher`로 옮겼습니다. 삭제가 오래 걸리면 다른 회원의 `StopAnalysis`와 `ReattachAnalysis`가 뒤에서 기다리던 문제입니다.
+- AI 서버와 주고받는 형식은 그대로입니다.
