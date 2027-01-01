@@ -1,0 +1,10 @@
+d0-w3 backend-errors 0 ai-errors 0
+a1-w1 backend-errors 0 ai-errors 0
+a2-w2 backend-errors 0 ai-errors 0
+a3-w3 backend-errors 0 ai-errors 0
+b1-w2 backend-errors 0 ai-errors 0
+b2-w3 backend-errors 0 ai-errors 0
+b3-w1 backend-errors 0 ai-errors 0
+c1-w3 backend-errors 0 ai-errors 0
+c2-w1 backend-errors 0 ai-errors 0
+c3-w2 backend-errors 0 ai-errors 0

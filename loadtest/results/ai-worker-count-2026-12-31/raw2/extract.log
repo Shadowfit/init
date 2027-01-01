@@ -1,0 +1,47 @@
+=== 1-none 09:12:48
+PEAK 1-none peak_mib=300 oom_kill 0 restarts=0
+LOAD 1-none opened 126 err 0 p50 8.0 p95 153.6
+=== 2-x1 09:16:41
+accepted 200 08011001
+EXTRACT x1 sec=10 el": "INFO", "logger_name": "app.grpc.exercise_servicer", "thread_name": "reference-extraction-0", "cid": "ai-in-6e2c6d1399da", "message": "[#192] 기준 좌표 추출 실패 통보 완료 (exercise=1): 영상에서 사람을 찾지 못했어요. 전신이 보이게 찍은 영상을 올려주세요."}
+PEAK 2-x1 peak_mib=482 oom_kill 0 restarts=0
+LOAD 2-x1 opened 126 err 0 p50 10.2 p95 340.2
+=== 3-x6 09:20:35
+accepted 200 08011001
+EXTRACT x6 sec=34 el": "INFO", "logger_name": "app.grpc.exercise_servicer", "thread_name": "reference-extraction-0", "cid": "ai-in-2e0fbcec7d3f", "message": "[#192] 기준 좌표 추출 실패 통보 완료 (exercise=1): 영상에서 사람을 찾지 못했어요. 전신이 보이게 찍은 영상을 올려주세요."}
+PEAK 3-x6 peak_mib=491 oom_kill 0 restarts=0
+LOAD 3-x6 opened 126 err 0 p50 53.4 p95 441.1
+=== 4-x18 09:24:32
+accepted 200 08011001
+EXTRACT x18 sec=93 el": "INFO", "logger_name": "app.grpc.exercise_servicer", "thread_name": "reference-extraction-0", "cid": "ai-in-b72bc516bdea", "message": "[#192] 기준 좌표 추출 실패 통보 완료 (exercise=1): 영상에서 사람을 찾지 못했어요. 전신이 보이게 찍은 영상을 올려주세요."}
+PEAK 4-x18 peak_mib=493 oom_kill 0 restarts=0
+LOAD 4-x18 opened 126 err 0 p50 306.4 p95 523.6
+=== 5-x6hd 09:28:30
+accepted 200 08011001
+EXTRACT x6hd sec=45 el": "INFO", "logger_name": "app.grpc.exercise_servicer", "thread_name": "reference-extraction-0", "cid": "ai-in-72b171a15be5", "message": "[#192] 기준 좌표 추출 실패 통보 완료 (exercise=1): 영상에서 사람을 찾지 못했어요. 전신이 보이게 찍은 영상을 올려주세요."}
+PEAK 5-x6hd peak_mib=559 oom_kill 0 restarts=0
+LOAD 5-x6hd opened 126 err 0 p50 52.8 p95 458.3
+=== 6-x6hd 09:32:24
+accepted 200 08011001
+EXTRACT x6hd sec=47 el": "INFO", "logger_name": "app.grpc.exercise_servicer", "thread_name": "reference-extraction-0", "cid": "ai-in-29b304c787b7", "message": "[#192] 기준 좌표 추출 실패 통보 완료 (exercise=1): 영상에서 사람을 찾지 못했어요. 전신이 보이게 찍은 영상을 올려주세요."}
+PEAK 6-x6hd peak_mib=560 oom_kill 0 restarts=0
+LOAD 6-x6hd opened 126 err 0 p50 76.6 p95 463.7
+=== 7-x18 09:36:19
+accepted 200 08011001
+EXTRACT x18 sec=93 el": "INFO", "logger_name": "app.grpc.exercise_servicer", "thread_name": "reference-extraction-0", "cid": "ai-in-f9e8c220416a", "message": "[#192] 기준 좌표 추출 실패 통보 완료 (exercise=1): 영상에서 사람을 찾지 못했어요. 전신이 보이게 찍은 영상을 올려주세요."}
+PEAK 7-x18 peak_mib=494 oom_kill 0 restarts=0
+LOAD 7-x18 opened 126 err 0 p50 287.1 p95 510.5
+=== 8-x6 09:40:13
+accepted 200 08011001
+EXTRACT x6 sec=32 el": "INFO", "logger_name": "app.grpc.exercise_servicer", "thread_name": "reference-extraction-0", "cid": "ai-in-c1ff6d0a4d70", "message": "[#192] 기준 좌표 추출 실패 통보 완료 (exercise=1): 영상에서 사람을 찾지 못했어요. 전신이 보이게 찍은 영상을 올려주세요."}
+PEAK 8-x6 peak_mib=493 oom_kill 0 restarts=0
+LOAD 8-x6 opened 126 err 0 p50 11.1 p95 405.9
+=== 9-x1 09:44:07
+accepted 200 08011001
+EXTRACT x1 sec=10 el": "INFO", "logger_name": "app.grpc.exercise_servicer", "thread_name": "reference-extraction-0", "cid": "ai-in-53adc365bcf9", "message": "[#192] 기준 좌표 추출 실패 통보 완료 (exercise=1): 영상에서 사람을 찾지 못했어요. 전신이 보이게 찍은 영상을 올려주세요."}
+PEAK 9-x1 peak_mib=474 oom_kill 0 restarts=0
+LOAD 9-x1 opened 126 err 0 p50 7.9 p95 269.2
+=== 10-none 09:48:00
+PEAK 10-none peak_mib=303 oom_kill 0 restarts=0
+LOAD 10-none opened 126 err 0 p50 7.4 p95 90.2
+EXTRACT-DONE

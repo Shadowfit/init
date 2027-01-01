@@ -1,0 +1,41 @@
+target=i-0664b766efd014fbd loader=i-09ba3d0f9e06de0c4 ami=ami-0cf9372f49658108b
+ai-workers-loader	i-09ba3d0f9e06de0c4	13.124.149.96	172.31.4.57
+ai-workers-target	i-0664b766efd014fbd	3.38.166.93	172.31.4.109
+ready 3.38.166.93
+ready 13.124.149.96
+BUILD-DONE
+SMOKE True 6 0 45
+=== d0-w3 up 04:04:02
+UP w3 workers=3 uvicorn=3
+d0-w3 backend-errors 0 ai-errors 0
+=== a1-w1 up 04:14:17
+UP w1 workers=1 uvicorn=1
+a1-w1 backend-errors 0 ai-errors 0
+=== a2-w2 up 04:25:02
+UP w2 workers=2 uvicorn=2
+a2-w2 backend-errors 0 ai-errors 0
+=== a3-w3 up 04:35:15
+UP w3 workers=3 uvicorn=3
+a3-w3 backend-errors 0 ai-errors 0
+=== b1-w2 up 04:45:28
+UP w2 workers=2 uvicorn=2
+b1-w2 backend-errors 0 ai-errors 0
+=== b2-w3 up 04:55:42
+UP w3 workers=3 uvicorn=3
+b2-w3 backend-errors 0 ai-errors 0
+=== b3-w1 up 05:05:54
+UP w1 workers=1 uvicorn=1
+b3-w1 backend-errors 0 ai-errors 0
+=== c1-w3 up 05:16:40
+UP w3 workers=3 uvicorn=3
+c1-w3 backend-errors 0 ai-errors 0
+=== c2-w1 up 05:26:52
+UP w1 workers=1 uvicorn=1
+c2-w1 backend-errors 0 ai-errors 0
+=== c3-w2 up 05:37:39
+UP w2 workers=2 uvicorn=2
+c3-w2 backend-errors 0 ai-errors 0
+ROUND-DONE
+i-0664b766efd014fbd	shutting-down
+i-09ba3d0f9e06de0c4	shutting-down
+TERMINATED i-0664b766efd014fbd i-09ba3d0f9e06de0c4
