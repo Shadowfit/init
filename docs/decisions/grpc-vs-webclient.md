@@ -1,7 +1,7 @@
 # gRPC vs WebClient: Spring↔AI-server 통신 방식
 
 작성일: 2026-08-26
-상태: ✅ **결정 (2026-12-30, 사용자): HTTP + `ai-nginx` `X-AI-Worker` 라우팅으로 전환(양방향, 본문은 protobuf 유지).** §2~§7 은 결정 전 분석이다(§8, [ADR-0015](../adr/0015-replace-grpc-with-restclient.md))
+상태: ✅ **결정 (2026-12-30, 사용자): RestClient + nginx `X-AI-Worker` 라우팅으로 전환.** 구현 전. §2~§7 은 결정 전 분석이다(§8, [ADR-0015](../adr/0015-replace-grpc-with-restclient.md))
 관련 문서: [`./ai-sticky-routing.md`](./ai-sticky-routing.md)(별도 주제. AI를 여러 서버로 늘릴지, 아직 미결정) ·
 [`./ai-sticky-routing-probe.md`](./ai-sticky-routing-probe.md)(이 문서에서 인용하는 2026-08-26 측정) ·
 `project_keep_server_ai_architecture.md`(memory) · `feedback_decision_doc.md`(memory)
@@ -220,3 +220,7 @@ gRPC `770d4145` 와 REST `50542428` 을 같은 EC2 2대에서 버림판 1개 뒤
 
 `docs/portfolio/one-pager.md` 와 `docs/FINAL-REPORT.md` 가 아직 Spring↔AI 연동을 gRPC 로 적고 있다. 이번에는 고치지 않았다.
 
+## 10. 2027-01-01: gRPC 로 되돌림
+
+**결정(사용자):** 성능을 우선해 gRPC 로 되돌린다([ADR-0016](../adr/0016-restore-grpc-between-spring-and-ai.md)). §8 의 전환을 대체한다.
+§9 의 장애 주입 결과는 HTTP 구현에서 잰 것이라 지금 코드에는 해당하지 않는다.
