@@ -43,8 +43,8 @@ export const unstable_settings = {
 
 SplashScreen.preventAutoHideAsync();
 
-// ShadowFit 다크 테마
-const ShadowFitTheme = {
+// Shadowpose 다크 테마
+const ShadowposeTheme = {
   ...DarkTheme,
   colors: {
     ...DarkTheme.colors,
@@ -108,7 +108,7 @@ function RootLayoutNav() {
   }, [isAuthenticated, isLoading, onboardingCompleted, consentMissing, segments, onboardingEdit]);
 
   return (
-    <ThemeProvider value={ShadowFitTheme}>
+    <ThemeProvider value={ShadowposeTheme}>
       <Stack screenOptions={{ headerShown: false, animation: reduceMotion ? 'none' : 'default' }}>
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(onboarding)" />
@@ -119,6 +119,7 @@ function RootLayoutNav() {
         <Stack.Screen name="notifications" />
         <Stack.Screen name="blocked" />
         <Stack.Screen name="inquiry" />
+        <Stack.Screen name="ask" />
         <Stack.Screen name="compare/[id]" />
         <Stack.Screen name="notices" />
         <Stack.Screen name="legal/[doc]" />

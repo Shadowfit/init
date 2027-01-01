@@ -990,7 +990,7 @@ export const TESTS = {
   'B-07': ['ExerciseCatalogServiceTest', 'exerciseDeviceChoice.test.tsx'],
   'B-08': ['test_camera.py', 'cameraCheck.test.tsx', 'readinessBanner.test.tsx'],
   'B-01': ['ExerciseSessionFlowIntegrationTest', 'SessionControllerIntegrationTest', 'SessionServiceTest', 'SessionStarterTest', 'SessionSequenceInvariantTest', 'exerciseNetworkLoss.test.tsx', 'exerciseOffline.test.tsx'],
-  'B-09': ['test_squat_counter.py', 'test_streaming_rep_counting.py', 'test_recorded_landmarks_regression.py', 'AiCallbackServiceTest', 'SessionSequenceInvariantTest', 'exerciseSets.test.tsx'],
+  'B-09': ['test_squat_counter.py', 'test_streaming_rep_counting.py', 'test_recorded_landmarks_regression.py', 'ExerciseGrpcServiceTest', 'SessionSequenceInvariantTest', 'exerciseSets.test.tsx'],
   'B-04': ['test_form_checks.py', 'FeedbackLogServiceTest', 'exerciseSpeech.test.tsx', 'speechQueue.test.cjs'],
   'B-02': ['SessionReattachTest', 'AutoReattachTest', 'ReattachFailurePathTest', 'test_session_reattach.py', 'exerciseSessionRelink.test.tsx'],
   'B-03': ['SessionTimeoutSchedulerTest', 'SessionTimeoutReconcileTest', 'ReattachTimeoutRaceTest'],

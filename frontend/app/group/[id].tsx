@@ -28,6 +28,7 @@ import {
   type GroupDetail,
   type MemberAttendanceStatus,
 } from '@/types/social';
+import type { BlockedMember } from '@/types/moderation';
 import { styles } from '@/components/group/screen/styles';
 import { errorText } from '@/components/group/screen/groupText';
 import { useGroupFeed } from '@/components/group/screen/useGroupFeed';
@@ -63,10 +64,13 @@ function GroupDetailScreen() {
   const groupId = Number(id);
   const me = useAuthStore((s) => s.user);
 
-  const [detail, setDetail] = useState<GroupDetail | null>(null);
-  const [statuses, setStatuses] = useState<MemberAttendanceStatus[]>([]);
+  // 전에 본 모임이면 캐시의 값으로 바로 그리고, 포커스 조회가 새 값으로 바꾼다(#1564).
+  const [detail, setDetail] = useState<GroupDetail | null>(
+    () => queryClient.getQueryData<GroupDetail>(queryKeys.groupDetail(groupId)) ?? null);
+  const [statuses, setStatuses] = useState<MemberAttendanceStatus[]>(
+    () => queryClient.getQueryData<MemberAttendanceStatus[]>(queryKeys.groupStatuses(groupId)) ?? []);
   const [attendance, setAttendance] = useState<GroupAttendanceCalendar | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(detail === null);
   // 상세 로딩이 접근 오류(403·404)가 아닌 이유로 실패했다 — 이게 없으면 detail 이 null 인 채 스피너가 영원히 돈다.
   const [detailError, setDetailError] = useState(false);
   const feedState = useGroupFeed(groupId);
@@ -75,7 +79,8 @@ function GroupDetailScreen() {
   // 신고·차단 시트가 열린 대상. 내가 차단한 사람 목록은 멤버 줄의 «차단함» 표시와 «차단 해제» 메뉴에만 쓴다 —
   // 글·응원·현황은 서버가 걸러서 준다(문서 40 R3).
   const [moderating, setModerating] = useState<ModerationTarget | null>(null);
-  const [blockedIds, setBlockedIds] = useState<Set<number>>(new Set());
+  const [blockedIds, setBlockedIds] = useState<Set<number>>(
+    () => new Set(queryClient.getQueryData<BlockedMember[]>(queryKeys.blocked)?.map((b) => b.memberId)));
 
   const now = new Date();
   const [viewYear, setViewYear] = useState(now.getFullYear());
@@ -108,7 +113,7 @@ function GroupDetailScreen() {
   const loadAll = useCallback(() => {
     if (!groupId) return;
     setDetailError(false);
-    // 상세(이름·멤버·초대 코드)만 60초 캐시한다. 멤버 현황·출석·피드는 포커스마다 새로 받는다 —
+    // 상세(이름·멤버·초대 코드)는 60초, 차단 목록은 5분 동안 다시 받지 않는다. 멤버 현황·출석·피드는 포커스마다 새로 받는다 —
     // 재촉·응원 뒤 돌아오면 최신이어야 하는 값들이다. 상세를 고치는 곳(코드 재발급·그룹장 넘기기·탈퇴)이
     // 캐시를 갱신·무효화한다.
     Promise.all([
@@ -117,15 +122,20 @@ function GroupDetailScreen() {
         queryFn: () => groupService.getDetail(groupId).then((res) => res.data),
         staleTime: STALE.group,
       }),
-      groupService.getMemberStatuses(groupId),
+      queryClient.fetchQuery({
+        queryKey: queryKeys.groupStatuses(groupId),
+        queryFn: () => groupService.getMemberStatuses(groupId).then((res) => res.data),
+      }),
     ])
       .then(([d, s]) => {
         setDetail(d);
-        setStatuses(s.data);
+        setStatuses(s);
       })
       .catch((e) => {
         devWarn('[group] status=', e?.response?.status, 'data=', JSON.stringify(e?.response?.data));
         if (e?.response?.status === 403 || e?.response?.status === 404) {
+          // 내보내졌거나 없어진 모임 — 다음에 들어올 때 옛 글이 잠깐이라도 보이지 않게 지운다.
+          queryClient.removeQueries({ queryKey: [...queryKeys.groupAll, groupId] });
           Alert.alert('모임', '이 모임에 접근할 수 없어요.', [{ text: '돌아가기', onPress: () => router.back() }]);
         } else {
           setDetailError(true);
@@ -133,8 +143,12 @@ function GroupDetailScreen() {
       })
       .finally(() => setLoading(false));
     // 못 받아도 화면은 그대로 쓴다 — 표시만 빠지고, 다시 차단해도 서버가 멱등으로 받는다.
-    moderationService.listBlocked()
-      .then((res) => setBlockedIds(new Set(res.data.map((b) => b.memberId))))
+    queryClient.fetchQuery({
+      queryKey: queryKeys.blocked,
+      queryFn: () => moderationService.listBlocked().then((res) => res.data),
+      staleTime: STALE.profile,
+    })
+      .then((list) => setBlockedIds(new Set(list.map((b) => b.memberId))))
       .catch((e) => devWarn('[blocks] status=', e?.response?.status));
     loadAttendance(viewRef.current.year, viewRef.current.month);
     loadFeed(null, true);
@@ -152,7 +166,7 @@ function GroupDetailScreen() {
 
   const shareCode = () => {
     if (!detail) return;
-    Share.share({ message: `ShadowFit 모임 «${detail.name}» 초대 코드: ${detail.inviteCode}` });
+    Share.share({ message: `Shadowpose 모임 «${detail.name}» 초대 코드: ${detail.inviteCode}` });
   };
 
   const regenerateCode = () => {

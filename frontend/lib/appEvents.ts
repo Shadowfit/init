@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
+import { sendToGoogle, stopGoogleAnalytics } from '@/lib/googleAnalytics';
 import { appEventService } from '@/services/appEventService';
 import type { AppEvents } from '@/types/appEvents.gen';
 import { devWarn } from '@/utils/devLog';
@@ -76,12 +77,14 @@ function prune(s: Stored, now: number): Stored {
 
 /** 서버가 알려 준 동의 여부. 동의하지 않았으면 폰에 있던 것도 지운다. */
 export function setUsageAgreed(agreed: boolean): void {
+  if (!agreed) stopGoogleAnalytics();
   void run((s) => (agreed ? (s.agreed ? undefined : { ...s, agreed: true }) : EMPTY));
 }
 
 /** 로그아웃·탈퇴·다른 계정 로그인 — 앞 사람의 기록이 다음 사람 것으로 가지 않게 비운다. */
 export function clearAppEvents(): void {
   attemptId = null;
+  stopGoogleAnalytics();
   void run(() => EMPTY);
 }
 
@@ -143,14 +146,20 @@ export async function flushAppEvents(): Promise<void> {
         return p === s ? undefined : p;
       });
       if (batch.length === 0) return;
+      let accepted = true;
       try {
         await appEventService.send({ events: batch, dropped });
       } catch (e) {
         // 400 은 다시 보내도 같다. 그것만 버리고, 나머지(끊김·서버 오류)는 두었다가 다시 보낸다.
         if ((e as { response?: { status?: number } } | null)?.response?.status !== 400) return;
+        accepted = false;
       }
       const sent = new Set(batch.map((e) => e.eventId));
-      await run((s) => ({ ...s, queue: s.queue.filter((e) => !sent.has(e.eventId)), dropped: Math.max(0, s.dropped - dropped) }));
+      await run((s) => {
+        // 보내는 사이에 동의를 거뒀거나 계정이 바뀌었으면 큐에 없다 — 그런 것은 Google 에 보내지 않는다.
+        if (accepted) sendToGoogle(s.queue.filter((e) => sent.has(e.eventId)));
+        return { ...s, queue: s.queue.filter((e) => !sent.has(e.eventId)), dropped: Math.max(0, s.dropped - dropped) };
+      });
     }
   } finally {
     flushing = false;

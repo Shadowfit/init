@@ -63,7 +63,7 @@ function Shell() {
         <div className="brand">
           <div className="brand-mark">{Icon.mark()}</div>
           <div>
-            <div className="brand-name">ShadowFit</div>
+            <div className="brand-name">Shadowpose</div>
             <div className="brand-sub">Admin Console</div>
           </div>
         </div>
