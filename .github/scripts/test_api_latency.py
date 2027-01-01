@@ -53,6 +53,22 @@ class Report(unittest.TestCase):
         for part in ("1 → 3", "30 → 90", "abc1234", "`aaaaaaaa` → `bbbbbbbb`"):
             self.assertIn(part, text)
 
+    def test_api_missing_in_base_is_shown_but_not_bad(self):
+        text, bad = a.report({"새 API": {"head": side({SESSIONS: [3, 90]})}}, [], "a" * 40, "b" * 40)
+        self.assertEqual(bad, [])
+        self.assertIn("비교 안 함", text)
+
+
+class Has(unittest.TestCase):
+    def refuse(self):
+        raise a.Refused("HTTP 404")
+
+    def test_base_may_lack_an_api_but_head_may_not(self):
+        self.assertFalse(a.has(a.Api("base", 1), self.refuse))
+        self.assertTrue(a.has(a.Api("base", 1), lambda: None))
+        with self.assertRaises(SystemExit):
+            a.has(a.Api("head", 1), self.refuse)
+
 
 class Seed(unittest.TestCase):
     def test_same_every_time_and_escaped(self):
