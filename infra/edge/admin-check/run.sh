@@ -41,6 +41,7 @@ api. 점 경로 차단|$A/x/../admin/members| 404
 api. 경로 매개변수 차단|$A/admin;x=1/members| 404
 api. 비슷한 이름은 통과|$A/administrator|path=/administrator
 api. 점검 안내는 백엔드를 거치지 않음|$A/service-status.json|"endsAt"
+api. 앱 최소 버전은 백엔드를 거치지 않음|$A/app-version.json|"android"
 admin. 관리자 API 는 통과|$W/api/admin/members|path=/admin/members
 admin. 백엔드가 클라 주소를 받음|$W/api/member/login|xff=203.0.113.10
 EOF

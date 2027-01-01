@@ -108,6 +108,13 @@ api.{$SITE_DOMAIN} {
 		header Access-Control-Allow-Origin *
 		file_server
 	}
+	# 앱 최소 버전. 점검 안내와 같은 폴더, 같은 방식이다. 파일이 없으면 404 이고 아무도 막지 않는다.
+	# 쓰고 지우는 것은 infra/host/maintenance/app_version.py.
+	handle /app-version.json {
+		root * /srv/status
+		header Cache-Control no-store
+		file_server
+	}
 	handle {
 		reverse_proxy shadowfit-backend:8080
 	}
