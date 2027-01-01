@@ -34,15 +34,24 @@ docker network connect "$net" "$NAME"
 docker start "$NAME" >/dev/null
 
 if ! docker run --rm -i --network "$NAME" --ip 203.0.113.10 --add-host ai.localhost:203.0.113.2 --entrypoint python "$PY_IMAGE" - <<'PYEOF'
-import ssl, sys, time, urllib.error, urllib.request
+import http.client, ssl, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 ctx = ssl._create_unverified_context()   # Caddy 가 스스로 만든 인증서다
 
+# 연결을 다시 쓴다 — 요청마다 TLS 를 새로 맺으면 초당 130번쯤이라 제한(초당 120)을 겨우 넘는다.
+local = threading.local()
+
 def hit(headers):
     try:
-        return urllib.request.urlopen(urllib.request.Request("https://ai.localhost/health", headers=headers), timeout=10, context=ctx).status
-    except urllib.error.HTTPError as e:
-        return e.code
+        if not hasattr(local, "conn"):
+            local.conn = http.client.HTTPSConnection("ai.localhost", timeout=10, context=ctx)
+        local.conn.request("GET", "/health", headers=headers)
+        response = local.conn.getresponse()
+        response.read()
+        return response.status
+    except (OSError, http.client.HTTPException) as e:
+        del local.conn
+        raise OSError(str(e)) from e
 
 for _ in range(30):
     try:
@@ -56,13 +65,13 @@ else:
 
 failed = False
 for label, headers in (("그냥 보낸 요청", {}), ("사설 주소인 척한 요청(X-Forwarded-For: 10.0.0.9)", {"X-Forwarded-For": "10.0.0.9"})):
-    time.sleep(4)   # 앞의 요청으로 찬 burst 40 이 비기를 기다린다(초당 20)
+    time.sleep(4)   # 앞의 요청으로 찬 burst 200 이 비기를 기다린다(초당 120)
     with ThreadPoolExecutor(15) as pool:
-        codes = list(pool.map(hit, [headers] * 300))
+        codes = list(pool.map(hit, [headers] * 2000))
     ok, limited = codes.count(200), codes.count(429)
-    good = ok >= 30 and limited > 0
+    good = ok >= 200 and limited > 0
     failed |= not good
-    print("OK  " if good else "FAIL", f"앞단 경유, {label} 300번 — 통과 {ok}, 429 {limited}")
+    print("OK  " if good else "FAIL", f"앞단 경유, {label} 2000번 — 통과 {ok}, 429 {limited}")
 sys.exit(failed)
 PYEOF
 then

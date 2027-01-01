@@ -5,7 +5,7 @@ import { Calendar, type DateData } from 'react-native-calendars';
 import { useCallback, useState } from 'react';
 import { Flame, Target, Trophy, Play } from '@/components/ui/icons';
 import { COLORS } from '@/constants/Colors';
-import { SYNC_LEVEL_LABEL } from '@/constants/sync';
+import { SYNC_LEVEL_LABEL, syncThresholdsFrom } from '@/constants/sync';
 import Button from '@/components/ui/Button';
 import LoadError from '@/components/ui/LoadError';
 import Loading from '@/components/ui/Loading';
@@ -209,8 +209,7 @@ export default function HomeScreen() {
               // 아무것도 측정되지 않은 세션에 «횟수 기록» 이라고 하면 0회를 기록한 것처럼 읽힌다.
               s.measured === false ? <Text style={styles.dailyCardCountOnly}>측정 안 됨</Text>
                 : s.scoreAvailable === false ? <Text style={styles.dailyCardCountOnly}>횟수 기록</Text>
-                  // 목록은 여러 종목이 섞여 종목별 기준을 모른다 — 기본 판정 기준(80 / 60)을 쓴다(constants/sync.ts)
-                  : <SyncScore rate={s.syncRate} style={styles.dailyCardSync} />
+                  : <SyncScore rate={s.syncRate} thresholds={syncThresholdsFrom(s)} style={styles.dailyCardSync} />
             }
           />
         ))}

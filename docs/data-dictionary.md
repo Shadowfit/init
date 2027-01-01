@@ -2,7 +2,7 @@
 
 <!-- 손으로 고치지 않는다. 설명은 data-dictionary.json 에서 고치고 `python .github/scripts/data_dictionary.py` 로 다시 만든다. -->
 
-`V68` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 43개, 컬럼 363개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
+`V69` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 44개, 컬럼 372개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
 
 ## 관계도
 
@@ -14,6 +14,8 @@ erDiagram
     users ||--o{ content_reports : "target_owner_id"
     users ||--o{ content_reports : "reporter_id"
     users ||--o{ daily_logs : "member_id"
+    users ||--o{ derived_value_changes : "member_id"
+    exercise_sessions ||--o{ derived_value_changes : "session_id"
     group_events ||--o{ event_cheers : "event_id"
     users ||--o{ event_cheers : "member_id"
     group_events ||--o{ event_reactions : "event_id"
@@ -68,6 +70,7 @@ erDiagram
 | `categories` | 공개 | exercise | 기한 없음 — 서비스 설정 값 | 관리자가 지울 때 |
 | `content_reports` | 개인 | moderation | 탈퇴까지(처리방침 3절). 기간은 [법률 확인] | 신고자나 피신고자 탈퇴 |
 | `daily_logs` | 민감 | report | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
+| `derived_value_changes` | 개인 | audit | 탈퇴·세션 삭제까지 | 탈퇴·세션 삭제 때 함께 삭제(FK CASCADE) |
 | `event_cheers` | 개인 | group | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE), 작성자 삭제 |
 | `event_reactions` | 개인 | group | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `exercise_feedback_templates` | 공개 | exercise | 기한 없음 — 서비스 설정 값 | 관리자가 지울 때 |
@@ -719,6 +722,22 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 | `counted_on` | date |  |  | 인덱스 | 운동 화면을 연 날(서울 날짜) |
 | `stage` | varchar(30) |  |  |  | 가장 멀리 간 단계(AppFunnelStage) |
 | `attempts` | int |  |  |  | 그날 이 단계까지 간 횟수 |
+
+### derived_value_changes
+
+저장해 둔 점수·세트·일지 합계를 관리자가 다시 계산해 바꾼 기록. 값 하나에 한 줄이고 고치지 않는다.
+
+| 컬럼 | 타입 | NULL | 기본값 | 키·참조 | 설명 |
+|---|---|---|---|---|---|
+| `id` | bigint |  | 자동 증가 | PK | 기본 키 |
+| `changed_at` | datetime |  |  |  | 바꾼 시각 |
+| `changed_by` | varchar(100) |  |  |  | 다시 계산한 관리자 이메일 |
+| `member_id` | bigint |  |  | 인덱스, FK → users.id | 값의 주인 |
+| `session_id` | bigint | O |  | 인덱스, FK → exercise_sessions.id | 세션 값을 바꿨을 때의 세션. NULL = 일지 |
+| `log_date` | date | O |  |  | 일지 합계를 바꿨을 때의 날짜. NULL = 세션 |
+| `field` | varchar(40) |  |  |  | 바꾼 값(avg_sync_rate, set_3, total_exercise_time 등) |
+| `before_value` | varchar(100) | O |  |  | 바꾸기 전 값. NULL = 비어 있었음. 칼로리는 늘 NULL |
+| `after_value` | varchar(100) | O |  |  | 바꾼 뒤 값. NULL = 비움. 칼로리는 늘 NULL |
 
 ### job_runs
 

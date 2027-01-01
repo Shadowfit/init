@@ -6,6 +6,7 @@ const range = (n) => Array.from({ length: n }, (_, i) => i);
 const day = (d) => `2026-12-${String(d).padStart(2, '0')}`;
 const session = (sessionId, syncRate) => ({
   sessionId, exerciseName: '스쿼트', setSummary: '1세트 · 10회', syncRate, scoreAvailable: true, measured: true, measurementStatus: 'MEASURED',
+  syncGoodThreshold: 80, syncWarnThreshold: 60,
 });
 const totals = (sessions, rate) => ({
   sessions, activeDays: sessions, totalReps: sessions * 30, empty: sessions === 0, repWeightedSyncRate: rate, sessionWeightedSyncRate: rate,
