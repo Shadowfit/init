@@ -202,7 +202,7 @@ i3-6100 · 같은 호스트의 docker(RTT≈0) · c=1 · 조합당 요청 200 ·
 - 인원이 늘어도 쿼리 수가 그대로인 것은 `GroupQueryCountIntegrationTest`(2명·12명)가 지킵니다.
 - 인덱스로 그 기간만 읽는 것은 `AttendanceMeasuredMySqlTest`가 실제 MySQL에서 확인합니다. 모임 인원이 전체 회원의 대부분이면 MySQL이 표 전체 읽기를 고릅니다(31명이 전부인 표 10,804행에서 확인). 회원이 아주 적을 때의 일입니다.
 - 앱과 DB가 같은 기계라 왕복 시간의 이득은 이 비율에 거의 들어 있지 않습니다.
-- 되돌리려면 `ATTENDANCE_STREAK_STRATEGY=per-member`로 재시작합니다. 모임·친구만 되돌아가고 한 명을 세는 경로는 그대로입니다.
+- 되돌리려면 `ATTENDANCE_STREAK_STRATEGY=per-member`로 재시작합니다(운영은 SSM `/shadowfit/prod/`에 같은 이름으로 넣고 다시 배포). 모임·친구만 되돌아가고 한 명을 세는 경로는 그대로입니다.
 
 ## 8. 연혁
 

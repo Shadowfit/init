@@ -198,6 +198,9 @@ services:
       # 내 기록에 묻기(#1684) — 켜기 전에 docs/decisions/record-question.md «켜기 전에»
       RECORD_QUESTION_ENABLED: ${RECORD_QUESTION_ENABLED:-false}
       RECORD_QUESTION_PER_MEMBER_DAILY: ${RECORD_QUESTION_PER_MEMBER_DAILY:-10}
+      # 모임·친구 현황의 연속 기록 읽기 방식 — per-member 로 주면 이전 방식으로 되돌린다
+      # (docs/decisions/friend-status-streak-fanout-experiment-design.md §10)
+      ATTENDANCE_STREAK_STRATEGY: ${ATTENDANCE_STREAK_STRATEGY:-batch}
       EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
       # 비밀번호 재설정 메일(SMTP) — 비어 있으면 재설정 요청이 503 이고 나머지는 그대로 돈다(docs/tasks/41-password-reset.md).
       MAIL_HOST: ${MAIL_HOST:-}
