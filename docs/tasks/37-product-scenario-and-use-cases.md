@@ -133,7 +133,7 @@ PDF 5쪽에 적은 목표는 *«오프라인 PT 의 고비용과 홈트의 부�
 | 7-2 | 현재·최장 연속, 7칸, 달력 | `MyAttendanceIntegrationTest` | — |
 | 7-3 | 주가 끝나기 전 거절, 월요일에 총평(가짜 LLM) | `WeeklyReportLlmOutboxIntegrationTest` | 실제 LLM 문장이 읽을 만한지 |
 | 7-4 | 날짜별 인원 | `GroupAttendanceCalendarIntegrationTest` | 칸 색이 인원과 맞아 보이는지 |
-| 7-5·7-6·7-7 | 목표 달성, 꾸준함, 최근 3회 평균에 따른 추천, 메모·기분 | `PatternAnalysisControllerIntegrationTest`, `RecommendationServiceTest` | 추천 난이도가 몸에 맞는지 |
+| 7-5·7-6·7-7 | 목표 달성, 꾸준함, 지금 난이도로 한 운동의 평균에 따른 추천, 메모·기분 | `PatternAnalysisControllerIntegrationTest`, `RecommendationServiceTest` | 추천 난이도가 몸에 맞는지 |
 | X | — | `TrainerStream*`, `NudgeWebSocketRelay*`, `GroupWithdrawal*` 등 기능별 시험 | 시연하지 않음 |
 
 시험이 문서와 다르게 하는 것:
