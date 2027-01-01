@@ -1,0 +1,148 @@
+name: API 응답 시간 (매주)
+
+# 주요 API 가 지난번보다 느려졌는지 매주 본다 (#1413, 자동화 후보 §6-12). 방법과 기준: docs/decisions/weekly-api-latency-check.md
+#
+#   1. 지난번에 통과한 커밋(base)과 지금 main(head)의 백엔드를 같은 러너에 띄운다
+#   2. 같은 데이터로 번갈아 재서 쿼리 수·읽은 행·시간을 견준다 (api_latency.py)
+#   3. 나빠졌으면 실패하고, 그 사이 커밋 목록과 함께 이슈 하나에 남긴다. 다음에 통과하면 닫는다
+#
+# 실패한 주의 커밋은 다음 기준이 되지 않는다 — 고칠 때까지 같은 기준과 견준다.
+# 일부러 늘린 것이면 손으로 돌리면서 accept 를 켠다. 그 실행이 통과로 끝나 새 기준이 된다.
+
+on:
+  schedule:
+    - cron: '0 18 * * 6'   # 일요일 03:00 KST — 한 주의 기록이 거의 찬 때라 주간 화면이 읽을 것이 있다 (⚠️ Claude 선택, 사용자 미확정, 2027-01-01)
+  workflow_dispatch:
+    inputs:
+      accept:
+        description: 나빠진 것이 있어도 지금 main 을 새 기준으로 삼는다
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - '.github/workflows/api-latency-weekly.yml'
+      - '.github/scripts/api_latency.py'
+      - '.github/scripts/api_latency_up.sh'
+      - '.github/scripts/test_api_latency.py'
+
+concurrency:
+  group: api-latency-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    name: 이전 커밋과 비교
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read   # 지난번에 통과한 실행을 찾는다
+    env:
+      TZ: Asia/Seoul
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - run: python3 .github/scripts/test_api_latency.py
+
+      - name: 견줄 커밋 고르기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            base="$(git rev-parse HEAD^1)"   # 머지 커밋의 첫 부모 = main
+          else
+            base="$(gh run list --workflow api-latency-weekly.yml --branch main --status success --limit 50 \
+              --json headSha,event --jq '[.[] | select(.event != "pull_request")][0].headSha // empty')"
+            [ -n "$base" ] || base="$(git rev-list -1 --first-parent --before='7 days ago' HEAD)"   # 첫 실행
+          fi
+          echo "BASE=$base" >> "$GITHUB_ENV"
+          echo "HEAD=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          git worktree add --detach "$RUNNER_TEMP/base" "$base"
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: 두 커밋 빌드
+        run: |
+          ./gradlew :backend:bootJar
+          (cd "$RUNNER_TEMP/base" && ./gradlew :backend:bootJar)
+          cp backend/build/libs/backend-*-SNAPSHOT.jar "$RUNNER_TEMP/head.jar"
+          cp "$RUNNER_TEMP"/base/backend/build/libs/backend-*-SNAPSHOT.jar "$RUNNER_TEMP/base.jar"
+          ./gradlew --stop   # 데몬이 재는 동안 CPU 를 쓰지 않게
+
+      - name: 띄우기
+        run: |
+          bash .github/scripts/api_latency_up.sh base "$RUNNER_TEMP/base.jar" 3311 8081 9091
+          bash .github/scripts/api_latency_up.sh head "$RUNNER_TEMP/head.jar" 3312 8082 9092
+
+      - name: 재기
+        run: |
+          pip install --quiet 'protobuf==4.25.9'   # ai-server/exercise_pb2.py 를 만든 판 (ai-server/requirements.txt)
+          python3 .github/scripts/api_latency.py measure --out result.json
+
+      - name: 판정
+        env:
+          ACCEPT: ${{ inputs.accept }}
+        run: |
+          rc=0
+          python3 .github/scripts/api_latency.py compare result.json --report body.md --base "$BASE" --head "$HEAD" > /dev/null || rc=$?
+          cat body.md >> "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" = 1 ] && [ "$ACCEPT" = true ]; then
+            echo "::warning::나빠진 것이 있지만 새 기준으로 받아들였다"; exit 0
+          fi
+          if [ "$rc" = 1 ]; then echo "::error::느려진 API 가 있다 — 실행 요약 참고"; fi
+          exit "$rc"
+
+      - name: 결과 올리기
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: api-latency
+          path: |
+            result.json
+            body.md
+            ${{ runner.temp }}/latency-*/app.log
+          if-no-files-found: ignore
+          retention-days: 90
+
+  report:
+    name: 이슈로 남긴다
+    needs: measure
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        continue-on-error: true   # 측정 전에 실패하면 올린 것이 없다
+        with:
+          name: api-latency
+          path: result
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: 느려진 API 가 있다 (매주 확인)
+          RESULT: ${{ needs.measure.result }}
+        run: |
+          if [ "$RESULT" = success ]; then
+            bash .github/scripts/upsert_issue.sh --close "$TITLE"
+            exit 0
+          fi
+          body="$(find result -name body.md 2>/dev/null | head -1)"
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [ -n "$body" ]; then { cat "$body"; echo; echo "실행: $run"; } > issue.md
+          else echo "비교까지 가지 못하고 실패했다(빌드·기동·측정 오류). 로그: $run" > issue.md; fi
+          bash .github/scripts/upsert_issue.sh "$TITLE" issue.md

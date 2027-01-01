@@ -1,0 +1,69 @@
+"""api_latency.py 시험 — 판정과 집계만. 실제 측정은 워크플로가 PR 에서 한 번 돌린다."""
+import unittest
+from datetime import date
+
+import api_latency as a
+
+
+def side(sql, ms=10.0):
+    return {"sql": sql, "ms": [ms] * 5}
+
+
+SESSIONS = "SELECT * FROM `exercise_sessions` WHERE `member_id` = ?"
+SETS = "SELECT * FROM `exercise_session_sets` WHERE `session_id` = ?"
+
+
+class PerRequest(unittest.TestCase):
+    def test_drops_background_statements(self):
+        rows = [["30", "900", SESSIONS], ["3", "3000", "SELECT * FROM `outbox_events`"]]
+        self.assertEqual(a.per_request(rows, 30), {SESSIONS: [1.0, 30.0]})
+
+
+class Judge(unittest.TestCase):
+    def test_same_is_ok(self):
+        row = {"base": side({SESSIONS: [1, 30]}), "head": side({SESSIONS: [1, 30]})}
+        self.assertEqual(a.judge(row), [])
+
+    def test_one_more_query(self):
+        row = {"base": side({SESSIONS: [1, 30]}), "head": side({SESSIONS: [1, 30], SETS: [20, 3]})}
+        self.assertEqual(a.judge(row), ["쿼리 수"])
+        self.assertIn("+20번", a.more_queries(row)[0])
+
+    def test_rows_need_both_ratio_and_amount(self):
+        base = side({SESSIONS: [1, 10]})
+        self.assertEqual(a.judge({"base": base, "head": side({SESSIONS: [1, 20]})}), [])          # 2배지만 10행
+        self.assertEqual(a.judge({"base": base, "head": side({SESSIONS: [1, 500]})}), ["읽은 행"])
+
+    def test_time_needs_both_ratio_and_amount(self):
+        sql = {SESSIONS: [1, 10]}
+        self.assertEqual(a.judge({"base": side(sql, 2), "head": side(sql, 4)}), [])               # 2배지만 2ms
+        self.assertEqual(a.judge({"base": side(sql, 20), "head": side(sql, 26)}), [])             # 6ms 지만 1.3배
+        self.assertEqual(a.judge({"base": side(sql, 20), "head": side(sql, 31)}), ["시간"])
+
+    def test_fewer_queries_is_ok(self):
+        row = {"base": side({SESSIONS: [5, 300]}, 30), "head": side({SESSIONS: [1, 30]}, 5)}
+        self.assertEqual(a.judge(row), [])
+
+
+class Report(unittest.TestCase):
+    def test_names_api_and_commits(self):
+        row = {"base": side({SESSIONS: [1, 30]}), "head": side({SESSIONS: [3, 90]})}
+        text, bad = a.report({"홈": row}, ["abc1234 feat: 무엇"], "a" * 40, "b" * 40)
+        self.assertEqual(bad, ["홈"])
+        for part in ("1 → 3", "30 → 90", "abc1234", "`aaaaaaaa` → `bbbbbbbb`"):
+            self.assertIn(part, text)
+
+
+class Seed(unittest.TestCase):
+    def test_same_every_time_and_escaped(self):
+        sql = a.seed_sql(1, date(2027, 1, 3))
+        self.assertEqual(sql, a.seed_sql(1, date(2027, 1, 3)))
+        self.assertIn("INSERT INTO group_events", sql)
+        self.assertEqual(a.q("a'b\\n"), "'a''b\\\\n'")
+
+    def test_reads_last_full_month(self):
+        self.assertIn("year=2026&month=12", a.reads(1, date(2027, 1, 3))["홈 · 달력"])
+
+
+if __name__ == "__main__":
+    unittest.main()
