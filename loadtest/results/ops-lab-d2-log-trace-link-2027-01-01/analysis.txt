@@ -1,0 +1,82 @@
+link-a3  요청 2612 실패 0  boot 38.2  list p50 8.6  list p95 23.1  active p50 9.4  active p95 26.5  start p50 57.2  start p95 116.8  reattach p50 47.7  reattach p95 87.4  end p50 38.4  end p95 78.7  백엔드 CPU% 28.4  백엔드 MB 642.0  AI 0 CPU% 0.9  AI 0 MB 59.7  AI 1 CPU% 0.9  AI 1 MB 59.7
+link-a4  요청 2612 실패 0  boot 37.9  list p50 8.5  list p95 23.0  active p50 9.2  active p95 27.3  start p50 58.4  start p95 106.4  reattach p50 48.6  reattach p95 84.9  end p50 38.9  end p95 76.9  백엔드 CPU% 28.9  백엔드 MB 647.1  AI 0 CPU% 0.9  AI 0 MB 59.7  AI 1 CPU% 0.9  AI 1 MB 59.6
+link-b2  요청 2613 실패 0  boot 39.2  list p50 8.3  list p95 19.9  active p50 9.8  active p95 23.3  start p50 64.3  start p95 109.2  reattach p50 48.0  reattach p95 88.0  end p50 42.1  end p95 78.3  백엔드 CPU% 26.5  백엔드 MB 648.0  AI 0 CPU% 0.8  AI 0 MB 59.9  AI 1 CPU% 0.9  AI 1 MB 59.8
+link-b5  요청 2613 실패 0  boot 40.2  list p50 9.2  list p95 24.3  active p50 10.8  active p95 27.1  start p50 59.1  start p95 107.5  reattach p50 48.8  reattach p95 80.0  end p50 39.7  end p95 77.7  백엔드 CPU% 28.7  백엔드 MB 653.6  AI 0 CPU% 0.9  AI 0 MB 59.8  AI 1 CPU% 0.9  AI 1 MB 59.7
+link-c1  요청 2607 실패 0  boot 30.0  list p50 5.6  list p95 8.9  active p50 6.3  active p95 13.5  start p50 35.5  start p95 58.9  reattach p50 33.3  reattach p95 58.0  end p50 27.0  end p95 53.3  백엔드 CPU% 20.5  백엔드 MB 656.3  AI 0 CPU% 0.8  AI 0 MB 59.8  AI 1 CPU% 0.7  AI 1 MB 59.9
+link-c6  요청 2605 실패 0  boot 30.3  list p50 5.7  list p95 9.2  active p50 6.4  active p95 12.5  start p50 35.2  start p95 55.0  reattach p50 32.5  reattach p95 74.8  end p50 28.7  end p95 56.9  백엔드 CPU% 21.8  백엔드 MB 645.4  AI 0 CPU% 0.7  AI 0 MB 59.8  AI 1 CPU% 0.7  AI 1 MB 59.9
+off-a1  요청 2612 실패 0  boot 34.3  list p50 7.7  list p95 18.6  active p50 8.7  active p95 22.1  start p50 52.1  start p95 97.0  reattach p50 45.5  reattach p95 79.2  end p50 38.6  end p95 72.2  백엔드 CPU% 22.0  백엔드 MB 548.1  AI 0 CPU% 0.8  AI 0 MB 51.7  AI 1 CPU% 0.8  AI 1 MB 51.7
+off-a6  요청 2616 실패 0  boot 33.2  list p50 7.3  list p95 18.4  active p50 8.0  active p95 21.7  start p50 56.3  start p95 109.4  reattach p50 43.3  reattach p95 71.9  end p50 37.2  end p95 65.0  백엔드 CPU% 23.7  백엔드 MB 548.5  AI 0 CPU% 0.8  AI 0 MB 51.6  AI 1 CPU% 0.8  AI 1 MB 51.7
+off-b3  요청 2611 실패 0  boot 33.5  list p50 7.9  list p95 20.2  active p50 8.8  active p95 21.5  start p50 56.2  start p95 93.0  reattach p50 42.5  reattach p95 65.4  end p50 38.0  end p95 59.4  백엔드 CPU% 24.6  백엔드 MB 551.3  AI 0 CPU% 0.8  AI 0 MB 51.3  AI 1 CPU% 0.8  AI 1 MB 51.5
+off-b4  요청 2610 실패 0  boot 32.5  list p50 8.2  list p95 19.3  active p50 10.1  active p95 27.4  start p50 59.9  start p95 111.7  reattach p50 49.7  reattach p95 81.5  end p50 41.5  end p95 80.5  백엔드 CPU% 24.1  백엔드 MB 543.3  AI 0 CPU% 0.8  AI 0 MB 51.9  AI 1 CPU% 0.8  AI 1 MB 51.6
+off-c2  요청 2605 실패 0  boot 26.2  list p50 5.3  list p95 9.1  active p50 6.0  active p95 11.4  start p50 32.6  start p95 52.7  reattach p50 30.9  reattach p95 47.2  end p50 25.8  end p95 42.9  백엔드 CPU% 18.0  백엔드 MB 546.6  AI 0 CPU% 0.7  AI 0 MB 51.6  AI 1 CPU% 0.7  AI 1 MB 51.7
+off-c5  요청 2605 실패 0  boot 26.2  list p50 5.2  list p95 7.8  active p50 5.9  active p95 12.8  start p50 34.0  start p95 58.5  reattach p50 33.3  reattach p95 52.0  end p50 26.2  end p95 47.0  백엔드 CPU% 18.2  백엔드 MB 545.7  AI 0 CPU% 0.7  AI 0 MB 51.7  AI 1 CPU% 0.7  AI 1 MB 51.7
+on-a2  요청 2615 실패 0  boot 38.9  list p50 9.0  list p95 24.1  active p50 9.8  active p95 25.3  start p50 62.0  start p95 107.6  reattach p50 55.5  reattach p95 85.5  end p50 42.3  end p95 82.9  백엔드 CPU% 29.0  백엔드 MB 647.3  AI 0 CPU% 0.9  AI 0 MB 59.7  AI 1 CPU% 0.9  AI 1 MB 59.8
+on-a5  요청 2613 실패 0  boot 37.9  list p50 7.8  list p95 19.3  active p50 8.7  active p95 21.5  start p50 53.5  start p95 85.6  reattach p50 45.5  reattach p95 75.6  end p50 37.4  end p95 69.9  백엔드 CPU% 26.5  백엔드 MB 645.4  AI 0 CPU% 0.8  AI 0 MB 59.8  AI 1 CPU% 0.9  AI 1 MB 59.9
+on-b1  요청 2615 실패 0  boot 39.7  list p50 8.7  list p95 19.7  active p50 9.1  active p95 24.3  start p50 58.3  start p95 94.2  reattach p50 49.3  reattach p95 83.3  end p50 38.9  end p95 77.1  백엔드 CPU% 26.9  백엔드 MB 646.1  AI 0 CPU% 0.9  AI 0 MB 59.9  AI 1 CPU% 0.9  AI 1 MB 59.9
+on-b6  요청 2613 실패 0  boot 39.1  list p50 9.8  list p95 30.0  active p50 11.0  active p95 32.9  start p50 70.3  start p95 138.7  reattach p50 51.9  reattach p95 116.6  end p50 47.5  end p95 94.3  백엔드 CPU% 30.6  백엔드 MB 654.1  AI 0 CPU% 0.9  AI 0 MB 59.9  AI 1 CPU% 0.9  AI 1 MB 59.8
+on-c3  요청 2604 실패 0  boot 29.9  list p50 5.5  list p95 8.9  active p50 6.2  active p95 13.1  start p50 36.4  start p95 50.6  reattach p50 34.0  reattach p95 50.7  end p50 25.9  end p95 43.6  백엔드 CPU% 20.2  백엔드 MB 645.2  AI 0 CPU% 0.7  AI 0 MB 59.6  AI 1 CPU% 0.7  AI 1 MB 59.9
+on-c4  요청 2605 실패 0  boot 29.9  list p50 5.7  list p95 9.1  active p50 6.3  active p95 14.6  start p50 40.0  start p95 69.2  reattach p50 36.5  reattach p95 70.9  end p50 30.2  end p95 50.1  백엔드 CPU% 21.3  백엔드 MB 644.6  AI 0 CPU% 0.7  AI 0 MB 60.0  AI 1 CPU% 0.7  AI 1 MB 59.7
+
+# 비용 — 판별 값의 중앙값 [최소~최대]
+boot            off(6판)    32.8 [26.2~34.3]  on(6판)    38.4 [29.9~39.7]  link(6판)    38.0 [30.0~40.2]
+list p50        off(6판)     7.5 [5.2~8.2]  on(6판)     8.2 [5.5~9.8]  link(6판)     8.4 [5.6~9.2]
+list p95        off(6판)    18.5 [7.8~20.2]  on(6판)    19.5 [8.9~30.0]  link(6판)    21.5 [8.9~24.3]
+active p50      off(6판)     8.3 [5.9~10.1]  on(6판)     8.9 [6.2~11.0]  link(6판)     9.3 [6.3~10.8]
+active p95      off(6판)    21.6 [11.4~27.4]  on(6판)    22.9 [13.1~32.9]  link(6판)    24.9 [12.5~27.3]
+start p50       off(6판)    54.2 [32.6~59.9]  on(6판)    55.9 [36.4~70.3]  link(6판)    57.8 [35.2~64.3]
+start p95       off(6판)    95.0 [52.7~111.7]  on(6판)    89.9 [50.6~138.7]  link(6판)   106.9 [55.0~116.8]
+reattach p50    off(6판)    42.9 [30.9~49.7]  on(6판)    47.4 [34.0~55.5]  link(6판)    47.9 [32.5~48.8]
+reattach p95    off(6판)    68.7 [47.2~81.5]  on(6판)    79.4 [50.7~116.6]  link(6판)    82.5 [58.0~88.0]
+end p50         off(6판)    37.6 [25.8~41.5]  on(6판)    38.2 [25.9~47.5]  link(6판)    38.6 [27.0~42.1]
+end p95         off(6판)    62.2 [42.9~80.5]  on(6판)    73.5 [43.6~94.3]  link(6판)    77.3 [53.3~78.7]
+백엔드 CPU%        off(6판)    22.8 [18.0~24.6]  on(6판)    26.7 [20.2~30.6]  link(6판)    27.4 [20.5~28.9]
+백엔드 MB          off(6판)   547.3 [543.3~551.3]  on(6판)   645.8 [644.6~654.1]  link(6판)   647.5 [642.0~656.3]
+AI 0 CPU%       off(6판)     0.8 [0.7~0.8]  on(6판)     0.9 [0.7~0.9]  link(6판)     0.8 [0.7~0.9]
+AI 0 MB         off(6판)    51.7 [51.3~51.9]  on(6판)    59.8 [59.6~60.0]  link(6판)    59.8 [59.7~59.9]
+AI 1 CPU%       off(6판)     0.8 [0.7~0.8]  on(6판)     0.9 [0.7~0.9]  link(6판)     0.9 [0.7~0.9]
+AI 1 MB         off(6판)    51.7 [51.5~51.7]  on(6판)    59.8 [59.7~59.9]  link(6판)    59.8 [59.6~59.9]
+
+# 같은 서버 안에서 off 와의 차이(서버마다 팔별 평균을 낸 뒤 뺌)
+boot            on [4.7, 6.4, 3.7]  link [4.3, 6.7, 3.9]
+list p50        on [0.9, 1.2, 0.3]  link [1.1, 0.7, 0.4]
+list p95        on [3.2, 5.1, 0.6]  link [4.5, 2.4, 0.6]
+active p50      on [0.9, 0.6, 0.3]  link [1.0, 0.9, 0.4]
+active p95      on [1.5, 4.1, 1.8]  link [5.0, 0.7, 0.9]
+start p50       on [3.5, 6.2, 4.9]  link [3.6, 3.7, 2.1]
+start p95       on [-6.6, 14.1, 4.3]  link [8.4, 6.0, 1.4]
+reattach p50    on [6.1, 4.5, 3.1]  link [3.8, 2.3, 0.8]
+reattach p95    on [5.0, 26.5, 11.2]  link [10.6, 10.5, 16.8]
+end p50         on [2.0, 3.5, 2.1]  link [0.8, 1.1, 1.9]
+end p95         on [7.8, 15.8, 1.9]  link [9.2, 8.0, 10.1]
+백엔드 CPU%        on [4.9, 4.4, 2.6]  link [5.8, 3.2, 3.1]
+백엔드 MB          on [98.1, 102.8, 98.8]  link [96.3, 103.5, 104.7]
+AI 0 CPU%       on [0.1, 0.1, 0.1]  link [0.1, 0.1, 0.1]
+AI 0 MB         on [8.1, 8.3, 8.1]  link [8.0, 8.3, 8.1]
+AI 1 CPU%       on [0.1, 0.1, 0.1]  link [0.1, 0.1, 0.1]
+AI 1 MB         on [8.2, 8.3, 8.1]  link [8.0, 8.2, 8.2]
+
+# 찾기
+
+on: 사례 36건(만들다 실패 0), 걸린 시간 2.0~2.1초, 응답 코드 {202: 12, 200: 24}
+  로그를 요청 ID 로 찾음 36   줄 수 [중앙, 최소, 최대] [6, 4, 7]   로그에 맞는 traceId 가 있음 0
+  추적을 요청 ID 로 찾음 0   그중 앱이 보낸 ID 0  서버가 만든 ID 0   나온 추적 수 [0, 0, 0]
+  추적의 원인이 맞음 0   로그의 traceId 로 연 추적의 원인이 맞음 0
+  로그·추적을 모두 찾고 원인도 맞음 0
+  ID 없이(같은 주소, 앞뒤 30초): 후보 [35, 32, 38]  1초 넘는 후보 [3, 2, 8]  가장 느린 것이 정답 10
+  조회 시간(초) 로그 [0.017, 0.011, 0.036]  추적(ID) [0.166, 0.13, 0.246]  추적(후보) [0.088, 0.05, 0.187]
+  요청 ID 로 나온 추적의 시작점 {}
+    회원 행 잠금: 12건  로그 줄 [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]  로그 틈(ms) [2010, 2010, 2013, 2015, 2015, 2015, 2015, 2016, 2024, 2029, 2032, 2059]  짚은 원인 {'못 찾음': 12}
+    운동 행 잠금: 12건  로그 줄 [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7]  로그 틈(ms) [133, 136, 267, 269, 281, 419, 507, 556, 595, 709, 725, 837]  짚은 원인 {'못 찾음': 12}
+    AI 지연: 12건  로그 줄 [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]  로그 틈(ms) [2002, 2002, 2002, 2002, 2003, 2003, 2003, 2003, 2003, 2003, 2009, 2009]  짚은 원인 {'못 찾음': 12}
+
+link: 사례 63건(만들다 실패 0), 걸린 시간 2.0~2.1초, 응답 코드 {202: 21, 200: 42}
+  로그를 요청 ID 로 찾음 63   줄 수 [중앙, 최소, 최대] [6, 4, 7]   로그에 맞는 traceId 가 있음 63
+  추적을 요청 ID 로 찾음 63   그중 앱이 보낸 ID 35  서버가 만든 ID 28   나온 추적 수 [1, 1, 2]
+  추적의 원인이 맞음 63   로그의 traceId 로 연 추적의 원인이 맞음 63
+  로그·추적을 모두 찾고 원인도 맞음 63
+  ID 없이(같은 주소, 앞뒤 30초): 후보 [35, 32, 38]  1초 넘는 후보 [3, 2, 8]  가장 느린 것이 정답 21
+  조회 시간(초) 로그 [0.019, 0.011, 0.061]  추적(ID) [0.182, 0.132, 2.235]  추적(후보) [0.087, 0.053, 0.343]
+  요청 ID 로 나온 추적의 시작점 {'POST /exercises/sessions': 21, 'OutboxPublisher.dispatchPending': 21, 'PATCH /sessions/{sessionId}/end': 21, 'POST /sessions/{sessionId}/reattach': 21}
+    회원 행 잠금: 21건  로그 줄 [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]  로그 틈(ms) [2002, 2004, 2009, 2010, 2010, 2012, 2012, 2014, 2014, 2015, 2015, 2015, 2016, 2016, 2019, 2019, 2020, 2021, 2029, 2033, 2049]  짚은 원인 {'회원 행 잠금': 21}
+    운동 행 잠금: 21건  로그 줄 [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7]  로그 틈(ms) [121, 129, 135, 151, 169, 200, 253, 308, 448, 466, 538, 540, 545, 564, 654, 659, 672, 813, 904, 941, 942]  짚은 원인 {'운동 행 잠금': 21}
+    AI 지연: 21건  로그 줄 [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]  로그 틈(ms) [2002, 2002, 2003, 2003, 2003, 2003, 2003, 2003, 2003, 2003, 2003, 2003, 2003, 2003, 2003, 2003, 2004, 2004, 2005, 2008, 2009]  짚은 원인 {'AI 지연': 21}
