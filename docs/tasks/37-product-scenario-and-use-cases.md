@@ -143,7 +143,7 @@ PDF 5쪽에 적은 목표는 *«오프라인 PT 의 고비용과 홈트의 부�
 - 금·토 운동은 문서에 없습니다. 연속 기록이 한 번 끊겼다가 다시 이어지는 것을 보려고 넣었습니다.
 - AI·Expo·LLM은 가짜입니다. 실제 AI까지 이은 확인은 `full-stack-daily.yml`이 매일 합니다.
 
-**확인이 필요한 동작**: 7-1 활동 화면의 «완료 횟수»와 «운동 시간(분)»(`totalWorkouts`·`totalMinutes`)은 지금 시간 초과로 실패한 세션까지 더합니다(`SessionActivityQueryService.getWeeklyActivity`). 같은 응답의 `summary.thisWeek`는 완료한 세션만 셉니다. 어느 쪽이 맞는지 정하지 않아 시험은 `summary`만 봅니다.
+**고친 동작 (2027-01-01)**: 7-1 활동 화면의 «완료 횟수»와 «운동 시간(분)»(`totalWorkouts`·`totalMinutes`)은 시간 초과로 실패한 세션까지 더하고 있었습니다. 이제 같은 응답의 `summary.thisWeek`처럼 측정된 완료 세션만 셉니다. 시험은 두 값을 모두 봅니다.
 
 ---
 
