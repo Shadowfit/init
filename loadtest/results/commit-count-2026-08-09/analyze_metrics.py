@@ -10,6 +10,7 @@
 사용: python analyze_metrics.py
 """
 import datetime
+import gzip
 import json
 import pathlib
 
@@ -26,11 +27,12 @@ def series(name):
 
 def runs():
     out = {}
-    for f in sorted((HERE / "ghz").glob("*.json")):
-        j = json.loads(f.read_text(encoding="utf-8"))
+    for f in sorted((HERE / "ghz").glob("*.json*")):   # 1MB 넘는 리포트는 .json.gz 로 둔다 (#1569)
+        raw = f.read_bytes()
+        j = json.loads(gzip.decompress(raw) if f.suffix == ".gz" else raw)
         t0 = datetime.datetime.strptime(j["date"][:19], "%Y-%m-%dT%H:%M:%S") \
             .replace(tzinfo=datetime.timezone.utc).timestamp()
-        out[f.stem] = (t0, t0 + j.get("total", 0) / 1e9)
+        out[f.name.split(".")[0]] = (t0, t0 + j.get("total", 0) / 1e9)
     return dict(sorted(out.items(), key=lambda kv: kv[1][0]))
 
 

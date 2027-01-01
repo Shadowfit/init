@@ -4,7 +4,7 @@
     python loadtest/results_meta.py write loadtest/results/<폴더> [메모…]   # 잰 직후 같은 자리에서 — run-meta.json 을 쓴다
     python loadtest/results_meta.py list                                    # 측정 → 날짜 → 커밋 → 인용한 문서 (마크다운 표)
     python loadtest/results_meta.py stale                                   # 90일 넘은 측정을 인용하는 문서만
-    python loadtest/results_meta.py check --base origin/main                # PR 이 새로 넣은 결과에 기록이 없으면 경고
+    python loadtest/results_meta.py check --base origin/main                # PR 이 새로 넣은 결과에 기록이 없으면 경고, 압축 안 한 1MB 넘는 파일이면 실패
 
 목록을 파일로 커밋하지 않는다 — 측정 PR 이 동시에 여러 개 열려 있어 매번 충돌한다. 필요할 때 만들고, 오래된 것은
 월간 점검 이슈(monthly-upkeep.yml)에 실린다. «핵심 숫자» 는 자동으로 못 뽑는다(결과 형식이 제각각) — 각 폴더의 README 를 본다.
@@ -24,6 +24,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STALE_DAYS = 90
+MAX_RAW = 1_000_000   # 압축하지 않은 원자료 하나의 한도(바이트). Claude 선택(사용자 미확정, 2027-01-01) — 넘는 51개를 gzip 하니 122.6MB 가 9.7MB 가 됐다 (#1569)
+PACKED = (".gz", ".tgz", ".zip", ".xz", ".zst", ".png", ".jpg", ".mp4")
 META = "run-meta.json"
 DATE = re.compile(r"(20\d\d)-(\d\d)-(\d\d)")
 REF = re.compile(r"loadtest/results/([A-Za-z0-9][\w.-]*)")
@@ -97,6 +99,11 @@ def unrecorded(added, read):
     return bad
 
 
+def too_big(paths, size):
+    """압축하지 않고 넣은 큰 원자료. size(경로) 는 바이트 수."""
+    return [(p, size(p)) for p in paths if not p.lower().endswith(PACKED) and size(p) > MAX_RAW]
+
+
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -121,13 +128,17 @@ def main():
         for doc, name, day in stale(ROOT, date.today()):
             print(f"{day} {name} ← {doc}")
     else:
-        added = git("diff", "--name-only", "--diff-filter=A", f"{a.base}...HEAD", "--", "loadtest/results").splitlines()
+        added = git("diff", "--name-only", "--no-renames", "--diff-filter=A", f"{a.base}...HEAD", "--", "loadtest/results").splitlines()
         # 이미 있던 폴더에 파일을 더한 것은 새 측정이 아니다.
         known = {Path(p).parts[2] for p in git("ls-tree", "--name-only", a.base, "loadtest/results/").splitlines()}
         bad = [b for b in unrecorded(added, lambda p: (ROOT / p).read_text(encoding="utf-8", errors="replace")) if b[0] not in known]
         print(f"새 측정 결과 중 커밋 기록이 없는 것 {len(bad)}개")
         for name, first in bad:
             print(f"::warning file={first},line=1::{name}: 어느 커밋에서 쟀는지 없다 — python loadtest/results_meta.py write loadtest/results/{name}")
+        big = too_big(added, lambda p: (ROOT / p).stat().st_size)
+        for path, size in big:
+            print(f"::error file={path},line=1::{size / 1e6:.1f}MB — 1MB 넘는 원자료는 압축해서 넣는다: gzip -9 {path}")
+        return 1 if big else 0
     return 0
 
 

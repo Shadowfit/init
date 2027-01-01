@@ -33,7 +33,7 @@ gRPC 워커들을 묶어놓는다.
   생성(MediaPipe 그래프 초기화)이 내부적으로 자기 스레드풀을 새로 띄운다는 뜻이다. 이
   스레드들이 CPU 800%대의 대부분을 설명한다 — **진짜 병렬 작업**이지 GIL에 안 걸린다.
 
-원본: [`pidstat_threads.txt`](./pidstat_threads.txt)(8.3MB, 90초 전체) ·
+원본: [`pidstat_threads.txt.gz`](./pidstat_threads.txt.gz)(풀면 8.2MB, 90초 전체) ·
 [`pyspy_dumps.txt`](./pyspy_dumps.txt)(508KB, 5개 스냅샷)
 
 ---

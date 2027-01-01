@@ -204,7 +204,7 @@ in-flight 취소(`Unavailable — use of closed network connection`)다. 이 프
 
 | 경로 | 내용 |
 |---|---|
-| `ghz/baseline-restore.json` · `binlog-off.json` · `both-relaxed.json` | **§1 본 결과 3판** (`-n 12000`, 실패 0) |
+| (`ghz/*.json` 은 `.json.gz` 로 압축해 둔다) `ghz/baseline-restore.json` · `binlog-off.json` · `both-relaxed.json` | **§1 본 결과 3판** (`-n 12000`, 실패 0) |
 | `ghz/conn{1,4,16}-c100-pool20.json` | §2 커넥션 스윕 (`-z 60s`, 종료 아티팩트 100건 포함) |
 | `ghz/cpu-probe.json` · `ld-probe.json` | §3 CPU 측정 중 돌린 부하 |
 | `ghz/fsync2.json` | `flush=2`·`sync_binlog=1` 중간 확인 (355.8 RPS) |

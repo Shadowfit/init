@@ -227,5 +227,5 @@
 | `repeat_sweep.sh` | ③ 재측정 (라틴 방격 3라운드) |
 | `strip_payload.py` | ghz 리포트에서 `options.data` 제거 — ghz 가 페이로드 **전체**를 리포트에 박아 N=10 리포트가 54MB 였다 |
 | `commit.tsv` · `pool.tsv` · `followup.tsv` · `repeat.tsv` | 판별 요약 |
-| `ghz/` | ghz 원본 리포트. ⚠️ `options.data` 만 제거했다 (커밋된 생성기로 재생성 가능). `details`(요청별 원본)는 **남겼다** — 재생성이 안 되는 관측값이다 |
+| `ghz/` | ghz 원본 리포트(1MB 넘는 것은 `.json.gz`). ⚠️ `options.data` 만 제거했다 (커밋된 생성기로 재생성 가능). `details`(요청별 원본)는 **남겼다** — 재생성이 안 되는 관측값이다 |
 | `metrics/` | MySQL 지표 스냅샷 |

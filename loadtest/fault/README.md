@@ -1,7 +1,8 @@
-# REST 전환 뒤 Spring ↔ AI 장애 주입
+# Spring ↔ AI 장애 주입
 
-[ADR-0015](../../docs/adr/0015-replace-grpc-with-restclient.md) 로 전송이 HTTP 가 됐다. 전환 전후 [부하 비교](../results/rest-transition-load-2026-12-30/README.md)는
-장애를 넣지 않았고, 예전 장애 실험(`infra/ops-lab/a4-slow-ai`·`a5-result-loss`)은 gRPC 포트를 중계해 지금 코드에는 돌지 않는다.
+[ADR-0016](../../docs/adr/0016-restore-grpc-between-spring-and-ai.md) 으로 전송이 다시 gRPC 가 되어 중계 대상도 gRPC 포트(6565, 8585~8587)로 바꿨다.
+**바꾼 뒤에는 시나리오를 돌리지 않았다** — 아래 결과는 HTTP 전송(ADR-0015) 때의 것이다.
+
 이 도구는 **운동 중에 장애를 넣고 잃거나 어긋난 것이 있는가**를 본다. 속도·처리량은 재지 않는다.
 
 ## 실행
