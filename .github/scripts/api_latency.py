@@ -305,11 +305,26 @@ def summary(side: dict) -> tuple[int, float, float]:
     return round(sum(c for c, _ in sql)), round(sum(r for _, r in sql), 1), round(statistics.median(side["ms"]), 2)
 
 
-def more_queries(row: dict) -> list[str]:
-    """head 에서 늘어난 문장. 값이 지워진 형태(digest)라 공개 이슈에 실어도 된다."""
-    base, head = row["base"]["sql"], row["head"]["sql"]
-    up = [(c - base.get(t, [0, 0])[0], t) for t, (c, _) in head.items()]
-    return [f"요청당 +{d:g}번: `{t[:200]}`" for d, t in sorted(up, reverse=True) if d >= 0.5][:3]
+def by_shape(side: dict) -> dict[str, tuple[float, float]]:
+    """조회 문장에서 열 목록을 뗀다. 표에 열이 하나 늘면 같은 조회가 새 문장으로 보이고, 이슈에서는 열만 보이다 잘린다."""
+    out: dict[str, tuple[float, float]] = {}
+    for text, (count, rows) in side["sql"].items():
+        at = text.find(" FROM ")
+        shape = "SELECT …" + text[at:] if text.startswith("SELECT") and at > 0 else text
+        c, r = out.get(shape, (0, 0))
+        out[shape] = (c + count, r + rows)
+    return out
+
+
+def worse_statements(row: dict) -> list[str]:
+    """head 에서 횟수나 읽은 행이 늘어난 문장. 값이 지워진 형태(digest)라 공개 이슈에 실어도 된다."""
+    base = by_shape(row["base"])
+    up = []
+    for text, (c, r) in by_shape(row["head"]).items():
+        bc, br = base.get(text, (0, 0))
+        if c - bc >= 0.5 or r - br >= ROWS_MIN:
+            up.append((c - bc, r - br, f"{bc:g} → {c:g}번, {br:g} → {r:g}행: `{text.replace('`', '')[:300]}`"))
+    return [line for *_, line in sorted(up, reverse=True)[:3]]
 
 
 def judge(row: dict) -> list[str]:
@@ -337,7 +352,7 @@ def report(result: dict, commits: list[str], base: str, head: str) -> tuple[str,
         why = judge(row)
         if why:
             bad.append(name)
-            detail += [f"- **{name}**: {', '.join(why)}", *(f"  - {t}" for t in more_queries(row))]
+            detail += [f"- **{name}**: {', '.join(why)}", *(f"  - {t}" for t in worse_statements(row))]
         ratio = ht / bt if bt else 0
         lines.append(f"| {name} | {bq} → {hq} | {br:g} → {hr:g} | {bt} → {ht} ({ratio:.2f}배) | {'🔴 ' + ', '.join(why) if why else '✅'} |")
     if bad:

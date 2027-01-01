@@ -27,7 +27,14 @@ class Judge(unittest.TestCase):
     def test_one_more_query(self):
         row = {"base": side({SESSIONS: [1, 30]}), "head": side({SESSIONS: [1, 30], SETS: [20, 3]})}
         self.assertEqual(a.judge(row), ["쿼리 수"])
-        self.assertIn("+20번", a.more_queries(row)[0])
+        self.assertEqual(len(a.worse_statements(row)), 1)
+        self.assertIn("0 → 20번", a.worse_statements(row)[0])
+
+    def test_added_column_is_not_a_new_query(self):
+        """첫 main 비교에서 표에 열이 늘었을 뿐인 조회가 «+1번» 으로 나왔다."""
+        row = {"base": side({"SELECT `id` FROM `users` WHERE `id` = ?": [1, 3]}),
+               "head": side({"SELECT `id` , `goal` FROM `users` WHERE `id` = ?": [1, 40]})}
+        self.assertEqual(a.worse_statements(row), ["1 → 1번, 3 → 40행: `SELECT … FROM users WHERE id = ?`"])
 
     def test_rows_need_both_ratio_and_amount(self):
         base = side({SESSIONS: [1, 10]})
