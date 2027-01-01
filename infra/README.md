@@ -259,6 +259,7 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 | `*-judgement-drift` | 최근 7일의 스쿼트 판정이 그 앞 28일과 크게 달라진 신호 수(하루 1회 계산, 같은 스크립트가 1분마다 올림) | 새로 늘어남 |
 | `*-http-5xx` | 백엔드가 돌려준 5xx 수 | 5분에 5건 이상 |
 | `*-ai-slow-requests` | AI 가 답하는 데 1초 넘게 걸린 좌표 요청 수. 앱이 AI 로 바로 보내는 요청이라 ai-nginx 로그에서 센다(같은 스크립트, 1분) | 1분에 5건 이상 2분 연속 |
+| `*-ai-rate-limited` | AI 앞단(ai-nginx)이 주소별 요청 제한으로 돌려보낸(429) 수(같은 스크립트, 1분) | 1분에 10건 이상 2분 연속 |
 | `*-slow-response` | 1분에 5번 이상 불린 주소 중 평균 응답이 가장 긴 것(같은 스크립트, 1분) | 1초 초과 2분 연속 |
 | `*-ai-circuit-open` | 열렸거나 시험 중인 AI 서킷 수(같은 스크립트, 1분) | 1개 이상 2분 연속 |
 

@@ -18,8 +18,8 @@ docker exec "$N" sh -c '
   g() { curl -s -o /dev/null -w "%{http_code} " "$@"; }
   for i in 1 2 3 4 5; do g -H "X-AI-Worker: 0" http://127.0.0.1:8000/ok; done
   g http://127.0.0.1:8000/missing; g http://127.0.0.1:8000/broken; g http://127.0.0.1:8000/slow
-  # 공인 주소로 보이게 해서 요청 한도(20r/s + burst 40)를 넘긴다
-  seq 1 100 | sed "s#.*#url = \"http://127.0.0.1:8000/flood\"\noutput = /dev/null#" > /tmp/u
+  # 공인 주소로 보이게 해서 요청 한도(120r/s + burst 200)를 넘긴다
+  seq 1 2000 | sed "s#.*#url = \"http://127.0.0.1:8000/flood\"\noutput = /dev/null#" > /tmp/u
   curl -s --parallel --parallel-max 10 -H "X-Forwarded-For: 203.0.113.7" -K /tmp/u -w "%{http_code}\n" | sort | uniq -c | tr -s " \n" " "'
 echo; sleep 1
 out="$(docker logs "$N" 2>/dev/null)"; err="$(docker logs "$N" 2>&1 >/dev/null)"
