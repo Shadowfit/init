@@ -2009,12 +2009,20 @@
           "setSummary" : {
             "type" : "string"
           },
+          "syncGoodThreshold" : {
+            "format" : "double",
+            "type" : "number"
+          },
           "syncRate" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "syncWarnThreshold" : {
             "format" : "double",
             "type" : "number"
           }
         },
-        "required" : [ "exerciseName", "measured", "measurementStatus", "scoreAvailable", "sessionId", "setSummary", "syncRate" ],
+        "required" : [ "exerciseName", "measured", "measurementStatus", "scoreAvailable", "sessionId", "setSummary", "syncGoodThreshold", "syncRate", "syncWarnThreshold" ],
         "type" : "object"
       },
       "ExerciseSyncRateDto" : {
