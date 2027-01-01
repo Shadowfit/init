@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Checkbox from '@/components/ui/Checkbox';
 import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
+import { GA4_ENABLED, GA4_NOTICE } from '@/constants/features';
 import { openLegalDocument } from '@/utils/legalLinks';
 
 type Props = {
@@ -55,7 +56,7 @@ export default function SignupConsent({ terms, privacy, usage, onTerms, onPrivac
         testID="signup-consent-usage"
       />
       <Text style={styles.consentHint}>
-        운동 화면에서 어느 단계까지 했는지 기록해, 시작 과정의 불편한 곳을 고치는 데만 써요. 90일 뒤 지워요. 동의하지 않아도 운동은 똑같이 할 수 있고, 마이페이지에서 언제든 끌 수 있어요.
+        운동 화면에서 어느 단계까지 했는지 기록해, 시작 과정의 불편한 곳을 고치는 데만 써요. 90일 뒤 지워요. 동의하지 않아도 운동은 똑같이 할 수 있고, 마이페이지에서 언제든 끌 수 있어요.{GA4_ENABLED ? GA4_NOTICE : ''}
       </Text>
     </View>
   );

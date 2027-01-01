@@ -310,7 +310,7 @@ private final Map<String,Long> blacklist = new ConcurrentHashMap<>();  // JwtBla
 | D2 처리 위치 | (B) 앱 SDK + 백엔드 토큰 검증 → 기존 JWT 발급 |
 | D4 식별자 | email 유지. 카카오 이메일은 **필수 동의**(개인 개발자 비즈 앱 전환) |
 | D5 충돌 정책 | 비밀번호 계정이 있으면 **비밀번호 확인 후 연결** |
-| D6·D8 | `users.password` NULL 허용, `social_accounts` 별도 테이블(V65) |
+| D6·D8 | `users.password` NULL 허용, `social_accounts` 별도 테이블(V71) |
 | D7 | 첫 소셜 가입 때 닉네임·생년월일·약관 동의를 한 화면에서 받음 |
 | D12 | 서버가 `USER` 로 고정 |
 

@@ -44,9 +44,9 @@ cat > /opt/shadowfit/host.env <<'EOF'
 AWS_REGION=${region}
 SSM_PREFIX=${ssm_prefix}
 DEPLOY_BUCKET=${deploy_bucket}
-# docker-compose.prod.yml 의 필수 한도 (infra/terraform/ec2.tf 에서 유도 — 근거는 variables.tf)
+# docker-compose.prod.yml 의 필수 한도 (값과 근거는 infra/terraform/variables.tf)
 AI_MEM_LIMIT=${ai_mem_mib}m
-# AI 워커 수 — 위 AI_MEM_LIMIT 를 이 수로 나눠 워커마다 검출기 자리를 센다. 둘을 같은 곳(variables.tf)에서 정한다.
+# AI 워커 수 (variables.tf)
 AI_WORKER_COUNT=${ai_workers}
 AI_CPU_LIMIT=${cpus}
 BACKEND_MEM_LIMIT=${backend_mib}m

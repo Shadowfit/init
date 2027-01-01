@@ -2,7 +2,7 @@
 
 <!-- 손으로 고치지 않는다. 설명은 data-dictionary.json 에서 고치고 `python .github/scripts/data_dictionary.py` 로 다시 만든다. -->
 
-`V64` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 42개, 컬럼 361개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
+`V71` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 45개, 컬럼 377개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
 
 ## 관계도
 
@@ -14,6 +14,8 @@ erDiagram
     users ||--o{ content_reports : "target_owner_id"
     users ||--o{ content_reports : "reporter_id"
     users ||--o{ daily_logs : "member_id"
+    users ||--o{ derived_value_changes : "member_id"
+    exercise_sessions ||--o{ derived_value_changes : "session_id"
     group_events ||--o{ event_cheers : "event_id"
     users ||--o{ event_cheers : "member_id"
     group_events ||--o{ event_reactions : "event_id"
@@ -49,6 +51,7 @@ erDiagram
     session_reports ||--o{ session_report_poses : "report_id"
     users ||--o{ session_reports : "member_id"
     exercise_sessions ||--o{ session_reports : "session_id"
+    users ||--o{ social_accounts : "member_id"
     users ||--o{ trainer_assignments : "trainer_id"
     users ||--o{ trainer_assignments : "user_id"
     exercise_sessions ||--o{ verdict_reports : "session_id"
@@ -68,6 +71,7 @@ erDiagram
 | `categories` | 공개 | exercise | 기한 없음 — 서비스 설정 값 | 관리자가 지울 때 |
 | `content_reports` | 개인 | moderation | 탈퇴까지(처리방침 3절). 기간은 [법률 확인] | 신고자나 피신고자 탈퇴 |
 | `daily_logs` | 민감 | report | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
+| `derived_value_changes` | 개인 | audit | 탈퇴·세션 삭제까지 | 탈퇴·세션 삭제 때 함께 삭제(FK CASCADE) |
 | `event_cheers` | 개인 | group | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE), 작성자 삭제 |
 | `event_reactions` | 개인 | group | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `exercise_feedback_templates` | 공개 | exercise | 기한 없음 — 서비스 설정 값 | 관리자가 지울 때 |
@@ -83,6 +87,7 @@ erDiagram
 | `health_consent_withdrawals` | 개인 | member | 다시 동의하거나 탈퇴할 때까지 | 다시 동의하면 삭제. 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `inquiries` | 개인 | inquiry | 탈퇴까지(처리방침 3절). 기간은 [법률 확인] | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `job_runs` | 내부 | jobs | 계속(1년 약 2천 행) | 지우는 작업 없음 |
+| `llm_daily_usage` | 내부 | llm | 계속(하루 1행) | 지우는 작업 없음 |
 | `member_blocks` | 개인 | moderation | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `member_consents` | 개인 | member | 탈퇴까지(처리방침 3절). 동의를 증명하려고 고치지 않음. 법정 보관 의무는 [법률 확인] | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `member_erasures` | 개인 | member | 40일(2026-12-17 사용자 확정). 백업 복원 뒤 다시 지우려고 남김. 기간은 [법률 확인] | ErasureReplayService(매일 04:40) |
@@ -99,6 +104,7 @@ erDiagram
 | `session_report_poses` | 민감 | report | 세션 삭제·탈퇴까지. pose_data 만료 뒤에도 그림을 보여주려고 둠 | 세션 삭제·탈퇴 때 FK CASCADE |
 | `session_reports` | 민감 | report | 세션 삭제·탈퇴까지 | 세션 삭제·탈퇴 때 FK CASCADE |
 | `shedlock` | 내부 | config | 작업마다 한 줄, 덮어씀 | 지우는 작업 없음 |
+| `social_accounts` | 개인 | member | 탈퇴할 때까지 | 탈퇴(회원 행과 함께 지워짐) |
 | `trainer_assignments` | 개인 | coaching | 배정 해제·탈퇴까지 | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `users` | 민감 | member | 탈퇴까지(처리방침 3절) | MemberService.deleteAccount |
 | `verdict_reports` | 민감 | report | 세션 삭제·탈퇴까지 | 세션 삭제·탈퇴 때 FK CASCADE |
@@ -233,6 +239,18 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 | `token_version` | bigint |  | `0` |  | 회전 세대 번호. 직전 세대인지 가리는 데만 쓴다 |
 | `rotated_at` | datetime | O |  |  | 마지막 회전 시각. NULL = 회전한 적 없음(유예 없음) |
 
+### social_accounts
+
+회원에 연결한 구글·카카오 계정. 회원 한 명이 제공자마다 하나씩만 가진다.
+
+| 컬럼 | 타입 | NULL | 기본값 | 키·참조 | 설명 |
+|---|---|---|---|---|---|
+| `id` | bigint |  | 자동 증가 | PK | 기본 키 |
+| `member_id` | bigint |  |  | 인덱스, FK → users.id | 회원 |
+| `provider` | varchar(20) |  |  | 인덱스 | 제공자: GOOGLE, KAKAO |
+| `provider_user_id` | varchar(255) |  |  |  | 제공자가 준 회원 식별자(구글 sub, 카카오 회원번호) |
+| `created_at` | datetime |  |  |  | 연결한 시각 |
+
 ### trainer_assignments
 
 트레이너와 회원의 담당 관계. 회원 한 명의 트레이너는 한 명.
@@ -252,7 +270,7 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 |---|---|---|---|---|---|
 | `id` | bigint |  | 자동 증가 | PK | 기본 키 |
 | `email` | varchar(100) |  |  | UNIQUE | 로그인 이메일. 중복 불가 |
-| `password` | varchar(255) |  |  |  | BCrypt 해시. 바꾸는 길은 MemberRepository.updatePassword 하나 |
+| `password` | varchar(255) | O |  |  | BCrypt 해시. 바꾸는 길은 MemberRepository.updatePassword 하나. NULL = 구글·카카오로만 가입 |
 | `username` | varchar(50) |  |  | UNIQUE | 닉네임. 중복 불가 |
 | `sex` | enum('MALE','FEMALE','NONE') | O | `NONE` |  | 성별: MALE, FEMALE, NONE. NULL = 아직 입력 안 함 |
 | `role` | varchar(20) | O | `USER` |  | 권한: USER, ADMIN, TRAINER |
@@ -269,6 +287,7 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 | `updated_at` | timestamp | O | `CURRENT_TIMESTAMP` |  | 마지막으로 고친 시각 |
 | `suspended_until` | datetime | O |  | 인덱스 | 정지가 풀리는 시각. NULL = 정지된 적 없음, 과거 = 만료, 아주 먼 미래 = 영구 정지 |
 | `credentials_changed_at` | datetime | O |  |  | 비밀번호를 마지막으로 바꾼 시각. 이보다 먼저 발급한 토큰은 거절. NULL = 바꾼 적 없음 |
+| `workout_level_changed_at` | datetime | O |  |  | 운동 수준을 마지막으로 바꾸거나 지운 시각. 추천은 이보다 먼저 시작한 세션의 난이도를 잇지 않음. NULL = 바꾼 적 없음 |
 
 ## 운동
 
@@ -521,10 +540,8 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 | `id` | bigint |  | 자동 증가 | PK | 기본 키 |
 | `member_id` | bigint |  |  | 인덱스, FK → users.id | 회원 |
 | `session_id` | bigint |  |  | UNIQUE, FK → exercise_sessions.id | 세션 |
-| `summary` | text | O |  |  | 앱이 쓰지 않는다. 늘 NULL 이고 다음 배포에서 지운다(#1446) |
 | `detailed_analysis` | json | O |  |  | 상세 분석(JSON). NULL = 조회할 때 다시 계산 |
 | `improvement_tips` | text | O |  |  | AI 안전 리포트 자리. 아직 넣는 코드가 없어 늘 NULL |
-| `comparison_with_previous` | json | O |  |  | 앱이 쓰지 않는다. 늘 NULL 이고 다음 배포에서 지운다(#1446). 응답의 비교 값은 조회할 때 계산한다 |
 | `created_at` | timestamp | O | `CURRENT_TIMESTAMP` |  | 만든 시각 |
 | `updated_at` | datetime | O |  |  | 마지막으로 고친 시각 |
 
@@ -720,6 +737,22 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 | `stage` | varchar(30) |  |  |  | 가장 멀리 간 단계(AppFunnelStage) |
 | `attempts` | int |  |  |  | 그날 이 단계까지 간 횟수 |
 
+### derived_value_changes
+
+저장해 둔 점수·세트·일지 합계를 관리자가 다시 계산해 바꾼 기록. 값 하나에 한 줄이고 고치지 않는다.
+
+| 컬럼 | 타입 | NULL | 기본값 | 키·참조 | 설명 |
+|---|---|---|---|---|---|
+| `id` | bigint |  | 자동 증가 | PK | 기본 키 |
+| `changed_at` | datetime |  |  |  | 바꾼 시각 |
+| `changed_by` | varchar(100) |  |  |  | 다시 계산한 관리자 이메일 |
+| `member_id` | bigint |  |  | 인덱스, FK → users.id | 값의 주인 |
+| `session_id` | bigint | O |  | 인덱스, FK → exercise_sessions.id | 세션 값을 바꿨을 때의 세션. NULL = 일지 |
+| `log_date` | date | O |  |  | 일지 합계를 바꿨을 때의 날짜. NULL = 세션 |
+| `field` | varchar(40) |  |  |  | 바꾼 값(avg_sync_rate, set_3, total_exercise_time 등) |
+| `before_value` | varchar(100) | O |  |  | 바꾸기 전 값. NULL = 비어 있었음. 칼로리는 늘 NULL |
+| `after_value` | varchar(100) | O |  |  | 바꾼 뒤 값. NULL = 비움. 칼로리는 늘 NULL |
+
 ### job_runs
 
 하루 한 번 도는 작업의 실행 기록. 같은 날짜를 다시 돌리면 한 줄 더 생긴다.
@@ -735,6 +768,16 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 | `affected_count` | bigint | O |  |  | 처리하거나 찾은 건수. 실패하면 NULL |
 | `error` | varchar(100) | O |  |  | 예외 종류만. 메시지는 남기지 않는다 |
 
+### llm_daily_usage
+
+하루치 LLM 호출 수와 비용. 하루 상한을 재시작과 상관없이 지키는 데 쓴다. 회원별이 아니라 서비스 전체 합이다.
+
+| 컬럼 | 타입 | NULL | 기본값 | 키·참조 | 설명 |
+|---|---|---|---|---|---|
+| `usage_date` | date |  |  | PK | 서울 날짜. 기본 키 |
+| `calls` | int |  |  |  | 부르기 전에 올린 호출 수. 실패와 재시도도 센다 |
+| `cost_micro_usd` | bigint |  |  |  | 100만분의 1달러. 토큰 수 × 설정한 단가라 실제 청구액과 다를 수 있다 |
+
 ### outbox_events
 
 다른 서버로 보낼 메시지. 도메인 변경과 같은 트랜잭션에 넣고 발행기가 보낸다.
@@ -744,7 +787,7 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 | `id` | bigint |  | 자동 증가 | PK | 기본 키 |
 | `aggregate_type` | varchar(50) |  |  |  | 대상 종류 이름표(SESSION, NOTIFICATION 등) |
 | `aggregate_id` | bigint |  |  |  | 대상 id. 종류에 따라 다른 표, 외래 키 없음 |
-| `event_type` | varchar(50) |  |  | 인덱스 | STOP_ANALYSIS, REATTACH_ANALYSIS, PUSH_NOTIFICATION, SESSION_COMPLETED, GENERATE_WEEKLY_REPORT, PURGE_MEMBER_DATA |
+| `event_type` | varchar(50) |  |  | 인덱스 | STOP_ANALYSIS, REATTACH_ANALYSIS, PUSH_NOTIFICATION, SESSION_COMPLETED, GENERATE_WEEKLY_REPORT, PURGE_MEMBER_DATA, UNLINK_KAKAO |
 | `payload` | json |  |  |  | 메시지 본문(JSON) |
 | `correlation_id` | varchar(64) | O |  |  | 원 요청의 추적 id |
 | `status` | enum('PENDING','PROCESSING','SENT','FAILED') |  | `PENDING` | 인덱스 | PENDING, PROCESSING, SENT, FAILED |

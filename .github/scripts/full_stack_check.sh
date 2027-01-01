@@ -70,23 +70,27 @@ fi
 # 앞단(Caddy)이 붙이는 X-Forwarded-For 를 흉내 낸다. 203.0.113.0/24 는 문서용 공인 대역이다.
 burst() { # 주소 → «200 개수 429 개수» (tr: Windows 파이썬의 줄 끝 CR 을 뗀다)
   "$PY" - "$AI_URL/health" "$1" <<'PYEOF' | tr -d '\r'
-import sys, urllib.error, urllib.request
+import http.client, sys, threading
 from concurrent.futures import ThreadPoolExecutor
-url, ip = sys.argv[1:]
-def hit(_):
-    try:
-        return urllib.request.urlopen(urllib.request.Request(url, headers={"X-Forwarded-For": ip}), timeout=10).status
-    except urllib.error.HTTPError as e:
-        return e.code
-with ThreadPoolExecutor(15) as pool:   # 동시 연결 상한(20)에는 안 걸리게 — 초당 요청 수 제한만 본다
-    codes = list(pool.map(hit, range(300)))
+from urllib.parse import urlsplit
+url, ip = urlsplit(sys.argv[1]), sys.argv[2]
+local = threading.local()
+def hit(_):   # 연결을 다시 써야 초당 120번을 넉넉히 넘긴다
+    if not hasattr(local, "conn"):
+        local.conn = http.client.HTTPConnection(url.hostname, url.port, timeout=10)
+    local.conn.request("GET", url.path, headers={"X-Forwarded-For": ip})
+    response = local.conn.getresponse()
+    response.read()
+    return response.status
+with ThreadPoolExecutor(15) as pool:   # 동시 연결 상한(60)에는 안 걸리게 — 초당 요청 수 제한만 본다
+    codes = list(pool.map(hit, range(2000)))
 print(codes.count(200), codes.count(429))
 PYEOF
 }
 read -r pass limited < <(burst 203.0.113.10)
-if [ "$pass" -ge 40 ] && [ "$limited" -gt 0 ]; then ok "공인 주소 300번 — 통과 $pass, 429 $limited"; else bad "요청 제한 — 통과 $pass, 429 $limited"; fi
+if [ "$pass" -ge 200 ] && [ "$limited" -gt 0 ]; then ok "공인 주소 2000번 — 통과 $pass, 429 $limited"; else bad "요청 제한 — 통과 $pass, 429 $limited"; fi
 read -r pass limited < <(burst 10.0.0.9)
-if [ "$pass" = 300 ]; then ok "사설 주소는 면제"; else bad "사설 주소가 막혔다 — 통과 $pass, 429 $limited"; fi
+if [ "$pass" = 2000 ]; then ok "사설 주소는 면제"; else bad "사설 주소가 막혔다 — 통과 $pass, 429 $limited"; fi
 
 if bash .github/scripts/edge_limit_check.sh "$(docker compose ps -q ai-nginx)" "$(docker inspect -f '{{.Image}}' "$(docker compose ps -q shadowfit-ai)")"; then
   ok "앞단을 거쳐도 요청 제한이 걸린다"; else bad "앞단을 거치면 요청 제한이 다르게 동작한다"; fi

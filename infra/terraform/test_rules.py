@@ -58,8 +58,8 @@ def value(body, key):
 
 
 def role_of(body):
-    """`aws_iam_role.x.name` 과 `.id` 는 같은 값이다. 다른 모양이면 None."""
-    found = re.fullmatch(r"aws_iam_role\.([\w-]+)\.(?:name|id)", value(body, "role") or "")
+    """`aws_iam_role.x.name` 과 `.id` 는 같은 값이다. `count` 로 만든 역할의 `[0]` 도 읽는다. 다른 모양이면 None."""
+    found = re.fullmatch(r"aws_iam_role\.([\w-]+)(?:\[0\])?\.(?:name|id)", value(body, "role") or "")
     return found.group(1) if found else None
 
 

@@ -20,14 +20,9 @@ export const styles = StyleSheet.create({
     gap: SPACING.md,
     marginVertical: SPACING.md,
   },
-  statCard: { flex: 1, padding: SPACING.md, alignItems: 'center' },
-  statCardHighlight: { borderColor: COLORS.highlight },
-  statValue: { fontSize: FONT_SIZE.xl, fontWeight: '700', color: COLORS.text, marginTop: 4 },
-  statValueHighlight: { color: COLORS.emphasis },
-  statLabel: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginTop: 2 },
 
   // 나의 운동 약속
-  goalCard: { marginHorizontal: SPACING.xxl, marginBottom: SPACING.lg, padding: SPACING.xl, borderRadius: RADIUS.lg },
+  goalCard: { marginHorizontal: SPACING.xxl, marginBottom: SPACING.lg, padding: SPACING.xl },
   goalHeading: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
   goalEyebrow: { color: COLORS.textSecondary, fontSize: FONT_SIZE.sm, fontWeight: '700' },
   goalTitle: { color: COLORS.text, fontSize: FONT_SIZE.xl, fontWeight: '700', marginTop: SPACING.md },
@@ -61,7 +56,7 @@ export const styles = StyleSheet.create({
     height: 17,
     borderRadius: 9,
     paddingHorizontal: 4,
-    backgroundColor: COLORS.error,
+    backgroundColor: COLORS.errorFill,
     borderWidth: 1.5,
     borderColor: COLORS.background,
     alignItems: 'center',
@@ -77,6 +72,10 @@ export const styles = StyleSheet.create({
     borderColor: COLORS.cardBorder,
   },
   calendar: { borderRadius: RADIUS.lg },
+  calendarLegend: {
+    fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, textAlign: 'center',
+    paddingVertical: SPACING.sm, backgroundColor: COLORS.card,
+  },
 
   dateInfo: { paddingHorizontal: SPACING.xxl, paddingVertical: SPACING.lg },
   dateInfoText: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary },
@@ -85,11 +84,7 @@ export const styles = StyleSheet.create({
   dailyCountText: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, fontWeight: '700', marginTop: 4 },
 
   // 일별 운동 카드
-  dailyCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: SPACING.lg, paddingVertical: SPACING.md, marginHorizontal: SPACING.xxl, marginBottom: SPACING.sm },
-  dailyCardLeft: { flex: 1 },
-  dailyCardName: { fontSize: FONT_SIZE.md, fontWeight: '700', color: COLORS.text },
-  dailyCardSets: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginTop: 2 },
-  dailyCardRight: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  dailyCard: { marginHorizontal: SPACING.xxl, marginBottom: SPACING.sm },
   dailyCardSync: { fontSize: FONT_SIZE.lg, fontWeight: '700' },
   dailyCardCountOnly: { fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.textSecondary },
 

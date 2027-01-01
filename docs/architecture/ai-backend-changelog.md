@@ -359,3 +359,21 @@ AI 서버에 세션이 남아 있는 채로 웹을 새로고침하거나 기기�
 
 - 푸시(`PUSH_NOTIFICATION`)를 `PushOutboxPublisher`로 옮겼습니다. Expo가 답하지 않으면 `StopAnalysis`가 최대 25초 기다리던 문제입니다([#1664](https://github.com/Shadowfit/init/issues/1664)).
 - AI 서버와 주고받는 형식은 그대로입니다.
+
+## 2026-12-31 — 푸시업 종목 추가(꺼 둠)
+
+- 종목 코드 `PUSH_UP`을 받는 분석기를 AI 서버에 더했습니다. 횟수만 세고 점수는 보내지 않습니다.
+- 요청과 응답 형식은 그대로입니다. AI 서버를 먼저 배포한 뒤 관리자 화면에서 켜야 합니다. 순서가 바뀌면 분석 시작이 거절됩니다.
+- 횟수만 세는 종목은 기준 좌표가 없어도 관리자 화면에서 켤 수 있게 했습니다.
+- 기준과 남은 확인: [푸시업 횟수 측정](../decisions/push-up-repetition-counting.md).
+
+## 2027-01-01 — 종료와 재연결 요청이 탈퇴 삭제를 기다리지 않게 함
+
+- 탈퇴 회원의 좌표·사진 삭제(`PURGE_MEMBER_DATA`)를 `MemberPurgeOutboxPublisher`로 옮겼습니다. 삭제가 오래 걸리면 다른 회원의 `StopAnalysis`와 `ReattachAnalysis`가 뒤에서 기다리던 문제입니다.
+- AI 서버와 주고받는 형식은 그대로입니다.
+
+## 2027-01-01 — 끝난 세션의 자동 재부착을 실패로 남기지 않음
+
+- 자동 재부착(`REATTACH_ANALYSIS`)을 보내기 전에 세션이 끝났거나 종료 요청이 됐으면 아웃박스 행을 `SENT`로 남깁니다. 전에는 `FAILED`가 되어 잃은 것이 없는데도 알람 대상이 됐습니다([#1710](https://github.com/Shadowfit/init/issues/1710)).
+- 진행 중인데 허용 시간이 지난 경우와 AI가 거절한 경우는 지금처럼 `FAILED`입니다.
+- AI 서버와 주고받는 형식은 그대로입니다.

@@ -44,12 +44,13 @@ export const COLORS = {
   success: '#4CAF50',
   warning: '#FF9800',
   error: '#FF4444',
+  errorFill: '#D32F2F', // 흰 글자를 얹는 빨간 바탕(알림 숫자)
   info: '#2196F3',
 
-  // Sync rate colors
+  // Sync rate colors — 낮음은 오류(error)의 빨강과 다르게 둔다. 점수가 낮은 것은 위험이나 고장이 아니다(#1549)
   syncHigh: '#CAFF00',
   syncMid: '#FF9800',
-  syncLow: '#FF4444',
+  syncLow: '#E57373',
 
   // Misc
   border: '#333333',

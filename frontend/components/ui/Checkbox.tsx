@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZE.sm,
     color: COLORS.text,
   },
-  tagRequired: { color: COLORS.emphasis },
+  tagRequired: { color: COLORS.text, fontWeight: '700' },
   tagOptional: { color: COLORS.textMuted },
   view: {
     fontSize: FONT_SIZE.sm,

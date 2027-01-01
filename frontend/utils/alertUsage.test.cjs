@@ -29,7 +29,7 @@ const ALLOWED = {
   'components/social/ShareSessionSheet.tsx': [3, '모임 고르기, 일부 실패, 공유 완료(시트가 닫혀 알릴 자리가 없음)'],
   'lib/healthNotice.ts': [2, '처음 한 번의 건강 안내 확인, 마이페이지에서 다시 보기'],
   'services/api.ts': [1, '정지된 계정 안내'],
-  'utils/legalLinks.ts': [2, '약관 페이지를 열지 못함'],
+  'utils/legalLinks.ts': [1, '약관 페이지를 열지 못함'],
   'utils/support.ts': [2, '메일 앱을 열지 못함'],
 };
 

@@ -131,6 +131,14 @@ updates:
       - dependency-name: "numpy"
         versions: [">=2"]
 
+  # 운영 조회 MCP 서버(tools/ops-mcp, #1683) — 개발자 컴퓨터에서만 돈다.
+  - package-ecosystem: "pip"
+    directory: "/tools/ops-mcp"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+
   # ══════════════════════════════════════════════════════════════════════════
   # frontend (Expo / React Native)
   # ══════════════════════════════════════════════════════════════════════════

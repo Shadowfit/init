@@ -6,6 +6,7 @@ const range = (n) => Array.from({ length: n }, (_, i) => i);
 const day = (d) => `2026-12-${String(d).padStart(2, '0')}`;
 const session = (sessionId, syncRate) => ({
   sessionId, exerciseName: '스쿼트', setSummary: '1세트 · 10회', syncRate, scoreAvailable: true, measured: true, measurementStatus: 'MEASURED',
+  syncGoodThreshold: 80, syncWarnThreshold: 60,
 });
 const totals = (sessions, rate) => ({
   sessions, activeDays: sessions, totalReps: sessions * 30, empty: sessions === 0, repWeightedSyncRate: rate, sessionWeightedSyncRate: rate,
@@ -54,6 +55,7 @@ const FULL = {
   '/invitations/mine': [],
   '/notifications/unread-count': { count: 2 },
   '/inquiries/unread-count': { count: 0 },
+  '/record-questions': { enabled: false }, // 기본은 꺼짐
   '/notices': [{ id: 1, title: '점검 안내', content: '새벽에 잠시 멈춰요.', pinned: true, publishedAt: `${day(10)}T09:00:00` }],
   '/reports/session/7': report,
   '/reports/session/7/verdict-reports': [],

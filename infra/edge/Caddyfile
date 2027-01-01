@@ -81,7 +81,14 @@
 
 api.{$SITE_DOMAIN} {
 	import hide_server
-	# encode 를 걸지 않는다: 코칭 스트림이 SSE(text/event-stream)라 압축 버퍼가 이벤트를 붙잡으면 안 된다.
+	# JSON 만 압축한다. 코칭 스트림은 SSE(text/event-stream)라 압축 버퍼가 이벤트를 붙잡으면 안 되고, 사진은 이미 압축돼 있다.
+	# Claude 선택(사용자 미확정): gzip 하나, 1KiB 이상만 — 더 작으면 줄어드는 양이 거의 없다.
+	encode gzip {
+		minimum_length 1024
+		match {
+			header Content-Type application/json*
+		}
+	}
 	# 본문 상한(KISA WEB-08). 백엔드 multipart 상한(application.yml 50MB = 50MiB)과 같은 값 — JSON 본문에는 백엔드 상한이 없다.
 	# Claude 선택(사용자 미확정): 50MiB.
 	request_body {
@@ -106,6 +113,13 @@ api.{$SITE_DOMAIN} {
 		root * /srv/status
 		header Cache-Control no-store
 		header Access-Control-Allow-Origin *
+		file_server
+	}
+	# 앱 최소 버전. 점검 안내와 같은 폴더, 같은 방식이다. 파일이 없으면 404 이고 아무도 막지 않는다.
+	# 쓰고 지우는 것은 infra/host/maintenance/app_version.py.
+	handle /app-version.json {
+		root * /srv/status
+		header Cache-Control no-store
 		file_server
 	}
 	handle {

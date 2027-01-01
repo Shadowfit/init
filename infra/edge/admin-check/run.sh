@@ -15,14 +15,18 @@ up() {
       sleep 1
     done; exit 0' </dev/null
 }
-# stdin: «이름|URL|응답에 있어야 할 글자» 줄들. 요청은 컨테이너 안에서 한꺼번에 보낸다(exec 를 줄마다 하면 느리다).
+# stdin: «이름|URL|응답에 있어야 할 글자» 줄들. 글자 앞에 ! 를 붙이면 200 이면서 그 글자가 없어야 한다. 요청은 컨테이너 안에서 한꺼번에 보낸다(exec 를 줄마다 하면 느리다).
 check() {
   docker compose -p $P exec -T client sh -c '
     fail=0
     while IFS="|" read -r name url want; do
-      out=$(wget -q -S -O - --no-check-certificate --header "X-Forwarded-For: 10.0.0.1" "$url" 2>&1 </dev/null)
-      if printf "%s" "$out" | grep -qF -- "$want"; then echo "OK   $name"
-      else echo "FAIL $name — 기대: $want / 받음: $(printf "%s" "$out" | grep -E "HTTP/|path=" | tr -s "\r\n " " ")"; fail=1; fi
+      out=$(wget -q -S -O - --no-check-certificate --header "X-Forwarded-For: 10.0.0.1" --header "Accept-Encoding: gzip" "$url" 2>&1 </dev/null)
+      case "$want" in
+        !*) printf "%s" "$out" | grep -qaF " 200" && ! printf "%s" "$out" | grep -qaiF -- "${want#!}" ;;
+        *) printf "%s" "$out" | grep -qaF -- "$want" ;;
+      esac
+      if [ $? -eq 0 ]; then echo "OK   $name"
+      else echo "FAIL $name — 기대: $want / 받음: $(printf "%s" "$out" | grep -aE "HTTP/|path=|Content-Encoding" | tr -s "\r\n " " ")"; fail=1; fi
     done
     exit $fail' || FAIL=1
 }
@@ -41,6 +45,10 @@ api. 점 경로 차단|$A/x/../admin/members| 404
 api. 경로 매개변수 차단|$A/admin;x=1/members| 404
 api. 비슷한 이름은 통과|$A/administrator|path=/administrator
 api. 점검 안내는 백엔드를 거치지 않음|$A/service-status.json|"endsAt"
+api. 앱 최소 버전은 백엔드를 거치지 않음|$A/app-version.json|"android"
+api. 큰 JSON 은 압축|$A/big/json|Content-Encoding: gzip
+api. 실시간 스트림은 압축 안 함|$A/big/sse|!Content-Encoding
+api. 사진은 압축 안 함|$A/big/photo|!Content-Encoding
 admin. 관리자 API 는 통과|$W/api/admin/members|path=/admin/members
 admin. 백엔드가 클라 주소를 받음|$W/api/member/login|xff=203.0.113.10
 EOF

@@ -78,11 +78,24 @@ tags:
       id: "onboarding-health-consent"
 - tapOn:
     id: "onboarding-health-consent"
+# 키는 빈 칸에서 시작한다 — 적어야 «다음» 이 눌린다.
+- scrollUntilVisible:
+    element:
+      id: "onboarding-height-input"
+    direction: UP
+- tapOn:
+    id: "onboarding-height-input"
+- inputText: "170"
+- hideKeyboard
 - tapOn:
     id: "onboarding-next"
 
-# 몸무게 단계: 슬라이더 기본값(70kg) 그대로.
+# 몸무게 단계도 적어야 넘어간다.
 - assertVisible: "현재 몸무게가 어떻게 되시나요?"
+- tapOn:
+    id: "onboarding-weight-input"
+- inputText: "70"
+- hideKeyboard
 - tapOn:
     id: "onboarding-next"
 

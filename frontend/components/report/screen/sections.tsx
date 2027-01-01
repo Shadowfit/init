@@ -1,10 +1,8 @@
-// 리포트 상세 화면(app/report/[id].tsx)의 섹션들 — 요약 카드, 지난번 대비, 자세 채점 축, 종목별 싱크로율,
+// 리포트 상세 화면(app/report/[id].tsx)의 섹션들 — 요약 수치, 지난번 대비, 자세 채점 축, 종목별 싱크로율,
 // 회차별 추이, 자세 교정 집계, Worst 구간, AI 안전 리포트. 화면 파일이 800줄을 넘어 나눴다(2026-12-09).
 import { useState } from 'react';
 import { View, Text } from 'react-native';
-import { AlertTriangle, Sparkles, type LucideIcon } from '@/components/ui/icons';
 import { COLORS, SPACING } from '@/constants/Colors';
-import Card from '@/components/ui/Card';
 import FeedbackTimeline from '@/components/report/FeedbackTimeline';
 import PoseSnapshot from '@/components/report/PoseSnapshot';
 import VerdictReport from '@/components/report/VerdictReport';
@@ -16,22 +14,39 @@ import { SYNC_LEVEL_LABEL, syncLevel, type SyncThresholds } from '@/constants/sy
 import SyncScore from '@/components/ui/SyncScore';
 import { styles } from './styles';
 
-export function SummaryCard({ Icon, value, label, highlight }: {
-  Icon: LucideIcon;
-  value: string;
-  label: string;
-  highlight?: boolean;
+/** 요약 수치 — 싱크로율 하나만 크게, 나머지는 한 줄. 화면 읽기는 «이름 값» 으로 읽는다 */
+export function Summary({ report, hasScore, rejected, thresholds }: {
+  report: SessionReportResponse; hasScore: boolean; rejected: number; thresholds: SyncThresholds;
 }) {
+  const stats = [
+    { value: `${report.totalReps}회`, label: rejected > 0 ? `센 횟수 · 횟수 제외 ${rejected}` : '총 운동 횟수' },
+    { value: `${report.workoutMinutes}분`, label: '운동 시간' },
+    report.caloriesBurned != null
+      ? { value: `${Math.round(report.caloriesBurned)}`, label: '소모 칼로리(kcal)' }
+      : { value: '—', label: '칼로리 · 체중 필요' },
+  ];
   return (
-    <Card style={[styles.summaryCard, highlight && styles.summaryCardPrimary]} accessible accessibilityLabel={`${label} ${value}`}>
-      <Icon
-        size={20}
-        color={highlight ? COLORS.emphasis : COLORS.textSecondary}
-        strokeWidth={2}
-      />
-      <Text style={styles.summaryValue}>{value}</Text>
-      <Text style={styles.summaryLabel}>{label}</Text>
-    </Card>
+    <View style={styles.summary}>
+      <View>
+        {/* AI 결과를 못 받아 저장된 기록으로 계산한 점수는 «참고용» 이다 */}
+        <SyncScore
+          rate={hasScore ? report.avgSyncRate : null}
+          thresholds={thresholds}
+          rough={report.completedWithoutAi}
+          style={styles.summaryRate}
+          labelStyle={styles.summaryLevel}
+        />
+        <Text style={styles.summaryLabel}>평균 싱크로율</Text>
+      </View>
+      <View style={styles.statRow}>
+        {stats.map((s) => (
+          <View key={s.label} style={styles.stat} accessible accessibilityLabel={`${s.label} ${s.value}`}>
+            <Text style={styles.statValue}>{s.value}</Text>
+            <Text style={styles.summaryLabel}>{s.label}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -42,49 +57,39 @@ export function SummaryCard({ Icon, value, label, highlight }: {
 export function Delta({ label, value, unit, redBelow }: { label: string; value: number | null; unit: string; redBelow?: number }) {
   if (value == null) {
     return (
-      <Card style={styles.delta} accessible accessibilityLabel={`지난번 대비 ${label} 비교할 기록 없음`}>
+      <View style={styles.delta} accessible accessibilityLabel={`지난번 대비 ${label} 비교할 기록 없음`}>
         <Text style={styles.deltaLabel}>지난번 대비 {label}</Text>
         <Text style={[styles.deltaValue, { color: COLORS.textSecondary }]}>—</Text>
-      </Card>
+      </View>
     );
   }
   const bigDrop = redBelow != null && value < redBelow;
-  const color = value > 0 ? COLORS.good : bigDrop ? COLORS.error : COLORS.textSecondary;
+  const color = value > 0 ? COLORS.good : bigDrop ? COLORS.syncLow : COLORS.textSecondary;
   const shown = Number.isInteger(value) ? value : Math.round(value * 10) / 10;
   return (
-    <Card style={styles.delta}>
+    <View style={styles.delta}>
       <Text style={styles.deltaLabel}>지난번 대비 {label}</Text>
       <Text style={[styles.deltaValue, { color }]}>{shown > 0 ? '+' : ''}{shown}{unit}</Text>
-    </Card>
+    </View>
   );
 }
 
-// 축 점수 색 — 백엔드 gradeOf 컷오프와 맞춘다: 75 이상(좋아요·매우 정확) 라임 · 60~74(양호) 주황 · 60 미만 빨강.
-// 예전엔 점수와 상관없이 라임이라 64점 «양호해요» 도 만점처럼 보였다.
-function axisColor(score: number): string {
-  if (score >= 75) return COLORS.good;
-  if (score >= 60) return COLORS.warning;
-  return COLORS.error;
-}
-
-/** 자세 채점 축 카드 — 점수 + 등급 배지 + 회차별 코멘트 */
+/**
+ * 자세 채점 축 — 점수 + 등급 + 회차별 코멘트.
+ * 등급의 경계(90·75·60)가 싱크로율(80·60)과 달라 싱크로율의 색을 쓰지 않는다 — 78 이 한 화면에서 두 가지 색이 된다(#1549).
+ */
 export function AxisCard({ title, score, grade, lines, sub }: { title: string; score: number; grade: string; lines: string[]; sub?: string }) {
-  const color = axisColor(score);
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{title}</Text>
-      <Card>
-        <View style={styles.axisScoreRow}>
-          <Text style={[styles.axisScore, { color }]}>{score}점</Text>
-          <View style={[styles.axisGradeBadge, { backgroundColor: `${color}26` }]}>
-            <Text style={[styles.axisGradeText, { color }]}>{grade}</Text>
-          </View>
-        </View>
-        {sub ? <Text style={styles.axisSub}>{sub}</Text> : null}
-        {lines.map((line, i) => (
-          <Text key={i} style={styles.axisLine}>{line}</Text>
-        ))}
-      </Card>
+      <View style={styles.axisScoreRow}>
+        <Text style={styles.axisScore}>{score}점</Text>
+        <Text style={styles.axisGradeText}>{grade}</Text>
+      </View>
+      {sub ? <Text style={styles.axisSub}>{sub}</Text> : null}
+      {lines.map((line, i) => (
+        <Text key={i} style={styles.axisLine}>{line}</Text>
+      ))}
     </View>
   );
 }
@@ -119,11 +124,15 @@ export function AxisCards({ report }: { report: SessionReportResponse }) {
 export function SyncRateSection({ report, hasScore, thresholds, getSyncColor }: {
   report: SessionReportResponse; hasScore: boolean; thresholds: SyncThresholds; getSyncColor: (rate: number) => string;
 }) {
+  // 종목도 세트도 하나뿐이면 위의 평균과 같은 값이라 그리지 않는다. 점수가 없는 날은 세트 구성을 여기서만 알 수 있다.
+  const sets = hasScore ? report.sets.filter((s) => s.avgSyncRate != null) : [];
+  const showRows = !hasScore || report.syncRateDetails.length > 1;
+  if (!showRows && sets.length < 2) return null;
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{hasScore ? '종목별 싱크로율' : '운동 내역'}</Text>
-      {report.syncRateDetails.map((ex) => (
-        <Card key={ex.exerciseId} style={styles.exerciseRow}>
+      <Text style={styles.sectionTitle}>{!hasScore ? '운동 내역' : showRows ? '종목별 싱크로율' : '세트별 싱크로율'}</Text>
+      {showRows && report.syncRateDetails.map((ex) => (
+        <View key={ex.exerciseId} style={styles.exerciseRow}>
           <View style={styles.exerciseInfo}>
             <Text style={styles.exerciseName}>{ex.name}</Text>
             <Text style={styles.exerciseSets}>{ex.setInfo}</Text>
@@ -131,9 +140,9 @@ export function SyncRateSection({ report, hasScore, thresholds, getSyncColor }: 
           {hasScore && (
             <SyncScore rate={ex.syncRate} thresholds={thresholds} style={styles.exerciseSync} />
           )}
-        </Card>
+        </View>
       ))}
-      {hasScore && report.sets.filter((s) => s.avgSyncRate != null).map((s) => (
+      {sets.map((s) => (
         <View key={`set-${s.setNo}`} style={styles.barRow}>
           <Text style={styles.barLabel}>{s.setNo}세트 · {s.reps}회</Text>
           <View style={styles.barBg}>
@@ -179,15 +188,15 @@ export function RepTrendSection({ report, rejected, thresholds, getSyncColor }: 
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>회차별 싱크로율</Text>
-      <Card
+      <View
         testID="rep-trend"
         // 막대마다 멈추면 30회 운동에서 서른 번 넘겨야 한다 — 그래프 하나로 읽는다(#1422)
         accessible
         accessibilityRole="image"
         accessibilityLabel={trendDescription(report.repTrend, thresholds)}
         style={styles.trend}
-        // 안쪽 너비 = 전체 - 좌우 여백 - 테두리(styles.trend)
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width - SPACING.md * 2 - 2)}
+        // 그래프는 카드 없이 화면 폭을 그대로 쓴다
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       >
         {report.repTrend.map((p, i) => {
           const counted = isCounted(p);
@@ -195,6 +204,9 @@ export function RepTrendSection({ report, rejected, thresholds, getSyncColor }: 
           return (
             <View key={counted ? `r${p.repNumber}` : `x${p.attemptNumber}`} style={styles.trendCol}>
               <View style={styles.trendTrack}>
+                {/* 판정 기준선. 칸마다 그려서 막대 높이와 같은 눈금을 쓴다 */}
+                <View style={[styles.trendLine, { bottom: `${thresholds.good}%` }]} />
+                <View style={[styles.trendLine, { bottom: `${thresholds.warn}%` }]} />
                 <View
                   style={[
                     styles.trendBar,
@@ -213,15 +225,18 @@ export function RepTrendSection({ report, rejected, thresholds, getSyncColor }: 
             </View>
           );
         })}
-      </Card>
+      </View>
       {worstRep && (
         <Text style={styles.trendNote}>
           흰 테두리 = 가장 낮았던 {worstRep.repNumber}회차({Math.round(worstRep.syncRate)}%)
         </Text>
       )}
       <Text style={styles.trendNote}>
-        {SYNC_LEVEL_LABEL.good} {thresholds.good}% 이상 · {SYNC_LEVEL_LABEL.warn} {thresholds.warn}% 이상 · {SYNC_LEVEL_LABEL.risk} {thresholds.warn}% 미만
+        <Text style={{ color: COLORS.syncHigh }}>■</Text> {SYNC_LEVEL_LABEL.good} {thresholds.good}% 이상{'  '}
+        <Text style={{ color: COLORS.syncMid }}>■</Text> {SYNC_LEVEL_LABEL.warn} {thresholds.warn}% 이상{'  '}
+        <Text style={{ color: COLORS.syncLow }}>■</Text> {SYNC_LEVEL_LABEL.risk} {thresholds.warn}% 미만
       </Text>
+      <Text style={styles.trendNote}>가로선 = {thresholds.good}% · {thresholds.warn}% 기준</Text>
       {rejected > 0 && (
         <Text style={styles.trendNote}>회색 ✕ = 횟수 제외 — 횟수엔 안 들어가고 점수엔 들어가요</Text>
       )}
@@ -236,14 +251,9 @@ export function FeedbackSection({ summary, sessionId, hasScore }: {
 }) {
   return (
     <View style={styles.section}>
-      <View style={styles.sectionTitleRow}>
-        <AlertTriangle size={18} color={COLORS.warning} strokeWidth={2} />
-        <Text style={styles.sectionTitle}>
-          자세 교정 알림 · 총 {summary.totalCount}회
-        </Text>
-      </View>
+      <Text style={styles.sectionTitle}>자세 교정 알림 · 총 {summary.totalCount}회</Text>
       {summary.byType.map((bucket) => (
-        <Card key={bucket.feedbackType} style={styles.feedbackBucket}>
+        <View key={bucket.feedbackType} style={styles.feedbackBucket}>
           <View style={styles.feedbackBucketHeader}>
             <Text style={styles.feedbackBucketLabel}>
               {FEEDBACK_TYPE_LABEL[bucket.feedbackType] ?? bucket.feedbackType}
@@ -256,7 +266,7 @@ export function FeedbackSection({ summary, sessionId, hasScore }: {
               {'  '}·{'  '}최저 {Number(bucket.minSyncRate).toFixed(1)}%
             </Text>
           )}
-        </Card>
+        </View>
       ))}
       <FeedbackTimeline
         sessionId={sessionId}
@@ -271,24 +281,16 @@ export function FeedbackSection({ summary, sessionId, hasScore }: {
 export function WorstSection({ worst }: { worst: NonNullable<SessionReportResponse['worstSection']> }) {
   return (
     <View style={styles.section}>
-      <View style={styles.sectionTitleRow}>
-        <AlertTriangle size={18} color={COLORS.warning} strokeWidth={2} />
-        <Text style={styles.sectionTitle}>가장 낮았던 구간</Text>
-      </View>
-      <Card>
-        <View style={styles.worstHeader}>
-          <AlertTriangle size={16} color={COLORS.warning} strokeWidth={2} />
-          <Text style={styles.worstTitle}>
-            {worst.exerciseName} — {worst.timeStamp}
-          </Text>
+      <Text style={styles.sectionTitle}>가장 낮았던 구간</Text>
+      <Text style={styles.worstTitle}>
+        {worst.exerciseName} — {worst.timeStamp}
+      </Text>
+      <Text style={styles.worstDesc}>{worst.reason}</Text>
+      {!!worst.jointCoordinates && (
+        <View style={{ marginTop: SPACING.md }}>
+          <PoseSnapshot jointCoordinates={worst.jointCoordinates} />
         </View>
-        <Text style={styles.worstDesc}>{worst.reason}</Text>
-        {!!worst.jointCoordinates && (
-          <View style={{ marginTop: SPACING.md }}>
-            <PoseSnapshot jointCoordinates={worst.jointCoordinates} />
-          </View>
-        )}
-      </Card>
+      )}
     </View>
   );
 }
@@ -296,13 +298,8 @@ export function WorstSection({ worst }: { worst: NonNullable<SessionReportRespon
 export function AiSafetySection({ text }: { text: string }) {
   return (
     <View style={styles.section}>
-      <View style={styles.sectionTitleRow}>
-        <Sparkles size={18} color={COLORS.decor} strokeWidth={2} />
-        <Text style={styles.sectionTitle}>AI 안전 리포트</Text>
-      </View>
-      <Card>
-        <Text style={styles.aiText}>{text}</Text>
-      </Card>
+      <Text style={styles.sectionTitle}>AI 안전 리포트</Text>
+      <Text style={styles.aiText}>{text}</Text>
     </View>
   );
 }

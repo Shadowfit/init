@@ -1,0 +1,32 @@
+name: ops-mcp-test
+
+# 운영 조회 MCP 서버(tools/ops-mcp, #1683) — 쓰기·정해지지 않은 조회·회원을 알아볼 수 있는 값을 막는지 본다.
+# 가짜 서버로 돌아 DB·백엔드가 필요 없다.
+
+on:
+  workflow_dispatch:   # 머지 큐에서 머지 관문이 부른다(.github/scripts/merge_gate.py «머지 큐»)
+  pull_request:
+    paths:
+      - 'tools/ops-mcp/**'
+      - '.github/workflows/ops-mcp-test.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tools/ops-mcp/**'
+      - '.github/workflows/ops-mcp-test.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: 운영 조회 MCP 시험
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: pip install -r tools/ops-mcp/requirements.txt pytest
+      - run: python -m pytest tools/ops-mcp -q
