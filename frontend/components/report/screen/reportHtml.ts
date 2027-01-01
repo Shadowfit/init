@@ -66,7 +66,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:6px 4px;border-bottom:1p
 .n{text-align:right;font-variant-numeric:tabular-nums}tr.worst td{background:#fbe9e9}tr.rejected td{color:#8a9081}
 .foot{margin-top:28px;color:#8a9081;font-size:10px}
 </style></head><body>
-<h1>ShadowFit 운동 보고서</h1><div class="date">${esc(formatDate(r.startTime))}</div>
+<h1>Shadowpose 운동 보고서</h1><div class="date">${esc(formatDate(r.startTime))}</div>
 <div class="grid">
 <div class="card"><b>${sync}</b><span>평균 싱크로율</span></div>
 <div class="card"><b>${r.totalReps}</b><span>${(r.rejectedReps ?? 0) > 0 ? `센 횟수 · 횟수 제외 ${r.rejectedReps}` : '총 운동 횟수'}</span></div>

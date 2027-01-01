@@ -50,7 +50,7 @@ export function HomeHeader() {
   return (
     <View style={styles.header}>
       <View>
-        <Text style={styles.appTitle}>ShadowFit</Text>
+        <Text style={styles.appTitle}>Shadowpose</Text>
         <Text style={styles.appSubtitle}>AI 자세 교정 트레이너</Text>
       </View>
       <View style={styles.headerIcons}>

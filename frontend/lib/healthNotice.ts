@@ -10,7 +10,7 @@ import { trackEvent } from '@/lib/appEvents';
  */
 export const HEALTH_NOTICE_TITLE = '건강 관련 안내';
 export const HEALTH_NOTICE_TEXT =
-  'ShadowFit 은 운동 자세를 돕는 보조 도구이며, 의료·진단·치료·재활 처방이 아닙니다.\n\n' +
+  'Shadowpose 는 운동 자세를 돕는 보조 도구이며, 의료·진단·치료·재활 처방이 아닙니다.\n\n' +
   '분석 결과는 촬영 각도·조명·가림에 따라 정확하지 않을 수 있어요.\n\n' +
   '통증이 있거나 부상 중이거나 질환이 있다면 운동 전에 전문가와 상담하세요. 운동 중 통증이나 어지러움이 느껴지면 바로 멈추세요.';
 
