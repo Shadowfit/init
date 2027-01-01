@@ -15,7 +15,7 @@
 - [ai-coresidency-capacity.md](./ai-coresidency-capacity.md) — 다른 서비스와 함께 띄웠을 때의 AI 용량 측정(156세션은 단독으로 띄웠을 때의 값) (진행중 — 다음 측정 등록, 채택은 미결정)
 - [ai-cross-vm-affinity-probe.md](./ai-cross-vm-affinity-probe.md) — VM 간 세션 어피니티 축소 검증 (확정 — 2026-08-28 EC2에서 실행, 정확성·장애 격리 통과)
 - [ai-horizontal-scaling.md](./ai-horizontal-scaling.md) — AI 수평 확장: 세션 상태를 누가 가질 것인가 (보류 — 라우팅을 넣고 2대로 측정하지 않음, §8에 미측정 항목 다수)
-- [ai-load-budget.md](./ai-load-budget.md) — AI 서버가 감당할 부하와 기준값 측정 (진행중 — 계획 5개 중 4개 측정, 종료 후 메모리 복귀는 미측정)
+- [ai-load-budget.md](./ai-load-budget.md) — AI 서버가 감당할 부하와 기준값 측정 (진행중 — 계획 5개 중 4개 측정, 종료 후 메모리 복귀는 미측정. §9 에 워커 수·추출 메모리·버퍼풀 측정 추가, 채택 미결)
 - [ai-multiprocess-deployment-review.md](./ai-multiprocess-deployment-review.md) — AI 다중 프로세스 배포 코드 리뷰 (확정 — 지적 7건 모두 해소, fork+COW는 시작하지 않음)
 - [ai-multiprocess-frame-routing.md](./ai-multiprocess-frame-routing.md) — 프로세스 분리 후 프레임 라우팅 버그 3종 (진행중 — 버그는 고쳤고, N=3으로 다른 서비스와 함께 띄운 측정이 남음)
 - [ai-process-ceiling-cause.md](./ai-process-ceiling-cause.md) — 프로세스당 처리 한계의 원인: GIL·이벤트루프·스레드풀 (보류 — 문서 끝부분 기준으로 측정 시작 전)
@@ -135,6 +135,7 @@
 - [r276-retry-followup.md](./r276-retry-followup.md) — #276 재시도 후속: 남은 실험 목록에 적힌 것보다 남은 일이 적음 (진행중 — 백오프도 이미 측정돼 있음, 남은 실험은 할지 미결정)
 - [redis-adoption.md](./redis-adoption.md) — Redis를 도입할지, 도입한다면 어디에 쓸지 (닫음 — 도입하지 않음, ADR-0008 유지)
 - [redis-introduction.md](./redis-introduction.md) — Redis 도입: MySQL로 부족한지 확인 (확정 — 쓰지 않기로 결론, 면접 자료로 활용)
+- [spring-two-instances.md](./spring-two-instances.md) — Spring 을 2대로 늘리면 깨지는 곳: 실시간 전달·연결 끊기·시도 제한·캐시, 배포 겹침 구간에도 해당 (분석 — 채택 없음, 2대 실행 확인 안 함)
 
 ## 인증·계정·보안
 
@@ -160,6 +161,7 @@
 - [two-server-architecture.md](./two-server-architecture.md) — 서버를 두 대로 늘릴 때의 구성·월 비용·옮기는 순서 (확정 — 지금 구성 유지, 옮길 때는 로드밸런서+앱 2대. 설계만, 옮기는 기준값은 미정)
 - [rpo-rto-targets.md](./rpo-rto-targets.md) — RPO·RTO 목표 정하기 (확정 — 백업+binlog는 서버 밖에 저장, 리플리카 보류, 반동기 미채택, 목표 RTO 확정. 반출 주기는 60초로 정했다가 운영에서 5분으로 적용(binlog-shipping.md))
 - [reverse-proxy-and-tls.md](./reverse-proxy-and-tls.md) — 리버스 프록시·TLS 종료: nginx를 넣어야 하나 (확정 — 앞단 Caddy로 구현, 본문은 배포 서버가 없던 때의 검토)
+- [minimum-app-version.md](./minimum-app-version.md) — 최소 앱 버전 확인: 너무 오래된 앱에 업데이트 안내 (확정 — 서버 파일·버전 문자열·강제만, 구현. 운영·실기기 미확인)
 
 ## 포트폴리오·전략·서사
 

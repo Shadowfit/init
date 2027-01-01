@@ -7,7 +7,7 @@
 - 팔 셋. AI 이미지만 다르고 나머지 컨테이너는 같다.
   - A: main `1bd352f9` 에서 `auth.py` 만 [#1728](https://github.com/Shadowfit/init/pull/1728) 전으로 되돌림
   - B: main `1bd352f9`
-  - C: B + [#1717](https://github.com/Shadowfit/init/pull/1717) (`0cc22f8d`, 머지 전)
+  - C: B + [#1717](https://github.com/Shadowfit/init/pull/1717) (`0cc22f8d`). 이 PR 은 닫혔고, 같은 변경이 [#1723](https://github.com/Shadowfit/init/pull/1723) 으로 머지됐다
 - 부하 `measure_pose_frames_capacity.py` 프로세스 4개 × 25세션, 120초. 그중 15~105초의 90초를 컨테이너 `cpu.stat` 으로 쟀다.
 - 버림 1판 뒤 ABC · BCA · CAB 순서로 9판. 판마다 AI 컨테이너를 새로 띄웠고, 컨테이너 안의 코드로 팔을 확인했다(`raw/*.arm`).
 
@@ -24,6 +24,7 @@
 
 ## 한계
 
+- C 는 #1717 의 코드다. main 에 들어간 #1723 은 `Landmark` 를 같은 slots dataclass 로 바꾸지만 주석·타입 표기와 기준 좌표 파싱 쪽이 조금 다르고, 그 코드 그대로는 재지 않았다.
 - 한 대에서 한 날 잰 값이다. 스쿼트 픽스처 하나, 100세션 한 점이다.
 - 더 받을 수 있는 세션 수(상한)는 재지 않았다. CPU 감소율만큼 늘어난다고 볼 근거는 없다.
 - p95 는 판마다 흔들린다(A 는 25~136ms). CPU 수치보다 약한 근거다.

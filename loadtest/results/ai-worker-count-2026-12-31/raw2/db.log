@@ -1,0 +1,49 @@
+ Network sf_aws-api  Creating
+ Network sf_aws-api  Created
+ Network sf_front  Creating
+ Network sf_front  Created
+ Network sf_internal-ai  Creating
+ Network sf_internal-ai  Created
+ Network sf_internal-db  Creating
+ Network sf_internal-db  Created
+ Volume sf_backend_dump  Creating
+ Volume sf_backend_dump  Created
+ Volume sf_ai_spool  Creating
+ Volume sf_ai_spool  Created
+ Volume sf_mysql_data  Creating
+ Volume sf_mysql_data  Created
+ Container shadowfit-ai  Creating
+ Container shadowfit-mysql  Creating
+ Container shadowfit-mysql  Created
+ Container shadowfit-backend  Creating
+ Container shadowfit-ai  Created
+ Container shadowfit-ai-nginx  Creating
+ Container shadowfit-backend  Created
+ Container shadowfit-ai-nginx  Created
+ Container shadowfit-ai  Starting
+ Container shadowfit-mysql  Starting
+ Container shadowfit-mysql  Started
+ Container shadowfit-mysql  Waiting
+ Container shadowfit-ai  Started
+ Container shadowfit-ai-nginx  Starting
+ Container shadowfit-ai-nginx  Started
+ Container shadowfit-mysql  Healthy
+ Container shadowfit-backend  Starting
+ Container shadowfit-backend  Started
+seed start 09:52:36
+seed done 09:53:53
+600000
+SIZE data_mib=1884 index_mib=55
+DB {"label": "1-1G", "pool_mib": 1024, "flush": "O_DIRECT", "queries": 545, "qps": 9.0, "p50": 686.56, "p95": 2007.0, "disk_reads": 184121, "page_requests": 1827059}
+DBMEM 1-1G 1.51GiB / 7.597GiB
+DB {"label": "2-2G", "pool_mib": 2048, "flush": "O_DIRECT", "queries": 13149, "qps": 219.0, "p50": 32.14, "p95": 76.83, "disk_reads": 7, "page_requests": 39636173}
+DBMEM 2-2G 2.483GiB / 7.597GiB
+DB {"label": "3-2G", "pool_mib": 2048, "flush": "O_DIRECT", "queries": 12910, "qps": 215.1, "p50": 32.83, "p95": 79.25, "disk_reads": 7, "page_requests": 38915725}
+DBMEM 3-2G 2.484GiB / 7.597GiB
+DB {"label": "4-1G", "pool_mib": 1024, "flush": "O_DIRECT", "queries": 530, "qps": 8.7, "p50": 751.95, "p95": 2012.42, "disk_reads": 183160, "page_requests": 1780889}
+DBMEM 4-1G 1.508GiB / 7.597GiB
+DB {"label": "5-1G", "pool_mib": 1024, "flush": "O_DIRECT", "queries": 558, "qps": 9.1, "p50": 539.52, "p95": 2014.21, "disk_reads": 185422, "page_requests": 1868067}
+DBMEM 5-1G 1.508GiB / 7.597GiB
+DB {"label": "6-2G", "pool_mib": 2048, "flush": "O_DIRECT", "queries": 12349, "qps": 205.7, "p50": 34.9, "p95": 80.23, "disk_reads": 7, "page_requests": 37224660}
+DBMEM 6-2G 2.484GiB / 7.597GiB
+DB-DONE

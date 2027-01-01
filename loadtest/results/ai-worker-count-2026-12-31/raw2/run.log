@@ -1,0 +1,11 @@
+target=i-01b1423433225e860 loader=i-09904ea529cd8e919 ami=ami-0cf9372f49658108b
+ai-workers-loader	i-09904ea529cd8e919	52.78.79.49	172.31.14.107
+ai-workers-target	i-01b1423433225e860	3.36.60.153	172.31.10.83
+ready 3.36.60.153
+ready 52.78.79.49
+BUILD-DONE
+SMOKE True 6 0 45
+wrote C:/Users/khjae/AppData/Local/Temp/claude/s/638608472168/scratchpad/ai-workers4/template.sql: rows=750 size=1.32MB (joint_coordinates≈1.77KB/row)
+x6.mp4 1848 frames 14927 KiB
+x18.mp4 5544 frames 44799 KiB
+x6hd.mp4 1848 frames 56990 KiB

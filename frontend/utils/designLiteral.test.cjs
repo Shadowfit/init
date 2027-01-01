@@ -22,7 +22,8 @@ const CARD_SHAPES = {
   'components/ui/Card.tsx': ['card'],
   'components/ui/EmptyState.tsx': ['card'],
 };
-const MODALS = { 'components/ui/Dialog.tsx': 1 };
+// UpdateRequired: 닫을 수 없는 전체 화면이라 ✕ 가 있는 Dialog 를 쓸 수 없다
+const MODALS = { 'components/ui/Dialog.tsx': 1, 'components/UpdateRequired.tsx': 1 };
 // 목록 한 줄이 아니다 — 글자 링크(친구 전체 보기·이 판정이 틀렸어요·응원 문구 더 보기), 지금 값을 보이는 정보 카드, 공용 부품 자신
 const CHEVRONS = {
   'app/(tabs)/mypage.tsx': 1,
