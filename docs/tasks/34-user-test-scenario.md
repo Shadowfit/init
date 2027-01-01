@@ -63,6 +63,24 @@
 | V-2 | 세션 도중 앱을 백그라운드로 보내거나 네트워크를 끊음 | 타임아웃(B-03: 시작 + 예상 시간 + 30분 버퍼, 1분 주기 스케줄러) → FAILED, 출석 기록 안 됨. 참여자가 «했는데 왜 안 세짐»이라고 느끼는지 |
 | V-3 | 모임 화면을 열어 둔 채 재촉 받기 | WS 프레임으로 바로 표시됨(#7). 홈 화면에 있으면 푸시로만 받는 것이 원래 설계 |
 
+### 자동 시험과 사람 확인 (2027-01-01)
+
+서버가 맞게 동작하는지는 대부분 시험이 봅니다. 시험 목록은 [37번 문서 §2-1](./37-product-scenario-and-use-cases.md#2-1-자동-시험과-사람-확인-2027-01-01)에 있고, 이 문서의 단계는 아래와 같이 이어집니다.
+
+| 단계 | 시험이 보는 것 | 사람이나 실기기로 볼 것 |
+|---|---|---|
+| 0-1·0-2·0-4 | `WeekScenarioMySqlTest` D0 | 설치, 코드를 잘못 친 사람이 스스로 고치는지 |
+| 0-3 | 토큰 등록 API(`WeekScenarioMySqlTest`) | 권한 창, 허용한 사람 수 |
+| 1-1·1-2 | `WeekScenarioMySqlTest` D1, `full_stack_check.sh` | 실제 카메라로 완료되는 비율, worst 구간이 느낌과 맞는지 |
+| 1-3·1-4 | `SocialJourneyIntegrationTest`, `WeekScenarioMySqlTest` D1 | 글이 보이기까지 기다릴 만한지 |
+| 1-5·1-6 | `WeekScenarioMySqlTest` D2, `NudgeNotificationIntegrationTest` | 폰에 푸시가 뜨는지, 읽기까지 걸린 시간 |
+| 1-7·1-8 | `WeekScenarioMySqlTest` D7 | 색과 숫자가 읽기 쉬운지 |
+| V-1 | `SocialJourneyIntegrationTest`의 `AfterLeave` | — |
+| V-2 | `WeekScenarioMySqlTest` D4 | 네트워크를 실제로 끊은 폰, «했는데 왜 안 세짐»이라고 느끼는지 |
+| V-3 | `NudgeWebSocketRelayIntegrationTest` | 화면에 바로 나타나는지 |
+
+§6의 설문과 실제 사용 횟수는 시험으로 대신할 수 없습니다.
+
 ## 5. 필요한 초기 데이터 (② 작업에 사용)
 
 테스트를 시작할 때 DB에 있어야 하는 데이터입니다.
