@@ -90,12 +90,12 @@ async def group_tests(http):
     await asyncio.sleep(1)
     (await http.delete(f"{B}/groups/{gid}/members/me", headers=m1["auth"])).raise_for_status()
     await asyncio.sleep(3)
-    stay_a.got.clear()
+    stay_a.got.clear(); on_a.got.clear()
     (await http.post(f"{A}/groups/join", json={"inviteCode": code}, headers=m2["auth"])).raise_for_status()
     await asyncio.sleep(3)
     report("4_leave_disconnect", stay_b.closed, not stay_a.closed and "MEMBER_JOINED" in stay_a.types(),
            {"left_via": "B", "socket_B_closed": stay_b.closed, "socket_A_closed": stay_a.closed,
-            "socket_A_received_after_leave": stay_a.types()})
+            "socket_A_received_after_leave": stay_a.types(), "owner_socket_A_received": on_a.types()})
 
 
 async def trainer_test(http):
