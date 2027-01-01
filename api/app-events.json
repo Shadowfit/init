@@ -10,7 +10,7 @@
     "health_notice_result": { "value": ["accepted", "cancelled"] },
     "camera_check_result": {
       "value": ["passed", "skipped", "cancelled"],
-      "detail": ["WAITING", "NO_PERSON", "OUT_OF_FRAME", "UNCLEAR", "FRONT", "OK"]
+      "detail": ["WAITING", "NO_PERSON", "OUT_OF_FRAME", "UNCLEAR", "NOT_PLANK", "FRONT", "OK"]
     },
     "session_start_failed": { "value": ["offline", "server_error", "config"] },
     "session_started": { "value": "sessionId" }

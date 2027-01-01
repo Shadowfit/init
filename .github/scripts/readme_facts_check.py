@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 # 분석기 키 → README 가 부르는 이름
-EXERCISE_NAMES = {"squat": "스쿼트", "lunge": "런지"}
+EXERCISE_NAMES = {"squat": "스쿼트", "lunge": "런지", "push_up": "푸시업"}
 
 
 def find(pattern, text, source):

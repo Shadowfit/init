@@ -63,10 +63,9 @@ sql('SET FOREIGN_KEY_CHECKS = 1;');
 sql(`UPDATE exercises SET description = '엉덩이를 뒤로 빼며 허벅지가 바닥과 평행해질 때까지 앉았다 일어나는 하체 기본 운동. ShadowFit 이 실시간으로 깊이와 무릎 방향을 분석합니다.', target_joints = '["hip","knee","ankle"]' WHERE id = 1 AND description IS NULL;`);
 sql(`UPDATE exercises SET description = '한 발을 앞으로 내딛고 양 무릎이 90도가 될 때까지 내려가는 운동. 좌우 반복 측정은 AI 분석기 준비 중입니다.', target_joints = '["hip","knee","ankle"]' WHERE id = 2 AND description IS NULL;`);
 sql(`UPDATE exercises SET description = '팔꿈치와 발끝으로 몸을 일직선으로 버티는 코어 운동. 자세 유지 시간 측정은 준비 중입니다.', target_joints = '["shoulder","hip","ankle"]' WHERE id = 3 AND description IS NULL;`);
-sql(`DELETE FROM exercises WHERE code IN ('PUSH_UP','SHOULDER_PRESS','DEADLIFT','BURPEE','GLUTE_BRIDGE','SIDE_PLANK') AND id NOT IN (SELECT exercise_id FROM exercise_sessions);`);
+sql(`DELETE FROM exercises WHERE code IN ('SHOULDER_PRESS','DEADLIFT','BURPEE','GLUTE_BRIDGE','SIDE_PLANK') AND id NOT IN (SELECT exercise_id FROM exercise_sessions);`);
 const cat = (name) => `(SELECT id FROM categories WHERE name = ${q(name)})`;
 for (const [name, code, c, desc, joints, mins] of [
-  ['푸시업', 'PUSH_UP', 'UPPER', '손을 어깨너비로 짚고 가슴이 바닥에 닿을 듯 내려갔다 밀어 올리는 상체 운동.', '["shoulder","elbow","wrist"]', 10],
   ['숄더 프레스', 'SHOULDER_PRESS', 'UPPER', '덤벨을 어깨 높이에서 머리 위로 밀어 올리는 어깨 운동.', '["shoulder","elbow"]', 12],
   ['데드리프트', 'DEADLIFT', 'BACK', '허리를 곧게 편 채 엉덩이를 접어 바닥의 무게를 들어 올리는 후면 사슬 운동.', '["hip","knee","shoulder"]', 15],
   ['버피', 'BURPEE', 'FULL', '스쿼트·플랭크·점프를 잇는 전신 유산소 운동.', '["hip","knee","shoulder"]', 10],
