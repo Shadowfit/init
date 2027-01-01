@@ -224,6 +224,8 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 
 오늘이 속한 월요일부터 일요일까지 집계합니다. 날짜는 받지 않습니다. 운동 기록이 없어도 빈 집계와 안내 문장을 200으로 돌려줍니다.
 
+`totalWorkouts`·`totalMinutes`·`totalCalories`·`dailyLogs`와 `summary`는 모두 측정된 완료 세션만 셉니다. 오늘 시작한 세션 중 진행 중이거나 실패했거나 측정되지 않은 것은 `todayDetails`에만 나옵니다.
+
 ### GET /reports/weekly-report
 
 `week`에는 조회할 주에 포함된 날짜를 넣습니다. 비우면 지난주입니다. 이번 주나 미래의 주는 400(`R002`)입니다.
@@ -323,6 +325,8 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 | `GET /inquiries` | 내 문의와 답변, 최근 100건 |
 | `GET /inquiries/unread-count` | 안 읽은 답변 수 |
 | `POST /inquiries/read` | `seenUntil`까지 달린 답변을 읽음으로 바꿈 |
+| `GET /record-questions` | «내 기록에 묻기» 가 켜져 있는지. 기본은 꺼짐 |
+| `POST /record-questions` | 내 운동 기록에 대한 질문에 답함. 답하지 않는 질문은 200 에 `answered=false`. 하루 한도를 넘으면 429 `RQ002`, 꺼져 있거나 AI 가 답하지 못하면 503 `RQ001` |
 
 ### WebSocket
 
@@ -392,6 +396,8 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 | `GET /admin/inquiries/causes?month=` | 그달에 받은 문의의 원인별 수와 걸린 시간. `yyyy-MM` |
 | `GET /admin/changes` | 판정 설정을 바꾼 기록. 최근 것부터 |
 | `PUT /admin/changes/{id}/reason` | 바꾼 이유 적기. 다시 쓰면 덮어씀 |
+| `GET /admin/derived-values/sessions?afterId=` / `GET /admin/derived-values/daily-logs?from=&to=` | 저장한 합계값과 원본을 비교. 바꾸지 않음. [합계값 대조](./52-derived-values.md) |
+| `POST /admin/derived-values/sessions/recalculate` / `POST /admin/derived-values/daily-logs/recalculate` | 고른 것만 다시 계산. 한 번에 100개 |
 | `GET·POST /admin/notices` / `PUT·DELETE /admin/notices/{id}` | 공지 목록·쓰기 / 고치기(게시·내리기 포함)·지우기 |
 | `GET /admin/outbox/failed` / `POST /admin/outbox/{id}/requeue` | 전송에 실패한 메시지 목록 / 다시 보내기 |
 

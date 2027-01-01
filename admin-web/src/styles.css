@@ -24,6 +24,7 @@
   --warn-bg: #fcefd9;
   --danger: #c23b3b;
   --danger-bg: #fbe7e6;
+  --sync-low: #c4706a; /* 낮은 싱크로율 — 오류의 빨강과 다르게(#1549) */
   --info: #2d6a8e;
   --info-bg: #e2eff6;
   --neutral-bg: #eef0ea;

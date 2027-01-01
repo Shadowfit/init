@@ -1,0 +1,145 @@
+diff --git a/ai-server/app/grpc/exercise_servicer.py b/ai-server/app/grpc/exercise_servicer.py
+index 8283151b..d0eda5fa 100644
+--- a/ai-server/app/grpc/exercise_servicer.py
++++ b/ai-server/app/grpc/exercise_servicer.py
+@@ -63,17 +63,17 @@ def _parse_reference_poses(
+                 aspect = 1.0
+             landmarks = [
+                 Landmark(
+-                    index=item["index"],
+-                    x=item["x"],
+-                    y=item["y"],
+-                    z=item.get("z", 0.0),
+-                    visibility=item.get("visibility", 1.0),
++                    index=int(item["index"]),
++                    x=float(item["x"]),
++                    y=float(item["y"]),
++                    z=float(item.get("z", 0.0)),
++                    visibility=float(item.get("visibility", 1.0)),
+                 )
+                 for item in raw
+                 if item.get("index", -1) >= 0
+             ]
+             sequences.append(extract_angles(landmarks, exercise_type, aspect))
+-        except (KeyError, ValueError) as e:
++        except (KeyError, TypeError, ValueError) as e:  # TypeError: 좌표가 null
+             logger.warning("reference 좌표 파싱 실패: %s", e)
+             continue
+     if missing_aspect:
+diff --git a/ai-server/app/models/pose.py b/ai-server/app/models/pose.py
+index 64b9766f..aed2daf5 100644
+--- a/ai-server/app/models/pose.py
++++ b/ai-server/app/models/pose.py
+@@ -1,9 +1,10 @@
+ """포즈 관련 Pydantic 모델."""
+ 
++from dataclasses import dataclass
+ from enum import StrEnum
+-from typing import Literal
++from typing import Annotated, Literal
+ 
+-from pydantic import BaseModel, Field, TypeAdapter
++from pydantic import BaseModel, Field
+ 
+ 
+ class PoseSkipReason(StrEnum):
+@@ -36,18 +37,17 @@ class PoseSkipReason(StrEnum):
+     UNSUPPORTED_EXERCISE = "UNSUPPORTED_EXERCISE"
+ 
+ 
+-class Landmark(BaseModel):
++# pydantic 모델이 아닌 이유: 좌표 경로에서 프레임마다 33개를 만든다. 값 검증은 만들기 전에 끝난다
++# (앱 좌표는 DeviceFrame, 기준 좌표는 _parse_reference_poses) — 여기서 다시 하지 않는다.
++@dataclass(slots=True)
++class Landmark:
+     """MediaPipe 관절 랜드마크."""
+ 
+     index: int
+-    x: float = Field(description="정규화된 x 좌표 (0~1)")
+-    y: float = Field(description="정규화된 y 좌표 (0~1)")
+-    z: float = Field(description="깊이 좌표")
+-    visibility: float = Field(description="감지 신뢰도 (0~1)")
+-
+-
+-# 33개를 한 번에 만든다 — Landmark(...) 를 관절마다 부르는 것보다 CPU 를 덜 쓴다(좌표 경로에서 프레임마다 돈다).
+-_LANDMARK_LIST = TypeAdapter(list[Landmark])
++    x: Annotated[float, Field(description="정규화된 x 좌표 (0~1)")]
++    y: Annotated[float, Field(description="정규화된 y 좌표 (0~1)")]
++    z: Annotated[float, Field(description="깊이 좌표")]
++    visibility: Annotated[float, Field(description="감지 신뢰도 (0~1)")]
+ 
+ 
+ class LungeProgress(BaseModel):
+@@ -107,9 +107,7 @@ class DeviceFrame(BaseModel):
+     def landmarks(self) -> list["Landmark"] | None:
+         if self.lm is None:
+             return None
+-        return _LANDMARK_LIST.validate_python(
+-            [{"index": i, "x": x, "y": y, "z": z, "visibility": v} for i, (x, y, z, v) in enumerate(self.lm)]
+-        )
++        return [Landmark(i, x, y, z, v) for i, (x, y, z, v) in enumerate(self.lm)]
+ 
+ 
+ class PoseFramesRequest(BaseModel):
+diff --git a/ai-server/tests/test_angle_cycle_analyzer.py b/ai-server/tests/test_angle_cycle_analyzer.py
+index 64f3d1ff..c679c910 100644
+--- a/ai-server/tests/test_angle_cycle_analyzer.py
++++ b/ai-server/tests/test_angle_cycle_analyzer.py
+@@ -2,6 +2,7 @@
+ import json
+ import math
+ import unittest
++from dataclasses import replace
+ from pathlib import Path
+ from unittest import mock
+ 
+@@ -59,7 +60,7 @@ class AngleCycleTest(unittest.TestCase):
+         state, analyzer = SessionState(1, 99, rep_count=4), StreamingAngleCycleAnalyzer(_ELBOW)
+         for i, a in enumerate([170, 85, 70, 70]):
+             analyzer.process_frame(state, _arm(a), timestamp_sec=i * 0.2)
+-        hidden = [lm.model_copy(update={"visibility": 0.0}) for lm in _arm(70)]
++        hidden = [replace(lm, visibility=0.0) for lm in _arm(70)]
+         self.assertEqual(analyzer.process_frame(state, hidden, timestamp_sec=0.8), (None,) * 5)
+         for i in range(5):
+             analyzer.process_frame(state, _arm(170), timestamp_sec=1.0 + i * 0.2)
+diff --git a/ai-server/tests/test_push_up.py b/ai-server/tests/test_push_up.py
+index ab57efa5..f857c73c 100644
+--- a/ai-server/tests/test_push_up.py
++++ b/ai-server/tests/test_push_up.py
+@@ -4,6 +4,7 @@ import gzip
+ import json
+ import math
+ import unittest
++from dataclasses import replace
+ from pathlib import Path
+ 
+ from app.core.analyzer_registry import get_rule, resolve_exercise_type
+@@ -72,7 +73,7 @@ class PushUpTest(unittest.TestCase):
+         self.assertEqual(_run(frames)[0], 1)
+ 
+     def test_hidden_hips_are_reported_as_low_visibility(self) -> None:
+-        lms = [lm.model_copy(update={"visibility": 0.1}) if lm.index in (23, 24) else lm for lm in _body(170, 15)]
++        lms = [replace(lm, visibility=0.1) if lm.index in (23, 24) else lm for lm in _body(170, 15)]
+         self.assertEqual(_run([(0.0, lms)])[1], [(None,) * 5])
+ 
+     def test_real_squats_and_lunges_are_not_push_ups(self) -> None:
+diff --git a/ai-server/tests/test_reference_pose_parsing.py b/ai-server/tests/test_reference_pose_parsing.py
+new file mode 100644
+index 00000000..db5b9467
+--- /dev/null
++++ b/ai-server/tests/test_reference_pose_parsing.py
+@@ -0,0 +1,14 @@
++"""기준 좌표 JSON 에 깨진 값이 섞여도 그 프레임만 버린다 — Landmark 는 값을 검사하지 않아 읽는 쪽이 한다."""
++import json
++from types import SimpleNamespace
++
++from app.grpc.exercise_servicer import _parse_reference_poses
++
++
++def _ref(x):
++    return SimpleNamespace(joint_coordinates=json.dumps(
++        [{"index": i, "x": x if i == 25 else 0.5, "y": 0.1 + i * 0.02, "z": 0.0, "visibility": 0.9} for i in range(33)]))
++
++
++def test_null_좌표가_든_프레임은_건너뛴다():
++    assert len(_parse_reference_poses([_ref(None), _ref("abc"), _ref(0.6)], "squat")) == 1

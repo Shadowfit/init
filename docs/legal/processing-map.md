@@ -115,6 +115,7 @@
 | `content_reports` | `id`, `reporter_id`, `target_type`, `target_id`, `target_owner_id`, `reason`, `detail`, `status`, `created_at`, `resolved_at`, `resolved_by`, `reported_text` | 1절 모임, 3절 신고된 응원 |
 | `moderation_actions` | `id`, `admin_email`, `action`, `target_type`, `target_id`, `reason`, `created_at` | 3절 조치한 기록 |
 | `admin_changes` | `id`, `changed_at`, `changed_by`, `exercise_id`, `summary`, `reason` | 없음. 관리자 이메일만 있고 회원 정보는 없음 |
+| `derived_value_changes` | `id`, `changed_at`, `changed_by`, `member_id`, `session_id`, `log_date`, `field`, `before_value`, `after_value` | 1절 운동 기록(점수·시간을 다시 계산한 기록. 칼로리 숫자는 남기지 않음) |
 | `outbox_events` | `id`, `aggregate_type`, `aggregate_id`, `event_type`, `payload`, `correlation_id`, `status`, `retry_count`, `next_retry_at`, `locked_by`, `lock_expires_at`, `sent_at`, `created_at`, `last_error`, `requeue_count`, `last_requeued_at`, `last_requeued_by` | 3절 운영 기록 |
 
 ## 4. 외부 주소
@@ -128,6 +129,7 @@
 | `u.expo.dev` | 함 | 앱 업데이트 확인 | 5절 |
 | `storage.googleapis.com` | 함 | 관절 모델 파일 내려받기 | 5절 |
 | `cdn.jsdelivr.net` | 함(웹만) | 웹 분석 파일 내려받기 | 5절 |
+| `shadowpose.com` | 안 함 | 우리 도메인. 앱에 담은 처리방침 초안의 글자(웹에서 계정 삭제하는 주소) | 6절 |
 | `www.youtube.com` | 안 함 | 입력 예시. 앱은 열지 않음 | — |
 | `youtu.be` | 안 함 | 관리자 웹의 입력 예시 | — |
 | `docs.expo.io` | 안 함 | 주석 | — |

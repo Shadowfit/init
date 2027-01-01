@@ -10,6 +10,7 @@ import OutboxFailed from './pages/OutboxFailed';
 import Inquiries from './pages/Inquiries';
 import Notices from './pages/Notices';
 import Changes from './pages/Changes';
+import DerivedValues from './pages/DerivedValues';
 import Exercises from './pages/Exercises';
 import Categories from './pages/Categories';
 import Groups from './pages/Groups';
@@ -40,6 +41,7 @@ const NAV = [
     { to: '/inquiries', label: '문의', icon: Icon.message },
     { to: '/notices', label: '공지사항', icon: Icon.megaphone },
     { to: '/changes', label: '변경 이력', icon: Icon.activity },
+    { to: '/derived-values', label: '합계값 대조', icon: Icon.activity },
     { to: '/outbox', label: '전송 실패', icon: Icon.activity },
   ] },
   { section: '콘텐츠', items: [
@@ -63,7 +65,7 @@ function Shell() {
         <div className="brand">
           <div className="brand-mark">{Icon.mark()}</div>
           <div>
-            <div className="brand-name">ShadowFit</div>
+            <div className="brand-name">Shadowpose</div>
             <div className="brand-sub">Admin Console</div>
           </div>
         </div>
@@ -98,6 +100,7 @@ function Shell() {
             <Route path="/verdict-reports" element={<VerdictReports />} />
             <Route path="/inquiries" element={<Inquiries />} />
             <Route path="/notices" element={<Notices />} />
+            <Route path="/derived-values" element={<DerivedValues />} />
             <Route path="/changes" element={<Changes />} />
             <Route path="/exercises" element={<Exercises />} />
             <Route path="/categories" element={<Categories />} />

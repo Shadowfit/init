@@ -212,6 +212,9 @@ jobs:
       # ai-nginx 접속 로그 — 운영과 같은 nginx 이미지로 정상 요청은 안 남고 오류·느린 요청은 남는지 본다.
       - name: ai-nginx 접속 로그
         run: bash nginx-ai/log-check/run.sh
+      # 한 와이파이 뒤 40명은 안 막히고, 한 주소가 쏟아부으면 막히는지 같은 이미지로 본다.
+      - name: ai-nginx 요청 제한
+        run: bash nginx-ai/rate-check/run.sh
       # 배포 후 사용 흐름 스모크(deploy.sh smoke) — 가짜 Spring·AI 서버로 성공·실패·정리를 본다.
       - name: 배포 후 사용 흐름 스모크
         run: python infra/host/smoke/test_smoke_user_flow.py -v

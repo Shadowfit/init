@@ -3,19 +3,20 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Calendar, type DateData } from 'react-native-calendars';
 import { useCallback, useState } from 'react';
-import { Flame, Target, Trophy, ChevronRight, Play } from '@/components/ui/icons';
+import { Flame, Target, Trophy, Play } from '@/components/ui/icons';
 import { COLORS } from '@/constants/Colors';
-import { SYNC_LEVEL_LABEL } from '@/constants/sync';
-import Card from '@/components/ui/Card';
+import { SYNC_LEVEL_LABEL, syncThresholdsFrom } from '@/constants/sync';
 import Button from '@/components/ui/Button';
 import LoadError from '@/components/ui/LoadError';
 import Loading from '@/components/ui/Loading';
 import { useAuthStore } from '@/stores/authStore';
 import NextSessionCard from '@/components/home/NextSessionCard';
+import ListRow from '@/components/ui/ListRow';
 import SyncScore from '@/components/ui/SyncScore';
+import WeeklyStat from '@/components/activity/WeeklyStat';
 import { styles } from '@/components/home/screen/styles';
 import GoalCard from '@/components/home/screen/GoalCard';
-import { FriendsSection, HomeHeader, ShootingGuide, StatCard } from '@/components/home/screen/sections';
+import { FriendsSection, HomeHeader, ShootingGuide } from '@/components/home/screen/sections';
 import CalendarDayCell from '@/components/home/screen/CalendarDayCell';
 import { buildMarkedDates, NO_SCORE_SYMBOL, SYNC_LEVEL_SYMBOL, localDateString, useCalendarMonth, useDailyActivity } from '@/components/home/screen/useHomeRecords';
 import DailyLogCard from '@/components/home/DailyLogCard';
@@ -97,19 +98,18 @@ export default function HomeScreen() {
 
         {/* 상단 통계 카드 - 백엔드 CalendarMainResponse 의 monthly* 사용. 받기 전(또는 못 받았을 때)은 0 이 아니라 '-' */}
         <View style={styles.statsRow}>
-          <StatCard
+          <WeeklyStat
             Icon={Flame}
             value={data ? `${data.monthlyExerciseDays ?? 0}일` : '-'}
             label="이번 달"
           />
-          <StatCard
+          {/* 서버는 잰 점수가 없으면 0 을 준다 — 못했다는 뜻으로 읽히지 않게 «점수 없음» 으로 보인다 */}
+          <WeeklyStat
             Icon={Target}
-            // 서버는 잰 점수가 없으면 0 을 준다 — 못했다는 뜻으로 읽히지 않게 '-' 로 보인다
-            value={data?.totalAvgSyncRate ? `${data.totalAvgSyncRate}%` : '-'}
+            {...(data ? { sync: data.totalAvgSyncRate || null } : { value: '-' })}
             label="평균 싱크로율"
-            highlight
           />
-          <StatCard
+          <WeeklyStat
             Icon={Trophy}
             value={data ? `${data.consecutiveDays ?? 0}일` : '-'}
             label="연속 기록"
@@ -198,30 +198,20 @@ export default function HomeScreen() {
           <LoadError message="새로 불러오지 못해 전에 받은 기록을 보여드려요." onRetry={reloadDaily} />
         )}
         {(daily?.sessions ?? []).map((s) => (
-          <Card
+          <ListRow
             key={s.sessionId}
             style={styles.dailyCard}
-            activeOpacity={0.7}
+            title={s.exerciseName}
+            sub={s.setSummary}
             onPress={() => router.push(`/report/${s.sessionId}`)}
-          >
-            <View style={styles.dailyCardLeft}>
-              <Text style={styles.dailyCardName}>{s.exerciseName}</Text>
-              <Text style={styles.dailyCardSets}>{s.setSummary}</Text>
-            </View>
-            <View style={styles.dailyCardRight}>
-              {/* 횟수만 재는 종목(scoreAvailable=false)은 싱크로율 대신 «횟수 기록» */}
-              {s.measured === false ? (
-                // 아무것도 측정되지 않은 세션 — «횟수 기록» 이라고 하면 0회를 기록한 것처럼 읽힌다
-                <Text style={styles.dailyCardCountOnly}>측정 안 됨</Text>
-              ) : s.scoreAvailable === false ? (
-                <Text style={styles.dailyCardCountOnly}>횟수 기록</Text>
-              ) : (
-                // 목록은 여러 종목이 섞여 종목별 기준을 모른다 — 기본 판정 기준(80 / 60)을 쓴다(constants/sync.ts)
-                <SyncScore rate={s.syncRate} style={styles.dailyCardSync} />
-              )}
-              <ChevronRight size={14} color={COLORS.textMuted} strokeWidth={2} />
-            </View>
-          </Card>
+            right={
+              // 횟수만 재는 종목(scoreAvailable=false)은 싱크로율 대신 «횟수 기록».
+              // 아무것도 측정되지 않은 세션에 «횟수 기록» 이라고 하면 0회를 기록한 것처럼 읽힌다.
+              s.measured === false ? <Text style={styles.dailyCardCountOnly}>측정 안 됨</Text>
+                : s.scoreAvailable === false ? <Text style={styles.dailyCardCountOnly}>횟수 기록</Text>
+                  : <SyncScore rate={s.syncRate} thresholds={syncThresholdsFrom(s)} style={styles.dailyCardSync} />
+            }
+          />
         ))}
 
         {/* 운동 일지(메모·기분) — 오늘까지만. 불러오는 중·실패 때는 숨긴다: 값을 모르는 채 «작성» 을 열면 저장이 서버 값을 덮어쓴다. */}

@@ -57,11 +57,12 @@ jobs:
           (cd frontend && npx expo export --platform web --output-dir "$RUNNER_TEMP/dist-after")
           wait $!
       # 찍는 도구는 둘 다 이 PR 의 것을 쓴다 — 도구가 바뀐 것이 화면이 바뀐 것으로 보이지 않게.
+      # --contrast: 읽기 어려운 글자가 있으면 실패한다(#1550). 바뀐 화면이 있는 것은 실패가 아니다.
       - name: 찍고 비교
         working-directory: frontend
         run: |
           node scripts/screens/screens.mjs shoot "$RUNNER_TEMP/dist-before" "$RUNNER_TEMP/shots/before"
-          node scripts/screens/screens.mjs shoot "$RUNNER_TEMP/dist-after" "$RUNNER_TEMP/shots/after"
+          node scripts/screens/screens.mjs shoot "$RUNNER_TEMP/dist-after" "$RUNNER_TEMP/shots/after" --contrast
           node scripts/screens/screens.mjs compare "$RUNNER_TEMP/shots/before" "$RUNNER_TEMP/shots/after" "$RUNNER_TEMP/shots/diff"
           cat "$RUNNER_TEMP/shots/diff/summary.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

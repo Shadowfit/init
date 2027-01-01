@@ -748,7 +748,7 @@ export const UC = [
   /* ───────────── 앱 밖 · 시스템 ───────────── */
   {
     id: 'S-01', name: '아웃박스 발행', status: 'backend', demo: 'bg', actors: ['스케줄러', 'AI 서버', 'Expo Push'],
-    screen: '(서버 내부)', api: ['OutboxPublisher, 1초마다', 'PushOutboxPublisher, 1초마다'],
+    screen: '(서버 내부)', api: ['OutboxPublisher, 1초마다', 'PushOutboxPublisher, 1초마다', 'MemberPurgeOutboxPublisher, 5초마다'],
     pre: '보낼 메시지가 저장돼 있음',
     main: [
       '운동이 끝나면 AI에 분석 종료를 알립니다.',

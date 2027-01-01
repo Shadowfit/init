@@ -72,3 +72,21 @@ python scripts/accuracy_report.py --labels labels.csv --results results.csv --ou
 
 - 회차 번호를 1번부터 순서대로 비교합니다. AI가 중간에 한 회를 놓치면 그 뒤 회차가 모두 어긋나 자세 판정 결과가 실제보다 나쁘게 나올 수 있습니다.
 - 비교 스크립트는 합성 데이터로만 시험했고 실제 영상으로는 실행해 보지 않았습니다.
+
+## 분류 모델을 학습할 때
+
+각도 규칙 대신 작은 분류 모델을 시험할 때([#1432](https://github.com/Shadowfit/init/issues/1432)) 쓸 과정을 `ai-server/tests/rep_model.py`에 만들어 두었습니다([#1457](https://github.com/Shadowfit/init/issues/1457)). **앱이나 서버가 쓰는 모델은 아직 없습니다.** 틀린 자세 라벨이 모이지 않아 가짜 라벨로 과정만 확인했습니다.
+
+```bash
+cd ai-server
+python -m tests.rep_model --fake-labels --min-score 0.6 --out model.json      # 과정만 확인. 점수는 정확도가 아닙니다
+python -m tests.rep_model --fake-labels --min-score 0.6 --verify model.json   # 같은 모델이 다시 나오는지 보기
+python -m tests.rep_model --labels labels.csv --min-score 0.8 --out model.json
+```
+
+- **같은 계산**: 좌표를 앱과 같은 처리 함수에 넣고, 서비스가 회차를 끝낼 때 모아 둔 프레임에서 특징을 뽑습니다. 각도나 회차 나누기를 따로 계산하지 않습니다.
+- **앞선 정보 막기**: 첫 회차가 끝난 순간에 기록을 잘라도 그 회차의 특징이 같은지 시험합니다. 학습용과 평가용은 회차가 아니라 사람으로 나눕니다.
+- **기준 미달**: 평가 점수가 `--min-score`보다 낮으면 모델 파일을 만들지 않습니다. 점수는 두 라벨의 정답률 평균입니다. 위의 0.6과 0.8은 예시이며 정한 기준이 아닙니다.
+- **다시 만들기**: 모델 파일에 자료 버전, 판정 규칙, 커밋, 설정, 난수 값, 특징과 라벨의 해시가 남습니다.
+
+`labels.csv`의 열은 `clip`, `rep`(1부터), `label`(0이나 1), `person`입니다. `person`에는 이름 대신 `p1` 같은 값을 씁니다. 가짜 라벨은 영상마다 다른 사람으로 보지만, 실제로 같은 사람인지는 확인하지 않았습니다.

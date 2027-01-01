@@ -11,6 +11,7 @@ import { act, render, screen, waitFor, fireEvent } from '@testing-library/react-
 const mockWeekly = jest.fn();
 const mockReport = jest.fn();
 const mockTrend = jest.fn();
+const mockAskStatus = jest.fn();
 
 jest.mock('expo-router', () => {
   const React = require('react');
@@ -20,6 +21,7 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('@/utils/network', () => ({ useReloadOnReconnect: jest.fn() }));
+jest.mock('@/services/recordQuestionService', () => ({ recordQuestionService: { status: () => mockAskStatus() } }));
 jest.mock('@/services/reportService', () => ({
   reportService: {
     getWeeklySummary: (...a: unknown[]) => mockWeekly(...a),
@@ -50,10 +52,24 @@ beforeEach(() => {
   mockWeekly.mockResolvedValue({ data: { dateRange: '이번 주 범위', totalWorkouts: 2, totalMinutes: 30, totalCalories: 100, dailyLogs: [], todayDetails: [] } });
   mockReport.mockResolvedValue(report());
   mockTrend.mockResolvedValue(trend([null, 64.2, 71, 80.6]));
+  mockAskStatus.mockResolvedValue({ data: { enabled: false } });
 });
 afterEach(() => {
   jest.useRealTimers();
   queryClient.clear();
+});
+
+it('«내 기록에 묻기» 는 서버가 켰을 때만 보인다 — 못 물어봤을 때도 숨긴다', async () => {
+  await render(<ActivityScreen />);
+  await waitFor(() => expect(screen.getByText('운동일지')).toBeTruthy());
+  expect(screen.queryByTestId('ask-records')).toBeNull();
+
+  for (const [answer, shown] of [[Promise.reject(new Error('x')), false], [Promise.resolve({ data: { enabled: true } }), true]] as const) {
+    answer.catch(() => {});
+    mockAskStatus.mockReturnValue(answer);
+    await act(async () => { await queryClient.resetQueries({ queryKey: ['record-question'] }).catch(() => {}); });
+    await waitFor(() => expect(!!screen.queryByTestId('ask-records')).toBe(shown));
+  }
 });
 
 async function openLastWeek() {
@@ -77,7 +93,7 @@ it('4주 추세를 보이고, 점수 없는 주는 0% 가 아니라 기록 없�
   expect(screen.getByText('64%')).toBeTruthy();
   expect(screen.getByText('기록 없음')).toBeTruthy();
   expect(screen.queryByText('0%')).toBeNull();
-  expect(screen.getByLabelText('이번 주, 평균 싱크로율 81%, 20분 운동')).toBeTruthy();
+  expect(screen.getByLabelText('이번 주, 평균 싱크로율 81%, 좋아요, 20분 운동')).toBeTruthy();
 });
 
 it('추세 조회가 실패하면 다시 시도를 보이고, 누르면 다시 받는다', async () => {

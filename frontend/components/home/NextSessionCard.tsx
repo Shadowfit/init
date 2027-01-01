@@ -91,7 +91,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: SPACING.xxl, marginBottom: SPACING.lg, padding: SPACING.xl, borderRadius: RADIUS.lg, gap: SPACING.md },
+  card: { marginHorizontal: SPACING.xxl, marginBottom: SPACING.lg, padding: SPACING.xl, gap: SPACING.md },
   heading: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
   eyebrow: { color: COLORS.textSecondary, fontSize: FONT_SIZE.sm, fontWeight: '700' },
   statsRow: { flexDirection: 'row', gap: SPACING.sm },

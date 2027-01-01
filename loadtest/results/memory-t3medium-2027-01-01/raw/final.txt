@@ -1,0 +1,7 @@
+shadowfit-ai peak=384094208 oom 0 oom_kill 0 oom_group_kill 0  restarts=0
+shadowfit-backend peak=683118592 oom 0 oom_kill 0 oom_group_kill 0  restarts=0
+shadowfit-mysql peak=894107648 oom 0 oom_kill 0 oom_group_kill 0  restarts=0
+shadowfit-ai-nginx peak=8720384 oom 0 oom_kill 0 oom_group_kill 0  restarts=0
+0
+0
+16262

@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { openSupportEmail, SUPPORT_EMAIL } from '@/utils/support';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
+import { GA4_ENABLED, GA4_NOTICE } from '@/constants/features';
 import TabSwitch from '@/components/ui/TabSwitch';
 import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
@@ -71,7 +72,7 @@ export default function LoginScreen() {
             <View style={styles.logoIconWrap}>
               <Dumbbell size={42} color={COLORS.brand} strokeWidth={2.2} />
             </View>
-            <Text style={styles.logoTitle}>ShadowFit</Text>
+            <Text style={styles.logoTitle}>Shadowpose</Text>
             <Text style={styles.logoSubtitle}>AI 자세 교정 트레이너</Text>
           </View>
 
@@ -419,7 +420,7 @@ function SignupForm() {
           testID="signup-consent-usage"
         />
         <Text style={styles.consentHint}>
-          운동 화면에서 어느 단계까지 했는지 기록해, 시작 과정의 불편한 곳을 고치는 데만 써요. 90일 뒤 지워요. 동의하지 않아도 운동은 똑같이 할 수 있고, 마이페이지에서 언제든 끌 수 있어요.
+          운동 화면에서 어느 단계까지 했는지 기록해, 시작 과정의 불편한 곳을 고치는 데만 써요. 90일 뒤 지워요. 동의하지 않아도 운동은 똑같이 할 수 있고, 마이페이지에서 언제든 끌 수 있어요.{GA4_ENABLED ? GA4_NOTICE : ''}
         </Text>
       </View>
 
