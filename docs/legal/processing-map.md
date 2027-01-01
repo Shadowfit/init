@@ -49,15 +49,15 @@
 | 4-4 | 건강정보 동의를 거두면 키·몸무게·운동 수준·칼로리 삭제 | 맞음(시험) | `HealthConsentWithdrawalRaceTest`. **목표(페르소나)는 남음** — 문장에도 넣지 않음 |
 | 4-5 | 백업에 최대 37일 남고 복원하면 다시 삭제 | 맞음(시험) | `scripts/backup/test-backup-restore.sh`, `ErasureReplayIntegrationTest`. S3 의 실제 삭제는 보지 못함 |
 | 4-6 | 이용 기록 수집을 끄면 모은 기록을 삭제하고 더 모으지 않음 | 맞음(시험) | `AppEventIntegrationTest`, `usageConsent.test.tsx`. 백업을 되돌린 경우는 [복구 순서](../21-backup-and-restore.md) 5번이 지움 |
-| 5-1 | Gemini 에 집계한 숫자만 | 맞음(시험) | `OutboundPayloadTest` |
 | 5-2 | Expo 에 토큰과 알림 내용 | 맞음(시험) | `OutboundPayloadTest` |
 | 5-3 | 메일 업체에 이메일과 코드 | 맞음(코드) | `PasswordResetMailer`. 업체는 정하지 않음 |
 | 5-4 | AWS 서울 리전 | 맞음(코드) | `infra/terraform` |
-| 5-5 | Sentry 에 식별 정보를 지우고 보냄 | 맞음(시험) | `sentryScrub.test.cjs`. 켜 본 적은 없음 |
+| 5-5 | Sentry 에 식별 정보를 지우고, 서버 요청 번호를 붙여 보냄 | 맞음(시험) | `sentryScrub.test.cjs`, `sentryEvent.test.cjs`. 켜 본 적은 없음 |
 | 5-6 | 앱 업데이트와 파일 내려받기의 접속 | 맞음(코드) | 4절. 실제로 나가는 값은 확인 못 함 |
+| 5-7 | 문의 메일은 Cloudflare 와 Gmail 을 거침 | 맞음(시험) | 2026-12-31에 시험 메일이 도착함(운영자 확인). 코드가 아니라 Cloudflare 설정 |
 | 6-1 | 마이페이지와 온보딩에서 조회·수정 | 맞음(코드) | 이메일·닉네임·성별은 수정 화면이 없음. [요청 절차](../40-privacy-requests.md)로 받음 |
 | 6-2 | 웹에서 이메일과 비밀번호로 삭제 | 맞음(코드) | `/account/delete`(`infra/edge/site`). 정지된 회원은 안 됨 |
-| 6-3 | 요청하면 10일 안에 알림 | 확인 못 함 | 사람이 지키는 약속. 받을 주소가 정해지지 않음 |
+| 6-3 | 요청하면 10일 안에 알림 | 확인 못 함 | 사람이 지키는 약속. 받을 주소로 메일이 오는 것은 확인함 |
 | 7-1 | 비밀번호는 BCrypt, 토큰은 해시 | 맞음(시험) | `MemberServiceTest`, V7 마이그레이션 |
 | 7-2 | 로그인 시도 제한 | 맞음(시험) | `AuthRateLimitTest` |
 | 7-3 | 사진의 촬영 위치를 저장할 때 삭제 | 맞음(시험) | `ImageMetadataStripperTest`, `FeedPhotoStorageTest` |
@@ -65,7 +65,7 @@
 | 7-5 | 접근 권한 통제, 접속 기록 보관 | 확인 못 함 | 관리자 권한은 확인됨. 접속 기록은 [#1404](https://github.com/Shadowfit/init/issues/1404) |
 | 8-1 | 만 14세 미만은 가입할 수 없음 | 맞음(시험) | `SignupAgePolicyTest`. 거짓 날짜는 막지 못함 |
 
-**47개 중 맞음 40(시험 23, 코드 17), 다름 4, 확인 못 함 3.** «다름» 4개는 동작이나 운영을 정해야 합니다.
+**47개 중 맞음 40(시험 23, 코드 17), 다름 4, 확인 못 함 3.** «다름» 4개는 동작이나 운영을 정해야 합니다. 2026-12-31에 Gemini 를 쓰지 않기로 해 5-1을 뺐습니다.
 
 - 1-3: `consent.enforce` 를 언제 켤지([서비스 정책](../26-service-policy.md) 정할 것 2)
 - 1-5: 첫 출시에서 모임 API 도 닫을지
@@ -82,7 +82,7 @@
 
 | 표 | 컬럼 | 처리방침 |
 |---|---|---|
-| `users` | `id`, `email`, `password`, `username`, `sex`, `role`, `profile_image_url`, `height`, `weight`, `workout_level`, `workout_level_changed_at`, `selected_persona`, `preferred_url`, `onboarding_completed`, `tts_enabled`, `tts_speed`, `created_at`, `updated_at`, `suspended_until`, `credentials_changed_at` | 1절 계정·건강정보·음성 안내 |
+| `users` | `id`, `email`, `password`, `username`, `sex`, `role`, `profile_image_url`, `height`, `weight`, `height_enc`, `weight_enc`, `workout_level`, `workout_level_changed_at`, `selected_persona`, `preferred_url`, `onboarding_completed`, `tts_enabled`, `tts_speed`, `created_at`, `updated_at`, `suspended_until`, `credentials_changed_at` | 1절 계정·건강정보·음성 안내 |
 | `refresh_token` | `member_id`, `token`, `token_version`, `rotated_at` | 7절 로그인 유지 토큰 |
 | `password_reset_codes` | `member_id`, `code_hash`, `expires_at`, `attempts` | 5절 재설정 메일 |
 | `member_consents` | `id`, `member_id`, `consent_type`, `version`, `agreed_at`, `withdrawn_at`, `active` | 3절 동의 기록 |
@@ -115,6 +115,7 @@
 | `content_reports` | `id`, `reporter_id`, `target_type`, `target_id`, `target_owner_id`, `reason`, `detail`, `status`, `created_at`, `resolved_at`, `resolved_by`, `reported_text` | 1절 모임, 3절 신고된 응원 |
 | `moderation_actions` | `id`, `admin_email`, `action`, `target_type`, `target_id`, `reason`, `created_at` | 3절 조치한 기록 |
 | `admin_changes` | `id`, `changed_at`, `changed_by`, `exercise_id`, `summary`, `reason` | 없음. 관리자 이메일만 있고 회원 정보는 없음 |
+| `derived_value_changes` | `id`, `changed_at`, `changed_by`, `member_id`, `session_id`, `log_date`, `field`, `before_value`, `after_value` | 1절 운동 기록(점수·시간을 다시 계산한 기록. 칼로리 숫자는 남기지 않음) |
 | `outbox_events` | `id`, `aggregate_type`, `aggregate_id`, `event_type`, `payload`, `correlation_id`, `status`, `retry_count`, `next_retry_at`, `locked_by`, `lock_expires_at`, `sent_at`, `created_at`, `last_error`, `requeue_count`, `last_requeued_at`, `last_requeued_by` | 3절 운영 기록 |
 
 ## 4. 외부 주소
@@ -128,6 +129,7 @@
 | `u.expo.dev` | 함 | 앱 업데이트 확인 | 5절 |
 | `storage.googleapis.com` | 함 | 관절 모델 파일 내려받기 | 5절 |
 | `cdn.jsdelivr.net` | 함(웹만) | 웹 분석 파일 내려받기 | 5절 |
+| `shadowpose.com` | 안 함 | 우리 도메인. 앱에 담은 처리방침 초안의 글자(웹에서 계정 삭제하는 주소) | 6절 |
 | `www.youtube.com` | 안 함 | 입력 예시. 앱은 열지 않음 | — |
 | `youtu.be` | 안 함 | 관리자 웹의 입력 예시 | — |
 | `docs.expo.io` | 안 함 | 주석 | — |

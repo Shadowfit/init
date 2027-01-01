@@ -6,6 +6,8 @@ ShadowFit에서 할 수 있는 일을 유스케이스 63개로 정리했습니�
 - 예전 번호는 [유스케이스 번호 대조표](../USE-CASES.md)에서 찾을 수 있습니다.
 - 이 문서와 그림 1~5는 [`catalog.mjs`](./catalog.mjs)로 만듭니다. 직접 고치지 말고 [갱신 방법](#갱신-방법)을 따라 주세요.
 
+유스케이스를 어떤 시험이 지키는지는 [`test-map.md`](./test-map.md)에 있습니다. 시험 파일을 지우거나 이름을 바꾸면 `catalog.mjs`의 `TESTS`도 고칩니다.
+
 ## 구현 상태
 
 앱과 백엔드의 상태를 나눠 표시합니다. 백엔드 API가 있어도 앱에서 쓸 수 없으면 앱은 «화면 없음»입니다. 상태는 코드를 읽고 정했으며, 실제 휴대폰에서 모두 확인한 것은 아닙니다.
@@ -1130,7 +1132,7 @@ ShadowFit에서 할 수 있는 일을 유스케이스 63개로 정리했습니�
 
 - **액터**: 스케줄러, AI 서버, Expo Push
 - **화면**: (서버 내부)
-- **API**: `OutboxPublisher, 1초마다` · `PushOutboxPublisher, 1초마다`
+- **API**: `OutboxPublisher, 1초마다` · `PushOutboxPublisher, 1초마다` · `MemberPurgeOutboxPublisher, 5초마다`
 - **사전조건**: 보낼 메시지가 저장돼 있음
 - **기본 흐름**
   1. 운동이 끝나면 AI에 분석 종료를 알립니다.
@@ -1190,7 +1192,7 @@ ShadowFit에서 할 수 있는 일을 유스케이스 63개로 정리했습니�
 
 - **액터**: 스케줄러
 - **화면**: (서버 내부)
-- **API**: `ReportPoseRecovery, 매일 03:30` · `DataRuleMonitor · ErasureReplayService, 매일 04:40` · `OrphanFileMonitor, 매일 04:50` · `JudgementDriftMonitor, 매일 04:55` · `OutboxRetentionCleaner, 1시간마다`
+- **API**: `ReportPoseRecovery, 매일 03:30` · `DataRuleMonitor · ErasureReplayService, 매일 04:40` · `OrphanFileMonitor, 매일 04:50` · `JudgementDriftMonitor, 매일 04:55` · `DerivedValueMonitor, 매일 05:05` · `OutboxRetentionCleaner, 1시간마다`
 - **사전조건**: 없음
 - **기본 흐름**
   1. 리포트에 빠진 대표 자세를 원본이 지워지기 전에 채웁니다.

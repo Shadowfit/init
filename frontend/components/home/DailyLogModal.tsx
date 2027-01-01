@@ -66,7 +66,7 @@ export default function DailyLogModal({ visible, dateLabel, initialMemo, initial
             </Text>
           )}
           <View style={styles.actions}>
-            <Button title="취소" variant="outline" size="md" onPress={onClose} disabled={saving} style={styles.actionBtn} />
+            <Button title="취소" variant="ghost" size="md" onPress={onClose} disabled={saving} style={styles.actionBtn} />
             <Button title="저장" size="md" onPress={handleSave} disabled={!dirty} loading={saving} style={styles.actionBtn} />
           </View>
         </>

@@ -11,6 +11,7 @@ on:
   pull_request:
     paths:
       - 'infra/terraform/**'
+      - 'infra/triage/**'
       - 'docs/alarm-runbook.md'   # 알람마다 절이 있는지 Lambda 시험이 본다
       - '.github/workflows/infra-validate.yml'
       - '.github/scripts/deploy_notify.py'
@@ -30,6 +31,7 @@ on:
       - '.github/workflows/terraform-drift.yml'
       - 'infra/host/alarm/**'
       - 'infra/host/db/**'
+      - 'infra/host/maintenance/**'
       - 'mysql/my.cnf'
       - 'infra/host/deploy.sh'
       - 'infra/host/test-mysql-data-mount.sh'
@@ -47,6 +49,7 @@ on:
     branches: [main]
     paths:
       - 'infra/terraform/**'
+      - 'infra/triage/**'
       - 'docs/alarm-runbook.md'   # 알람마다 절이 있는지 Lambda 시험이 본다
       - '.github/workflows/infra-validate.yml'
       - '.github/scripts/deploy_notify.py'
@@ -66,6 +69,7 @@ on:
       - '.github/workflows/terraform-drift.yml'
       - 'infra/host/alarm/**'
       - 'infra/host/db/**'
+      - 'infra/host/maintenance/**'
       - 'mysql/my.cnf'
       - 'infra/host/deploy.sh'
       - 'infra/host/test-mysql-data-mount.sh'
@@ -142,7 +146,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: alert_forwarder (Lambda)
-        run: python -m unittest infra/terraform/lambda/test_alert_forwarder.py infra/terraform/lambda/test_recent_changes.py -v
+        run: python -m unittest infra/terraform/lambda/test_alert_forwarder.py infra/terraform/lambda/test_recent_changes.py infra/triage/test_triage.py -v
       - name: deploy_notify
         run: python .github/scripts/test_deploy_notify.py -v
       - name: 같은 커밋 묶음 배포 (§1-16)
@@ -191,6 +195,8 @@ jobs:
         run: python infra/host/db/test_weekly_ops_report.py -v
       - name: 점검 안내 도구 시험
         run: python infra/host/maintenance/test_maintenance.py -v
+      - name: 앱 최소 버전 도구 시험
+        run: python infra/host/maintenance/test_app_version.py -v
       - name: 디스크 계산기
         run: python infra/host/db/test_disk_forecast.py -v
       # 바인드 마운트 설정 파일을 내용 해시 경로에 두는 것(배포마다 MySQL 이 재생성되던 것) — 임시 폴더로 돈다.
@@ -210,6 +216,9 @@ jobs:
       # ai-nginx 접속 로그 — 운영과 같은 nginx 이미지로 정상 요청은 안 남고 오류·느린 요청은 남는지 본다.
       - name: ai-nginx 접속 로그
         run: bash nginx-ai/log-check/run.sh
+      # 한 와이파이 뒤 40명은 안 막히고, 한 주소가 쏟아부으면 막히는지 같은 이미지로 본다.
+      - name: ai-nginx 요청 제한
+        run: bash nginx-ai/rate-check/run.sh
       # 배포 후 사용 흐름 스모크(deploy.sh smoke) — 가짜 Spring·AI 서버로 성공·실패·정리를 본다.
       - name: 배포 후 사용 흐름 스모크
         run: python infra/host/smoke/test_smoke_user_flow.py -v

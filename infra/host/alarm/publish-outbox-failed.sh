@@ -24,6 +24,7 @@
 #                  어느 주소인지는 이 스크립트의 로그에 남는다. 실시간 연결과 파일 올리기는 오래 걸리는 것이 정상이라 뺀다.
 #   AiSlowRequests  직전 실행 뒤 AI 가 답하는 데 1초 넘게 걸린 좌표 요청(/pose/frames) 수. 앱이 AI 로 바로 보내 백엔드 지표에는 안 보인다(#1661).
 #                  ai-nginx 가 느린 요청을 적는 로그(nginx-ai/default.conf)에서 센다. 한 명만 운동해도 초당 3번 오가서 이용자가 적어도 잡힌다.
+#   AiRateLimited  직전 실행 뒤 ai-nginx 가 요청 제한으로 돌려보낸(429) 수. 정상은 0 이다. 같은 와이파이에 사람이 많거나 누가 쏟아부은 것이다.
 #   CircuitOpen    열렸거나 시험 중(half_open)인 AI 서킷 수. 10초 만에 half_open 으로 넘어가므로 open 만 세면 놓친다.
 #
 # 여유가 줄고 있는지 (2026-12-27, §1-9·§2-3). ⚠️ Claude 선택(사용자 미확정): 알람은 없다 — 평소 값을 본 적이 없어 대시보드에만 둔다:
@@ -161,12 +162,15 @@ fi
 now="$(date +%s)"
 since="$(last_of AiSlowAt)"
 if [[ -z "$since" ]] || (( since > now || now - since > 600 )); then since=$(( now - 60 )); fi   # 처음이거나 오래 멈췄으면 지난 1분만
-if ai_log="$(timeout 20 docker logs --since "$since" --until "$now" "${AI_NGINX_CONTAINER:-shadowfit-ai-nginx}" 2>/dev/null)"; then
+if ai_log="$(timeout 20 docker logs --since "$since" --until "$now" "${AI_NGINX_CONTAINER:-shadowfit-ai-nginx}" 2>&1)"; then   # 접속 로그는 stdout, 제한은 stderr
   slow_frames="$(grep -cE '^[^"]*"POST [^" ?]*/pose/frames(\?[^" ]*)? HTTP[^"]*" [0-9]+ [0-9]+ rt=[0-9.]+ urt=[1-9]' <<< "$ai_log" || true)"
   extra+=("MetricName=AiSlowRequests,Value=$slow_frames,Unit=Count"); summary+=" AiSlowRequests=$slow_frames"
+  # 줄 앞부분만 본다 — 뒤의 요청 줄에는 바깥에서 «limiting requests» 를 적어 보낼 수 있다.
+  limited="$(grep -cE '^[0-9/]+ [0-9:]+ \[error\] [0-9]+#[0-9]+: \*[0-9]+ limiting (requests|connections)' <<< "$ai_log" || true)"
+  extra+=("MetricName=AiRateLimited,Value=$limited,Unit=Count"); summary+=" AiRateLimited=$limited"
   remember AiSlowAt "$now"
 else
-  log "ai-nginx 의 로그를 읽지 못했다 — AiSlowRequests 는 건너뛴다" >&2
+  log "ai-nginx 의 로그를 읽지 못했다 — AiSlowRequests·AiRateLimited 는 건너뛴다" >&2
 fi
 circuits="$(sum_of resilience4j_circuitbreaker_state 'name="aiServer[^"]*".*state="(open|half_open|forced_open)"')"
 if [[ -n "$circuits" ]]; then

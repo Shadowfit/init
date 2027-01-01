@@ -30,6 +30,13 @@ test('development 는 검사하지 않는다(빈 환경도 통과)', () => {
 });
 test('프로파일이 없으면 검사하지 않는다', () => assert.deepEqual(validateReleaseEnv({}, ''), { errors: [], warnings: [] }));
 test('전부 비면 필수 7개가 오류다(API·AI 주소, 약관·처리방침, 패키지·번들 id, EAS 프로젝트 id)', () => assert.equal(validateReleaseEnv({}, 'production').errors.length, 7));
+test('GA4 는 스위치와 설정 파일이 하나만 있으면 오류, 둘 다 있으면 주의', () => {
+  const run = (extra) => validateReleaseEnv({ ...GOOD, ...extra }, 'production');
+  assert.equal(run({ EXPO_PUBLIC_GA4: '1' }).errors.length, 1);
+  assert.equal(run({ GOOGLE_SERVICES_JSON: './google-services.json' }).errors.length, 1);
+  const both = run({ EXPO_PUBLIC_GA4: '1', GOOGLE_SERVICES_JSON: './google-services.json' });
+  assert.deepEqual([both.errors.length, both.warnings.length], [0, 1]);
+});
 test('Sentry DSN 이 없으면 production 은 주의 1개(오류 아님), preview 는 조용하다', () => {
   const { EXPO_PUBLIC_SENTRY_DSN, ...noDsn } = GOOD;
   const prod = validateReleaseEnv(noDsn, 'production');

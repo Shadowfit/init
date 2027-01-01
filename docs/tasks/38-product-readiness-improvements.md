@@ -47,9 +47,9 @@
 | A3 | ✅ | **#860(11-19)**: 그룹 생성자 CASCADE 차단·그룹장 양도 가드·작성 글·사진 삭제, `MemberPurgeService`로 pose_data·사진 삭제를 outbox에 같은 트랜잭션으로 적재(재시도). 11-24 `GroupWithdrawalIntegrationTest` 5건·`MemberPurgeServiceTest` 9건 통과 확인. 남은 것: outbox 페이로드 PII 여부 미확인, 삭제 FAILED 알람은 코드만(C4) |
 | A4 | 🔶 | `eas.json`(development·preview·production, `autoIncrement`)·`name`/`slug`/`scheme` ✅. **`bundleIdentifier`·`package` 미정**(문서 39 D-2) |
 | A5 | ✅ | 카메라 권한 문구 + 영구 거부 시 `Linking.openSettings`(`exercise.tsx:545`) |
-| A6 | 🔶 | 빌드 때 `EXPO_PUBLIC_API_BASE_URL` 주입·릴리스 http 차단(#877), 가짜 `api.shadowfit.com` 제거. **운영 도메인 미정** |
+| A6 | 🔶 | 빌드 때 `EXPO_PUBLIC_API_BASE_URL` 주입·릴리스 http 차단(#877), 가짜 `api.shadowfit.com` 제거. **운영 도메인은 `shadowpose.com`(2026-12-31), 서버 연결 전** |
 | A7 | ✅ | 가짜 재설정 화면·진입 링크 제거(`reset-password.tsx` 없음). 12-11: 마이페이지 «문의하기»(`utils/support.ts`, 메일 주소는 `EXPO_PUBLIC_SUPPORT_EMAIL` — **주소 미정**). 2026-12-24 앱 안 1:1 문의([문서 42](42-inquiry.md)) |
-| A8 | 🔶 | **#960(12-02)**: `@sentry/react-native`·`expo-updates` 도입(`frontend/lib/sentry.ts`). 익명 에러만(`sendDefaultPii: false`, 세션 추적·화면 캡처 끔, `utils/sentryScrub`가 본문·토큰·이메일·사진 제거). **`EXPO_PUBLIC_SENTRY_DSN`이 없으면 꺼진 채 빌드됩니다. 계정·DSN이 아직 없어 실제로는 켜져 있지 않습니다.** 처리방침 위탁·국외이전 항목에 Sentry 추가 필요(39 D-7) (12-04) |
+| A8 | 🔶 | **#960(12-02)**: `@sentry/react-native`·`expo-updates` 도입(`frontend/lib/sentry.ts`). 익명 에러만(`sendDefaultPii: false`, 세션 추적·화면 캡처 끔, `utils/sentryScrub`가 본문·토큰·이메일·사진 제거). **`EXPO_PUBLIC_SENTRY_DSN`이 없으면 꺼진 채 빌드됩니다. 계정·DSN은 2026-12-31에 만들었지만 그 값으로 빌드한 적이 없어 실제로는 켜져 있지 않습니다.** 처리방침 위탁·국외이전 항목에 Sentry 추가 필요(39 D-7) (12-04) |
 | B1 | ✅ | `JwtUtil` `typ` claim, `JwtAuthFilter`가 refresh를 거부 |
 | B2 | ✅ | 계정 없음·비밀번호 불일치를 같은 코드로, 더미 해시로 응답 시간도 맞춤(`MemberService`) |
 | B3 | ✅ | `JwtUtil`에 이메일 로그 없음 |
@@ -344,6 +344,12 @@
 ## 7. 미확인 (이번 점검의 한계)
 
 **갱신 (2026-11-26) 추가분.** 이번에도 코드와 이력만 비교했고 **실행하지 않았습니다.** 새로 확인이 필요한 것은 다음과 같습니다. ⓐ #915 알람이 **실제 AWS에서 울리는지** ⓑ #926 `LoadError`·복귀 재시도가 **실기기·로그인 상태에서 렌더링되는지**(웹에서 오프라인 배너 렌더링만 확인) ⓒ #906 리포트 응답에 `jointCoordinates`가 실제로 실려 오는지 ⓓ 카메라 권한 문구가 «보관하지 않습니다» 라고 단정하는 근거 — AI 서버 코드에 디스크 쓰기는 grep 0건이지만 **전수 조사는 아니고**, 중계 프록시의 임시 파일(처리방침 초안 `[확인 필요]`)은 확인하지 못했습니다.
+
+**갱신 (2026-12-31) 추가분.** ✅ Spring↔AI HTTP 전환(ADR-0015) 뒤 장애 주입을 1판씩 돌려 데이터 유실은 보지 못했습니다(완료 콜백이 끊긴 채 끝나는 경우는 ❓). 🔶 끝난 세션의 자동 재부착이 아웃박스 `FAILED` 로 남아 헛알람이 날 수 있습니다([#1710](https://github.com/Shadowfit/init/issues/1710)). 근거: [`grpc-vs-webclient.md`](../decisions/grpc-vs-webclient.md) §9-3.
+
+**갱신 (2027-01-01) 추가분.** ❓ 2026-12-31 EC2 에서 135세션 p95 가 약 520ms 였습니다(c7i.xlarge, 프로파일을 켠 1판). 12-17 의 175ms 보다 나쁜데 원인은 확인하지 않았습니다. 🔶 #1703 의 `Landmark` 일괄 생성은 서버에서 효과를 확인하지 못했습니다([12-31 프로파일](../../loadtest/results/ai-cpu-profile-2026-12-31/README.md)).
+
+**갱신 (2027-01-01) 추가분.** 🔶 기준 영상 추출이 도는 동안 운동 판정 p95 가 약 300~500ms 까지 올라갑니다(c7i.xlarge·126세션, #1476). AI 메모리는 최고 611MiB 로 한도 1,024MiB 안이었습니다. ❓ 추출 성공 경로의 메모리는 재지 않았습니다. 상세는 [`ai-load-budget.md` §9](../decisions/ai-load-budget.md).
 
 - 앱·서버·테스트를 **실행하지 않았습니다.** 테스트 개수(AI 약 279개, 백엔드 `@Test` 1,136개)는 grep 집계이고 통과 여부는 미확인
 - AI 서버가 업로드 프레임을 디스크에 저장하는지(grep에선 없었으나 전수 조사 아님), EAS 빌드 산출물의 실제 권한 문구, 릴리스 빌드의 라우팅 가드·실기기 성능

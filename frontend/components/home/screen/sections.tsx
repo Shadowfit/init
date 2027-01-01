@@ -50,7 +50,7 @@ export function HomeHeader() {
   return (
     <View style={styles.header}>
       <View>
-        <Text style={styles.appTitle}>ShadowFit</Text>
+        <Text style={styles.appTitle}>Shadowpose</Text>
         <Text style={styles.appSubtitle}>AI 자세 교정 트레이너</Text>
       </View>
       <View style={styles.headerIcons}>
@@ -70,25 +70,6 @@ export function HomeHeader() {
         </TouchableOpacity>
       </View>
     </View>
-  );
-}
-
-export function StatCard({ Icon, value, label, highlight }: {
-  Icon: LucideIcon;
-  value: string;
-  label: string;
-  highlight?: boolean;
-}) {
-  return (
-    <Card style={[styles.statCard, highlight && styles.statCardHighlight]} accessible accessibilityLabel={`${label} ${value === '-' ? '기록 없음' : value}`}>
-      <Icon
-        size={20}
-        color={highlight ? COLORS.emphasis : COLORS.textSecondary}
-        strokeWidth={2}
-      />
-      <Text style={[styles.statValue, highlight && styles.statValueHighlight]}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </Card>
   );
 }
 

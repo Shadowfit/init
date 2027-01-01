@@ -36,6 +36,19 @@ sudo python3 $M end
 
 **`shadowfit-edge` 컨테이너는 끄지 않습니다.** 안내를 앱에 주는 것이 이 컨테이너입니다.
 
+## 앱 최소 버전 올리기
+
+옛 앱이 더는 동작하지 않을 때 씁니다([결정](./decisions/minimum-app-version.md)). 이 버전보다 낮은 앱은 업데이트 화면만 보입니다.
+
+**새 버전이 스토어에 실제로 올라간 뒤에만 올립니다.** 먼저 올리면 사용자가 업데이트할 수 없는데 막힙니다. 새 버전을 낼 때 `frontend/app.json`의 `version`을 올려야 구분됩니다.
+
+```bash
+V=/opt/shadowfit/maintenance/app_version.py
+sudo python3 $V set 1.2.0           # 둘 다. 한쪽만은 set android 1.2.0
+sudo python3 $V show
+sudo python3 $V clear               # 아무도 막지 않음
+```
+
 ## 안내를 어디에 둘지 비교한 것
 
 | 방법 | 백엔드·DB를 끌 때 | 서버를 통째로 끌 때 | 추가 비용 |

@@ -30,7 +30,7 @@ describe('lowVisibilityCause', () => {
 });
 
 describe('deriveReadiness — LOW_VISIBILITY 원인별 문구', () => {
-  const base = { isRecording: true, isLunge: false, gotResponse: true, aiError: false, squat: null, lunge: null };
+  const base = { isRecording: true, kind: 'squat' as const, gotResponse: true, aiError: false, squat: null, lunge: null };
   it('흐릿함이면 조명·가림 안내', () => {
     expect(deriveReadiness({ ...base, lastSkip: 'LOW_VISIBILITY', visibilityCause: 'UNCLEAR' }).title).toBe('무릎·발목이 흐릿하게 보여요');
   });

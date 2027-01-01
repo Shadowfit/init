@@ -112,6 +112,7 @@ locals {
     { title = "MySQL 잠금 실패 · 교착", metrics = [["ShadowFit", "DbLockTimeouts"], ["ShadowFit", "DbDeadlocks"]], stat = "Sum" },
     { title = "AI 활성 세션 · DB 커넥션 대기", metrics = [["ShadowFit", "AiActiveSessions"], ["ShadowFit", "DbPoolWaiting"]], stat = "Maximum" },
     { title = "AI 가 1초 넘게 걸린 좌표 요청", metrics = [["ShadowFit", "AiSlowRequests"]], stat = "Sum" },
+    { title = "AI 앞단이 요청 제한으로 막은 수", metrics = [["ShadowFit", "AiRateLimited"]], stat = "Sum" },
     { title = "비동기 작업 넘침", metrics = [["ShadowFit", "AsyncOverflow"]], stat = "Sum" },
     { title = "캐시 적중률 (%)", stat = "Sum", metrics = [
       [{ expression = "100 * h / (h + m)", label = "적중률", id = "e" }],

@@ -71,7 +71,8 @@ jest.mock('@/services/groupService', () => ({
 }));
 
 import GroupDetailScreen from '@/app/group/[id]';
-import { queryClient } from '@/lib/queryClient';
+import { queryClient, queryKeys } from '@/lib/queryClient';
+import { bumpSessionVersion } from '@/services/sessionVersion';
 import { groupService } from '@/services/groupService';
 
 const cheer = (memberId: number, username: string) => ({ memberId, username, message: `${username} 화이팅` });
@@ -168,4 +169,57 @@ it('달을 넘기면 그 달 출석만 한 번 받고, 더 불러온 피드는 �
   expect(groupService.getMemberStatuses).toHaveBeenCalledTimes(1);
   expect(mockGetFeed).toHaveBeenCalledTimes(2);
   expect(screen.getByText('다온')).toBeTruthy();
+});
+
+describe('다시 들어올 때 (#1564)', () => {
+  const visit = async () => {
+    const view = await render(<GroupDetailScreen />);
+    await waitFor(() => expect(screen.getByText('오늘도 완료')).toBeTruthy());
+    await view.unmount();
+  };
+
+  it('새로 받는 동안에도 전에 본 모임과 글을 바로 보이고, 받으면 바꾼다', async () => {
+    await visit();
+    let resolve: (v: unknown) => void = () => {};
+    mockGetFeed.mockReturnValue(new Promise((r) => { resolve = r; }));
+
+    await render(<GroupDetailScreen />);
+    expect(screen.getByText('오늘도 완료')).toBeTruthy();
+    expect(screen.getByText('현황:두리')).toBeTruthy();
+    expect(mockGetFeed).toHaveBeenLastCalledWith(3, null, 20);
+
+    await act(async () => resolve({ data: { items: [], nextBeforeSeq: null } }));
+    expect(screen.queryByText('오늘도 완료')).toBeNull();
+  });
+
+  it('글이 보이는 채로 첫 페이지가 실패하면, 다시 시도는 첫 페이지를 받는다', async () => {
+    mockGetFeed.mockResolvedValue({ data: { ...FEED, nextBeforeSeq: 10 } });
+    await visit();
+    mockGetFeed.mockRejectedValueOnce({ response: { status: 500 } });
+
+    await render(<GroupDetailScreen />);
+    await waitFor(() => expect(screen.getByText('다시 시도')).toBeTruthy());
+    expect(screen.getByText('오늘도 완료')).toBeTruthy();
+    mockGetFeed.mockClear();
+    await act(async () => { fireEvent.press(screen.getByText('다시 시도')); });
+    expect(mockGetFeed).toHaveBeenCalledWith(3, null, 20);
+  });
+
+  it('받는 사이 계정이 바뀌면 앞 사람의 글을 캐시에 남기지 않는다', async () => {
+    let resolve: (v: unknown) => void = () => {};
+    mockGetFeed.mockReturnValue(new Promise((r) => { resolve = r; }));
+    await render(<GroupDetailScreen />);
+    await act(async () => bumpSessionVersion());
+    await act(async () => resolve({ data: FEED }));
+    expect(queryClient.getQueryData(queryKeys.groupFeed(3))).toBeUndefined();
+  });
+
+  it('더는 볼 수 없는 모임이면 남은 글을 지운다', async () => {
+    await visit();
+    (groupService.getMemberStatuses as jest.Mock).mockRejectedValueOnce({ response: { status: 403 } });
+    mockGetFeed.mockRejectedValueOnce({ response: { status: 403 } });
+    await render(<GroupDetailScreen />);
+    await waitFor(() => expect(mockAlert).toHaveBeenCalled());
+    expect(queryClient.getQueryData(queryKeys.groupFeed(3))).toBeUndefined();
+  });
 });

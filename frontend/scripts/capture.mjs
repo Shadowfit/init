@@ -174,8 +174,8 @@ try {
   console.log(`캡처 → ${OUT}  (앱: ${BASE})`);
   await go('/login');
   // 8081 은 다른 프로그램이 쓰고 있으면 expo 가 다른 포트로 뜬다 — 엉뚱한 사이트를 찍지 않게 확인
-  if (!(await page.content()).includes('ShadowFit')) {
-    throw new Error(`${BASE} 는 ShadowFit 앱이 아니다 — expo 가 뜬 주소로 지정: BASE=http://localhost:포트 npm run capture`);
+  if (!(await page.content()).includes('Shadowpose')) {
+    throw new Error(`${BASE} 는 Shadowpose 앱이 아니다 — expo 가 뜬 주소로 지정: BASE=http://localhost:포트 npm run capture`);
   }
   await logout();
 

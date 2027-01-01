@@ -107,6 +107,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/derived-values/daily-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 일지 합계 미리 보기
+         * @description 바꾸지 않는다. from·to 포함 최대 92일, 결과 최대 100건.
+         */
+        get: operations["dailyLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/derived-values/daily-logs/recalculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 고른 일지 다시 계산
+         * @description 최대 100개. 남은 완료 세션으로 시간·칼로리를 다시 센다.
+         */
+        post: operations["fixDailyLogs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/derived-values/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 세션 값 미리 보기
+         * @description 바꾸지 않는다. 좌표가 남은 세션만 id 순으로 최대 100개. nextAfterId 가 null 이 될 때까지 이어서 부른다.
+         */
+        get: operations["sessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/derived-values/sessions/recalculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 고른 세션 다시 계산
+         * @description 최대 100개. 하나씩 저장하며 다시 실행해도 결과가 같다. 바뀐 값은 기록에 남는다.
+         */
+        post: operations["fixSessions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/exercises": {
         parameters: {
             query?: never;
@@ -174,9 +254,9 @@ export interface paths {
         head?: never;
         /**
          * AI 분석 활성화 여부 변경
-         * @description true 로 바꾸면 이 종목으로 세션을 시작할 수 있게 된다(W007 가드가 열린다). 기준 좌표가 0건이면 400(W012) 으로 거부한다 — 비어 있으면 ai-server 가 경고만 하고 진행해 싱크로율이 전부 0 이 되기 때문이다.
+         * @description true 로 바꾸면 이 종목으로 세션을 시작할 수 있게 된다(W007 가드가 열린다). 기준 좌표가 0건이면 400(W012) 으로 거부한다 — 비어 있으면 ai-server 가 경고만 하고 진행해 싱크로율이 전부 0 이 되기 때문이다. 횟수만 세는 종목은 기준 좌표가 없어도 된다.
          *
-         *     ⚠️ **이 검사는 필요조건이지 충분조건이 아니다.** ai-server 는 현재 exercise_id 를 무시하고 무조건 squat 으로 분석한다(squat-first). 스쿼트가 아닌 종목을 켜면 세션은 열리지만 결과가 조용히 틀린다.
+         *     ⚠️ **이 검사는 필요조건이지 충분조건이 아니다.** ai-server 에 이 종목 코드의 분석기가 없으면 분석 시작이 거절돼 세션이 FAILED 로 닫힌다.
          */
         patch: operations["updateAnalysisSupport"];
         trace?: never;
@@ -1680,7 +1760,7 @@ export interface paths {
          * 동의 현황
          * @description 현재 문서 버전, 내 동의 이력, 현재 버전에 아직 동의하지 않은 가입 필수 문서(missing)를 돌려준다. 앱은 missing 이 비어 있지 않으면 동의 화면을 띄운다 — 문서가 개정돼 버전이 오른 경우도 여기 잡힌다.
          */
-        get: operations["status"];
+        get: operations["status_1"];
         put?: never;
         /**
          * 동의 기록
@@ -2095,6 +2175,27 @@ export interface paths {
         get: operations["getNextSessionRecommendation"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/record-questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 켜져 있나 */
+        get: operations["status"];
+        put?: never;
+        /**
+         * 내 기록에 묻기
+         * @description 본인 기록만 답한다. 통증·부상·진단 질문에는 답하지 않는다(200, answered=false). 하루 한도를 넘으면 429(RQ002), 꺼져 있거나 AI 가 답하지 못하면 503(RQ001)
+         */
+        post: operations["ask"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3520,6 +3621,19 @@ export interface components {
             /** Format: int32 */
             totalWorkouts: number;
         };
+        DailyLogAuditDto: {
+            diffs: components["schemas"]["DerivedValueDiffDto"][];
+            more: boolean;
+        };
+        DailyLogFixRequestDto: {
+            days: components["schemas"]["DailyLogKey"][];
+        };
+        DailyLogKey: {
+            /** Format: date */
+            logDate: string;
+            /** Format: int64 */
+            memberId: number;
+        };
         DailyLogRequestDto: {
             /** Format: date */
             logDate: string;
@@ -3551,6 +3665,28 @@ export interface components {
             dayOfWeek: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
             /** Format: int64 */
             sessionCount: number;
+        };
+        DerivedValueDiffDto: {
+            fields: components["schemas"]["DerivedValueField"][];
+            /** Format: date */
+            logDate: string | null;
+            /** Format: int64 */
+            memberId: number;
+            /** Format: int64 */
+            sessionId: number | null;
+        };
+        DerivedValueField: {
+            name: string;
+            recomputed: string | null;
+            stored: string | null;
+        };
+        DerivedValueFixResultDto: {
+            /** Format: int32 */
+            changed: number;
+            /** Format: int32 */
+            failed: number;
+            /** Format: int32 */
+            unchanged: number;
         };
         EndSessionRequestDto: {
             /**
@@ -3688,7 +3824,11 @@ export interface components {
             sessionId: number;
             setSummary: string;
             /** Format: double */
+            syncGoodThreshold: number;
+            /** Format: double */
             syncRate: number;
+            /** Format: double */
+            syncWarnThreshold: number;
         };
         ExerciseSyncRateDto: {
             /** Format: int64 */
@@ -5006,6 +5146,19 @@ export interface components {
             /** Format: int32 */
             totalReps: number;
         };
+        RecordAnswerDto: {
+            /** @description 답 또는 답하지 않는 이유 */
+            answer: string;
+            /** @description 기록으로 답했으면 true, 답하지 않는 질문이면 false */
+            answered: boolean;
+        };
+        RecordQuestionRequestDto: {
+            question: string;
+        };
+        RecordQuestionStatusDto: {
+            /** @description false 면 앱이 입구를 숨긴다 */
+            enabled: boolean;
+        };
         /** @description 토큰 재발급 req dto */
         ReissueRequestDto: {
             /** @description 발급받은 리프레시 토큰 */
@@ -5162,6 +5315,20 @@ export interface components {
              * @example 12.3
              */
             startedSec: number;
+        };
+        SessionValueAuditDto: {
+            diffs: components["schemas"]["DerivedValueDiffDto"][];
+            /** Format: int64 */
+            nextAfterId: number | null;
+            /** Format: date */
+            rawSince: string;
+            /** Format: int32 */
+            scanned: number;
+            /** Format: int32 */
+            uncheckable: number;
+        };
+        SessionValueFixRequestDto: {
+            sessionIds: number[];
         };
         SignupResponseDto: {
             username: string;
@@ -5541,6 +5708,100 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AdminDailyJobDto"][];
+                };
+            };
+        };
+    };
+    dailyLogs: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DailyLogAuditDto"];
+                };
+            };
+        };
+    };
+    fixDailyLogs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DailyLogFixRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DerivedValueFixResultDto"];
+                };
+            };
+        };
+    };
+    sessions: {
+        parameters: {
+            query?: {
+                afterId?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionValueAuditDto"];
+                };
+            };
+        };
+    };
+    fixSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionValueFixRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DerivedValueFixResultDto"];
                 };
             };
         };
@@ -7611,7 +7872,7 @@ export interface operations {
             };
         };
     };
-    status: {
+    status_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -8130,6 +8391,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["NextSessionRecommendationResponseDto"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecordQuestionStatusDto"];
+                };
+            };
+        };
+    };
+    ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordQuestionRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecordAnswerDto"];
                 };
             };
         };

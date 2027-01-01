@@ -46,6 +46,7 @@ export const STALE = {
 
 // 키 한 곳에 모아 둔다 — 호출부와 무효화 지점이 같은 키를 써야 한다.
 export const queryKeys = {
+  exerciseCatalog: ['exercises', 'catalog'] as const,
   calendar: (year: number, month: number) => ['report', 'calendar', year, month] as const,
   daily: (date: string) => ['report', 'daily', date] as const,
   /** 이번 주 활동(활동 탭) */
@@ -57,7 +58,11 @@ export const queryKeys = {
   /** 운동 기록에서 파생된 조회 전체(캘린더·일별) 무효화용 접두 — 기록이 바뀌면 이 아래를 전부 낡은 것으로 본다 */
   reportAll: ['report'] as const,
   groupDetail: (groupId: number) => ['group', groupId, 'detail'] as const,
-  /** 모임 전체(상세 포함) 무효화용 접두 */
+  /** 모임 안 멤버 운동 현황 */
+  groupStatuses: (groupId: number) => ['group', groupId, 'statuses'] as const,
+  /** 모임 피드에서 지금까지 불러온 글(첫 페이지 + «더 보기») */
+  groupFeed: (groupId: number) => ['group', groupId, 'feed'] as const,
+  /** 모임 전체(상세·현황·피드 포함) 무효화용 접두 */
   groupAll: ['group'] as const,
   /** 내가 속한 모임 목록 — `group` 접두를 쓰지 않는다: 모임 상세를 무효화할 때 떠 있는 목록까지 받지 않게 */
   myGroups: ['groups', 'mine'] as const,
@@ -77,6 +82,8 @@ export const queryKeys = {
   inquiries: ['inquiries'] as const,
   /** 안 읽은 문의 답변 수(마이페이지 표시) */
   unreadAnswers: ['inquiries', 'unread-count'] as const,
+  /** «내 기록에 묻기» 가 켜져 있나 */
+  recordQuestion: ['record-question', 'enabled'] as const,
   /** 운동 약속(최근 7일 목표) */
   goals: ['goals'] as const,
   nextSession: ['recommendation', 'next-session'] as const,

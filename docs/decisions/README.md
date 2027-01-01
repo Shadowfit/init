@@ -15,7 +15,7 @@
 - [ai-coresidency-capacity.md](./ai-coresidency-capacity.md) — 다른 서비스와 함께 띄웠을 때의 AI 용량 측정(156세션은 단독으로 띄웠을 때의 값) (진행중 — 다음 측정 등록, 채택은 미결정)
 - [ai-cross-vm-affinity-probe.md](./ai-cross-vm-affinity-probe.md) — VM 간 세션 어피니티 축소 검증 (확정 — 2026-08-28 EC2에서 실행, 정확성·장애 격리 통과)
 - [ai-horizontal-scaling.md](./ai-horizontal-scaling.md) — AI 수평 확장: 세션 상태를 누가 가질 것인가 (보류 — 라우팅을 넣고 2대로 측정하지 않음, §8에 미측정 항목 다수)
-- [ai-load-budget.md](./ai-load-budget.md) — AI 서버가 감당할 부하와 기준값 측정 (진행중 — 계획 5개 중 4개 측정, 종료 후 메모리 복귀는 미측정)
+- [ai-load-budget.md](./ai-load-budget.md) — AI 서버가 감당할 부하와 기준값 측정 (진행중 — 계획 5개 중 4개 측정, 종료 후 메모리 복귀는 미측정. §9 에 워커 수·추출 메모리·버퍼풀 측정 추가, 채택 미결)
 - [ai-multiprocess-deployment-review.md](./ai-multiprocess-deployment-review.md) — AI 다중 프로세스 배포 코드 리뷰 (확정 — 지적 7건 모두 해소, fork+COW는 시작하지 않음)
 - [ai-multiprocess-frame-routing.md](./ai-multiprocess-frame-routing.md) — 프로세스 분리 후 프레임 라우팅 버그 3종 (진행중 — 버그는 고쳤고, N=3으로 다른 서비스와 함께 띄운 측정이 남음)
 - [ai-process-ceiling-cause.md](./ai-process-ceiling-cause.md) — 프로세스당 처리 한계의 원인: GIL·이벤트루프·스레드풀 (보류 — 문서 끝부분 기준으로 측정 시작 전)
@@ -94,6 +94,7 @@
 - [rep-timing-fps-contract.md](./rep-timing-fps-contract.md) — rep 판정에서 시간을 무엇으로 잴 것인가(#143) (대체 — 300ms 상한을 채택했다가 2026-12-20 제거, 지금은 시간 기준으로 판정)
 - [report-aggregation.md](./report-aggregation.md) — 리포트 집계 로직(BE-02, worst 구간·syncRateDetails 등) (확정 — 6개 결정 모두 채택)
 - [report-generation-llm.md](./report-generation-llm.md) — 리포트 문장 생성: LLM을 어디에 쓸 것인가 (보류 — 스키마 초안만, "지금 적용 대상 아님"으로 명시)
+- [record-question.md](./record-question.md) — 내 기록에 묻기: AI 는 조회와 기간만 고르고 답은 서버가 만듦 (진행중 — 시제품은 꺼 둠, 정답률 미측정, 켤지는 사용자 결정)
 - [session-detector-ownership.md](./session-detector-ownership.md) — 검출기를 세션마다 둘지 스레드마다 둘지(#164) (확정 — ㄴ안 채택·구현 뒤, 2026-12-23 사진 경로와 함께 제거)
 - [session-end-trigger.md](./session-end-trigger.md) — 세션 종료 신호를 누가 보낼지 재검토(ET-A vs ET-B) (확정 — ET-H로 정정, 관련 문서 갱신 완료)
 - [session-lifecycle-checklist.md](./session-lifecycle-checklist.md) — 세션 생명주기(상태 관리) 설계 체크리스트 (진행중 — 대부분 구현 완료, `CANCELLED` 상태를 남길지와 reports precompute가 남음)
@@ -120,7 +121,7 @@
 - [architecture-review-2026-08-11.md](./architecture-review-2026-08-11.md) — 아키텍처 회고: 결함, 다시 설계한다면, 점수 (분석 — 새 결정 없음, 결함 ⑤·⑥은 철회)
 - [circuit-breaker-worker-aggregation.md](./circuit-breaker-worker-aggregation.md) — 서킷브레이커가 워커 3개의 실패율을 합쳐 계산하는 문제(#556) (확정 — 워커별로 서킷을 나눠 구현, main 반영)
 - [grpc-integration-checklist.md](./grpc-integration-checklist.md) — gRPC 좌표 송수신(AI↔Backend) 설계 체크리스트 (진행중 — 일부 완료, 관련 이슈 열려 있음)
-- [grpc-vs-webclient.md](./grpc-vs-webclient.md) — gRPC vs WebClient·RestClient 통신 방식 (결정 — 2026-12-30 RestClient + nginx 전환, 구현 전)
+- [grpc-vs-webclient.md](./grpc-vs-webclient.md) — gRPC vs WebClient·RestClient 통신 방식 (결정 — 2026-12-30 RestClient + nginx 전환, 구현됨. §9 전환 뒤 다시 잴 것)
 - [grpc-webclient-empirical-comparison.md](./grpc-webclient-empirical-comparison.md) — gRPC vs WebClient 비교 측정 세 차례(EC2, 2026-09-10): nginx 홉 0.1~0.8ms, 대조군(k6)에서는 ghz와 반대 결론이 나옴. **채택 미결정, 코드는 브랜치에만 있음**
 - [grpc-webclient-production-client-round.md](./grpc-webclient-production-client-round.md) — 2차: 운영에서 쓰는 클라이언트로 지연 재측정 (완료 — 2026-09-10, gRPC가 더 빠름. 채택은 미결정)
 - [grpc-webclient-transport-cost-breakdown.md](./grpc-webclient-transport-cost-breakdown.md) — 3차: gRPC와 WebClient의 시간 차이 1.8ms가 어디서 오는지 측정 (완료 — 2026-09-10, 대부분 클라이언트 쪽. 채택은 미결정)
@@ -150,6 +151,7 @@
 
 ## 인프라·운영
 
+- [alarm-triage-llm.md](./alarm-triage-llm.md) — 알람이 오면 LLM 이 원인 후보와 근거 줄을 뒤따라 보낸다, 자동·Gemini·Python (구현, 운영은 꺼짐)
 - [backup-restore-rto-rpo.md](./backup-restore-rto-rpo.md) — 백업·복구에 걸리는 시간 측정 (완료 — #202 측정 완료, 병렬 덤프 등은 다루지 않음)
 - [binlog-shipper-ops.md](./binlog-shipper-ops.md) — 운영용 binlog 반출기: 측정용 스크립트를 운영에서 쓸 수 있게 만들기 (완료 — 2026-12-17 `binlog-shipping.md`로 적용, D1·D3·D4·D6은 추천과 다름)
 - [automation-and-data-pipeline-candidates.md](./automation-and-data-pipeline-candidates.md) — 자동화·데이터 파이프라인 보강 후보: 운영·인프라·모니터링·배포·로그·의존성·Spring·API·FastAPI·데이터·DB·캐시·프론트·QA·테스트·성능·문서에서 아직 사람이 하는 일과 문제가 생겨도 알 수 없는 곳 (보류 — 후보·추천 순서까지, 운영 피드 사진 볼륨 누락은 결함)
@@ -159,6 +161,7 @@
 - [two-server-architecture.md](./two-server-architecture.md) — 서버를 두 대로 늘릴 때의 구성·월 비용·옮기는 순서 (확정 — 지금 구성 유지, 옮길 때는 로드밸런서+앱 2대. 설계만, 옮기는 기준값은 미정)
 - [rpo-rto-targets.md](./rpo-rto-targets.md) — RPO·RTO 목표 정하기 (확정 — 백업+binlog는 서버 밖에 저장, 리플리카 보류, 반동기 미채택, 목표 RTO 확정. 반출 주기는 60초로 정했다가 운영에서 5분으로 적용(binlog-shipping.md))
 - [reverse-proxy-and-tls.md](./reverse-proxy-and-tls.md) — 리버스 프록시·TLS 종료: nginx를 넣어야 하나 (확정 — 앞단 Caddy로 구현, 본문은 배포 서버가 없던 때의 검토)
+- [minimum-app-version.md](./minimum-app-version.md) — 최소 앱 버전 확인: 너무 오래된 앱에 업데이트 안내 (확정 — 서버 파일·버전 문자열·강제만, 구현. 운영·실기기 미확인)
 
 ## 포트폴리오·전략·서사
 
@@ -181,7 +184,7 @@
 - [architecture-improvement-candidates.md](./architecture-improvement-candidates.md) — 아키텍처·설계 개선 후보: 서버 한 대 구조와 코드 설계에서 무엇을 언제 바꿀지 (보류 — 항목별 결정, 일부 구현. RDS는 쓰지 않기로 확정)
 - [complete-callback-late-retry.md](./complete-callback-late-retry.md) — CompleteAnalysis 콜백 유실 — «느린 재시도» (#799), 회차 좌표의 늦은 재시도 (확정 — 구현됨)
 - [failover-app-reconnect.md](./failover-app-reconnect.md) — DB 페일오버 때 앱이 새 DB에 다시 연결하는 방법: 후보와 측정 (측정 완료 — 2026-11-08, 운영에 쓸 방법은 미결정)
-- [friend-status-streak-fanout-experiment-design.md](./friend-status-streak-fanout-experiment-design.md) — 친구 현황의 연속 출석(streak) 쿼리 N+1 측정 설계: `GET /friends` · `GET /groups/{id}/members/status` (진행중 — 로컬 1차 측정 완료, EC2 측정과 채택은 미정)
+- [friend-status-streak-fanout-experiment-design.md](./friend-status-streak-fanout-experiment-design.md) — 친구 현황의 연속 출석(streak) 쿼리 N+1 측정 설계: `GET /friends` · `GET /groups/{id}/members/status` (구현 — 쿼리 수가 인원과 무관한 방식으로 바꿈 2027-01-01, 사용자 확인. EC2 측정은 하지 않음)
 - [goal-domain-design.md](./goal-domain-design.md) — 운동 목표(Goal) 도메인 설계 (BE-06) (확정 — 2026-08-30, 최근 7일 rolling window)
 - [group-full-user-journey-scenario.md](./group-full-user-journey-scenario.md) — 그룹 사용자의 전체 흐름(가입~이벤트 발행) 부하 측정 (완료 — 300연결에서 실패 0, 로컬 실패는 개발 서버의 한계)
 - [group-websocket-capacity-deep-dive.md](./group-websocket-capacity-deep-dive.md) — 그룹 WebSocket 캐파시티 깊이 파기 — 지금 짠 코드가 실제로 어떻게 동작하나 (미상)
@@ -196,6 +199,7 @@
 - [pool-sizing-10-20-topology-comparison.md](./pool-sizing-10-20-topology-comparison.md) — 커넥션 풀 10~20: 서버 2대와 3대 구성 비교 분석 (분석 완료 — 2026-09-04, 풀 크기는 미결정)
 - [pool-sizing-topology-isolation-design.md](./pool-sizing-topology-isolation-design.md) — 풀 사이징: 커넥션 대기 시간이 10배 넘게 차이 난 원인 찾기 (완료 — 원인은 App 컨테이너 배포, 브리지 네트워크가 그 일부)
 - [pose-json-backfill-query.md](./pose-json-backfill-query.md) — `pose_data.joint_coordinates`로 판정을 다시 검증하는 쿼리: 포트폴리오 사례로 만들 것인가, 무엇을 잴 것인가 (완료 — 측정 완료, 포트폴리오에서의 위치만 미정)
+- [push-up-repetition-counting.md](./push-up-repetition-counting.md) — 푸시업 반복 횟수 측정 (진행중 — 구현했지만 꺼 둠, 실제 영상 확인 전)
 - [r276-lock-root-cause-fix.md](./r276-lock-root-cause-fix.md) — #276 근본 해결: 재시도가 아니라 «중복 하나가 파티션 끝을 잠그는» 원인 없애기 (확정 — READ COMMITTED 적용, 자연키 PK는 비용 측정 후 미결정)
 - [redesign-from-scratch-2026-09-11.md](./redesign-from-scratch-2026-09-11.md) — 처음으로 돌아간다면: 재설계 후보 (2026-09-11) (분석 — 회고, 새 결정 없음)
 - [social-cheer-and-group-feed.md](./social-cheer-and-group-feed.md) — Decision: 친구 현황·재촉하기·모임 피드·출석 캘린더 — 레퍼런스 화면을 어디까지, 어떤 구조로 (미상)

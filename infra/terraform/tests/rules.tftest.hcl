@@ -198,26 +198,10 @@ run "rules" {
     error_message = "[규칙 9] GitHub 역할을 main 브랜치 말고도 맡을 수 있다."
   }
 
-  # 10. AI 메모리 한도 식 — 워커 3 × (708 + 106.74 × ceil(6 ÷ 3)) 올림 = 2765
+  # 10. AI 메모리 한도 기본값
   assert {
-    condition     = local.ai_mem_mib == 2765
-    error_message = "[규칙 10] 기본값의 AI 메모리 한도가 2765MiB 가 아니다."
-  }
-}
-
-# 10. 워커 몫 708 이 워커마다 들어가는지 — 나누어떨어지지 않는 값으로 본다.
-# 워커 4 × (708 + 106.74 × ceil(10 ÷ 4)=3) 올림 = 4113
-run "ai_memory_formula" {
-  command = plan
-
-  variables {
-    concurrent_sessions = 10
-    ai_worker_count     = 4
-  }
-
-  assert {
-    condition     = local.ai_mem_mib == 4113
-    error_message = "[규칙 10] AI 메모리 한도 식이 바뀌었다."
+    condition     = var.ai_mem_mib == 1024
+    error_message = "[규칙 10] 기본값의 AI 메모리 한도가 1024MiB 가 아니다."
   }
 }
 
@@ -239,7 +223,7 @@ run "reject_bad_values" {
   variables {
     data_volume_gb        = 0
     root_volume_gb        = 0
-    concurrent_sessions   = 0
+    ai_mem_mib            = 256
     ai_worker_count       = 0
     backup_retention_days = 31
     allowed_cidrs         = ["어디든"]
@@ -248,7 +232,7 @@ run "reject_bad_values" {
   expect_failures = [
     var.data_volume_gb,
     var.root_volume_gb,
-    var.concurrent_sessions,
+    var.ai_mem_mib,
     var.ai_worker_count,
     var.backup_retention_days,
     var.allowed_cidrs,

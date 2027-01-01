@@ -2,7 +2,7 @@
 
 <!-- 손으로 고치지 않는다. 설명은 data-dictionary.json 에서 고치고 `python .github/scripts/data_dictionary.py` 로 다시 만든다. -->
 
-`V67` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 42개, 컬럼 362개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
+`V70` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 44개, 컬럼 374개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
 
 ## 관계도
 
@@ -14,6 +14,8 @@ erDiagram
     users ||--o{ content_reports : "target_owner_id"
     users ||--o{ content_reports : "reporter_id"
     users ||--o{ daily_logs : "member_id"
+    users ||--o{ derived_value_changes : "member_id"
+    exercise_sessions ||--o{ derived_value_changes : "session_id"
     group_events ||--o{ event_cheers : "event_id"
     users ||--o{ event_cheers : "member_id"
     group_events ||--o{ event_reactions : "event_id"
@@ -68,6 +70,7 @@ erDiagram
 | `categories` | 공개 | exercise | 기한 없음 — 서비스 설정 값 | 관리자가 지울 때 |
 | `content_reports` | 개인 | moderation | 탈퇴까지(처리방침 3절). 기간은 [법률 확인] | 신고자나 피신고자 탈퇴 |
 | `daily_logs` | 민감 | report | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
+| `derived_value_changes` | 개인 | audit | 탈퇴·세션 삭제까지 | 탈퇴·세션 삭제 때 함께 삭제(FK CASCADE) |
 | `event_cheers` | 개인 | group | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE), 작성자 삭제 |
 | `event_reactions` | 개인 | group | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `exercise_feedback_templates` | 공개 | exercise | 기한 없음 — 서비스 설정 값 | 관리자가 지울 때 |
@@ -83,6 +86,7 @@ erDiagram
 | `health_consent_withdrawals` | 개인 | member | 다시 동의하거나 탈퇴할 때까지 | 다시 동의하면 삭제. 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `inquiries` | 개인 | inquiry | 탈퇴까지(처리방침 3절). 기간은 [법률 확인] | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `job_runs` | 내부 | jobs | 계속(1년 약 2천 행) | 지우는 작업 없음 |
+| `llm_daily_usage` | 내부 | llm | 계속(하루 1행) | 지우는 작업 없음 |
 | `member_blocks` | 개인 | moderation | 탈퇴까지(처리방침 3절) | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `member_consents` | 개인 | member | 탈퇴까지(처리방침 3절). 동의를 증명하려고 고치지 않음. 법정 보관 의무는 [법률 확인] | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `member_erasures` | 개인 | member | 40일(2026-12-17 사용자 확정). 백업 복원 뒤 다시 지우려고 남김. 기간은 [법률 확인] | ErasureReplayService(매일 04:40) |
@@ -721,6 +725,22 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 | `stage` | varchar(30) |  |  |  | 가장 멀리 간 단계(AppFunnelStage) |
 | `attempts` | int |  |  |  | 그날 이 단계까지 간 횟수 |
 
+### derived_value_changes
+
+저장해 둔 점수·세트·일지 합계를 관리자가 다시 계산해 바꾼 기록. 값 하나에 한 줄이고 고치지 않는다.
+
+| 컬럼 | 타입 | NULL | 기본값 | 키·참조 | 설명 |
+|---|---|---|---|---|---|
+| `id` | bigint |  | 자동 증가 | PK | 기본 키 |
+| `changed_at` | datetime |  |  |  | 바꾼 시각 |
+| `changed_by` | varchar(100) |  |  |  | 다시 계산한 관리자 이메일 |
+| `member_id` | bigint |  |  | 인덱스, FK → users.id | 값의 주인 |
+| `session_id` | bigint | O |  | 인덱스, FK → exercise_sessions.id | 세션 값을 바꿨을 때의 세션. NULL = 일지 |
+| `log_date` | date | O |  |  | 일지 합계를 바꿨을 때의 날짜. NULL = 세션 |
+| `field` | varchar(40) |  |  |  | 바꾼 값(avg_sync_rate, set_3, total_exercise_time 등) |
+| `before_value` | varchar(100) | O |  |  | 바꾸기 전 값. NULL = 비어 있었음. 칼로리는 늘 NULL |
+| `after_value` | varchar(100) | O |  |  | 바꾼 뒤 값. NULL = 비움. 칼로리는 늘 NULL |
+
 ### job_runs
 
 하루 한 번 도는 작업의 실행 기록. 같은 날짜를 다시 돌리면 한 줄 더 생긴다.
@@ -735,6 +755,16 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 | `finished_at` | datetime(6) | O |  |  | 끝난 시각. 도중에 죽으면 NULL |
 | `affected_count` | bigint | O |  |  | 처리하거나 찾은 건수. 실패하면 NULL |
 | `error` | varchar(100) | O |  |  | 예외 종류만. 메시지는 남기지 않는다 |
+
+### llm_daily_usage
+
+하루치 LLM 호출 수와 비용. 하루 상한을 재시작과 상관없이 지키는 데 쓴다. 회원별이 아니라 서비스 전체 합이다.
+
+| 컬럼 | 타입 | NULL | 기본값 | 키·참조 | 설명 |
+|---|---|---|---|---|---|
+| `usage_date` | date |  |  | PK | 서울 날짜. 기본 키 |
+| `calls` | int |  |  |  | 부르기 전에 올린 호출 수. 실패와 재시도도 센다 |
+| `cost_micro_usd` | bigint |  |  |  | 100만분의 1달러. 토큰 수 × 설정한 단가라 실제 청구액과 다를 수 있다 |
 
 ### outbox_events
 

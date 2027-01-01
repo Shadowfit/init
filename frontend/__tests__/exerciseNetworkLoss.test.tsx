@@ -4,6 +4,7 @@
  * 운동 «중» 의 끊김은 exerciseOffline.test.tsx 가 본다. 여기는 세션을 열고 닫는 요청이다: 답만 잃은 시작, 닿지 못한 종료,
  * «연결 끊김» 으로 멈춘 뒤 다시 시작. 카메라·라우터·서버는 가짜다.
  */
+import { pressStop } from '@/testing/pressStop';
 import React from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react-native';
 
@@ -126,7 +127,7 @@ describe('종료를 눌렀는데 연결이 끊겼을 때', () => {
     jest.useFakeTimers();
     await startWorkout();
     svc.endSession.mockRejectedValueOnce(noAnswer()).mockResolvedValue({});
-    await fireEvent.press(screen.getByLabelText('운동 종료'));
+    await pressStop(mockAlert);
     await run(5000);
 
     expect(svc.endSession).toHaveBeenCalledTimes(2);
@@ -141,7 +142,7 @@ describe('종료를 눌렀는데 연결이 끊겼을 때', () => {
     mockOffline = true;
     await view.rerender(<ExerciseScreen />);
     svc.endSession.mockRejectedValue(noAnswer());
-    await fireEvent.press(screen.getByLabelText('운동 종료'));
+    await pressStop(mockAlert);
     await advance(40_000);
     expect(screen.getByText('운동 종료를 기다리고 있어요')).toBeTruthy();
     expect(svc.endSession).toHaveBeenCalledTimes(1); // 끊긴 줄 알면서 계속 보내지 않는다
@@ -160,7 +161,7 @@ describe('종료를 눌렀는데 연결이 끊겼을 때', () => {
     jest.useFakeTimers();
     const view = await startWorkout();
     svc.endSession.mockRejectedValue(noAnswer());
-    await fireEvent.press(screen.getByLabelText('운동 종료'));
+    await pressStop(mockAlert);
     await view.unmount();
 
     svc.getActiveSession.mockResolvedValue(ACTIVE);
@@ -180,7 +181,7 @@ describe('종료를 눌렀는데 연결이 끊겼을 때', () => {
     jest.useFakeTimers();
     await startWorkout();
     svc.endSession.mockRejectedValue({ response: { status: 404, data: { message: '진행 중인 운동 세션을 찾을 수 없습니다.' } } });
-    await fireEvent.press(screen.getByLabelText('운동 종료'));
+    await pressStop(mockAlert);
     await advance(30_000);
     expect(svc.endSession).toHaveBeenCalledTimes(1);
     expect(mockAlert).not.toHaveBeenCalled(); // 닫아야 하는 알림창이 아니라 화면 안에 알린다(#1494)
@@ -196,7 +197,7 @@ describe('종료를 기다리는 사이 토큰이 만료됐을 때', () => {
     useAuthStore.setState({ isAuthenticated: true });
     await startWorkout();
     svc.endSession.mockRejectedValueOnce({ response: { status: 401 } }).mockRejectedValueOnce({ response: { status: 401 } });
-    await fireEvent.press(screen.getByLabelText('운동 종료'));
+    await pressStop(mockAlert);
     await run(6000);
     expect(mockAlert).not.toHaveBeenCalled();
     expect(notice()).toBeNull();
@@ -296,7 +297,7 @@ describe('이어하는 중에 «운동 시작» 을 눌렀을 때', () => {
     mockDetectFrames.mockClear();
     await run(1000);
     expect(mockDetectFrames).toHaveBeenCalled(); // 세션 번호가 지워졌으면 화면만 «운동 중» 이고 아무것도 안 나간다
-    await fireEvent.press(screen.getByLabelText('운동 종료'));
+    await pressStop(mockAlert);
     await advance(100);
     expect(svc.endSession).toHaveBeenCalledWith(7);
   });
@@ -307,7 +308,7 @@ describe('못 알린 종료가 뒤에서 닿았을 때', () => {
     jest.useFakeTimers();
     await startWorkout();
     svc.endSession.mockRejectedValueOnce(noAnswer()).mockResolvedValue({});
-    await fireEvent.press(screen.getByLabelText('운동 종료'));
+    await pressStop(mockAlert);
     const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
     await run(5000);
     expect(invalidate).toHaveBeenCalledTimes(1);

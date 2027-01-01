@@ -32,7 +32,7 @@
 
 ## 같이 바뀌는 곳
 
-- 1단계: `HealthDataCipher`, `HealthDataEncryptionBackfill`(기동할 때마다 평문과 암호문을 맞춤), `Member`, `V67`
+- 1단계: `HealthDataCipher`, `HealthDataEncryptionBackfill`(기동할 때마다 평문과 암호문을 맞춤), `Member`, `V70`
 - 2단계로 넘어가기 전: 운영 로그에서 채우기 실패·복호화 경고가 없고, 암호문 열이 빈 행이 없는지 확인합니다
 - `application.yml`, `docker-compose.yml`·`docker-compose.prod.yml`, `.env.example`, 배포의 SSM 값
 - 3단계에서 고칠 곳(`users` 에 SQL 로 직접 넣고 읽음): `scripts/demo-seed/`, `HealthConsentWithdrawalRaceTest`
