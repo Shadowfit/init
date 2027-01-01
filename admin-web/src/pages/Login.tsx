@@ -30,7 +30,7 @@ export default function Login() {
         <div className="brand" style={{ padding: 0 }}>
           <div className="brand-mark">{Icon.mark()}</div>
           <div>
-            <div className="brand-name">ShadowFit</div>
+            <div className="brand-name">Shadowpose</div>
             <div className="brand-sub">Admin Console</div>
           </div>
         </div>
@@ -49,7 +49,7 @@ export default function Login() {
         <form className="auth-card" onSubmit={submit}>
           <div>
             <h2>관리자 로그인</h2>
-            <p className="cell-sub" style={{ margin: '6px 0 0' }}>관리자 권한이 있는 ShadowFit 계정으로 로그인합니다.</p>
+            <p className="cell-sub" style={{ margin: '6px 0 0' }}>관리자 권한이 있는 Shadowpose 계정으로 로그인합니다.</p>
           </div>
           {error && <div className="alert alert-danger">{error}</div>}
           <label className="field">

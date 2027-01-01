@@ -213,6 +213,17 @@ def backend_extra_panels() -> list[dict]:
             ('sum(rate(mysql_global_status_commands_total{command="rollback"}[1m]))', "rollback"),
         ], unit="ops", w=12,
             desc="명시적 COMMIT·ROLLBACK 만 센다 — autocommit 으로 혼자 도는 문장은 안 오른다(확인: insert·update·delete 각 1건에 commit 0). Spring 트랜잭션은 JDBC commit() 으로 끝나 여기 잡힌다."),
+        ts("LLM 비용 (최근 24시간, 달러)", [
+            (f"sum by (provider, use) (increase(shadowfit_llm_cost_usd_total{{{APP}}}[24h]))", "{{provider}} {{use}}"),
+        ], unit="currencyUSD",
+            desc="토큰 수 × application.yml 의 단가다 — 실제 청구액이 아니다. 하루 상한은 llm.budget.daily-cost-micro-usd(#1680)."),
+        ts("LLM 호출 결과 (최근 1시간)", [
+            (f"sum by (provider, outcome) (increase(shadowfit_llm_call_total{{{APP}}}[1h]))", "{{provider}} {{outcome}}"),
+        ], desc="budget 은 하루 상한에 닿아 부르지 않은 것이다. transport-error 는 다시 시도하고 rejected 는 템플릿으로 내려간다."),
+        ts("LLM 응답 시간 (제공자별)", [
+            (f'shadowfit_llm_latency_seconds{{{APP}, quantile="0.5"}}', "{{provider}} p50"),
+            (f'shadowfit_llm_latency_seconds{{{APP}, quantile="0.95"}}', "{{provider}} p95"),
+        ], unit="s"),
     ]
 
 
