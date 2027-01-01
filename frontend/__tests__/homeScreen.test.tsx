@@ -99,6 +99,14 @@ it('섹션을 모두 그린다', async () => {
   expect(screen.getByText('운동 촬영 가이드')).toBeTruthy();
 });
 
+it('그날 목록은 서버가 준 종목 기준으로 말한다(#1549)', async () => {
+  const session = { ...DAILY.sessions[0], syncRate: 72, syncGoodThreshold: 70, syncWarnThreshold: 50 };
+  mockGetDaily.mockResolvedValue({ data: { ...DAILY, sessions: [session] } });
+  await render(<HomeScreen />);
+
+  await waitFor(() => expect(screen.getByLabelText('싱크로율 72%, 좋아요')).toBeTruthy()); // 기본 기준이면 «조금 더»
+});
+
 it('커뮤니티를 끄면 친구 현황·알림 종을 그리지 않고 서버에도 묻지 않는다', async () => {
   mockCommunity.on = false;
   const { friendService } = require('@/services/friendService');

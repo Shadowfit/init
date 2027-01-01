@@ -3709,7 +3709,11 @@ export interface components {
             sessionId: number;
             setSummary: string;
             /** Format: double */
+            syncGoodThreshold: number;
+            /** Format: double */
             syncRate: number;
+            /** Format: double */
+            syncWarnThreshold: number;
         };
         ExerciseSyncRateDto: {
             /** Format: int64 */
