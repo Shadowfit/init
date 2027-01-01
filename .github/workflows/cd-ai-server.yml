@@ -21,13 +21,38 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # 머지 큐가 바로 이 커밋을 이미 시험했으면 같은 시험을 또 돌리지 않는다 (#1569).
+  # 큐는 시험한 커밋을 그대로 main 에 올려 SHA 가 같다. 기록이 없거나, 조회가 안 되거나, 손으로 돌린 실행이면 아래에서 시험한다.
+  tested:
+    name: 머지 큐에서 시험했나
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      passed: ${{ steps.check.outputs.passed }}
+    steps:
+      - id: check
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ai-server-test.yml/runs?head_sha=$GITHUB_SHA&event=workflow_dispatch&per_page=20" \
+            --jq '[.workflow_runs[] | select(.head_branch | startswith("gh-readonly-queue/main/"))] | sort_by(.run_started_at) | last | .conclusion // ""') || last=""
+          echo "머지 큐의 시험 결과: ${last:-없음}" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$last" = success ]; then echo "passed=true" >> "$GITHUB_OUTPUT"; fi
+
   test:
     name: 테스트 게이트
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.passed != 'true' }}
     uses: ./.github/workflows/ai-server-test.yml
 
   build-and-push:
     name: 이미지 빌드·푸시
-    needs: test
+    needs: [tested, test]
+    # 시험이 통과했거나, 머지 큐에서 통과해 건너뛴 때만 이미지를 만든다
+    if: ${{ !cancelled() && (needs.test.result == 'success' || (needs.test.result == 'skipped' && needs.tested.outputs.passed == 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 

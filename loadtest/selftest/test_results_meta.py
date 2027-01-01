@@ -36,6 +36,10 @@ class Meta(unittest.TestCase):
         added = [*text, "loadtest/results/c/run-meta.json", "loadtest/results/c/x.txt", "loadtest/results/d.txt", "docs/x.md"]
         self.assertEqual([n for n, _ in r.unrecorded(added, lambda p: text.get(p, ""))], ["b", "d.txt"])
 
+    def test_too_big(self):
+        sizes = {"a.json": 1_000_001, "b.json": 1_000_000, "c.json.gz": 9_000_000}
+        self.assertEqual(r.too_big(sizes, sizes.get), [("a.json", 1_000_001)])
+
     def test_write(self):
         with tempfile.TemporaryDirectory() as d:
             r.write(Path(d) / "x", "메모")
