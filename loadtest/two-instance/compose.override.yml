@@ -16,6 +16,6 @@ services:
       - ./backend/data/reference-videos:/data/reference-videos
     depends_on:
       shadowfit-backend:
-        condition: service_healthy
+        condition: service_started
     networks:
       - shadowfit-net
