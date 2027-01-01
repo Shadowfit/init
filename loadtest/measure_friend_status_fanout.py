@@ -3,8 +3,8 @@
 설계: docs/decisions/friend-status-streak-fanout-experiment-design.md (§1~§6).
 
 무엇을 재나
-    요청 하나 = 고정 쿼리 4 + 멤버당 streak 커서 쿼리 1 (후보 a, 현재 구현)
-                 vs 고정 쿼리 4 + LATERAL 한 방 (후보 b, ATTENDANCE_STREAK_STRATEGY=batch)
+    요청 하나 = 고정 쿼리 4 + 멤버당 streak 커서 쿼리 1 (후보 a, per-member)
+                 vs 고정 쿼리 4 + 전원을 31일 기간으로 한 번 (batch, 2027-01-01 부터 기본값. 그 전 batch 는 LATERAL 이었다)
     N ∈ {1, 5, 12, 30, 100} 스윕으로 기울기(ms/멤버)를 재고, a−b 델타의 교차점 N 을 찾는다.
 
 판 구조 (§4, 후보 전환 방식만 설계 문서와 다르다 — 아래 «🔴 조정»)
@@ -253,11 +253,11 @@ def capture_explain(out_dir, groups):
     before = f"{date.today() + timedelta(days=1):%Y-%m-%d} 00:00:00"
     single = (f"SELECT start_time FROM exercise_sessions WHERE member_id = {ids[0]} AND status = 'COMPLETED' "
               f"AND start_time < '{before}' ORDER BY start_time DESC LIMIT {31}")
-    lateral = (f"SELECT m.member_id, s.start_time FROM (SELECT id AS member_id FROM users WHERE id IN ({','.join(ids)})) m "
-               f"JOIN LATERAL (SELECT start_time FROM exercise_sessions WHERE member_id = m.member_id AND status = 'COMPLETED' "
-               f"AND start_time < '{before}' ORDER BY start_time DESC LIMIT 31) s ORDER BY m.member_id, s.start_time DESC")
+    batch = (f"SELECT member_id, start_time FROM exercise_sessions WHERE member_id IN ({','.join(ids)}) AND status = 'COMPLETED' "
+             f"AND start_time >= '{date.today() - timedelta(days=30):%Y-%m-%d} 00:00:00' AND start_time < '{before}' "
+             f"AND (total_reps > 0 OR avg_sync_rate IS NOT NULL)")
     parts = []
-    for label, sql in (("per-member (회원 1명)", single), (f"batch LATERAL (N={n})", lateral)):
+    for label, sql in (("per-member (회원 1명)", single), (f"batch (N={n})", batch)):
         parts.append("## " + label + '\n\n' + sql + '\n\n')
         for fmt in ("TREE", "TRADITIONAL"):
             try:
@@ -517,10 +517,10 @@ def main():
     write_readme(out_dir, args, summary, meta)
     print(f"[rig] 끝 — {out_dir / 'README.md'}")
 
-    # 기본 전략으로 되돌려 둔다 — 다음 사람이 batch 로 뜬 백엔드를 모르고 쓰지 않게.
-    if not args.no_restart and last_strategy != "per-member":
-        print("[rig] 백엔드를 per-member 로 되돌린다")
-        restart_backend("per-member")
+    # 기본 전략으로 되돌려 둔다 — 다음 사람이 per-member 로 뜬 백엔드를 모르고 쓰지 않게.
+    if not args.no_restart and last_strategy != "batch":
+        print("[rig] 백엔드를 batch 로 되돌린다")
+        restart_backend("batch")
 
 
 if __name__ == "__main__":
