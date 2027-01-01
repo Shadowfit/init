@@ -1,0 +1,2 @@
+# 먼저 걸린 한도 하나만 바꾼다. 512 는 Claude 선택(사용자 미확정)
+services: {edge: {mem_limit: 512m}}
