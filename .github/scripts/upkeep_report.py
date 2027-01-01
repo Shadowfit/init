@@ -40,7 +40,7 @@ SOURCES = [
     ("React Native", "react-native", "frontend/package.json", r'"react-native":\s*"[~^]?(\d+\.\d+)'),
     ("MySQL", "mysql", "docker-compose.prod.yml", r"image:\s*mysql:(\d+\.\d+)"),
     ("nginx", "nginx", "docker-compose.prod.yml", r"image:\s*nginx:(\d+\.\d+)"),
-    ("Caddy", "caddy", "docker-compose.prod.yml", r"image:\s*caddy:(\d+)"),
+    ("Caddy (admin-web)", "caddy", "admin-web/Dockerfile", r"^FROM caddy:(\d+)"),
 ]
 
 OPEN = re.compile(r"미확정|미결정|결정 전|결정 안|후보|분석/추천|분석·추천|제안|보류|진행 중|검토")

@@ -10,7 +10,7 @@ import sys
 
 import analyze
 
-CONTAINERS = ["shadowfit-backend", "shadowfit-ai", "shadowfit-ai-nginx", "shadowfit-mysql"]
+CONTAINERS = ["shadowfit-backend", "shadowfit-ai", "shadowfit-mysql", "shadowfit-edge"]
 
 
 def docker_logs(name: str, minutes: int, tail: int) -> list[str]:

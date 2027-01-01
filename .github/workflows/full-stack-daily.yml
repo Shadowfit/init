@@ -18,7 +18,7 @@ on:
       - '.github/workflows/full-stack-daily.yml'
       - '.github/scripts/full_stack_check.sh'
       - '.github/scripts/edge_limit_check.sh'
-      - 'infra/edge/Caddyfile'
+      - 'infra/edge/nginx/**'
       - '.github/scripts/contract_fuzz.sh'
       - '.github/scripts/schemathesis.toml'
       - '.github/scripts/stack_logs.py'

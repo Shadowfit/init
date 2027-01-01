@@ -7,7 +7,7 @@
     maintenance.py show
     maintenance.py end
 
-파일 하나(service-status.json)를 쓰고 지운다. 앞단(Caddy)이 그대로 내보내므로 백엔드와 DB 가 꺼져 있어도 앱이 읽는다.
+파일 하나(service-status.json)를 쓰고 지운다. 앞단(edge)이 그대로 내보내므로 백엔드와 DB 가 꺼져 있어도 앱이 읽는다.
 같은 파일을 백엔드(시작 30분 전부터 새 운동을 막음)와 알람 전달 Lambda(점검 중에는 소리 없이 보냄)도 읽는다.
 끝나는 시각이 지나면 둘은 파일이 남아 있어도 평소대로 돌아간다.
 """

@@ -44,7 +44,7 @@ sudo bash "$(ls -1dt /opt/shadowfit/releases/*/ | head -1)infra/host/standard/ch
 
 | ID | 권하는 것 | 이유 |
 |---|---|---|
-| R2 | 모든 컨테이너에 메모리 상한 | 한 컨테이너가 옆을 굶기지 않게. 지금 `docker-compose.prod.yml` 의 `mysql`·`ai-nginx` 에는 없다 |
+| R2 | 모든 컨테이너에 메모리 상한 | 한 컨테이너가 옆을 굶기지 않게. 지금 `docker-compose.prod.yml` 의 `mysql` 에는 없다 |
 | S1 | sshd 를 돌리지 않는다 | 접속은 SSM 만 쓴다 |
 | N1 | 컨테이너는 compose 프로젝트 `shadowfit` 으로만 | 손으로 띄운 것이 남지 않게 |
 

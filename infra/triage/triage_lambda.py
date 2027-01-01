@@ -13,7 +13,7 @@ import alert_forwarder as fw
 import analyze
 import recent_changes
 
-CONTAINERS = ["shadowfit-backend", "shadowfit-ai", "shadowfit-ai-nginx", "shadowfit-mysql", "shadowfit-edge"]
+CONTAINERS = ["shadowfit-backend", "shadowfit-ai", "shadowfit-mysql", "shadowfit-edge"]
 WINDOW = timedelta(minutes=15)
 PER_CONTAINER = 60
 MAX_PAGES = 20

@@ -189,3 +189,6 @@ contract-report/
 .schemathesis/
 # 앱 커버리지(§6-5)
 frontend/coverage/
+
+# 시험용 인증 기관의 키·설정 (infra/edge/admin-check/run.sh 가 만들고 지운다)
+infra/edge/admin-check/.pebble/

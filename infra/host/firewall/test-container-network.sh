@@ -56,7 +56,7 @@ sed -n 's/.*\${\([A-Z_0-9]*\):?.*/\1/p' docker-compose.prod.yml | sort -u | sed 
 sed -i 's/^\(.*_MEM_LIMIT\)=x/\1=32m/; s/^\(.*_CPU_LIMIT\)=x/\1=1/; s#^\(.*_HOST_DIR\)=x#\1=/tmp/files#' .env
 {
   echo "services:"
-  for s in mysql shadowfit-backend shadowfit-backend-surge shadowfit-ai ai-nginx admin-web edge; do
+  for s in mysql shadowfit-backend shadowfit-backend-surge shadowfit-ai admin-web edge; do
     printf '  %s:\n    image: imds-test-box\n    entrypoint: ["sleep", "600"]\n    command: !reset []\n    init: true\n' "$s"
     printf '    volumes: !reset []\n    logging: !override {driver: json-file}\n    healthcheck: !override {test: ["CMD", "true"], interval: 1s}\n'
   done
@@ -65,7 +65,7 @@ dc() { docker compose -p shadowfit --profile surge --profile admin -f docker-com
 dc up -d >/var/log/up.log 2>&1 || { cat /var/log/up.log; exit 1; }
 
 get() { docker exec "$1" wget -qO- -T 2 http://169.254.169.254/ 2>/dev/null || echo 막힘; }
-OTHERS="shadowfit-mysql shadowfit-ai shadowfit-ai-nginx shadowfit-admin-web shadowfit-edge"
+OTHERS="shadowfit-mysql shadowfit-ai shadowfit-admin-web shadowfit-edge"
 expect_guarded() {
   local c
   for c in $OTHERS; do check "$1: $c 는 못 받는다" "$(get "$c")" 막힘; done
@@ -84,22 +84,22 @@ reach() {
 allowed() { # 붙어 있어야 하는 짝. 나머지는 모두 막혀야 한다.
   case " $1 $2 " in
     *" shadowfit-backend "*|*" shadowfit-backend-surge "*) echo 닿음 ;;
-    " shadowfit-ai shadowfit-ai-nginx "|" shadowfit-ai-nginx shadowfit-ai ") echo 닿음 ;;
+    " shadowfit-ai shadowfit-edge "|" shadowfit-edge shadowfit-ai ") echo 닿음 ;;
     *mysql*|*" shadowfit-ai "*) echo 막힘 ;;
-    *) echo 닿음 ;;   # edge · ai-nginx · admin-web 은 front 를 같이 쓴다
+    *) echo 닿음 ;;   # edge · admin-web 은 front 를 같이 쓴다
   esac
 }
 ALL="$OTHERS shadowfit-backend shadowfit-backend-surge"
 for a in $ALL; do for b in $ALL; do [ "$a" = "$b" ] || check "$a → $b" "$(reach "$a" "$b")" "$(allowed "$a" "$b")"; done; done
-# 실제로 쓰는 이름이 풀리는가 (compose·Caddyfile·nginx 설정에 적힌 이름)
-for p in "edge shadowfit-backend" "edge ai-nginx" "edge admin-web" "admin-web shadowfit-backend" "ai-nginx shadowfit-ai" \
+# 실제로 쓰는 이름이 풀리는가 (compose·앞단 설정에 적힌 이름)
+for p in "edge shadowfit-backend" "edge shadowfit-ai" "edge admin-web" "admin-web shadowfit-backend" \
          "ai shadowfit-backend" "backend shadowfit-ai" "backend shadowfit-mysql"; do
   set -- $p
   check "이름: $1 에서 $2" "$(docker exec "shadowfit-$1" getent hosts "$2" >/dev/null && echo ok)" ok
 done
 
 echo "── 규칙 없음 (문제 재현) — 바깥 길이 있는 컨테이너는 받고, internal 에만 붙은 MySQL·AI 는 못 받는다"
-for c in shadowfit-ai-nginx shadowfit-admin-web shadowfit-edge; do check "없음: $c 도 받는다" "$(get "$c")" FAKE-CREDENTIALS; done
+for c in shadowfit-admin-web shadowfit-edge; do check "없음: $c 도 받는다" "$(get "$c")" FAKE-CREDENTIALS; done
 for c in shadowfit-mysql shadowfit-ai; do check "없음: $c 는 바깥에 못 나간다" "$(get "$c")" 막힘; done
 bash $GUARD status >/dev/null 2>&1; check "규칙이 없으면 status 가 실패한다" "$([ $? -ne 0 ] && echo 실패)" 실패
 

@@ -5,7 +5,7 @@
 #   1. 사용 흐름: 가입 → 세션 → 실촬영 좌표 → 반복 판정 → 리포트 → 탈퇴 (infra/host/smoke/smoke_user_flow.py)
 #   2. AI 워커 하나를 SIGKILL → 컨테이너는 그대로(RestartCount 불변) 그 워커만 되살아난다 (entrypoint.sh, D5)
 #   3. 한 출발지(공인 주소)에서 몰아치면 429, 사설 주소는 면제 (nginx-ai/default.conf)
-#      실제 앞단(Caddy)을 거쳐도 같은지는 edge_limit_check.sh 가 본다
+#      운영 앞단(infra/edge/nginx)에서도 같은지는 edge_limit_check.sh 가 본다
 #   4. 1 을 다시 — 죽였다 살린 뒤에도 운동을 할 수 있다
 #
 # 환경: SPRING_URL·AI_URL, compose 는 COMPOSE_FILE·COMPOSE_PROJECT_NAME 을 그대로 따른다.
@@ -67,7 +67,7 @@ PYEOF
   if [ "$(restarts)" = "$before" ]; then ok "컨테이너는 그대로(다른 워커의 세션이 산다)"; else bad "컨테이너가 다시 떴다: $before → $(restarts)"; fi
 fi
 
-# 앞단(Caddy)이 붙이는 X-Forwarded-For 를 흉내 낸다. 203.0.113.0/24 는 문서용 공인 대역이다.
+# 앞에 프록시가 있을 때처럼 X-Forwarded-For 를 붙여 본다. 203.0.113.0/24 는 문서용 공인 대역이다.
 burst() { # 주소 → «200 개수 429 개수» (tr: Windows 파이썬의 줄 끝 CR 을 뗀다)
   "$PY" - "$AI_URL/health" "$1" <<'PYEOF' | tr -d '\r'
 import http.client, sys, threading
@@ -92,8 +92,8 @@ if [ "$pass" -ge 200 ] && [ "$limited" -gt 0 ]; then ok "공인 주소 2000번 �
 read -r pass limited < <(burst 10.0.0.9)
 if [ "$pass" = 2000 ]; then ok "사설 주소는 면제"; else bad "사설 주소가 막혔다 — 통과 $pass, 429 $limited"; fi
 
-if bash .github/scripts/edge_limit_check.sh "$(docker compose ps -q ai-nginx)" "$(docker inspect -f '{{.Image}}' "$(docker compose ps -q shadowfit-ai)")"; then
-  ok "앞단을 거쳐도 요청 제한이 걸린다"; else bad "앞단을 거치면 요청 제한이 다르게 동작한다"; fi
+if bash .github/scripts/edge_limit_check.sh "$(docker compose ps -q shadowfit-ai)" "$(docker inspect -f '{{.Image}}' "$(docker compose ps -q shadowfit-ai)")"; then
+  ok "운영 앞단에서도 요청 제한이 걸린다"; else bad "운영 앞단에서는 요청 제한이 다르게 동작한다"; fi
 
 flow "워커를 죽였다 살린 뒤"
 exit $FAIL

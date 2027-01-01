@@ -9,13 +9,13 @@
   2. 필수 변수를 **하나씩 빼면 그 변수 이름을 말하며 실패한다** — 「필수」 가드가 그대로 살아 있는가. 가드가 사라지면
      운영에서 시크릿이 빈 값으로 뜬다(JWT_SECRET 폴백이 그 사고의 모양이다).
   3. 호스트에 게시되는 포트가 허용 목록과 정확히 같다. 3306(MySQL)·9090(관리 포트)·AI gRPC 가 열리면 실패한다.
-     인터넷 쪽(0.0.0.0)은 edge(Caddy)의 80·443 뿐이고, 8080·8000 은 127.0.0.1 에만 게시돼야 한다(문서 38 C2).
+     인터넷 쪽(0.0.0.0)은 edge 의 80·443 뿐이고, 8080·8000 은 127.0.0.1 에만 게시돼야 한다(문서 38 C2).
   4. 백엔드의 AI_CHANNEL_POOL_SIZE 가 AI 의 AI_WORKER_COUNT 와 같은 값이다(#552 — 어긋나면 세션이 엉뚱한 워커로 간다).
   5. 백엔드·AI 에 메모리·CPU 상한이 실제로 걸린다.
   7. 관리자 웹(admin 프로파일)을 켜도 게시 포트가 루프백(127.0.0.1)에만 열린다 — TLS 없는 관리자 화면이 인터넷에 안 나가게.
   8. 백엔드가 파일을 쓰는 경로(BACKEND_WRITE_DIRS)가 모두 볼륨 안에 있다. 컨테이너 안에 쓰면 재배포 때 지워진다 —
      피드 사진이 실제로 그랬다(decisions/automation-and-data-pipeline-candidates.md §2-1).
-  9. 남이 만든 이미지(mysql·nginx·caddy)는 정확한 버전 + 다이제스트로 고정돼 있다(§4-5) — 태그만 두면 배포의 pull 마다 최신이 뜬다.
+  9. 남이 만든 이미지(mysql·nginx)는 정확한 버전 + 다이제스트로 고정돼 있다(§4-5) — 태그만 두면 배포의 pull 마다 최신이 뜬다.
   10. MySQL 버전이 운영 compose · dev compose · Testcontainers(MySqlContainerSupport) 에서 같다.
   11. 백엔드·MySQL 의 stop_grace_period 가 Spring 의 웹 종료 대기(기본 30초)보다 길다 — 짧으면 종료 도중 SIGKILL 된다.
   12. 모든 서비스가 리눅스 권한을 전부 빼고(cap_drop: ALL) ALLOWED_CAPS 에 적은 것만 되돌린다. no-new-privileges 와 읽기 전용 파일 시스템도 본다.
@@ -45,7 +45,7 @@ ALLOWED_PUBLISHED = {
     ("edge", 80, True),
     ("edge", 443, True),
     ("shadowfit-backend", 8080, False),
-    ("ai-nginx", 8000, False),
+    ("edge", 8000, False),
 }
 # 어떤 서비스에서도 게시되면 안 되는 포트와 그 이유 — 위 허용 목록과 별개로 이유를 말해 주려고 둔다.
 NEVER_PUBLISHED = {
@@ -83,18 +83,17 @@ BACKEND_WRITE_DIRS = {
 # 여기에 없는 서비스는 권한 0개여야 한다. 늘리려면 왜 필요한지 확인하고 여기도 같이 고친다.
 ALLOWED_CAPS = {
     "mysql": {"CHOWN", "DAC_OVERRIDE", "SETGID", "SETUID"},
-    "ai-nginx": {"CHOWN", "SETGID", "SETUID"},
+    "edge": {"CHOWN", "DAC_READ_SEARCH", "SETGID", "SETUID"},
 }
 # 파일 시스템을 읽기 전용으로 못 거는 서비스. 이유는 docker-compose.prod.yml 의 각 서비스 주석.
 WRITABLE_ROOTFS = {"mysql"}
 
-# 서비스가 붙는 네트워크. 외부 요청을 받는 쪽(edge·ai-nginx·admin-web)이 internal-db 에 붙으면 나눈 의미가 없다(docs/19-deployment.md §6.2).
+# 서비스가 붙는 네트워크. 외부 요청을 받는 쪽(edge·admin-web)이 internal-db 에 붙으면 나눈 의미가 없다(docs/19-deployment.md §6.2).
 # aws-api 는 백엔드만 — 붙은 컨테이너는 호스트의 AWS 역할로 운영 비밀값을 읽을 수 있다(infra/host/firewall/imds-guard.sh).
 _BACKEND_NETWORKS = {"front", "internal-ai", "internal-db", "aws-api"}
 ALLOWED_NETWORKS = {
-    "edge": {"front"},
+    "edge": {"front", "internal-ai"},
     "admin-web": {"front"},
-    "ai-nginx": {"front", "internal-ai"},
     "shadowfit-ai": {"internal-ai"},
     "shadowfit-backend": _BACKEND_NETWORKS,
     "shadowfit-backend-surge": _BACKEND_NETWORKS,
@@ -492,7 +491,7 @@ def image_lines(path):
 
 
 def check_pinned_images():
-    """9. 남이 만든 이미지(mysql·nginx·caddy)는 정확한 버전 + 다이제스트로 고정돼 있다(§4-5).
+    """9. 남이 만든 이미지(mysql·nginx)는 정확한 버전 + 다이제스트로 고정돼 있다(§4-5).
     태그(8.0)만 두면 deploy.sh 의 `pull` 마다 그 시점의 최신이 떠서, 언제 무엇이 바뀌었는지 기록이 남지 않는다."""
     print("\n9. 외부 이미지는 정확한 버전 + 다이제스트로 고정")
     for no, image in image_lines(COMPOSE):

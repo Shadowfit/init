@@ -44,7 +44,7 @@ class CheckTest(unittest.TestCase):
                 raise ssl.SSLCertVerificationError("expired")
             return TODAY + timedelta(days=ends[host])
         due, unknown = ec.check([row("인증서", "자동")], TODAY, "x.dev", read)
-        self.assertEqual([("인증서 ai", 14)], [(d[0], d[3]) for d in due])   # 40일 남은 것은 Caddy 가 갱신할 몫
+        self.assertEqual([("인증서 ai", 14)], [(d[0], d[3]) for d in due])   # 40일 남은 것은 앞단이 갱신할 몫
         self.assertEqual(["인증서 admin"], [u[0] for u in unknown])
         self.assertEqual(([], []), ec.check([row("인증서", "자동")], TODAY, "", read))   # 서버를 끈 동안
 

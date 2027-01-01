@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""배포가 MySQL·ai-nginx·edge 를 이유 없이 다시 만들었는지 본다 (#1594). deploy.sh 의 rollout 이 부른다.
+"""배포가 MySQL·edge 를 이유 없이 다시 만들었는지 본다 (#1594). deploy.sh 의 rollout 이 부른다.
 
     recreated.py save <파일>      # 컨테이너를 바꾸기 전
     recreated.py compare <파일>   # 바꾼 뒤. 다시 만들어진 것이 있으면 한 줄씩 찍는다
@@ -17,7 +17,7 @@ import os
 import subprocess
 import sys
 
-CONTAINERS = ("shadowfit-mysql", "shadowfit-ai-nginx", "shadowfit-edge")
+CONTAINERS = ("shadowfit-mysql", "shadowfit-edge")
 # 이 아래 폴더는 배포가 깔아 둔 설정이라 내용을 비교한다. 그 밖의 폴더는 데이터라 읽지 않고 경로만 본다.
 DEPLOYED = "/opt/shadowfit/"
 
