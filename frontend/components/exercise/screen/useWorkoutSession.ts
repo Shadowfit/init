@@ -13,7 +13,7 @@ import { motionRecorder } from '@/lib/motion/recorder';
 import { DEFAULT_SYNC_THRESHOLDS, syncThresholdsFrom, type SyncThresholds } from '@/constants/sync';
 import { setPlanFrom, type SetPlan } from '@/utils/workoutSets';
 import type { FeedbackTemplate } from '@/types/feedback';
-import { exerciseTypeOf } from './exerciseType';
+import { exerciseTypeOf, loadExerciseCatalog } from './exerciseType';
 import type { LiveAnalysisActions } from './useLiveAnalysis';
 import type { WorkoutNotice } from '@/components/exercise/WorkoutNoticeCard';
 import { ensureHealthNoticeAcknowledged } from '@/lib/healthNotice';
@@ -138,6 +138,15 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
 
       // 앱이 분석하지 않는 종목의 세션(E7) — 이어받으면 엉뚱하게 채점되거나 AI 가 거절한다. 그렇다고 두면
       // 새 운동 시작이 «이미 진행 중인 운동 세션» (409)으로 막혀, 서버 타임아웃(10분)까지 아무것도 못 한다.
+      if (exerciseTypeOf(active.data.exerciseId) == null) {
+        // 푸시업은 목록을 받아야 안다. 목록을 못 받았으면 «분석하지 않는 종목» 이라고 단정하지 않는다.
+        try {
+          await loadExerciseCatalog();
+        } catch {
+          tellStartFailed();
+          return;
+        }
+      }
       if (exerciseTypeOf(active.data.exerciseId) == null) {
         const staleId = active.data.sessionId;
         Alert.alert(

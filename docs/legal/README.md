@@ -23,6 +23,8 @@
 | [법 조문 대조](./law-check.md) | 현행 조문과 초안의 차이, 의견, 전문가에게 물을 질문 7개 | — |
 | [이용약관](./terms-of-service.md) | 서비스 이용 조건. 제6조는 커뮤니티 이용 규칙 | `TERMS`, `COMMUNITY` |
 
+게시 주소(`EXPO_PUBLIC_TERMS_URL`·`EXPO_PUBLIC_PRIVACY_URL`)가 없는 빌드는 약관과 처리방침 **초안을 «검토 전 초안» 표시와 함께 앱 안에서** 보여 줍니다(2026-12-30 사용자 결정). 인용 블록(`>`)은 앱에 싣지 않습니다. 문서를 고치면 `frontend` 에서 `node scripts/gen-legal.cjs` 를 다시 돌립니다.
+
 ## 문서 버전과 동의 기록
 
 - 문서 버전은 `application.yml`의 `consent.version.terms`, `privacy`, `health-info`, `community`, `usage-analytics`에 있습니다. 지금은 모두 `v1`입니다.

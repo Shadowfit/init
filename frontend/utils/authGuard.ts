@@ -22,6 +22,8 @@ export type AuthRouteInput = {
 
 export function decideAuthRoute(i: AuthRouteInput): Href | null {
   if (i.isLoading) return null;
+  // 약관 초안은 가입 전·재동의 전에도 읽을 수 있어야 한다.
+  if (i.firstSegment === 'legal') return null;
 
   const inAuth = i.firstSegment === '(auth)';
   const inOnboarding = i.firstSegment === '(onboarding)';

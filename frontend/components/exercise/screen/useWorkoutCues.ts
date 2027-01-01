@@ -13,6 +13,7 @@ import type { SpeechLevel } from '@/utils/speechQueue';
 import { FEEDBACK_TYPE_LABEL, type FeedbackTemplate } from '@/types/feedback';
 import type { ReadinessTone } from '@/components/exercise/ReadinessBanner';
 import type { SyncThresholds } from '@/constants/sync';
+import type { ExerciseKind } from './exerciseType';
 import { positionOf, setEndSpeech, type SetPlan } from '@/utils/workoutSets';
 
 /** 횟수를 세지 못하게 된 이유와 그때 하는 말(#1499, 2026-12-30 사용자 결정). 문장은 Claude 선택(사용자 미확정). */
@@ -28,7 +29,7 @@ const OUTAGE_SPEAK_AFTER_MS = 2000;
 
 type Args = {
   isRecording: boolean;
-  isLunge: boolean;
+  kind: ExerciseKind;
   syncRate: number;
   thresholds: SyncThresholds;
   readinessTone: ReadinessTone;
@@ -51,7 +52,7 @@ type Args = {
  *
  * 돌려주는 beep·say 는 렌더마다 같은 함수다 — 좌표 루프(usePoseFrameStream)의 effect 의존성에 넣어도 루프가 다시 시작되지 않는다.
  */
-export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, readinessTone, feedbackTemplatesRef, setPlan, restSec, resting, outage }: Args) {
+export function useWorkoutCues({ isRecording, kind, syncRate, thresholds, readinessTone, feedbackTemplatesRef, setPlan, restSec, resting, outage }: Args) {
   const user = useAuthStore((s) => s.user);
   const beepEnabledRef = useRef(true);
   const speechRateRef = useRef(1.0);
@@ -172,18 +173,18 @@ export function useWorkoutCues({ isRecording, isLunge, syncRate, thresholds, rea
 
   // 싱크로율이 위험 기준(warn) 아래로 떨어지면 진동 — 화면을 보지 않아도 알 수 있게.
   // 싱크로율은 반복 1회가 끝날 때 갱신되므로(AI 가 rep 단위로 채점) 진동도 반복마다 한 번이다.
-  // 0 은 «아직 측정 전» 이라 진동하지 않는다. 런지는 횟수만 세는 종목이라 싱크로율이 없다.
+  // 0 은 «아직 측정 전» 이라 진동하지 않는다. 런지·푸시업은 횟수만 세는 종목이라 싱크로율이 없다.
   const prevSyncRef = useRef(syncRate);
   useEffect(() => {
     const prev = prevSyncRef.current;
     prevSyncRef.current = syncRate;
-    if (!isRecording || isLunge || syncRate <= 0 || syncRate === prev || Platform.OS === 'web') return;
+    if (!isRecording || kind !== 'squat' || syncRate <= 0 || syncRate === prev || Platform.OS === 'web') return;
     if (syncRate < thresholds.warn) {
       // 위험 구간에 처음 들어오면 경고 진동, 계속 머물면 약한 진동
       if (prev >= thresholds.warn || prev <= 0) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
       else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     }
-  }, [syncRate, isRecording, isLunge, thresholds]);
+  }, [syncRate, isRecording, kind, thresholds]);
 
   return { beep, say, announce };
 }

@@ -51,7 +51,6 @@ export const styles = StyleSheet.create({
   topOverlay: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingTop: 50,
     paddingHorizontal: SPACING.lg,
   },
   topRight: { flexDirection: 'row', gap: SPACING.md },
