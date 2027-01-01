@@ -170,7 +170,7 @@
 **W-08. 싱크로율 통계는 AI가 보낸 값 대신 Spring이 `pose_data`에서 계산한다**
 - **이유**
   - AI에 다시 연결하면 이전 회차 목록이 비어 뒷부분만 평균에 들어갔습니다. 최고·최저는 저장되지 않았고, 한 회도 없으면 0.0이 들어갔습니다(#75).
-  - 다시 연결한 세션의 모든 회차는 `pose_data`에만 있습니다(`SessionCompletionTx.resolveSyncStats` 주석).
+  - 다시 연결한 세션의 모든 회차는 `pose_data`에만 있습니다(`SessionSyncStats.resolve` 주석).
   - 횟수는 AI 값을 씁니다. 횟수를 세는 로직이 AI에만 있고 Spring은 프레임을 받지 않습니다. rep_number가 없는 이전 버전 AI의 통계도 그대로 씁니다.
 - **단점**: 칼로리는 AI가 0.0을 보내 의미가 없습니다.
 
