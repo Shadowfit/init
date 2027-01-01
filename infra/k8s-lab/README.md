@@ -358,14 +358,14 @@ kubectl -n observability port-forward svc/jaeger 26686:16686   # 화면: http://
 
 ### 남은 것
 
-- 추적에 `X-Request-Id`(우리 상관 ID)가 안 들어간다. 로그(Loki)와 추적(Jaeger)을 이으려면 로그 줄에 traceId 를 찍거나
-  상관 ID 를 스팬 속성으로 넣어야 한다(MDC 연동)
+- ~~추적에 `X-Request-Id`(우리 상관 ID)가 안 들어간다~~ → 2027-01-01 에 에이전트 환경 변수만으로 이었다. 요청 번호 하나로
+  로그와 추적을 63건 모두 찾았다([결과](../../loadtest/results/ops-lab-d2-log-trace-link-2027-01-01/README.md), #1215). `tracing/` 의 매니페스트에는 아직 넣지 않았다
 - 아웃박스 발행·스케줄러(`OutboxPublisher.dispatchPending`·`SessionTimeoutScheduler`)는 요청이 아니라서 따로 새 추적이 된다.
   «세션 시작 → 나중에 아웃박스가 보낸 이벤트» 를 이으려면 아웃박스 행에 traceparent 를 저장해야 한다
 - 프로브(`GET /actuator/health/**`)도 스팬이 된다(백엔드). AI 는 `/health` 를 뺐다
 - AI 가 OTLP 를 못 쓴다 — mediapipe 가 protobuf 4.25 에 묶여 있어서(`tracing/ai-otel.Dockerfile`)
 - 메모리 저장이라 Jaeger Pod 가 다시 뜨면 추적이 사라진다
-- 에이전트를 붙인 비용(기동 시간·메모리·지연)은 재지 않았다
+- ~~에이전트를 붙인 비용(기동 시간·메모리·지연)은 재지 않았다~~ → 백엔드 메모리 약 100MB, 기동 4~7초([결과](../../loadtest/results/ops-lab-d2-log-trace-link-2027-01-01/README.md))
 
 ## 1단계 — compose 와 달라진 것 (그대로 옮기면 안 도는 자리)
 

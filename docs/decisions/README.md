@@ -126,7 +126,7 @@
 - [grpc-webclient-production-client-round.md](./grpc-webclient-production-client-round.md) — 2차: 운영에서 쓰는 클라이언트로 지연 재측정 (완료 — 2026-09-10, gRPC가 더 빠름. 채택은 ADR-0016: gRPC)
 - [grpc-webclient-transport-cost-breakdown.md](./grpc-webclient-transport-cost-breakdown.md) — 3차: gRPC와 WebClient의 시간 차이 1.8ms가 어디서 오는지 측정 (완료 — 2026-09-10, 대부분 클라이언트 쪽. 채택은 ADR-0016: gRPC)
 - [latency-perception.md](./latency-perception.md) — 지연 시간(ms·s)이 뜻하는 것과 ShadowFit 컴포넌트별 값 (분석 — 참고 문서, 값은 대부분 추정치)
-- [observability-correlation-id.md](./observability-correlation-id.md) — 관측성 1차: correlation id 전파와 커스텀 메트릭 (확정 — PR #54, AI 구간 지표는 2026-11-23 추가)
+- [observability-correlation-id.md](./observability-correlation-id.md) — 관측성 1차: correlation id 전파와 커스텀 메트릭 (확정 — PR #54, AI 구간 지표는 2026-11-23 추가, 분산 추적은 2027-01-01 측정했고 도입은 미결정)
 - [measurement-status-contract.md](./measurement-status-contract.md) — 0회 세션의 «왜 0 인가»: 완료 통보에 측정 상태(NO_POSE·NOT_FULLY_VISIBLE·NO_REP)를 함께 보내기. 임계값 없이 AI 카운터로만 판정, 기본값 0=측정됨 (결정·구현됨)
 - [outbox-retention-cleanup.md](./outbox-retention-cleanup.md) — outbox_events 보존 정리(#793): 보존 방식·DELETE 모양·인덱스·다중 인스턴스·관측, 정리 DELETE ↔ markSent 락 가설 (확정 — SENT 7일·FAILED 90일, PK 순서로 삭제, 구현됨. 락 측정은 남음)
 - [outbox-reliable-messaging.md](./outbox-reliable-messaging.md) — 비동기 통보를 유실 없이 보내기(Outbox, 세션 종료 통보 유실 E1) (확정 — 설계·구현·측정·리뷰 반영 완료)
@@ -161,6 +161,7 @@
 - [two-server-architecture.md](./two-server-architecture.md) — 서버를 두 대로 늘릴 때의 구성·월 비용·옮기는 순서 (확정 — 지금 구성 유지, 옮길 때는 로드밸런서+앱 2대. 설계만, 옮기는 기준값은 미정)
 - [rpo-rto-targets.md](./rpo-rto-targets.md) — RPO·RTO 목표 정하기 (확정 — 백업+binlog는 서버 밖에 저장, 리플리카 보류, 반동기 미채택, 목표 RTO 확정. 반출 주기는 60초로 정했다가 운영에서 5분으로 적용(binlog-shipping.md))
 - [reverse-proxy-and-tls.md](./reverse-proxy-and-tls.md) — 리버스 프록시·TLS 종료: nginx를 넣어야 하나 (확정 — 앞단 Caddy로 구현, 본문은 배포 서버가 없던 때의 검토)
+- [failure-bottleneck-checks.md](./failure-bottleneck-checks.md) — 장애·병목 상황 점검: 탈퇴 삭제·로그인 몰림·멈춘 AI 워커의 결과와 남은 10가지 (진행중 — 3개 확인, 로그인 동시 2개는 사용자 미확정)
 - [minimum-app-version.md](./minimum-app-version.md) — 최소 앱 버전 확인: 너무 오래된 앱에 업데이트 안내 (확정 — 서버 파일·버전 문자열·강제만, 구현. 운영·실기기 미확인)
 
 ## 포트폴리오·전략·서사

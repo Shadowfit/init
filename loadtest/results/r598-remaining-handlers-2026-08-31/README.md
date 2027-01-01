@@ -38,7 +38,7 @@ JSON 배열을 ghz가 라운드로빈으로 순환한다(멱등 키 문제가 �
 | 50 | 49.0 | 65.0 | 50.0 |
 | 80 | 80.0 | (폴링 실패 — §4) | 80.0 |
 
-원시 폴링 시계열: `*_c{N}_poll.tsv`. 레벨별 상태코드 분포: `*.ghz.json`
+원시 폴링 시계열: `*_c{N}_poll.tsv`. 레벨별 상태코드 분포: `*.ghz.json`(`ExtractReferenceData` 는 `.gz`)
 (`statusCodeDistribution`).
 
 ## 3. 판정 — 세 핸들러 모두 `savePoseDataBatch`와 같은 패턴
