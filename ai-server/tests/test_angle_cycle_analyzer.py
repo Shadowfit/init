@@ -1,4 +1,5 @@
 """규칙(값)만으로 도는 공통 횟수 분석기 — 새 종목을 코드 없이 더할 수 있는가."""
+from dataclasses import replace
 import json
 import math
 import unittest
@@ -59,7 +60,7 @@ class AngleCycleTest(unittest.TestCase):
         state, analyzer = SessionState(1, 99, rep_count=4), StreamingAngleCycleAnalyzer(_ELBOW)
         for i, a in enumerate([170, 85, 70, 70]):
             analyzer.process_frame(state, _arm(a), timestamp_sec=i * 0.2)
-        hidden = [lm.model_copy(update={"visibility": 0.0}) for lm in _arm(70)]
+        hidden = [replace(lm, visibility=0.0) for lm in _arm(70)]
         self.assertEqual(analyzer.process_frame(state, hidden, timestamp_sec=0.8), (None,) * 5)
         for i in range(5):
             analyzer.process_frame(state, _arm(170), timestamp_sec=1.0 + i * 0.2)

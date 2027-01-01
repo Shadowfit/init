@@ -64,16 +64,16 @@ def _parse_reference_poses(
             landmarks = [
                 Landmark(
                     index=item["index"],
-                    x=item["x"],
-                    y=item["y"],
-                    z=item.get("z", 0.0),
-                    visibility=item.get("visibility", 1.0),
+                    x=float(item["x"]),
+                    y=float(item["y"]),
+                    z=float(item.get("z", 0.0)),
+                    visibility=float(item.get("visibility", 1.0)),
                 )
                 for item in raw
                 if item.get("index", -1) >= 0
             ]
             sequences.append(extract_angles(landmarks, exercise_type, aspect))
-        except (KeyError, ValueError) as e:
+        except (KeyError, TypeError, ValueError) as e:
             logger.warning("reference 좌표 파싱 실패: %s", e)
             continue
     if missing_aspect:

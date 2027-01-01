@@ -1,5 +1,6 @@
 """푸시업 규칙(analyzer_registry 의 push_up). 실제 푸시업 영상은 아직 없다 — 여기서 확인하는 것은 «합성 좌표로 세는가» 와
 «실제 사람의 스쿼트·런지 좌표를 푸시업으로 세지 않는가» 까지다(docs/decisions/push-up-repetition-counting.md)."""
+from dataclasses import replace
 import gzip
 import json
 import math
@@ -72,7 +73,7 @@ class PushUpTest(unittest.TestCase):
         self.assertEqual(_run(frames)[0], 1)
 
     def test_hidden_hips_are_reported_as_low_visibility(self) -> None:
-        lms = [lm.model_copy(update={"visibility": 0.1}) if lm.index in (23, 24) else lm for lm in _body(170, 15)]
+        lms = [replace(lm, visibility=0.1) if lm.index in (23, 24) else lm for lm in _body(170, 15)]
         self.assertEqual(_run([(0.0, lms)])[1], [(None,) * 5])
 
     def test_real_squats_and_lunges_are_not_push_ups(self) -> None:
