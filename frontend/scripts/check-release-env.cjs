@@ -98,6 +98,13 @@ function validateReleaseEnv(env, profile) {
   // 업데이트(expo-updates) — 프로젝트 id 가 없으면 app.config.ts 가 업데이트를 끈 채 빌드한다. 출시 뒤 JS 수정을 못 내보낸다.
   if (!get('EAS_PROJECT_ID')) errors.push('EAS_PROJECT_ID 가 비어 있다 — 업데이트가 꺼진 채 빌드된다(app.config.ts). eas.json 프로파일 env 에 넣을 것');
 
+  // Google Analytics — 스위치와 설정 파일은 같이 있어야 한다. 하나만 있으면 에러 없이 안 보내거나, 쓰지 않는 모듈이 들어간다.
+  const ga4 = get('EXPO_PUBLIC_GA4') === '1';
+  if (platform !== 'ios' && ga4 !== Boolean(get('GOOGLE_SERVICES_JSON'))) {
+    errors.push('EXPO_PUBLIC_GA4=1 과 GOOGLE_SERVICES_JSON 은 둘 다 있거나 둘 다 없어야 한다(constants/features.ts)');
+  }
+  if (ga4) warnings.push('Google Analytics 가 켜진 빌드다 — 처리방침·동의·스토어 신고를 먼저 고쳤는지 확인(docs/decisions/app-usage-events.md 9절)');
+
   // 커뮤니티 — 첫 출시 범위에서 뺐다(constants/features.ts, 2026-12-16). 신고·차단·운영 정책 없이 켜진 채 나가면 스토어 UGC 요건에 걸린다.
   if (profile === 'production' && get('EXPO_PUBLIC_FEATURE_COMMUNITY') === '1') {
     errors.push('EXPO_PUBLIC_FEATURE_COMMUNITY=1 — 커뮤니티는 첫 출시에서 뺐다(신고·차단 없이 내보내면 스토어 UGC 요건에 걸린다)');
