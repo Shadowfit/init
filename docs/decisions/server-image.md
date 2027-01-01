@@ -1,6 +1,6 @@
 # 서버 이미지를 미리 만들 것인가
 
-> 2027-01-02. [#1488](https://github.com/Shadowfit/init/issues/1488). **추천까지 적었고 결정은 사용자 몫입니다.** 같은 날 EC2에서 두 방식을 견줬습니다([측정](../../loadtest/results/server-image-2027-01-02/README.md)).
+> 2027-01-02. [#1488](https://github.com/Shadowfit/init/issues/1488). **2027-01-02 사용자 확정: 이미지는 만들지 않고 Compose 파일만 S3에도 둡니다.** 같은 날 EC2에서 두 방식을 견줬습니다([측정](../../loadtest/results/server-image-2027-01-02/README.md)).
 
 **추천: 지금 방식을 유지하고, GitHub에서 받는 파일 하나만 우리 S3에도 둡니다.** 이미지를 만들면 서버 준비가 약 1분 빨라지지만, 외부 주소가 막혔을 때의 문제는 대부분 그대로 남습니다.
 
@@ -48,11 +48,13 @@ GHCR도 GitHub의 서비스입니다. GitHub 전체가 멈추면 이미지를 �
 
 기본 이미지가 바뀌는 문제는 이미지를 만들지 않고도 줄일 수 있습니다. `ec2.tf`가 «최신» 대신 정한 버전의 이미지를 가리키게 하고, 복구 훈련 때마다 올리면 됩니다. 다만 그사이 나온 패치는 서버를 켠 뒤 `shadowfit-os-patch`가 받습니다.
 
-## 4. 추천안을 고르면 할 일
+## 4. 구현한 것
 
-1. 배포용 S3에 Compose 파일을 올립니다. 체크섬은 `user_data`에 직접 적습니다. 지금은 체크섬도 같은 GitHub에서 받아, 파일과 체크섬이 함께 바뀌면 알 수 없습니다.
-2. `user_data`가 S3에서 먼저 받고, 없으면 GitHub에서 받게 합니다.
-3. 이미 떠 있는 서버는 바뀌지 않습니다(`ignore_changes`). 다음 복구 훈련([#1388](https://github.com/Shadowfit/init/issues/1388))에서 새 서버로 확인합니다.
+- 새 서버는 배포용 S3의 `tools/`에서 먼저 받고, 없거나 체크섬이 다르면 GitHub에서 받습니다. 둘 다 안 되면 멈춥니다(`user_data.sh.tftpl`).
+- 체크섬은 `user_data`에 직접 적었습니다. 전에는 체크섬도 같은 GitHub에서 받아, 파일과 체크섬이 함께 바뀌면 알 수 없었습니다.
+- 서버 역할에는 `tools/` 읽기만 줬습니다(`iam.tf`). **`terraform apply`를 해야 적용됩니다.** 그 전에는 S3 읽기가 거절되고 GitHub에서 받습니다.
+- 다섯 경우를 가짜 `aws`·`curl`로 시험했습니다(`infra/terraform/tests/test-compose-install.sh`). 실제 새 서버에서는 아직 확인하지 않았습니다. 다음 복구 훈련([#1388](https://github.com/Shadowfit/init/issues/1388))에서 봅니다.
+- 이미 떠 있는 서버는 바뀌지 않습니다(`ignore_changes`).
 
 ## 5. 이미지를 만드는 쪽을 고르면
 

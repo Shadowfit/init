@@ -52,6 +52,13 @@ data "aws_iam_policy_document" "host" {
     resources = ["${aws_s3_bucket.deploy.arn}/bundles/*"]
   }
 
+  # 새 호스트가 첫 부팅에서 받는 도구(Docker Compose 사본, user_data.sh.tftpl). 읽기만 — 호스트가 침해돼도 바꿔치기하지 못한다.
+  statement {
+    sid       = "ReadHostTools"
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.deploy.arn}/tools/*"]
+  }
+
   # 새 호스트가 사람 손 없이 이어받을 것 (2026-12-05 복구 훈련, docs/21):
   #   state/ — 떠 있던 이미지 태그(state.env). caddy/ — TLS 인증서(Let's Encrypt 재발급 한도 회피).
   # 백업 버킷과 달리 읽기도 준다 — 새 호스트가 직접 내려받아야 하기 때문이다. 인증서 개인키는 이 호스트가 원래 갖는 값이다.
