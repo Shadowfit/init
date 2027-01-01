@@ -53,6 +53,9 @@ sudo journalctl -u docker --since "2 hours ago" | grep PutLogEvents     # 전송
    - 이어서 `docker restart shadowfit-edge`를 실행합니다. 디스크 없이 뜬 앞단은 루트 디스크에 새로 만든 빈 인증서 폴더를 계속 씁니다. [재부팅 실험](../loadtest/results/ops-lab-e6-reboot-2026-12-27/README.md)에서 확인했습니다.
    - **`/mnt/shadowfit/mysql` 폴더를 직접 만들지 않습니다.** 만들면 MySQL이 빈 DB로 뜹니다.
 4. 모두 정상이면 `docker logs --tail 100 shadowfit-edge`에서 인증서 오류를 찾고, 보안 그룹의 443 포트를 확인합니다.
+   - `could not get certificate from issuer`가 있으면 인증서 갱신이 실패한 것입니다. 오류 끝의 이유(80·443 포트, DNS, 인증 기관 접속)를 먼저 고칩니다.
+   - 고친 뒤 `docker restart shadowfit-edge`를 실행합니다. 시험에서는 2초 만에 새 인증서를 받았고, 그냥 기다리면 2분쯤 걸렸습니다([기록](../infra/ops-lab/e7-cert-renew/README.md)). 모든 접속이 잠깐 끊깁니다.
+   - **인증서만 만료된 경우에는 이 알람이 울리지 않습니다.** Route 53 상태 확인은 인증서가 만료됐는지 보지 않습니다. 만료는 매일 도는 `expiry-check`가 14일 전과 3일 전에 알립니다.
 
 ### ai-down
 
