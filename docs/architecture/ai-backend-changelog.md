@@ -371,3 +371,9 @@ AI 서버에 세션이 남아 있는 채로 웹을 새로고침하거나 기기�
 
 - 탈퇴 회원의 좌표·사진 삭제(`PURGE_MEMBER_DATA`)를 `MemberPurgeOutboxPublisher`로 옮겼습니다. 삭제가 오래 걸리면 다른 회원의 `StopAnalysis`와 `ReattachAnalysis`가 뒤에서 기다리던 문제입니다.
 - AI 서버와 주고받는 형식은 그대로입니다.
+
+## 2027-01-01 — 끝난 세션의 자동 재부착을 실패로 남기지 않음
+
+- 자동 재부착(`REATTACH_ANALYSIS`)을 보내기 전에 세션이 끝났거나 종료 요청이 됐으면 아웃박스 행을 `SENT`로 남깁니다. 전에는 `FAILED`가 되어 잃은 것이 없는데도 알람 대상이 됐습니다([#1710](https://github.com/Shadowfit/init/issues/1710)).
+- 진행 중인데 허용 시간이 지난 경우와 AI가 거절한 경우는 지금처럼 `FAILED`입니다.
+- AI 서버와 주고받는 형식은 그대로입니다.
