@@ -67,6 +67,8 @@
 
 ## 글자색의 명암비
 
+`syncLow`(`#E57373`), `errorFill`(`#D32F2F`), `textSecondary`(`#B3B3B3`), `textMuted`(`#949494`)는 2027-01-01 에 사용자가 확정했습니다.
+
 읽는 글자는 네 배경(`background`·`surface`·`surfaceLight`·`card`) 어디서나 명암비 4.5 이상입니다(#1550). 가장 밝은 배경인 `surfaceLight` 에서 `textMuted`·`textPlaceholder`(`#949494`)는 4.7, `textSecondary`(`#B3B3B3`)는 6.9 입니다. 화면에 그려진 글자를 실제 바탕과 재도 1,360곳이 모두 기준을 넘었습니다(2027-01-01, 캡처 34장, [재는 법](./38-screen-compare.md)). 이때 알림 숫자(흰 글자와 `error` 바탕, 3.4)가 걸려 바탕을 `errorFill` 로 바꿨습니다. 카메라 위의 반투명 바탕과 창 안의 글자는 재지 않았습니다.
 
 `textMuted` 를 쓰는 66곳은 이렇게 나뉩니다.
@@ -101,4 +103,3 @@ node utils/syncScore.test.cjs       # 싱크로율의 단계와 말
 ## 아직 하지 않은 것
 
 - 어두운 방과 햇빛 아래에서 휴대폰으로 보는 일(#1550)
-- 새 색(`syncLow`, `errorFill`, `textMuted`, `textSecondary`)은 Claude 가 고른 값입니다(사용자 미확정).
