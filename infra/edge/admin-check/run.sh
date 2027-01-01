@@ -8,12 +8,17 @@ trap 'docker compose -p $P down -v >/dev/null 2>&1; rm -rf .pebble' EXIT
 NGINX_IMAGE="$(sed -n 's/^ *image: *\(nginx:[^ ]*\).*/\1/p' ../../../docker-compose.prod.yml | tr -d '\r')"; export NGINX_IMAGE
 sh pebble.sh .pebble 7776000 || exit 1
 up() {
-  docker compose -p $P up -d --force-recreate >/dev/null 2>&1 || { echo "FAIL 검사 컨테이너를 띄우지 못했다"; exit 1; }
-  # 앞단과 관리자 웹이 응답할 때까지(최대 30번). 고정 3초로는 바쁜 러너에서 뜨기 전에 확인해 헛실패했다.
+  # 인증 기관이 응답한 뒤에 앞단을 띄운다. 앞단이 먼저 뜨면 첫 발급에 실패하고, 다시 시도할 때까지 아래 대기가 끝나 버린다(PR 1775 의 CI).
+  docker compose -p $P up -d --force-recreate --scale edge=0 >/dev/null 2>&1 &&
+  docker compose -p $P exec -T client sh -c 'for i in $(seq 30); do wget -q -O /dev/null --no-check-certificate https://pebble:14000/dir && exit 0; sleep 1; done; exit 1' </dev/null >/dev/null 2>&1 &&
+  docker compose -p $P up -d edge >/dev/null 2>&1 || { echo "FAIL 검사 컨테이너를 띄우지 못했다"; docker compose -p $P logs --tail 20; exit 1; }
+  # 네 주소가 모두 응답할 때까지 — 인증서가 주소마다 따로 온다(최대 30번). 고정 3초로는 바쁜 러너에서 뜨기 전에 확인해 헛실패했다.
   docker compose -p $P exec -T client sh -c '
     for i in $(seq 30); do
       wget -q -O /dev/null --no-check-certificate https://api.check.internal/member/login 2>/dev/null &&
-      wget -q -O /dev/null --no-check-certificate https://admin.check.internal/api/member/login 2>/dev/null && exit 0
+      wget -q -O /dev/null --no-check-certificate https://admin.check.internal/api/member/login 2>/dev/null &&
+      wget -q -O /dev/null --no-check-certificate https://ai.check.internal/health 2>/dev/null &&
+      wget -q -O /dev/null --no-check-certificate https://check.internal/account/delete 2>/dev/null && exit 0
       sleep 1
     done; exit 0' </dev/null
 }
@@ -71,4 +76,5 @@ EOF
 
 # 막아 둔 주소 목록(infra/edge/blocked-paths.txt) 가운데 앞단이 막는 것 (#1403)
 docker compose -p $P exec -T exposure python3 /repo/scripts/ci/check_exposure.py --domain check.internal --edge-only || FAIL=1
+[ $FAIL = 0 ] || docker compose -p $P logs --tail 30 edge pebble
 exit $FAIL
