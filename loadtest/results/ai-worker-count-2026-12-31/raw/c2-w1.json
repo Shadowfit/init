@@ -1,0 +1,776 @@
+{
+ "label": "c2-w1",
+ "args": {
+  "target": "172.31.4.109",
+  "levels": "24,42,60,126",
+  "procs": "6",
+  "duration": "90.0",
+  "settle": "10.0",
+  "fps": "15.0",
+  "drain_limit": "180.0",
+  "fixture": "/home/ec2-user/m/frontend/lib/motion/fixtures/squat_normal_01.json",
+  "label": "c2-w1",
+  "out": "/home/ec2-user/out",
+  "spring": "http://172.31.4.109:8080",
+  "ai": "http://172.31.4.109:8000"
+ },
+ "loader_nproc": 8,
+ "levels": [
+  {
+   "sessions": 24,
+   "opened": 24,
+   "open_fail": 0,
+   "open_samples": [],
+   "open_sec": 1.4,
+   "drive_wall_sec": 90.4,
+   "frames_ms": {
+    "n": 6480,
+    "p50": 4.8,
+    "p95": 7.8,
+    "p99": 30.8,
+    "max": 56.3
+   },
+   "start_ms": {
+    "n": 24,
+    "p50": 18.2,
+    "p95": 28.4,
+    "p99": 30.5,
+    "max": 30.5
+   },
+   "ready_ms": {
+    "n": 24,
+    "p50": 77.7,
+    "p95": 93.2,
+    "p99": 94.2,
+    "max": 94.2
+   },
+   "end_ms": {
+    "n": 24,
+    "p50": 33.5,
+    "p95": 40.1,
+    "p99": 40.3,
+    "max": 40.3
+   },
+   "end_fail": 0,
+   "drain_sec": 2.4,
+   "not_closed": 0,
+   "errors": 0,
+   "error_samples": [],
+   "skipped": {},
+   "reps_client": 811,
+   "db_status": {
+    "COMPLETED": {
+     "sessions": 24,
+     "total_reps": 811
+    }
+   },
+   "cpu_cores": {
+    "shadowfit-ai": 0.232,
+    "shadowfit-backend": 0.089,
+    "shadowfit-mysql": 0.035,
+    "shadowfit-ai-nginx": 0.017
+   },
+   "host_busy_pct": 10.0,
+   "mem_mib": {
+    "shadowfit-ai": 95,
+    "shadowfit-backend": 582,
+    "shadowfit-mysql": 676,
+    "shadowfit-ai-nginx": 7
+   },
+   "mem_peak_mib": {
+    "shadowfit-ai": 110,
+    "shadowfit-backend": 588,
+    "shadowfit-mysql": 678,
+    "shadowfit-ai-nginx": 7
+   },
+   "mem_anon_mib": {
+    "shadowfit-ai": 89,
+    "shadowfit-backend": 577,
+    "shadowfit-mysql": 607,
+    "shadowfit-ai-nginx": 4
+   },
+   "oom_restarts": {
+    "shadowfit-ai": [
+     "false",
+     0
+    ],
+    "shadowfit-backend": [
+     "false",
+     0
+    ],
+    "shadowfit-mysql": [
+     "false",
+     0
+    ],
+    "shadowfit-ai-nginx": [
+     "false",
+     0
+    ]
+   },
+   "metrics": {
+    "backend": [
+     "shadowfit_ai_call_latency_seconds_count{outcome=\"ok\",rpc=\"start\"} 66",
+     "shadowfit_ai_call_latency_seconds_sum{outcome=\"ok\",rpc=\"start\"} 1.488563951",
+     "shadowfit_ai_call_latency_seconds_count{outcome=\"ok\",rpc=\"stop\"} 66",
+     "shadowfit_ai_call_latency_seconds_sum{outcome=\"ok\",rpc=\"stop\"} 0.200223224",
+     "shadowfit_ai_call_latency_seconds_max{outcome=\"ok\",rpc=\"start\"} 0.099743173",
+     "shadowfit_ai_call_latency_seconds_max{outcome=\"ok\",rpc=\"stop\"} 0.007369564",
+     "shadowfit_ai_stop_result_total{outcome=\"ok\"} 66.0",
+     "shadowfit_async_caller_runs_total{name=\"applicationTaskExecutor\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"daily_job_missed\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"member_purge_overdue\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"outbox_payload_email\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"outbox_retention_overdue\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"pose_partition_ahead_missing\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"pose_partition_expired\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"pose_partition_future_rows\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"stale_in_progress_session\"} 0.0",
+     "shadowfit_files_missing{store=\"feed_photo\"} 0.0",
+     "shadowfit_files_missing{store=\"reference_video\"} 0.0",
+     "shadowfit_files_orphan{store=\"feed_photo\"} 0.0",
+     "shadowfit_files_orphan{store=\"reference_video\"} 0.0",
+     "shadowfit_group_ws_active_sessions 0.0",
+     "shadowfit_inquiry_oldest_pending_minutes 0.0",
+     "shadowfit_inquiry_pending 0.0",
+     "shadowfit_judgement_drift{signal=\"rejected\"} 0.0",
+     "shadowfit_judgement_drift{signal=\"reps\"} 0.0",
+     "shadowfit_judgement_drift{signal=\"score\"} 0.0",
+     "shadowfit_judgement_drift{signal=\"unjudged\"} 0.0",
+     "shadowfit_judgement_drift{signal=\"zero_reps\"} 0.0",
+     "shadowfit_moderation_oldest_pending_minutes 0.0",
+     "shadowfit_moderation_pending 0.0",
+     "shadowfit_outbox_dispatch_total{lane=\"default\",outcome=\"sent\"} 66.0",
+     "shadowfit_outbox_failed 0.0",
+     "shadowfit_outbox_lag_seconds_count 66",
+     "shadowfit_outbox_lag_seconds_sum 76.087667447",
+     "shadowfit_outbox_lag_seconds_max 2.663445473",
+     "shadowfit_outbox_pending 0.0",
+     "shadowfit_pose_batch_frames_count{stage=\"received\"} 1276",
+     "shadowfit_pose_batch_frames_sum{stage=\"received\"} 33923.0",
+     "shadowfit_pose_batch_frames_count{stage=\"stored\"} 1276",
+     "shadowfit_pose_batch_frames_sum{stage=\"stored\"} 7123.0",
+     "shadowfit_pose_batch_frames_max{stage=\"received\"} 29.0",
+     "shadowfit_pose_batch_frames_max{stage=\"stored\"} 6.0",
+     "shadowfit_pose_orphan_rows 0.0",
+     "shadowfit_pose_orphan_window_seconds{quantile=\"0.5\"} 0.006029312",
+     "shadowfit_pose_orphan_window_seconds{quantile=\"0.9\"} 0.007077888",
+     "shadowfit_pose_orphan_window_seconds{quantile=\"0.95\"} 0.007602176",
+     "shadowfit_pose_orphan_window_seconds{quantile=\"0.99\"} 0.012845056",
+     "shadowfit_pose_orphan_window_seconds_count 1276",
+     "shadowfit_pose_orphan_window_seconds_sum 8.552223074",
+     "shadowfit_pose_orphan_window_seconds_max 0.214452045",
+     "shadowfit_reference_unfinished 0.0",
+     "shadowfit_rejected_attempts_total{outcome=\"stored\"} 2.0",
+     "shadowfit_rpc_server_inflight{method=\"CompleteAnalysis\"} 0.0",
+     "shadowfit_rpc_server_inflight{method=\"ReportFeedbackBatch\"} 0.0",
+     "shadowfit_rpc_server_inflight{method=\"SavePoseDataBatch\"} 0.0",
+     "shadowfit_rpc_server_inflight{method=\"SaveRejectedAttempt\"} 0.0",
+     "shadowfit_scheduler_last_success_timestamp_seconds{scheduler=\"session-timeout\"} 1.798781393E9",
+     "shadowfit_scheduler_tick_total{outcome=\"success\",scheduler=\"session-timeout\"} 3.0",
+     "shadowfit_session_delivery_total{result=\"UNKNOWN\"} 66.0",
+     "shadowfit_session_transitions_total{source=\"ai-callback\",status=\"COMPLETED\"} 66.0"
+    ],
+    "ai": [
+     "8000 shadowfit_ai_spring_callback_total{outcome=\"ok\",rpc=\"SaveRejectedAttempt\"} 2.0",
+     "8000 shadowfit_ai_spring_callback_total{outcome=\"ok\",rpc=\"SavePoseDataBatch\"} 1276.0",
+     "8000 shadowfit_ai_spring_callback_total{outcome=\"ok\",rpc=\"ReportFeedbackBatch\"} 1021.0",
+     "8000 shadowfit_ai_spring_callback_total{outcome=\"ok\",rpc=\"CompleteAnalysis\"} 66.0",
+     "8000 shadowfit_ai_spring_callback_created{outcome=\"ok\",rpc=\"SaveRejectedAttempt\"} 1.7987812594257607e+09",
+     "8000 shadowfit_ai_spring_callback_created{outcome=\"ok\",rpc=\"SavePoseDataBatch\"} 1.79878125987927e+09",
+     "8000 shadowfit_ai_spring_callback_created{outcome=\"ok\",rpc=\"ReportFeedbackBatch\"} 1.7987812599300656e+09",
+     "8000 shadowfit_ai_spring_callback_created{outcome=\"ok\",rpc=\"CompleteAnalysis\"} 1.798781289760268e+09",
+     "8000 shadowfit_ai_active_sessions 0.0",
+     "8000 shadowfit_ai_sessions_reaped_total 0.0",
+     "8000 shadowfit_ai_sessions_reaped_created 1.7987812192000835e+09",
+     "8000 shadowfit_ai_complete_callback_late_pending 0.0",
+     "8000 shadowfit_ai_pose_late_pending 0.0",
+     "8000 shadowfit_ai_pose_late_pending_bytes 0.0",
+     "8000 shadowfit_ai_spool_files 0.0",
+     "8000 shadowfit_ai_spool_oldest_age_seconds 0.0",
+     "8000 shadowfit_ai_complete_callback_pending 0.0",
+     "8000 shadowfit_ai_complete_callback_in_flight 0.0",
+     "8000 shadowfit_ai_session_duration_seconds_count{outcome=\"stopped\"} 66.0",
+     "8000 shadowfit_ai_session_duration_seconds_sum{outcome=\"stopped\"} 4257.277903166996",
+     "8000 shadowfit_ai_session_duration_seconds_created{outcome=\"stopped\"} 1.7987812894748983e+09",
+     "8000 shadowfit_ai_rep_send_pending 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_count{stage=\"wait\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_sum{stage=\"wait\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_count{stage=\"lease\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_sum{stage=\"lease\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_count{stage=\"infer\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_sum{stage=\"infer\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_created{stage=\"wait\"} 1.798781219200202e+09",
+     "8000 shadowfit_ai_frame_stage_seconds_created{stage=\"lease\"} 1.7987812192002368e+09",
+     "8000 shadowfit_ai_frame_stage_seconds_created{stage=\"infer\"} 1.7987812192002587e+09"
+    ]
+   }
+  },
+  {
+   "sessions": 42,
+   "opened": 42,
+   "open_fail": 0,
+   "open_samples": [],
+   "open_sec": 2.1,
+   "drive_wall_sec": 90.4,
+   "frames_ms": {
+    "n": 11340,
+    "p50": 4.7,
+    "p95": 9.0,
+    "p99": 48.5,
+    "max": 63.5
+   },
+   "start_ms": {
+    "n": 42,
+    "p50": 16.1,
+    "p95": 24.6,
+    "p99": 30.8,
+    "max": 30.8
+   },
+   "ready_ms": {
+    "n": 42,
+    "p50": 76.2,
+    "p95": 98.4,
+    "p99": 103.2,
+    "max": 103.2
+   },
+   "end_ms": {
+    "n": 42,
+    "p50": 44.4,
+    "p95": 62.1,
+    "p99": 62.6,
+    "max": 62.6
+   },
+   "end_fail": 0,
+   "drain_sec": 3.5,
+   "not_closed": 0,
+   "errors": 0,
+   "error_samples": [],
+   "skipped": {},
+   "reps_client": 1420,
+   "db_status": {
+    "COMPLETED": {
+     "sessions": 42,
+     "total_reps": 1420
+    }
+   },
+   "cpu_cores": {
+    "shadowfit-ai": 0.386,
+    "shadowfit-backend": 0.103,
+    "shadowfit-mysql": 0.05,
+    "shadowfit-ai-nginx": 0.029
+   },
+   "host_busy_pct": 15.0,
+   "mem_mib": {
+    "shadowfit-ai": 103,
+    "shadowfit-backend": 603,
+    "shadowfit-mysql": 766,
+    "shadowfit-ai-nginx": 8
+   },
+   "mem_peak_mib": {
+    "shadowfit-ai": 118,
+    "shadowfit-backend": 610,
+    "shadowfit-mysql": 771,
+    "shadowfit-ai-nginx": 9
+   },
+   "mem_anon_mib": {
+    "shadowfit-ai": 97,
+    "shadowfit-backend": 598,
+    "shadowfit-mysql": 641,
+    "shadowfit-ai-nginx": 4
+   },
+   "oom_restarts": {
+    "shadowfit-ai": [
+     "false",
+     0
+    ],
+    "shadowfit-backend": [
+     "false",
+     0
+    ],
+    "shadowfit-mysql": [
+     "false",
+     0
+    ],
+    "shadowfit-ai-nginx": [
+     "false",
+     0
+    ]
+   },
+   "metrics": {
+    "backend": [
+     "shadowfit_ai_call_latency_seconds_count{outcome=\"ok\",rpc=\"start\"} 108",
+     "shadowfit_ai_call_latency_seconds_sum{outcome=\"ok\",rpc=\"start\"} 2.025849797",
+     "shadowfit_ai_call_latency_seconds_count{outcome=\"ok\",rpc=\"stop\"} 108",
+     "shadowfit_ai_call_latency_seconds_sum{outcome=\"ok\",rpc=\"stop\"} 0.336066299",
+     "shadowfit_ai_call_latency_seconds_max{outcome=\"ok\",rpc=\"start\"} 0.031086172",
+     "shadowfit_ai_call_latency_seconds_max{outcome=\"ok\",rpc=\"stop\"} 0.0142249",
+     "shadowfit_ai_stop_result_total{outcome=\"ok\"} 108.0",
+     "shadowfit_async_caller_runs_total{name=\"applicationTaskExecutor\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"daily_job_missed\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"member_purge_overdue\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"outbox_payload_email\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"outbox_retention_overdue\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"pose_partition_ahead_missing\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"pose_partition_expired\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"pose_partition_future_rows\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"stale_in_progress_session\"} 0.0",
+     "shadowfit_files_missing{store=\"feed_photo\"} 0.0",
+     "shadowfit_files_missing{store=\"reference_video\"} 0.0",
+     "shadowfit_files_orphan{store=\"feed_photo\"} 0.0",
+     "shadowfit_files_orphan{store=\"reference_video\"} 0.0",
+     "shadowfit_group_ws_active_sessions 0.0",
+     "shadowfit_inquiry_oldest_pending_minutes 0.0",
+     "shadowfit_inquiry_pending 0.0",
+     "shadowfit_judgement_drift{signal=\"rejected\"} 0.0",
+     "shadowfit_judgement_drift{signal=\"reps\"} 0.0",
+     "shadowfit_judgement_drift{signal=\"score\"} 0.0",
+     "shadowfit_judgement_drift{signal=\"unjudged\"} 0.0",
+     "shadowfit_judgement_drift{signal=\"zero_reps\"} 0.0",
+     "shadowfit_moderation_oldest_pending_minutes 0.0",
+     "shadowfit_moderation_pending 0.0",
+     "shadowfit_outbox_dispatch_total{lane=\"default\",outcome=\"sent\"} 108.0",
+     "shadowfit_outbox_failed 0.0",
+     "shadowfit_outbox_lag_seconds_count 108",
+     "shadowfit_outbox_lag_seconds_sum 118.142431343",
+     "shadowfit_outbox_lag_seconds_max 2.523423621",
+     "shadowfit_outbox_pending 0.0",
+     "shadowfit_pose_batch_frames_count{stage=\"received\"} 2696",
+     "shadowfit_pose_batch_frames_sum{stage=\"received\"} 71641.0",
+     "shadowfit_pose_batch_frames_count{stage=\"stored\"} 2696",
+     "shadowfit_pose_batch_frames_sum{stage=\"stored\"} 15061.0",
+     "shadowfit_pose_batch_frames_max{stage=\"received\"} 29.0",
+     "shadowfit_pose_batch_frames_max{stage=\"stored\"} 6.0",
+     "shadowfit_pose_orphan_rows 0.0",
+     "shadowfit_pose_orphan_window_seconds{quantile=\"0.5\"} 0.006291456",
+     "shadowfit_pose_orphan_window_seconds{quantile=\"0.9\"} 0.007340032",
+     "shadowfit_pose_orphan_window_seconds{quantile=\"0.95\"} 0.00786432",
+     "shadowfit_pose_orphan_window_seconds{quantile=\"0.99\"} 0.01179648",
+     "shadowfit_pose_orphan_window_seconds_count 2696",
+     "shadowfit_pose_orphan_window_seconds_sum 17.788642121",
+     "shadowfit_pose_orphan_window_seconds_max 0.024305946",
+     "shadowfit_reference_unfinished 0.0",
+     "shadowfit_rejected_attempts_total{outcome=\"stored\"} 3.0",
+     "shadowfit_rpc_server_inflight{method=\"CompleteAnalysis\"} 0.0",
+     "shadowfit_rpc_server_inflight{method=\"ReportFeedbackBatch\"} 0.0",
+     "shadowfit_rpc_server_inflight{method=\"SavePoseDataBatch\"} 0.0",
+     "shadowfit_rpc_server_inflight{method=\"SaveRejectedAttempt\"} 0.0",
+     "shadowfit_scheduler_last_success_timestamp_seconds{scheduler=\"session-timeout\"} 1.798781513E9",
+     "shadowfit_scheduler_tick_total{outcome=\"success\",scheduler=\"session-timeout\"} 5.0",
+     "shadowfit_session_delivery_total{result=\"UNKNOWN\"} 108.0",
+     "shadowfit_session_transitions_total{source=\"ai-callback\",status=\"COMPLETED\"} 108.0"
+    ],
+    "ai": [
+     "8000 shadowfit_ai_spring_callback_total{outcome=\"ok\",rpc=\"SaveRejectedAttempt\"} 3.0",
+     "8000 shadowfit_ai_spring_callback_total{outcome=\"ok\",rpc=\"SavePoseDataBatch\"} 2696.0",
+     "8000 shadowfit_ai_spring_callback_total{outcome=\"ok\",rpc=\"ReportFeedbackBatch\"} 2157.0",
+     "8000 shadowfit_ai_spring_callback_total{outcome=\"ok\",rpc=\"CompleteAnalysis\"} 108.0",
+     "8000 shadowfit_ai_spring_callback_created{outcome=\"ok\",rpc=\"SaveRejectedAttempt\"} 1.7987812594257607e+09",
+     "8000 shadowfit_ai_spring_callback_created{outcome=\"ok\",rpc=\"SavePoseDataBatch\"} 1.79878125987927e+09",
+     "8000 shadowfit_ai_spring_callback_created{outcome=\"ok\",rpc=\"ReportFeedbackBatch\"} 1.7987812599300656e+09",
+     "8000 shadowfit_ai_spring_callback_created{outcome=\"ok\",rpc=\"CompleteAnalysis\"} 1.798781289760268e+09",
+     "8000 shadowfit_ai_active_sessions 0.0",
+     "8000 shadowfit_ai_sessions_reaped_total 0.0",
+     "8000 shadowfit_ai_sessions_reaped_created 1.7987812192000835e+09",
+     "8000 shadowfit_ai_complete_callback_late_pending 0.0",
+     "8000 shadowfit_ai_pose_late_pending 0.0",
+     "8000 shadowfit_ai_pose_late_pending_bytes 0.0",
+     "8000 shadowfit_ai_spool_files 0.0",
+     "8000 shadowfit_ai_spool_oldest_age_seconds 0.0",
+     "8000 shadowfit_ai_complete_callback_pending 0.0",
+     "8000 shadowfit_ai_complete_callback_in_flight 0.0",
+     "8000 shadowfit_ai_session_duration_seconds_count{outcome=\"stopped\"} 108.0",
+     "8000 shadowfit_ai_session_duration_seconds_sum{outcome=\"stopped\"} 8574.122735734",
+     "8000 shadowfit_ai_session_duration_seconds_created{outcome=\"stopped\"} 1.7987812894748983e+09",
+     "8000 shadowfit_ai_rep_send_pending 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_count{stage=\"wait\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_sum{stage=\"wait\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_count{stage=\"lease\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_sum{stage=\"lease\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_count{stage=\"infer\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_sum{stage=\"infer\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_created{stage=\"wait\"} 1.798781219200202e+09",
+     "8000 shadowfit_ai_frame_stage_seconds_created{stage=\"lease\"} 1.7987812192002368e+09",
+     "8000 shadowfit_ai_frame_stage_seconds_created{stage=\"infer\"} 1.7987812192002587e+09"
+    ]
+   }
+  },
+  {
+   "sessions": 60,
+   "opened": 60,
+   "open_fail": 0,
+   "open_samples": [],
+   "open_sec": 3.0,
+   "drive_wall_sec": 90.4,
+   "frames_ms": {
+    "n": 16200,
+    "p50": 4.8,
+    "p95": 45.5,
+    "p99": 68.0,
+    "max": 113.7
+   },
+   "start_ms": {
+    "n": 60,
+    "p50": 13.9,
+    "p95": 22.4,
+    "p99": 42.4,
+    "max": 42.4
+   },
+   "ready_ms": {
+    "n": 60,
+    "p50": 77.1,
+    "p95": 104.8,
+    "p99": 129.2,
+    "max": 129.2
+   },
+   "end_ms": {
+    "n": 60,
+    "p50": 46.9,
+    "p95": 67.9,
+    "p99": 68.3,
+    "max": 68.3
+   },
+   "end_fail": 0,
+   "drain_sec": 3.5,
+   "not_closed": 0,
+   "errors": 0,
+   "error_samples": [],
+   "skipped": {},
+   "reps_client": 2026,
+   "db_status": {
+    "COMPLETED": {
+     "sessions": 60,
+     "total_reps": 2026
+    }
+   },
+   "cpu_cores": {
+    "shadowfit-ai": 0.569,
+    "shadowfit-backend": 0.091,
+    "shadowfit-mysql": 0.069,
+    "shadowfit-ai-nginx": 0.04
+   },
+   "host_busy_pct": 20.2,
+   "mem_mib": {
+    "shadowfit-ai": 115,
+    "shadowfit-backend": 618,
+    "shadowfit-mysql": 888,
+    "shadowfit-ai-nginx": 9
+   },
+   "mem_peak_mib": {
+    "shadowfit-ai": 131,
+    "shadowfit-backend": 624,
+    "shadowfit-mysql": 888,
+    "shadowfit-ai-nginx": 9
+   },
+   "mem_anon_mib": {
+    "shadowfit-ai": 108,
+    "shadowfit-backend": 612,
+    "shadowfit-mysql": 690,
+    "shadowfit-ai-nginx": 4
+   },
+   "oom_restarts": {
+    "shadowfit-ai": [
+     "false",
+     0
+    ],
+    "shadowfit-backend": [
+     "false",
+     0
+    ],
+    "shadowfit-mysql": [
+     "false",
+     0
+    ],
+    "shadowfit-ai-nginx": [
+     "false",
+     0
+    ]
+   },
+   "metrics": {
+    "backend": [
+     "shadowfit_ai_call_latency_seconds_count{outcome=\"ok\",rpc=\"start\"} 168",
+     "shadowfit_ai_call_latency_seconds_sum{outcome=\"ok\",rpc=\"start\"} 2.85957436",
+     "shadowfit_ai_call_latency_seconds_count{outcome=\"ok\",rpc=\"stop\"} 168",
+     "shadowfit_ai_call_latency_seconds_sum{outcome=\"ok\",rpc=\"stop\"} 0.49462915",
+     "shadowfit_ai_call_latency_seconds_max{outcome=\"ok\",rpc=\"start\"} 0.048827708",
+     "shadowfit_ai_call_latency_seconds_max{outcome=\"ok\",rpc=\"stop\"} 0.0142249",
+     "shadowfit_ai_stop_result_total{outcome=\"ok\"} 168.0",
+     "shadowfit_async_caller_runs_total{name=\"applicationTaskExecutor\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"daily_job_missed\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"member_purge_overdue\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"outbox_payload_email\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"outbox_retention_overdue\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"pose_partition_ahead_missing\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"pose_partition_expired\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"pose_partition_future_rows\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"stale_in_progress_session\"} 0.0",
+     "shadowfit_files_missing{store=\"feed_photo\"} 0.0",
+     "shadowfit_files_missing{store=\"reference_video\"} 0.0",
+     "shadowfit_files_orphan{store=\"feed_photo\"} 0.0",
+     "shadowfit_files_orphan{store=\"reference_video\"} 0.0",
+     "shadowfit_group_ws_active_sessions 0.0",
+     "shadowfit_inquiry_oldest_pending_minutes 0.0",
+     "shadowfit_inquiry_pending 0.0",
+     "shadowfit_judgement_drift{signal=\"rejected\"} 0.0",
+     "shadowfit_judgement_drift{signal=\"reps\"} 0.0",
+     "shadowfit_judgement_drift{signal=\"score\"} 0.0",
+     "shadowfit_judgement_drift{signal=\"unjudged\"} 0.0",
+     "shadowfit_judgement_drift{signal=\"zero_reps\"} 0.0",
+     "shadowfit_moderation_oldest_pending_minutes 0.0",
+     "shadowfit_moderation_pending 0.0",
+     "shadowfit_outbox_dispatch_total{lane=\"default\",outcome=\"sent\"} 168.0",
+     "shadowfit_outbox_failed 0.0",
+     "shadowfit_outbox_lag_seconds_count 168",
+     "shadowfit_outbox_lag_seconds_sum 232.563518446",
+     "shadowfit_outbox_lag_seconds_max 3.010393494",
+     "shadowfit_outbox_pending 0.0",
+     "shadowfit_pose_batch_frames_count{stage=\"received\"} 4722",
+     "shadowfit_pose_batch_frames_sum{stage=\"received\"} 125446.0",
+     "shadowfit_pose_batch_frames_count{stage=\"stored\"} 4722",
+     "shadowfit_pose_batch_frames_sum{stage=\"stored\"} 26385.0",
+     "shadowfit_pose_batch_frames_max{stage=\"received\"} 29.0",
+     "shadowfit_pose_batch_frames_max{stage=\"stored\"} 6.0",
+     "shadowfit_pose_orphan_rows 0.0",
+     "shadowfit_pose_orphan_window_seconds{quantile=\"0.5\"} 0.006160384",
+     "shadowfit_pose_orphan_window_seconds{quantile=\"0.9\"} 0.007471104",
+     "shadowfit_pose_orphan_window_seconds{quantile=\"0.95\"} 0.008781824",
+     "shadowfit_pose_orphan_window_seconds{quantile=\"0.99\"} 0.018743296",
+     "shadowfit_pose_orphan_window_seconds_count 4722",
+     "shadowfit_pose_orphan_window_seconds_sum 30.853697317",
+     "shadowfit_pose_orphan_window_seconds_max 0.031058985",
+     "shadowfit_reference_unfinished 0.0",
+     "shadowfit_rejected_attempts_total{outcome=\"stored\"} 6.0",
+     "shadowfit_rpc_server_inflight{method=\"CompleteAnalysis\"} 0.0",
+     "shadowfit_rpc_server_inflight{method=\"ReportFeedbackBatch\"} 0.0",
+     "shadowfit_rpc_server_inflight{method=\"SavePoseDataBatch\"} 0.0",
+     "shadowfit_rpc_server_inflight{method=\"SaveRejectedAttempt\"} 0.0",
+     "shadowfit_scheduler_last_success_timestamp_seconds{scheduler=\"session-timeout\"} 1.798781633E9",
+     "shadowfit_scheduler_tick_total{outcome=\"success\",scheduler=\"session-timeout\"} 7.0",
+     "shadowfit_session_delivery_total{result=\"UNKNOWN\"} 168.0",
+     "shadowfit_session_transitions_total{source=\"ai-callback\",status=\"COMPLETED\"} 168.0"
+    ],
+    "ai": [
+     "8000 shadowfit_ai_spring_callback_total{outcome=\"ok\",rpc=\"SaveRejectedAttempt\"} 6.0",
+     "8000 shadowfit_ai_spring_callback_total{outcome=\"ok\",rpc=\"SavePoseDataBatch\"} 4722.0",
+     "8000 shadowfit_ai_spring_callback_total{outcome=\"ok\",rpc=\"ReportFeedbackBatch\"} 3778.0",
+     "8000 shadowfit_ai_spring_callback_total{outcome=\"ok\",rpc=\"CompleteAnalysis\"} 168.0",
+     "8000 shadowfit_ai_spring_callback_created{outcome=\"ok\",rpc=\"SaveRejectedAttempt\"} 1.7987812594257607e+09",
+     "8000 shadowfit_ai_spring_callback_created{outcome=\"ok\",rpc=\"SavePoseDataBatch\"} 1.79878125987927e+09",
+     "8000 shadowfit_ai_spring_callback_created{outcome=\"ok\",rpc=\"ReportFeedbackBatch\"} 1.7987812599300656e+09",
+     "8000 shadowfit_ai_spring_callback_created{outcome=\"ok\",rpc=\"CompleteAnalysis\"} 1.798781289760268e+09",
+     "8000 shadowfit_ai_active_sessions 0.0",
+     "8000 shadowfit_ai_sessions_reaped_total 0.0",
+     "8000 shadowfit_ai_sessions_reaped_created 1.7987812192000835e+09",
+     "8000 shadowfit_ai_complete_callback_late_pending 0.0",
+     "8000 shadowfit_ai_pose_late_pending 0.0",
+     "8000 shadowfit_ai_pose_late_pending_bytes 0.0",
+     "8000 shadowfit_ai_spool_files 0.0",
+     "8000 shadowfit_ai_spool_oldest_age_seconds 0.0",
+     "8000 shadowfit_ai_complete_callback_pending 0.0",
+     "8000 shadowfit_ai_complete_callback_in_flight 0.0",
+     "8000 shadowfit_ai_session_duration_seconds_count{outcome=\"stopped\"} 168.0",
+     "8000 shadowfit_ai_session_duration_seconds_sum{outcome=\"stopped\"} 14798.450668591006",
+     "8000 shadowfit_ai_session_duration_seconds_created{outcome=\"stopped\"} 1.7987812894748983e+09",
+     "8000 shadowfit_ai_rep_send_pending 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_count{stage=\"wait\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_sum{stage=\"wait\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_count{stage=\"lease\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_sum{stage=\"lease\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_count{stage=\"infer\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_sum{stage=\"infer\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_created{stage=\"wait\"} 1.798781219200202e+09",
+     "8000 shadowfit_ai_frame_stage_seconds_created{stage=\"lease\"} 1.7987812192002368e+09",
+     "8000 shadowfit_ai_frame_stage_seconds_created{stage=\"infer\"} 1.7987812192002587e+09"
+    ]
+   }
+  },
+  {
+   "sessions": 126,
+   "opened": 126,
+   "open_fail": 0,
+   "open_samples": [],
+   "open_sec": 5.7,
+   "drive_wall_sec": 123.3,
+   "frames_ms": {
+    "n": 34020,
+    "p50": 464.4,
+    "p95": 503.6,
+    "p99": 521.4,
+    "max": 565.5
+   },
+   "start_ms": {
+    "n": 126,
+    "p50": 12.8,
+    "p95": 22.8,
+    "p99": 26.6,
+    "max": 28.2
+   },
+   "ready_ms": {
+    "n": 126,
+    "p50": 74.4,
+    "p95": 90.7,
+    "p99": 107.0,
+    "max": 107.8
+   },
+   "end_ms": {
+    "n": 126,
+    "p50": 116.0,
+    "p95": 153.4,
+    "p99": 158.6,
+    "max": 162.6
+   },
+   "end_fail": 0,
+   "drain_sec": 7.1,
+   "not_closed": 0,
+   "errors": 0,
+   "error_samples": [],
+   "skipped": {},
+   "reps_client": 4254,
+   "db_status": {
+    "COMPLETED": {
+     "sessions": 126,
+     "total_reps": 4254
+    }
+   },
+   "cpu_cores": {
+    "shadowfit-ai": 1.067,
+    "shadowfit-backend": 0.114,
+    "shadowfit-mysql": 0.104,
+    "shadowfit-ai-nginx": 0.096
+   },
+   "host_busy_pct": 36.1,
+   "mem_mib": {
+    "shadowfit-ai": 167,
+    "shadowfit-backend": 624,
+    "shadowfit-mysql": 1064,
+    "shadowfit-ai-nginx": 11
+   },
+   "mem_peak_mib": {
+    "shadowfit-ai": 182,
+    "shadowfit-backend": 631,
+    "shadowfit-mysql": 1065,
+    "shadowfit-ai-nginx": 15
+   },
+   "mem_anon_mib": {
+    "shadowfit-ai": 159,
+    "shadowfit-backend": 618,
+    "shadowfit-mysql": 790,
+    "shadowfit-ai-nginx": 4
+   },
+   "oom_restarts": {
+    "shadowfit-ai": [
+     "false",
+     0
+    ],
+    "shadowfit-backend": [
+     "false",
+     0
+    ],
+    "shadowfit-mysql": [
+     "false",
+     0
+    ],
+    "shadowfit-ai-nginx": [
+     "false",
+     0
+    ]
+   },
+   "metrics": {
+    "backend": [
+     "shadowfit_ai_call_latency_seconds_count{outcome=\"ok\",rpc=\"start\"} 294",
+     "shadowfit_ai_call_latency_seconds_sum{outcome=\"ok\",rpc=\"start\"} 4.375474231",
+     "shadowfit_ai_call_latency_seconds_count{outcome=\"ok\",rpc=\"stop\"} 294",
+     "shadowfit_ai_call_latency_seconds_sum{outcome=\"ok\",rpc=\"stop\"} 0.8962468",
+     "shadowfit_ai_call_latency_seconds_max{outcome=\"ok\",rpc=\"start\"} 0.031794329",
+     "shadowfit_ai_call_latency_seconds_max{outcome=\"ok\",rpc=\"stop\"} 0.007839561",
+     "shadowfit_ai_stop_result_total{outcome=\"ok\"} 294.0",
+     "shadowfit_async_caller_runs_total{name=\"applicationTaskExecutor\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"daily_job_missed\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"member_purge_overdue\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"outbox_payload_email\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"outbox_retention_overdue\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"pose_partition_ahead_missing\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"pose_partition_expired\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"pose_partition_future_rows\"} 0.0",
+     "shadowfit_data_rule_violations{rule=\"stale_in_progress_session\"} 0.0",
+     "shadowfit_files_missing{store=\"feed_photo\"} 0.0",
+     "shadowfit_files_missing{store=\"reference_video\"} 0.0",
+     "shadowfit_files_orphan{store=\"feed_photo\"} 0.0",
+     "shadowfit_files_orphan{store=\"reference_video\"} 0.0",
+     "shadowfit_group_ws_active_sessions 0.0",
+     "shadowfit_inquiry_oldest_pending_minutes 0.0",
+     "shadowfit_inquiry_pending 0.0",
+     "shadowfit_judgement_drift{signal=\"rejected\"} 0.0",
+     "shadowfit_judgement_drift{signal=\"reps\"} 0.0",
+     "shadowfit_judgement_drift{signal=\"score\"} 0.0",
+     "shadowfit_judgement_drift{signal=\"unjudged\"} 0.0",
+     "shadowfit_judgement_drift{signal=\"zero_reps\"} 0.0",
+     "shadowfit_moderation_oldest_pending_minutes 0.0",
+     "shadowfit_moderation_pending 0.0",
+     "shadowfit_outbox_dispatch_total{lane=\"default\",outcome=\"sent\"} 294.0",
+     "shadowfit_outbox_failed 0.0",
+     "shadowfit_outbox_lag_seconds_count 294",
+     "shadowfit_outbox_lag_seconds_sum 646.252087949",
+     "shadowfit_outbox_lag_seconds_max 6.857097364",
+     "shadowfit_outbox_pending 0.0",
+     "shadowfit_pose_batch_frames_count{stage=\"received\"} 8976",
+     "shadowfit_pose_batch_frames_sum{stage=\"received\"} 238446.0",
+     "shadowfit_pose_batch_frames_count{stage=\"stored\"} 8976",
+     "shadowfit_pose_batch_frames_sum{stage=\"stored\"} 50162.0",
+     "shadowfit_pose_batch_frames_max{stage=\"received\"} 29.0",
+     "shadowfit_pose_batch_frames_max{stage=\"stored\"} 6.0",
+     "shadowfit_pose_orphan_rows 0.0",
+     "shadowfit_pose_orphan_window_seconds{quantile=\"0.5\"} 0.005111808",
+     "shadowfit_pose_orphan_window_seconds{quantile=\"0.9\"} 0.006684672",
+     "shadowfit_pose_orphan_window_seconds{quantile=\"0.95\"} 0.007471104",
+     "shadowfit_pose_orphan_window_seconds{quantile=\"0.99\"} 0.010878976",
+     "shadowfit_pose_orphan_window_seconds_count 8976",
+     "shadowfit_pose_orphan_window_seconds_sum 53.664957014",
+     "shadowfit_pose_orphan_window_seconds_max 0.02940787",
+     "shadowfit_reference_unfinished 0.0",
+     "shadowfit_rejected_attempts_total{outcome=\"stored\"} 11.0",
+     "shadowfit_rpc_server_inflight{method=\"CompleteAnalysis\"} 0.0",
+     "shadowfit_rpc_server_inflight{method=\"ReportFeedbackBatch\"} 0.0",
+     "shadowfit_rpc_server_inflight{method=\"SavePoseDataBatch\"} 0.0",
+     "shadowfit_rpc_server_inflight{method=\"SaveRejectedAttempt\"} 0.0",
+     "shadowfit_scheduler_last_success_timestamp_seconds{scheduler=\"session-timeout\"} 1.798781813E9",
+     "shadowfit_scheduler_tick_total{outcome=\"success\",scheduler=\"session-timeout\"} 10.0",
+     "shadowfit_session_delivery_total{result=\"UNKNOWN\"} 294.0",
+     "shadowfit_session_transitions_total{source=\"ai-callback\",status=\"COMPLETED\"} 294.0"
+    ],
+    "ai": [
+     "8000 shadowfit_ai_spring_callback_total{outcome=\"ok\",rpc=\"SaveRejectedAttempt\"} 11.0",
+     "8000 shadowfit_ai_spring_callback_total{outcome=\"ok\",rpc=\"SavePoseDataBatch\"} 8976.0",
+     "8000 shadowfit_ai_spring_callback_total{outcome=\"ok\",rpc=\"ReportFeedbackBatch\"} 7181.0",
+     "8000 shadowfit_ai_spring_callback_total{outcome=\"ok\",rpc=\"CompleteAnalysis\"} 294.0",
+     "8000 shadowfit_ai_spring_callback_created{outcome=\"ok\",rpc=\"SaveRejectedAttempt\"} 1.7987812594257607e+09",
+     "8000 shadowfit_ai_spring_callback_created{outcome=\"ok\",rpc=\"SavePoseDataBatch\"} 1.79878125987927e+09",
+     "8000 shadowfit_ai_spring_callback_created{outcome=\"ok\",rpc=\"ReportFeedbackBatch\"} 1.7987812599300656e+09",
+     "8000 shadowfit_ai_spring_callback_created{outcome=\"ok\",rpc=\"CompleteAnalysis\"} 1.798781289760268e+09",
+     "8000 shadowfit_ai_active_sessions 0.0",
+     "8000 shadowfit_ai_sessions_reaped_total 0.0",
+     "8000 shadowfit_ai_sessions_reaped_created 1.7987812192000835e+09",
+     "8000 shadowfit_ai_complete_callback_late_pending 0.0",
+     "8000 shadowfit_ai_pose_late_pending 0.0",
+     "8000 shadowfit_ai_pose_late_pending_bytes 0.0",
+     "8000 shadowfit_ai_spool_files 0.0",
+     "8000 shadowfit_ai_spool_oldest_age_seconds 0.0",
+     "8000 shadowfit_ai_complete_callback_pending 0.0",
+     "8000 shadowfit_ai_complete_callback_in_flight 0.0",
+     "8000 shadowfit_ai_session_duration_seconds_count{outcome=\"stopped\"} 294.0",
+     "8000 shadowfit_ai_session_duration_seconds_sum{outcome=\"stopped\"} 32355.97772963302",
+     "8000 shadowfit_ai_session_duration_seconds_created{outcome=\"stopped\"} 1.7987812894748983e+09",
+     "8000 shadowfit_ai_rep_send_pending 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_count{stage=\"wait\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_sum{stage=\"wait\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_count{stage=\"lease\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_sum{stage=\"lease\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_count{stage=\"infer\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_sum{stage=\"infer\"} 0.0",
+     "8000 shadowfit_ai_frame_stage_seconds_created{stage=\"wait\"} 1.798781219200202e+09",
+     "8000 shadowfit_ai_frame_stage_seconds_created{stage=\"lease\"} 1.7987812192002368e+09",
+     "8000 shadowfit_ai_frame_stage_seconds_created{stage=\"infer\"} 1.7987812192002587e+09"
+    ]
+   }
+  }
+ ]
+}

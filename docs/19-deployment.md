@@ -38,7 +38,7 @@
 
 메모리 한도를 반드시 넣게 한 이유는 한 서버에서 여러 컨테이너를 함께 실행하기 때문입니다. 한도가 없으면 AI 서버의 메모리가 늘었을 때 운영체제가 AI 서버 대신 MySQL을 종료할 수 있습니다.
 
-`AI_MEM_LIMIT`은 Terraform 변수 `ai_mem_mib`(기본 1024MiB)로 정합니다. t3.medium에서 동시 60세션까지 AI 서버의 최댓값은 366MiB였습니다. 큰 기준 영상을 추출할 때의 메모리는 재지 않았습니다.
+`AI_MEM_LIMIT`은 Terraform 변수 `ai_mem_mib`(기본 1024MiB)로 정합니다. t3.medium에서 동시 60세션까지 AI 서버의 최댓값은 366MiB였습니다. c7i.xlarge 에서 126세션 부하 중에 1080p·1440p 영상을 추출했을 때의 최댓값은 611MiB 였습니다([`ai-load-budget.md` §9-2](decisions/ai-load-budget.md)). 추출이 성공하는 경로는 아직 재지 않았습니다.
 
 이 값은 서버를 처음 만들 때만 들어갑니다. 이미 만든 서버는 `host.env`의 `AI_MEM_LIMIT`을 고치고 다시 배포해야 바뀝니다.
 

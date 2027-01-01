@@ -15,7 +15,7 @@
 - [ai-coresidency-capacity.md](./ai-coresidency-capacity.md) — 다른 서비스와 함께 띄웠을 때의 AI 용량 측정(156세션은 단독으로 띄웠을 때의 값) (진행중 — 다음 측정 등록, 채택은 미결정)
 - [ai-cross-vm-affinity-probe.md](./ai-cross-vm-affinity-probe.md) — VM 간 세션 어피니티 축소 검증 (확정 — 2026-08-28 EC2에서 실행, 정확성·장애 격리 통과)
 - [ai-horizontal-scaling.md](./ai-horizontal-scaling.md) — AI 수평 확장: 세션 상태를 누가 가질 것인가 (보류 — 라우팅을 넣고 2대로 측정하지 않음, §8에 미측정 항목 다수)
-- [ai-load-budget.md](./ai-load-budget.md) — AI 서버가 감당할 부하와 기준값 측정 (진행중 — 계획 5개 중 4개 측정, 종료 후 메모리 복귀는 미측정)
+- [ai-load-budget.md](./ai-load-budget.md) — AI 서버가 감당할 부하와 기준값 측정 (진행중 — 계획 5개 중 4개 측정, 종료 후 메모리 복귀는 미측정. §9 에 워커 수·추출 메모리·버퍼풀 측정 추가, 채택 미결)
 - [ai-multiprocess-deployment-review.md](./ai-multiprocess-deployment-review.md) — AI 다중 프로세스 배포 코드 리뷰 (확정 — 지적 7건 모두 해소, fork+COW는 시작하지 않음)
 - [ai-multiprocess-frame-routing.md](./ai-multiprocess-frame-routing.md) — 프로세스 분리 후 프레임 라우팅 버그 3종 (진행중 — 버그는 고쳤고, N=3으로 다른 서비스와 함께 띄운 측정이 남음)
 - [ai-process-ceiling-cause.md](./ai-process-ceiling-cause.md) — 프로세스당 처리 한계의 원인: GIL·이벤트루프·스레드풀 (보류 — 문서 끝부분 기준으로 측정 시작 전)

@@ -1,0 +1,27 @@
+=== v1-none 10:29:16
+PEAK v1-none peak_mib=324 oom_kill 0 restarts=0
+LOAD v1-none opened 126 err 0 p50 6.5 p95 67.5
+=== v2-u1 10:33:25
+accepted 200 08011001
+EXTRACT u1 sec=17 e": "app.grpc.exercise_servicer", "thread_name": "reference-extraction-0", "cid": "ai-in-63cb59ba61f2", "message": "[#192] 기준 좌표 추출 실패 통보 완료 (exercise=1): 서기→앉기→서기로 이어지는 스쿼트 1회를 찾지 못했어요. 옆이나 45°에서 전신이 보이게 찍은 영상을 올려주세요."}
+PEAK v2-u1 peak_mib=611 oom_kill 0 restarts=0
+LOAD v2-u1 opened 126 err 0 p50 7.2 p95 299.8
+=== v3-u6 10:37:20
+accepted 200 08011001
+EXTRACT u6 sec=53 e": "app.grpc.exercise_servicer", "thread_name": "reference-extraction-0", "cid": "ai-in-b7958dc4acd2", "message": "[#192] 기준 좌표 추출 실패 통보 완료 (exercise=1): 서기→앉기→서기로 이어지는 스쿼트 1회를 찾지 못했어요. 옆이나 45°에서 전신이 보이게 찍은 영상을 올려주세요."}
+PEAK v3-u6 peak_mib=565 oom_kill 0 restarts=0
+LOAD v3-u6 opened 126 err 0 p50 28.7 p95 455.2
+=== v4-u6 10:41:13
+accepted 200 08011001
+EXTRACT u6 sec=55 e": "app.grpc.exercise_servicer", "thread_name": "reference-extraction-0", "cid": "ai-in-d4113134286c", "message": "[#192] 기준 좌표 추출 실패 통보 완료 (exercise=1): 서기→앉기→서기로 이어지는 스쿼트 1회를 찾지 못했어요. 옆이나 45°에서 전신이 보이게 찍은 영상을 올려주세요."}
+PEAK v4-u6 peak_mib=567 oom_kill 0 restarts=0
+LOAD v4-u6 opened 126 err 0 p50 50.9 p95 456.0
+=== v5-u1 10:45:06
+accepted 200 08011001
+EXTRACT u1 sec=14 e": "app.grpc.exercise_servicer", "thread_name": "reference-extraction-0", "cid": "ai-in-bd695c1db537", "message": "[#192] 기준 좌표 추출 실패 통보 완료 (exercise=1): 서기→앉기→서기로 이어지는 스쿼트 1회를 찾지 못했어요. 옆이나 45°에서 전신이 보이게 찍은 영상을 올려주세요."}
+PEAK v5-u1 peak_mib=568 oom_kill 0 restarts=0
+LOAD v5-u1 opened 126 err 0 p50 8.5 p95 319.9
+=== v6-none 10:49:01
+PEAK v6-none peak_mib=303 oom_kill 0 restarts=0
+LOAD v6-none opened 126 err 0 p50 7.4 p95 89.7
+VIDEO-DONE
