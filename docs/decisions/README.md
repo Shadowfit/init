@@ -211,6 +211,7 @@
 - [sse-capacity-deep-dive.md](./sse-capacity-deep-dive.md) — SSE 캐파시티 깊이 파기 — 트레이너 모니터링이 실제로 어떻게 동작하나 (미상)
 - [sse-vs-websocket-review-depth.md](./sse-vs-websocket-review-depth.md) — SSE vs WebSocket — 기술 리뷰(면접) 소재로 뭐가 나은가 (미상)
 - [trainer-live-monitoring.md](./trainer-live-monitoring.md) — 실시간 트레이너 모니터링(SSE) (확정 — rep 단위 중계로 구현, 동시 연결 500개까지 측정 2026-08-30)
+- [ws-pose-transport.md](./ws-pose-transport.md) — 앱 → AI 좌표 전송을 WebSocket 으로 바꿀까 (미결정 — AI CPU −29~33%, 검사 붙여 −26~32%, 밀리지 않는 세션 HTTP 252 · WebSocket 336)
 - [weekly-json-table-query-tuning.md](./weekly-json-table-query-tuning.md) — 주간 요약 B층 `JSON_TABLE` 쿼리 — 튜닝할 것인가, 무엇으로 할 것인가 (미상)
 - [weekly-monthly-stat-preaggregation.md](./weekly-monthly-stat-preaggregation.md) — 주간/월간 통계를 미리 집계할지 검토 (보류 — 지금은 시작할 근거가 없음)
 
