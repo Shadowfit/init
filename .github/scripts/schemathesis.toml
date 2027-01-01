@@ -1,4 +1,4 @@
-# contract_fuzz.sh 가 읽는 설정. 5xx 는 모두 실패로 세되, «지금은 못 한다» 고 일부러 503 을 답하는 세 곳만 예외로 둔다.
+# contract_fuzz.sh 가 읽는 설정. 5xx 는 모두 실패로 세되, «지금은 못 한다» 고 일부러 503 을 답하는 여섯 곳만 예외로 둔다.
 # 여기서도 500 은 그대로 실패다. 전체에 503 을 허용하면 뜻하지 않은 503 을 놓치므로 작업마다 적는다.
 
 [[operations]]
@@ -14,4 +14,19 @@ checks.not_a_server_error.expected-statuses = ["2xx", "3xx", "4xx", "503"]
 [[operations]]
 # 기본이 꺼짐이고 CI 스택에는 LLM 키도 없다 (RECORD_QUESTION_UNAVAILABLE, RQ001)
 include-name = "POST /record-questions"
+checks.not_a_server_error.expected-statuses = ["2xx", "3xx", "4xx", "503"]
+
+[[operations]]
+# CI 스택에는 구글·카카오 키가 없다 (A014)
+include-name = "POST /member/oauth/login"
+checks.not_a_server_error.expected-statuses = ["2xx", "3xx", "4xx", "503"]
+
+[[operations]]
+# CI 스택에는 구글·카카오 키가 없다 (A014)
+include-name = "POST /member/oauth/signup"
+checks.not_a_server_error.expected-statuses = ["2xx", "3xx", "4xx", "503"]
+
+[[operations]]
+# CI 스택에는 구글·카카오 키가 없다 (A014)
+include-name = "POST /member/oauth/link"
 checks.not_a_server_error.expected-statuses = ["2xx", "3xx", "4xx", "503"]
