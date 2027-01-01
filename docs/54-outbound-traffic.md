@@ -31,7 +31,7 @@ Caddy는 Let's Encrypt가 실패하면 ZeroSSL로도 시도합니다. 주소로 
 | 지표, 실패 알림 | CloudWatch, SNS, STS | 443 | 몇 분마다 | 알람이 안 옴 |
 | DB 백업, binlog, 사진·영상 백업, 파기 기록, 인증서 사본 | S3 | 443 | 5분~하루마다 | **백업이 멈춤** |
 | 보안 업데이트 | Amazon Linux 저장소(S3에 있음) | 443 | 매주 | 패치가 안 됨. 15일 뒤 알람 |
-| 처음 켤 때 | Amazon Linux 저장소, GitHub(`github.com`과 파일 주소) | 443 | 서버를 새로 만들 때만 | 서버를 못 만듦([서버 이미지](./decisions/server-image.md)) |
+| 처음 켤 때 | Amazon Linux 저장소, S3(Compose 사본), 사본을 못 쓰면 GitHub(`github.com`과 파일 주소) | 443 | 서버를 새로 만들 때만 | 서버를 못 만듦([서버 이미지](./decisions/server-image.md)) |
 | 이름 찾기, 시각 맞추기 | VPC 안의 AWS 주소 | 53, 123 | 항상 | 인터넷으로 나가지 않음 |
 
 ### 서버 밖에서 도는 것

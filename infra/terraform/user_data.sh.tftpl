@@ -9,14 +9,22 @@ exec > >(tee -a /var/log/shadowfit-bootstrap.log) 2>&1
 dnf install -y docker jq
 systemctl enable --now docker
 
-# compose v2 플러그인 (AL2023 저장소에 없다). 버전을 고정하고 체크섬을 검증한다.
+# compose v2 플러그인 (AL2023 저장소에 없다). 우리 S3 에서 먼저 받고, 없거나 내용이 다르면 GitHub 에서 받는다(#1488).
+# 체크섬은 여기 적는다 — 파일과 같은 곳에서 받으면 둘이 함께 바뀌어도 모른다.
+# 버전을 올릴 때: 아래 두 값을 바꾸고 infra/README.md «Docker Compose 사본» 대로 S3 에도 올린다.
 COMPOSE_VERSION="v2.29.7"
+COMPOSE_SHA256="383ce6698cd5d5bbf958d2c8489ed75094e34a77d340404d9f32c4ae9e12baf0"
+COMPOSE=/usr/local/lib/docker/cli-plugins/docker-compose
 mkdir -p /usr/local/lib/docker/cli-plugins
-curl -fsSL "https://github.com/docker/compose/releases/download/$COMPOSE_VERSION/docker-compose-linux-x86_64" \
-  -o /usr/local/lib/docker/cli-plugins/docker-compose
-curl -fsSL "https://github.com/docker/compose/releases/download/$COMPOSE_VERSION/docker-compose-linux-x86_64.sha256" \
-  -o /tmp/compose.sha256
-(cd /usr/local/lib/docker/cli-plugins && echo "$(cut -d' ' -f1 /tmp/compose.sha256)  docker-compose" | sha256sum -c -)
+compose_ok() { echo "$COMPOSE_SHA256  $COMPOSE" | sha256sum -c -; }
+if aws s3 cp "s3://${deploy_bucket}/tools/docker-compose-$COMPOSE_VERSION-linux-x86_64" "$COMPOSE" \
+  --region "${region}" --cli-connect-timeout 10 --only-show-errors && compose_ok; then
+  echo "compose: S3 사본을 썼다"
+else
+  echo "⚠️ compose: S3 사본을 못 써서 GitHub 에서 받는다"
+  curl -fsSL "https://github.com/docker/compose/releases/download/$COMPOSE_VERSION/docker-compose-linux-x86_64" -o "$COMPOSE"
+  compose_ok
+fi
 chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
 
 # ── 데이터 디스크 ────────────────────────────────────────────────────────────
