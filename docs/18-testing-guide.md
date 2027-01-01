@@ -69,6 +69,7 @@ H2는 스프링 컨텍스트마다 따로 만들어집니다. 설정(`properties
 | `WeeklySummaryBLayerRaceTest` | H2에 없는 `JSON_TABLE` 쿼리 |
 | `OutboxSkipLockedRaceTest` | 여러 발행기가 같은 이벤트를 중복으로 가져가지 않는지 |
 | `ConcurrentEditLostUpdateRaceTest` | 종목·회원의 서로 다른 필드를 동시에 고쳐도 둘 다 남는지 |
+| `WeekScenarioMySqlTest` | 가입부터 주말 결산까지 일주일 시나리오([37번 문서](./tasks/37-product-scenario-and-use-cases.md) §2-1). 시계를 옮겨 날짜를 넘긴다 |
 
 Docker가 켜져 있어도 이 테스트를 빼려면 `-Dmysql.container=false`를 붙입니다.
 
