@@ -396,6 +396,8 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 | `GET /admin/inquiries/causes?month=` | 그달에 받은 문의의 원인별 수와 걸린 시간. `yyyy-MM` |
 | `GET /admin/changes` | 판정 설정을 바꾼 기록. 최근 것부터 |
 | `PUT /admin/changes/{id}/reason` | 바꾼 이유 적기. 다시 쓰면 덮어씀 |
+| `GET /admin/derived-values/sessions?afterId=` / `GET /admin/derived-values/daily-logs?from=&to=` | 저장한 합계값과 원본을 비교. 바꾸지 않음. [합계값 대조](./52-derived-values.md) |
+| `POST /admin/derived-values/sessions/recalculate` / `POST /admin/derived-values/daily-logs/recalculate` | 고른 것만 다시 계산. 한 번에 100개 |
 | `GET·POST /admin/notices` / `PUT·DELETE /admin/notices/{id}` | 공지 목록·쓰기 / 고치기(게시·내리기 포함)·지우기 |
 | `GET /admin/outbox/failed` / `POST /admin/outbox/{id}/requeue` | 전송에 실패한 메시지 목록 / 다시 보내기 |
 

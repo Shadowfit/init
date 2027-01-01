@@ -20,6 +20,11 @@ export type InquiryCause = NonNullable<Inquiry['cause']>;
 export type InquiryCauseStats = S['InquiryCauseStatsDto'];
 /** 판정 설정을 바꾼 기록 — GET /admin/changes (#1474). */
 export type AdminChange = S['AdminChangeDto'];
+/** 저장된 합계값 대조와 재계산 — /admin/derived-values (#1410). */
+export type DerivedValueDiff = S['DerivedValueDiffDto'];
+export type SessionValueAudit = S['SessionValueAuditDto'];
+export type DailyLogAudit = S['DailyLogAuditDto'];
+export type DerivedValueFixResult = S['DerivedValueFixResultDto'];
 /** 판정 오류 신고 — GET /admin/verdict-reports (docs/decisions/verdict-report.md). */
 export type VerdictReport = S['AdminVerdictReportDto'];
 export type VerdictLabelExport = S['VerdictLabelExportDto'];
