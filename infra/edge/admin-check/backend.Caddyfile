@@ -3,5 +3,14 @@
 	auto_https off
 }
 :8080 {
+	# 압축 확인용: 같은 1KiB 넘는 본문을 종류만 바꿔 돌려준다.
+	@json path /big/json
+	header @json Content-Type application/json
+	@sse path /big/sse
+	header @sse Content-Type text/event-stream
+	@photo path /big/photo
+	header @photo Content-Type image/jpeg
+	@big path /big/*
+	respond @big `{"items":"squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-squat-"}`
 	respond "backend path={path} xff={header.X-Forwarded-For}"
 }
