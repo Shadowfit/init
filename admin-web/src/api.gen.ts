@@ -3626,7 +3626,13 @@ export interface components {
             more: boolean;
         };
         DailyLogFixRequestDto: {
-            days: components["schemas"]["Day"][];
+            days: components["schemas"]["DailyLogKey"][];
+        };
+        DailyLogKey: {
+            /** Format: date */
+            logDate: string;
+            /** Format: int64 */
+            memberId: number;
         };
         DailyLogRequestDto: {
             /** Format: date */
@@ -3641,11 +3647,18 @@ export interface components {
             /** Format: int32 */
             workoutMinutes: number;
         };
+        /** @description 하루 */
         Day: {
-            /** Format: date */
-            logDate: string;
-            /** Format: int64 */
-            memberId: number;
+            /**
+             * Format: int32
+             * @description 그날 COMPLETED 세션이 있는 현재 ACTIVE 멤버 수
+             */
+            attendedCount: number;
+            /**
+             * Format: date
+             * @description 날짜
+             */
+            date: string;
         };
         DayOfWeekCount: {
             /** @enum {string} */
@@ -3654,13 +3667,18 @@ export interface components {
             sessionCount: number;
         };
         DerivedValueDiffDto: {
-            fields: components["schemas"]["Field"][];
+            fields: components["schemas"]["DerivedValueField"][];
             /** Format: date */
             logDate: string | null;
             /** Format: int64 */
             memberId: number;
             /** Format: int64 */
             sessionId: number | null;
+        };
+        DerivedValueField: {
+            name: string;
+            recomputed: string | null;
+            stored: string | null;
         };
         DerivedValueFixResultDto: {
             /** Format: int32 */
@@ -3927,11 +3945,6 @@ export interface components {
             message: string;
             /** Format: int32 */
             priority: number;
-        };
-        Field: {
-            name: string;
-            recomputed: string | null;
-            stored: string | null;
         };
         Frame: {
             /** @description 랜드마크 JSON 배열 문자열 */
