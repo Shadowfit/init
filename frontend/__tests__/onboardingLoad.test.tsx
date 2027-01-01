@@ -5,12 +5,8 @@ import { memberService } from '@/services/memberService';
 // 마이페이지 «수정» 으로 들어왔을 때 기존 값을 못 불러오면, 예전에는 알리지 않고 170cm·70kg 을 보여 줬다.
 // 그대로 «완료» 를 누르면 실제 키·몸무게가 그 값으로 바뀌었다.
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ replace: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ replace: jest.fn() }), useLocalSearchParams: () => ({}) }));
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
-jest.mock('@react-native-community/slider', () => {
-  const { View } = jest.requireActual('react-native');
-  return { __esModule: true, default: (props: object) => <View testID="slider" {...props} /> };
-});
 jest.mock('@/services/memberService', () => ({
   memberService: { getOnboarding: jest.fn(), updateOnboarding: jest.fn() },
 }));

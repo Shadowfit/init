@@ -55,6 +55,7 @@ import { ensureHealthNoticeAcknowledged } from '@/lib/healthNotice';
 import { exercisesService } from '@/services/exercisesService';
 import { cameraProps, resetHarness } from '@/testing/poseCameraHarness';
 import { CameraCheckTracker, judgeBody, shoulderYaw, type CameraCheckResult } from '@/utils/cameraCheck';
+import type { ExerciseKind } from '@/components/exercise/screen/exerciseType';
 import type { DeviceLandmark } from '@/modules/pose-camera';
 
 const svc = exercisesService as unknown as Record<'startSession', jest.Mock>;
@@ -73,8 +74,8 @@ function person(yaw: number, over: Record<number, Partial<{ x: number; y: number
 
 describe('카메라 위치 판정', () => {
   /** ms 동안 같은 자세를 fps 로 넣고 처음 통과한 시각과 마지막 상태를 돌려준다. */
-  function feed(pose: DeviceLandmark[] | null, ms: number, { fps = 15, isLunge = false } = {}) {
-    const tracker = new CameraCheckTracker(isLunge);
+  function feed(pose: DeviceLandmark[] | null, ms: number, { fps = 15, kind = 'squat' as ExerciseKind } = {}) {
+    const tracker = new CameraCheckTracker(kind);
     let passAt: number | null = null;
     let last: CameraCheckResult = { status: 'WAITING', pass: false };
     for (let t = 0; t <= ms; t += 1000 / fps) {
@@ -84,18 +85,30 @@ describe('카메라 위치 판정', () => {
     return { passAt, status: last.status };
   }
 
+  it('푸시업은 옆모습으로 엎드려야 시작한다', () => {
+    // 옆에서 본 엎드린 몸 — 어깨와 골반의 높이가 거의 같다.
+    const plank = person(90, Object.fromEntries(Array.from({ length: 33 }, (_, i) =>
+      [i, { x: i <= 10 ? 0.2 : i <= 12 ? 0.3 : i <= 22 ? 0.31 : i <= 24 ? 0.55 : 0.8, y: i > 12 && i <= 22 ? 0.65 : i > 22 ? 0.58 : 0.52 }])));
+    expect(feed(plank, 6000, { kind: 'push_up' })).toMatchObject({ status: 'OK', passAt: expect.any(Number) });
+    expect(feed(person(90), 20000, { kind: 'push_up' })).toEqual({ status: 'NOT_PLANK', passAt: null });
+    // 다리가 가려져도 센다. 팔이 안 보이면 못 센다.
+    const over = (idx: number[]) => plank.map((p, i): DeviceLandmark => (idx.includes(i) ? [p[0], p[1], p[2], 0.2] : p));
+    expect(judgeBody(over([25, 26, 27, 28]), 'push_up')).toBe('OK');
+    expect(judgeBody(over([15, 16]), 'push_up')).toBe('UNCLEAR');
+  });
+
   it('안 보이는 이유를 나눈다', () => {
-    expect(judgeBody(null, false)).toBe('NO_PERSON');
-    expect(judgeBody(person(70), false)).toBe('OK');
-    expect(judgeBody(person(70, { 27: { y: 1.05 }, 28: { y: 1.05 } }), false)).toBe('OUT_OF_FRAME');
-    expect(judgeBody(person(70, { 0: { y: -0.02 } }), false)).toBe('OUT_OF_FRAME');
-    expect(judgeBody(person(70, { 25: { v: 0.3 }, 26: { v: 0.3 } }), false)).toBe('UNCLEAR');
+    expect(judgeBody(null, 'squat')).toBe('NO_PERSON');
+    expect(judgeBody(person(70), 'squat')).toBe('OK');
+    expect(judgeBody(person(70, { 27: { y: 1.05 }, 28: { y: 1.05 } }), 'squat')).toBe('OUT_OF_FRAME');
+    expect(judgeBody(person(70, { 0: { y: -0.02 } }), 'squat')).toBe('OUT_OF_FRAME');
+    expect(judgeBody(person(70, { 25: { v: 0.3 }, 26: { v: 0.3 } }), 'squat')).toBe('UNCLEAR');
   });
 
   it('스쿼트는 한쪽 다리면 되고 런지는 두 다리가 다 보여야 한다', () => {
     const farLegHidden = person(90, { 26: { v: 0.2 }, 28: { v: 0.2 } });
-    expect(judgeBody(farLegHidden, false)).toBe('OK');
-    expect(judgeBody(farLegHidden, true)).toBe('UNCLEAR');
+    expect(judgeBody(farLegHidden, 'squat')).toBe('OK');
+    expect(judgeBody(farLegHidden, 'lunge')).toBe('UNCLEAR');
   });
 
   it('자리를 잡고 2초쯤 있으면 통과한다. 느린 기기(초당 2장)도 같다', () => {
@@ -113,11 +126,11 @@ describe('카메라 위치 판정', () => {
   });
 
   it('지나가며 잠깐 보인 것은 통과시키지 않고, 한 프레임 튐은 무시한다', () => {
-    const tracker = new CameraCheckTracker(false);
+    const tracker = new CameraCheckTracker('squat');
     let passed = false;
     for (let i = 0; i < 90; i++) passed ||= tracker.push(i * 67, i % 30 < 15 ? person(70) : null, 0.75).pass;
     expect(passed).toBe(false);
-    const blink = new CameraCheckTracker(false);
+    const blink = new CameraCheckTracker('squat');
     for (let i = 0; i < 60; i++) passed ||= blink.push(i * 67, i % 15 === 7 ? null : person(70), 0.75).pass;
     expect(passed).toBe(true);
   });
@@ -132,7 +145,7 @@ describe('카메라 위치 판정', () => {
     const front: string[] = [];
     for (const file of fs.readdirSync(dir).filter((f: string) => f.endsWith('.json.gz'))) {
       const clip = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, file))).toString('utf8'));
-      const tracker = new CameraCheckTracker(false);
+      const tracker = new CameraCheckTracker('squat');
       for (const f of clip.frames) {
         if (tracker.push(f.t * 1000, f.lm, clip.aspect).status === 'FRONT') { front.push(file.split('.')[0]); break; }
       }

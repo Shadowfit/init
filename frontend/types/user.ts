@@ -12,8 +12,8 @@ export type SelectedPersona = OnboardingResponse['selectedPersona'];
 // 화면 입력 상태
 export interface OnboardingData {
   workoutLevel: WorkoutLevel | null;
-  height: number; // cm
-  weight: number; // kg
+  height: number | null; // cm — null = 아직 안 적음
+  weight: number | null; // kg
   persona: SelectedPersona | null;
 }
 

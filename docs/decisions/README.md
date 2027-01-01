@@ -121,7 +121,7 @@
 - [architecture-review-2026-08-11.md](./architecture-review-2026-08-11.md) — 아키텍처 회고: 결함, 다시 설계한다면, 점수 (분석 — 새 결정 없음, 결함 ⑤·⑥은 철회)
 - [circuit-breaker-worker-aggregation.md](./circuit-breaker-worker-aggregation.md) — 서킷브레이커가 워커 3개의 실패율을 합쳐 계산하는 문제(#556) (확정 — 워커별로 서킷을 나눠 구현, main 반영)
 - [grpc-integration-checklist.md](./grpc-integration-checklist.md) — gRPC 좌표 송수신(AI↔Backend) 설계 체크리스트 (진행중 — 일부 완료, 관련 이슈 열려 있음)
-- [grpc-vs-webclient.md](./grpc-vs-webclient.md) — gRPC vs WebClient·RestClient 통신 방식 (결정 — 2026-12-30 RestClient + nginx 전환, 구현 전)
+- [grpc-vs-webclient.md](./grpc-vs-webclient.md) — gRPC vs WebClient·RestClient 통신 방식 (결정 — 2026-12-30 RestClient + nginx 전환, 구현됨. §9 전환 뒤 다시 잴 것)
 - [grpc-webclient-empirical-comparison.md](./grpc-webclient-empirical-comparison.md) — gRPC vs WebClient 비교 측정 세 차례(EC2, 2026-09-10): nginx 홉 0.1~0.8ms, 대조군(k6)에서는 ghz와 반대 결론이 나옴. **채택 미결정, 코드는 브랜치에만 있음**
 - [grpc-webclient-production-client-round.md](./grpc-webclient-production-client-round.md) — 2차: 운영에서 쓰는 클라이언트로 지연 재측정 (완료 — 2026-09-10, gRPC가 더 빠름. 채택은 미결정)
 - [grpc-webclient-transport-cost-breakdown.md](./grpc-webclient-transport-cost-breakdown.md) — 3차: gRPC와 WebClient의 시간 차이 1.8ms가 어디서 오는지 측정 (완료 — 2026-09-10, 대부분 클라이언트 쪽. 채택은 미결정)
@@ -150,6 +150,7 @@
 
 ## 인프라·운영
 
+- [alarm-triage-llm.md](./alarm-triage-llm.md) — 알람이 오면 LLM 이 원인 후보와 근거 줄을 뒤따라 보낸다, 자동·Gemini·Python (구현, 운영은 꺼짐)
 - [backup-restore-rto-rpo.md](./backup-restore-rto-rpo.md) — 백업·복구에 걸리는 시간 측정 (완료 — #202 측정 완료, 병렬 덤프 등은 다루지 않음)
 - [binlog-shipper-ops.md](./binlog-shipper-ops.md) — 운영용 binlog 반출기: 측정용 스크립트를 운영에서 쓸 수 있게 만들기 (완료 — 2026-12-17 `binlog-shipping.md`로 적용, D1·D3·D4·D6은 추천과 다름)
 - [automation-and-data-pipeline-candidates.md](./automation-and-data-pipeline-candidates.md) — 자동화·데이터 파이프라인 보강 후보: 운영·인프라·모니터링·배포·로그·의존성·Spring·API·FastAPI·데이터·DB·캐시·프론트·QA·테스트·성능·문서에서 아직 사람이 하는 일과 문제가 생겨도 알 수 없는 곳 (보류 — 후보·추천 순서까지, 운영 피드 사진 볼륨 누락은 결함)
@@ -196,6 +197,7 @@
 - [pool-sizing-10-20-topology-comparison.md](./pool-sizing-10-20-topology-comparison.md) — 커넥션 풀 10~20: 서버 2대와 3대 구성 비교 분석 (분석 완료 — 2026-09-04, 풀 크기는 미결정)
 - [pool-sizing-topology-isolation-design.md](./pool-sizing-topology-isolation-design.md) — 풀 사이징: 커넥션 대기 시간이 10배 넘게 차이 난 원인 찾기 (완료 — 원인은 App 컨테이너 배포, 브리지 네트워크가 그 일부)
 - [pose-json-backfill-query.md](./pose-json-backfill-query.md) — `pose_data.joint_coordinates`로 판정을 다시 검증하는 쿼리: 포트폴리오 사례로 만들 것인가, 무엇을 잴 것인가 (완료 — 측정 완료, 포트폴리오에서의 위치만 미정)
+- [push-up-repetition-counting.md](./push-up-repetition-counting.md) — 푸시업 반복 횟수 측정 (진행중 — 구현했지만 꺼 둠, 실제 영상 확인 전)
 - [r276-lock-root-cause-fix.md](./r276-lock-root-cause-fix.md) — #276 근본 해결: 재시도가 아니라 «중복 하나가 파티션 끝을 잠그는» 원인 없애기 (확정 — READ COMMITTED 적용, 자연키 PK는 비용 측정 후 미결정)
 - [redesign-from-scratch-2026-09-11.md](./redesign-from-scratch-2026-09-11.md) — 처음으로 돌아간다면: 재설계 후보 (2026-09-11) (분석 — 회고, 새 결정 없음)
 - [social-cheer-and-group-feed.md](./social-cheer-and-group-feed.md) — Decision: 친구 현황·재촉하기·모임 피드·출석 캘린더 — 레퍼런스 화면을 어디까지, 어떤 구조로 (미상)

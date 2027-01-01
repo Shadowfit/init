@@ -122,6 +122,7 @@ function RootLayoutNav() {
         <Stack.Screen name="ask" />
         <Stack.Screen name="compare/[id]" />
         <Stack.Screen name="notices" />
+        <Stack.Screen name="legal/[doc]" />
       </Stack>
       <OfflineBanner />
     </ThemeProvider>

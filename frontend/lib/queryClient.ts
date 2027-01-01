@@ -46,6 +46,7 @@ export const STALE = {
 
 // 키 한 곳에 모아 둔다 — 호출부와 무효화 지점이 같은 키를 써야 한다.
 export const queryKeys = {
+  exerciseCatalog: ['exercises', 'catalog'] as const,
   calendar: (year: number, month: number) => ['report', 'calendar', year, month] as const,
   daily: (date: string) => ['report', 'daily', date] as const,
   /** 이번 주 활동(활동 탭) */

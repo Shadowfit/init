@@ -7,6 +7,8 @@
  *
  * 카메라·라우터·서버는 가짜로 대체한다. 파일 위치가 app/ 밖인 이유는 exerciseBack.test.tsx 참고.
  */
+import { pressStop } from '@/testing/pressStop';
+import { Alert } from '@/utils/alert';
 import React from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react-native';
 
@@ -133,7 +135,7 @@ describe('안내 고르기', () => {
 
 describe('숫자판', () => {
   const base = {
-    repCount: 12, rejectedCount: 0, justCounted: false, isLunge: false, lunge: null,
+    repCount: 12, rejectedCount: 0, justCounted: false, kind: 'squat' as const, lunge: null,
     syncRate: 0, busy: false, onStop: jest.fn(),
   };
 
@@ -160,7 +162,7 @@ describe('숫자판', () => {
 
   it('런지는 싱크로율 대신 좌우 횟수를 보인다', async () => {
     const lunge = { left_reps: 5, right_reps: 4, unassigned_reps: 3 } as LungeProgress;
-    await render(<WorkoutPanel {...base} isLunge lunge={lunge} />);
+    await render(<WorkoutPanel {...base} kind="lunge" lunge={lunge} />);
     expect(screen.getByText('왼쪽 5')).toBeTruthy();
     expect(screen.getByText('오른쪽 4')).toBeTruthy();
     expect(screen.queryByText('싱크로율')).toBeNull();
@@ -190,7 +192,7 @@ describe('운동 화면', () => {
     expect(screen.queryByText('3D 시범')).toBeNull();
     expect(screen.getByLabelText('뒤로가기')).toBeTruthy();
 
-    await fireEvent.press(screen.getByLabelText('운동 종료'));
+    await pressStop(Alert.alert as jest.Mock);
     await waitFor(() => expect(screen.getByText('촬영 가이드')).toBeTruthy());
     expect(screen.queryByTestId('workout-panel')).toBeNull();
   });
