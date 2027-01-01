@@ -1,0 +1,3 @@
+# 진짜 비밀이 아닌 것으로 확인한 건만 한 줄씩 적는다. 형식: 커밋:파일:규칙:줄
+# 시험용 가짜 암호화 키. Base64 를 풀면 «test-only-health-key-not-secret!» 라는 문장이다(2027-01-02 사용자 승인, #1758)
+aed943322829ee49a6d6f3edd1f3475843e092dc:backend/src/test/resources/application.yml:generic-api-key:61

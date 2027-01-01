@@ -30,6 +30,7 @@
 | `MYSQL_USER` · `MYSQL_PASSWORD` | DB 스키마를 바꾸는 계정(Flyway) | |
 | `DB_USERNAME` · `DB_PASSWORD` | 앱이 쓰는 DB 계정 | 위와 다른 계정으로 나눔(§6.3) |
 | `JWT_SECRET` | 로그인 토큰 서명 | Base64 32바이트 이상. 환경마다 다른 값 |
+| `HEALTH_DATA_KEY` | 키·몸무게 암호화 | Base64 32바이트(`openssl rand -base64 32`). **잃으면 암호화한 값을 되살릴 수 없으므로 SSM 밖에도 한 부 보관.** 지금은 값을 바꾸는 절차가 없음 |
 | `INTERNAL_API_TOKEN` | 백엔드와 AI 서버 사이의 인증 | 두 서버에 같은 값 |
 | `CORS_ALLOWED_ORIGINS` | 관리자 웹 주소 | `*`는 사용할 수 없음 |
 | `SITE_DOMAIN` | 공개 도메인 | 도메인이 없으면 `sslip.io` 주소 사용 |
