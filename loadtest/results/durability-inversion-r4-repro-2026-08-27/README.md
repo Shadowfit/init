@@ -46,7 +46,7 @@ A↔B RPS 차     +0.03%     (R4 원본: −15.5%)
 A↔B p99 차     +0.46%     (R4 원본: +245%, 315→1087ms)
 ```
 
-전체 로그: [`run.log`](./run.log) · 판별 TSV: [`raw/r4repro.tsv`](./raw/r4repro.tsv) · 원시 ghz JSON 17개: `raw/*.json`
+전체 로그: [`run.log`](./run.log) · 판별 TSV: [`raw/r4repro.tsv`](./raw/r4repro.tsv) · 원시 ghz JSON 17개: `raw/*.json.gz`
 
 ---
 
