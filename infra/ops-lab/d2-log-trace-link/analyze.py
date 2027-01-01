@@ -1,11 +1,14 @@
-"""analyze.py <판 폴더들이 있는 폴더> — 응답 시간·CPU·메모리·기동 시간과 찾기 결과를 팔마다 모은다. 판 이름은 <팔>-<서버><순서>."""
+"""analyze.py <판 폴더들이 있는 폴더> — 응답 시간·CPU·메모리·기동 시간과 찾기 결과를 팔마다 모은다. 판 이름은 <팔>-<서버><순서>.
+비용은 순서를 맞춘 본 측정(순서 1~6)만 본다. 찾기는 비용을 잰 뒤라 연결이 끊겨 멈춰도 비용 값은 쓸 수 있다. 순서 7 이상은 찾기를 채우려고 더 돌린 판이다."""
 import collections, glob, json, os, re, statistics as st, sys
 
 A = sys.argv[1]
 runs = collections.defaultdict(list)
-for d in sorted(glob.glob(A + "/*/DONE")):
+for d in sorted(glob.glob(A + "/*/usage-1.txt")):
     d = os.path.dirname(d)
     arm, k = os.path.basename(d).rsplit("-", 1)
+    if int(k[1:]) > 6:
+        continue
     ev = {l.split("\t")[1].strip(): float(l.split("\t")[0]) for l in open(d + "/events.tsv")}
     lat, bad = collections.defaultdict(list), 0
     for l in open(d + "/requests.tsv"):
@@ -55,6 +58,8 @@ for arm in ("on", "link"):
     C, F = [], {}
     for d in sorted(glob.glob(f"{A}/{arm}-*/found.jsonl")):
         run = os.path.basename(os.path.dirname(d))
+        if sum(1 for _ in open(d, encoding="utf-8")) < 9:  # 찾기가 중간에 멈춘 판
+            continue
         for l in open(d, encoding="utf-8"):
             r = json.loads(l)
             F[run, r["n"]] = r

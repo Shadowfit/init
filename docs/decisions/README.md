@@ -126,7 +126,7 @@
 - [grpc-webclient-production-client-round.md](./grpc-webclient-production-client-round.md) — 2차: 운영에서 쓰는 클라이언트로 지연 재측정 (완료 — 2026-09-10, gRPC가 더 빠름. 채택은 미결정)
 - [grpc-webclient-transport-cost-breakdown.md](./grpc-webclient-transport-cost-breakdown.md) — 3차: gRPC와 WebClient의 시간 차이 1.8ms가 어디서 오는지 측정 (완료 — 2026-09-10, 대부분 클라이언트 쪽. 채택은 미결정)
 - [latency-perception.md](./latency-perception.md) — 지연 시간(ms·s)이 뜻하는 것과 ShadowFit 컴포넌트별 값 (분석 — 참고 문서, 값은 대부분 추정치)
-- [observability-correlation-id.md](./observability-correlation-id.md) — 관측성 1차: correlation id 전파와 커스텀 메트릭 (확정 — PR #54, AI 구간 지표는 2026-11-23 추가)
+- [observability-correlation-id.md](./observability-correlation-id.md) — 관측성 1차: correlation id 전파와 커스텀 메트릭 (확정 — PR #54, AI 구간 지표는 2026-11-23 추가, 분산 추적은 2027-01-01 측정했고 도입은 미결정)
 - [measurement-status-contract.md](./measurement-status-contract.md) — 0회 세션의 «왜 0 인가»: 완료 통보에 측정 상태(NO_POSE·NOT_FULLY_VISIBLE·NO_REP)를 함께 보내기. 임계값 없이 AI 카운터로만 판정, 기본값 0=측정됨 (결정·구현됨)
 - [outbox-retention-cleanup.md](./outbox-retention-cleanup.md) — outbox_events 보존 정리(#793): 보존 방식·DELETE 모양·인덱스·다중 인스턴스·관측, 정리 DELETE ↔ markSent 락 가설 (확정 — SENT 7일·FAILED 90일, PK 순서로 삭제, 구현됨. 락 측정은 남음)
 - [outbox-reliable-messaging.md](./outbox-reliable-messaging.md) — 비동기 통보를 유실 없이 보내기(Outbox, 세션 종료 통보 유실 E1) (확정 — 설계·구현·측정·리뷰 반영 완료)
