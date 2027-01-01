@@ -323,6 +323,8 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 | `GET /inquiries` | 내 문의와 답변, 최근 100건 |
 | `GET /inquiries/unread-count` | 안 읽은 답변 수 |
 | `POST /inquiries/read` | `seenUntil`까지 달린 답변을 읽음으로 바꿈 |
+| `GET /record-questions` | «내 기록에 묻기» 가 켜져 있는지. 기본은 꺼짐 |
+| `POST /record-questions` | 내 운동 기록에 대한 질문에 답함. 답하지 않는 질문은 200 에 `answered=false`. 하루 한도를 넘으면 429 `RQ002`, 꺼져 있거나 AI 가 답하지 못하면 503 `RQ001` |
 
 ### WebSocket
 

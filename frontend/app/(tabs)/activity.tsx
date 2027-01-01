@@ -18,6 +18,7 @@ import { useFocusQuery } from '@/lib/useFocusQuery';
 import EmptyState from '@/components/ui/EmptyState';
 import LoadError from '@/components/ui/LoadError';
 import Loading from '@/components/ui/Loading';
+import AskRecordsEntry from '@/components/activity/AskRecordsEntry';
 import WeeklyStat from '@/components/activity/WeeklyStat';
 import SyncTrendCard from '@/components/activity/SyncTrendCard';
 import PastWeekReport from '@/components/activity/PastWeekReport';
@@ -156,6 +157,8 @@ export default function ActivityScreen() {
             </View>
           </>
         )}
+
+        <AskRecordsEntry />
 
         <View style={{ height: 80 }} />
       </ScrollView>
