@@ -1,5 +1,11 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
+const AD_PERMISSIONS = [
+  'com.google.android.gms.permission.AD_ID',
+  'android.permission.ACCESS_ADSERVICES_AD_ID',
+  'android.permission.ACCESS_ADSERVICES_ATTRIBUTION',
+];
+
 /**
  * app.json 위에 «값이 있을 때만 켜는» 빌드 설정을 얹는다(문서 38 A8, 2026-12-02 결정).
  *
@@ -17,6 +23,8 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  * - **화면 흐름 시험용 안드로이드 패키지 이름**: `E2E_ANDROID_PACKAGE` 가 있을 때만. `expo prebuild` 는 패키지 이름이
  *   없으면 멈추는데, 실제 bundle id·package 는 아직 미정이다(문서 39 D-2). 그래서 CI 의 시험 빌드(app-e2e.yml)만
  *   시험 전용 이름을 넘긴다 — 스토어에 올라갈 이름이 아니다. 정해지면 app.json 의 `android.package` 에 넣고 이 분기는 지운다.
+ * - **Google Analytics(Firebase)**: `GOOGLE_SERVICES_JSON`(설정 파일 경로, EAS 파일 비밀 값)이 있을 때만, Android 만.
+ *   없으면 네이티브 모듈도 빠진다(react-native.config.js). 보내는 것은 `EXPO_PUBLIC_GA4=1` 이 정한다. 기본은 꺼짐.
  */
 export default ({ config }: ConfigContext): ExpoConfig => {
   const plugins: NonNullable<ExpoConfig['plugins']> = [...(config.plugins ?? [])];
@@ -26,6 +34,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   if (sentryOrg && sentryProject) {
     plugins.push(['@sentry/react-native', { organization: sentryOrg, project: sentryProject }]);
   }
+
+  const googleServicesFile = process.env.GOOGLE_SERVICES_JSON?.trim();
+  if (googleServicesFile) plugins.push('@react-native-firebase/app');
 
   const easProjectId = process.env.EAS_PROJECT_ID?.trim();
   // Android 패키지·iOS 번들 id(결정 D-2) — 스토어 식별자라 한 번 올리면 못 바꾼다. 값은 eas.json 프로파일 env 에서 온다.
@@ -39,7 +50,17 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     name: config.name ?? 'ShadowFit',
     slug: config.slug ?? 'shadowfit',
     plugins,
-    ...(androidPackage ? { android: { ...config.android, package: androidPackage } } : {}),
+    android: {
+      ...config.android,
+      ...(androidPackage ? { package: androidPackage } : {}),
+      ...(googleServicesFile
+        ? {
+            googleServicesFile,
+            // Firebase 가 끌고 오는 광고 권한 — 광고 번호를 쓰지 않는다.
+            blockedPermissions: [...(config.android?.blockedPermissions ?? []), ...AD_PERMISSIONS],
+          }
+        : {}),
+    },
     ...(iosBundleId ? { ios: { ...config.ios, bundleIdentifier: iosBundleId } } : {}),
     runtimeVersion: { policy: 'appVersion' },
     updates: easProjectId
