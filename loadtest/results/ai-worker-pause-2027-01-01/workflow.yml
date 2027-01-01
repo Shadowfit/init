@@ -1,0 +1,29 @@
+# 측정에 쓴 임시 워크플로. 다시 재려면 .github/workflows/ 로 옮긴다.
+name: 임시 — AI 워커 멈춤
+on: { push: { branches: [tmp/worker-pause] } }
+permissions: { contents: read }
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      D: loadtest/results/ai-worker-pause-2027-01-01
+      MYSQL_ROOT_PASSWORD: measure
+      MYSQL_DATABASE: shadowfit
+      MYSQL_USER: shadowfit
+      MYSQL_PASSWORD: measure
+      DB_USERNAME: shadowfit
+      DB_PASSWORD: measure
+      INTERNAL_API_TOKEN: measure-internal-token
+      AUTH_RATE_LIMIT_ENABLED: "false"
+      JWT_EXPIRATION_TIME: "7200"
+      BACKEND_MEM_LIMIT: 1024m
+      BACKEND_CPU_LIMIT: "2"
+      BACKEND_JAVA_OPTS: -XX:MaxRAMPercentage=50.0 -XX:+UseSerialGC
+      AI_MEM_LIMIT: 1630m
+      AI_CPU_LIMIT: "2"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: pip install --break-system-packages -q httpx; docker compose up -d --build mysql shadowfit-backend shadowfit-ai ai-nginx 2>&1 | tail -8
+      - run: for _ in $(seq 90); do curl -fs localhost:9090/actuator/health && docker inspect -f '{{.State.Health.Status}}' shadowfit-ai | grep -qx healthy && exit 0; sleep 2; done; docker logs --tail 60 shadowfit-backend; docker logs --tail 30 shadowfit-ai; exit 1
+      - run: python3 -u $D/measure.py || { docker logs --tail 40 shadowfit-backend; docker logs --tail 20 shadowfit-ai; exit 1; }
