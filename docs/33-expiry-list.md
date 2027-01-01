@@ -20,7 +20,7 @@
 
 | 이름 | 만료일 | 쓰는 곳 | 맡은 사람 | 바꾸는 방법 | 지나면 생기는 일 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 도메인 | 아직 없음 | 앱·관리자 웹의 서버 주소 | 미정 | 등록 업체에서 연장. 지금은 sslip.io 주소라 연장할 것이 없음([인프라 안내](../infra/README.md)) | 앱과 관리자 웹이 서버에 못 붙음 |
+| 도메인 `shadowpose.com` | 2027-12-30 | 앱·관리자 웹의 서버 주소, 문의 메일 | 미정 | 가비아에서 연장. 자동 연장을 켜 두기. 네임서버는 Cloudflare(무료) | 앱과 관리자 웹이 서버에 못 붙고 문의 메일도 못 받음 |
 | HTTPS 인증서 | 자동 | `api.`·`ai.`·`admin.` 주소 | 미정 | Caddy가 스스로 갱신. 안 되면 서버에서 `docker logs shadowfit-edge` 확인 | 앱과 관리자 웹이 서버에 못 붙음 |
 | `SPLIT_PUSH_TOKEN` | 모름 | 모듈 저장소로 나눠 올리기(`split-modules.yml`) | 미정 | [비밀값 문서 §3](./25-secret-leak.md) | 모듈 저장소가 옛 코드에 머묾 |
 | `CODERABBIT_TRIGGER_TOKEN` | 모름 | 리뷰 요청(`coderabbit-request-review.yml`) | 미정 | [비밀값 문서 §3](./25-secret-leak.md) | 자동 리뷰 요청이 안 감 |

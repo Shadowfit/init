@@ -5,12 +5,14 @@
  * 그렇다고 그냥 두면 새 운동 시작이 «이미 진행 중» (409)으로 막힌다. 그래서 이어받지 않고 종료할지 묻는다.
  */
 import React from 'react';
-import { render, screen, waitFor, act } from '@testing-library/react-native';
+import { render, screen, waitFor, act, fireEvent } from '@testing-library/react-native';
 
 const mockAlert = jest.fn();
 const mockGetActive = jest.fn();
 const mockReattach = jest.fn();
 const mockEnd = jest.fn();
+const mockCatalog = jest.fn();
+const mockStart = jest.fn();
 
 jest.mock('expo-router', () => {
   const React = require('react');
@@ -33,7 +35,8 @@ jest.mock('@/lib/motion/recorder', () => ({ motionRecorder: { start: jest.fn(), 
 jest.mock('@/services/aiService', () => ({ aiConfigError: null, aiService: { detectPoseFrames: jest.fn(() => new Promise(() => {})) } }));
 jest.mock('@/services/exercisesService', () => ({
   exercisesService: {
-    startSession: jest.fn(),
+    getCatalog: (...a: unknown[]) => mockCatalog(...a),
+    startSession: (...a: unknown[]) => mockStart(...a),
     endSession: (...a: unknown[]) => mockEnd(...a),
     getActiveSession: (...a: unknown[]) => mockGetActive(...a),
     reattachSession: (...a: unknown[]) => mockReattach(...a),
@@ -41,15 +44,24 @@ jest.mock('@/services/exercisesService', () => ({
   },
 }));
 
+import { queryClient } from '@/lib/queryClient';
 import ExerciseScreen from '@/app/(tabs)/exercise';
 
 const REATTACH_OK = {
   data: { sessionId: 9, sessionNonce: 'n', aiWorkerIndex: 0, restoredRepCount: 3, restoredRejectedCount: 0, analyzerStateReset: false },
 };
 
+const catalog = (pushUpOn: boolean) => [
+  { id: 1, code: 'SQUAT', analysisSupported: true },
+  { id: 3, code: 'PLANK', analysisSupported: false },
+  { id: 12, code: 'PUSH_UP', analysisSupported: pushUpOn },
+];
+
 beforeEach(() => {
+  queryClient.clear();
   jest.clearAllMocks();
   mockEnd.mockResolvedValue({});
+  mockCatalog.mockResolvedValue({ data: catalog(false) });
   mockReattach.mockResolvedValue(REATTACH_OK);
 });
 
@@ -84,6 +96,38 @@ describe('미지원 종목의 진행 중 세션', () => {
 
     await waitFor(() => expect(mockReattach).toHaveBeenCalledWith(9));
     await waitFor(() => expect(screen.getByLabelText('운동 종료')).toBeTruthy());
+    expect(mockAlert).not.toHaveBeenCalled();
+  });
+});
+
+describe('푸시업 — 서버에서 켰을 때만', () => {
+  beforeEach(() => mockGetActive.mockResolvedValue({ status: 204, data: null }));
+
+  it('꺼져 있으면 고를 수 없다', async () => {
+    await render(<ExerciseScreen />);
+    await waitFor(() => expect(mockCatalog).toHaveBeenCalled());
+    expect(screen.getByText('스쿼트')).toBeTruthy();
+    expect(screen.queryByText('푸시업')).toBeNull();
+  });
+
+  it('켜져 있으면 목록의 id 로 시작하고, 싱크로율을 보여 주지 않는다', async () => {
+    mockCatalog.mockResolvedValue({ data: catalog(true) });
+    mockStart.mockResolvedValue({ data: { sessionId: 9, sessionNonce: 'n', aiWorkerIndex: 0, exerciseId: 12 } });
+    await render(<ExerciseScreen />);
+    await waitFor(() => expect(screen.getByText('푸시업')).toBeTruthy());
+    await act(async () => { fireEvent.press(screen.getByText('푸시업')); });
+    expect(screen.getByText('푸시업 · 횟수 측정')).toBeTruthy();
+
+    await act(async () => { fireEvent.press(screen.getByTestId('exercise-record-button')); });
+    await waitFor(() => expect(screen.getByLabelText('운동 종료')).toBeTruthy());
+    expect(mockStart.mock.calls[0][0].exerciseId).toBe(12);
+    expect(screen.queryByText('싱크로율')).toBeNull();
+  });
+
+  it('진행 중이던 푸시업은 목록에서 찾아 이어받는다 — 그 사이 꺼졌어도', async () => {
+    mockGetActive.mockResolvedValue({ status: 200, data: { sessionId: 9, exerciseId: 12, endTime: null } });
+    await render(<ExerciseScreen />);
+    await waitFor(() => expect(mockReattach).toHaveBeenCalledWith(9));
     expect(mockAlert).not.toHaveBeenCalled();
   });
 });

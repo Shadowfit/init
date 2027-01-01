@@ -11,6 +11,8 @@
  *
  * 카메라·라우터·서버는 가짜로 대체한다. 파일 위치가 app/ 밖인 이유는 exerciseBack.test.tsx 참고.
  */
+import { pressStop } from '@/testing/pressStop';
+import { Alert } from '@/utils/alert';
 import React from 'react';
 import { cleanup, render, screen, fireEvent, waitFor, act } from '@testing-library/react-native';
 
@@ -202,7 +204,7 @@ describe('운동 중 음성 안내', () => {
     await startWorkout();
     mockStopSpeaking.mockClear();
 
-    await fireEvent.press(screen.getByLabelText('운동 종료'));
+    await pressStop(Alert.alert as jest.Mock);
     await waitFor(() => expect(mockStopSpeaking).toHaveBeenCalled());
   });
 });

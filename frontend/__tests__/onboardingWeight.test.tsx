@@ -4,12 +4,8 @@ import { memberService } from '@/services/memberService';
 
 // 서버는 weight 를 현재 체중으로 보고 칼로리를 계산한다. 예전에는 이 화면이 «목표 몸무게» 를 물어 칼로리가 틀렸다.
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ replace: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ replace: jest.fn() }), useLocalSearchParams: () => ({}) }));
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
-jest.mock('@react-native-community/slider', () => {
-  const { View } = jest.requireActual('react-native');
-  return { __esModule: true, default: (props: object) => <View testID="slider" {...props} /> };
-});
 jest.mock('@/services/memberService', () => ({
   memberService: { getOnboarding: jest.fn(), updateOnboarding: jest.fn() },
 }));
@@ -39,16 +35,21 @@ test('현재 몸무게를 묻고, 고른 값을 weight 로 저장한다', async 
   await fireEvent.press(screen.getByTestId('onboarding-level-STARTER'));
   await next();
   await fireEvent.press(screen.getByTestId('onboarding-health-consent'));
+  // 빈 칸으로는 넘어가지 않는다 — 기본값이 저장되면 남의 몸으로 칼로리가 계산된다.
+  await next();
+  expect(screen.getByText('키가 어떻게 되시나요?')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('키(cm)'), '172');
   await next();
 
   expect(screen.getByText('현재 몸무게가 어떻게 되시나요?')).toBeTruthy();
   expect(screen.queryByText(/목표/)).toBeNull();
-  expect(screen.getByLabelText('현재 몸무게(kg)')).toBeTruthy();
-  await fireEvent(screen.getByTestId('slider'), 'valueChange', 82);
+  expect(screen.getByLabelText('현재 몸무게(kg)').props.value).toBe('');
+  await fireEvent.changeText(screen.getByLabelText('현재 몸무게(kg)'), '81');
+  await fireEvent.press(screen.getByLabelText('현재 몸무게(kg) 1 늘리기'));
   await next();
 
   await fireEvent.press(screen.getByTestId('onboarding-persona-BEGINNER'));
   await next();
   await waitFor(() =>
-    expect(memberService.updateOnboarding).toHaveBeenCalledWith('a@b.c', expect.objectContaining({ weight: 82 })));
+    expect(memberService.updateOnboarding).toHaveBeenCalledWith('a@b.c', expect.objectContaining({ height: 172, weight: 82 })));
 });

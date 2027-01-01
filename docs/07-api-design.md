@@ -236,7 +236,7 @@ MET 3.0은 2024 Adult Compendium의 02056(맨몸 저항 운동) 값입니다. �
 | `aiSummarySource` | `PENDING`, `LLM`, `TEMPLATE_FALLBACK` |
 | `aiGeneratedAt` | 총평 생성이 끝난 시각 |
 
-처음 조회하면 총평 생성을 예약하고 기본 문장으로 바로 응답합니다. Gemini가 쓴 문장에 서버의 집계에 없는 숫자가 있으면 버리고 기본 문장을 씁니다. 429·503·타임아웃만 다시 시도합니다. `GEMINI_API_KEY`가 없으면 기본 문장만 씁니다. 자세한 내용은 [주간 총평 결정](./decisions/report-generation-llm.md)에 있습니다.
+처음 조회하면 총평 생성을 예약하고 기본 문장으로 바로 응답합니다. `GEMINI_API_KEY`가 없으면 예약하지 않고 `TEMPLATE_FALLBACK`으로 응답합니다. Gemini가 쓴 문장에 서버의 집계에 없는 숫자가 있으면 버리고 기본 문장을 씁니다. 429·503·타임아웃만 다시 시도합니다. `GEMINI_API_KEY`가 없으면 기본 문장만 씁니다. 자세한 내용은 [주간 총평 결정](./decisions/report-generation-llm.md)에 있습니다.
 
 ## 모임·소셜 API
 

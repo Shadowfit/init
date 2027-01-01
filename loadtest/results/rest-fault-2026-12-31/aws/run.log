@@ -1,0 +1,9 @@
+PASS control: 어긋난 세션 0/18, 유실 사건 0, 피드백 없음 0/306, rep 396, 정리까지 5.3초
+PASS callback_slow: 어긋난 세션 0/18, 유실 사건 0, 피드백 없음 0/306, rep 396, 정리까지 10.4초
+FAIL command_down_at_stop: 어긋난 세션 0/18, 유실 사건 1, 피드백 없음 0/306, rep 396, 정리까지 10.4초
+PASS command_slow_at_stop: 어긋난 세션 0/18, 유실 사건 0, 피드백 없음 0/306, rep 396, 정리까지 5.3초
+PASS worker_kill: 어긋난 세션 0/18, 유실 사건 0, 피드백 없음 0/282, rep 366, 정리까지 5.3초
+PASS backend_restart: 어긋난 세션 0/18, 유실 사건 0, 피드백 없음 0/306, rep 396, 정리까지 5.2초
+PASS ai_restart: 어긋난 세션 0/18, 유실 사건 0, 피드백 없음 0/236, rep 308, 정리까지 5.3초
+결과: /home/ec2-user/out
+ROUND-DONE

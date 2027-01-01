@@ -404,7 +404,7 @@ systemctl list-timers 'shadowfit-*'
 
 ## 8. 정해야 할 것
 
-- 운영 도메인. 지금은 IP로 만든 `sslip.io` 주소를 씁니다.
+- 운영 도메인. `shadowpose.com`을 샀지만(2026-12-31) DNS(Cloudflare)에 서버 주소를 아직 넣지 않아 IP로 만든 `sslip.io` 주소를 씁니다.
 - 무중단 배포가 필요한 시점
 - 응답 시간 목표와 알람 기준
 - 직접 수정한 DB 스키마를 찾아내는 방법

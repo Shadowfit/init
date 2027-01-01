@@ -2,6 +2,7 @@ import api from './api';
 import { frameCounts } from '@/lib/devicePose/frameCounts';
 import type { FeedbackTemplate, SessionFeedbackEvent, SessionFeedbackSummary } from '@/types/feedback';
 import type { SquatDepthMode } from '@/types/report';
+import type { components } from '@/types/api.gen';
 
 interface StartSessionRequest {
   exerciseId: number;
@@ -74,6 +75,9 @@ export interface ReattachSessionResponse {
 }
 
 export const exercisesService = {
+  // 회원용 종목 목록 (GET /exercises). analysisSupported=false 인 종목도 온다
+  getCatalog: () => api.get<components['schemas']['ExerciseCatalogItemDto'][]>('/exercises'),
+
   // 운동 세션 시작 (POST /exercises/sessions → 202)
   startSession: (data: StartSessionRequest) =>
     api.post<StartSessionResponse>('/exercises/sessions', data),

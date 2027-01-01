@@ -12,6 +12,8 @@ export type VisibilityCause = 'OUT_OF_FRAME' | 'UNCLEAR';
 
 /** 엉덩이·무릎·발목(좌우) — 서버의 스쿼트·런지 각도가 쓰는 하체 사슬. */
 export const LOWER_BODY = [23, 24, 25, 26, 27, 28] as const;
+/** 어깨·팔꿈치·손목·골반(좌우) — 서버의 푸시업 판정이 쓰는 관절. */
+export const PUSH_UP_JOINTS = [11, 12, 13, 14, 15, 16, 23, 24] as const;
 
 type Point = { x: number; y: number } | readonly [number, number, ...number[]] | null | undefined;
 
@@ -24,10 +26,12 @@ function xy(p: Point): [number, number] | null {
 
 /**
  * @param byIndex 랜드마크 번호 → 좌표. 배열(번호 = 위치)이나 {index,x,y} 목록 둘 다 받는다.
- * @returns 하체 관절을 하나도 못 받았으면 null(판단 근거 없음 — 화면은 기존 문구를 쓴다).
+ * @param joints 그 종목의 판정에 쓰는 관절
+ * @returns 그 관절을 하나도 못 받았으면 null(판단 근거 없음 — 화면은 기존 문구를 쓴다).
  */
 export function lowVisibilityCause(
   landmarks: ReadonlyArray<Point> | ReadonlyArray<{ index: number; x: number; y: number }> | null | undefined,
+  joints: readonly number[] = LOWER_BODY,
 ): VisibilityCause | null {
   if (!landmarks || landmarks.length === 0) return null;
   const first = landmarks[0] as { index?: number } | null;
@@ -39,7 +43,7 @@ export function lowVisibilityCause(
     return xy((landmarks as ReadonlyArray<Point>)[i]);
   };
   let seen = 0;
-  for (const i of LOWER_BODY) {
+  for (const i of joints) {
     const p = lookup(i);
     if (!p || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) continue;
     seen++;

@@ -22,3 +22,6 @@ jest.mock('@/lib/healthNotice', () => ({
   ...jest.requireActual('@/lib/healthNotice'),
   ensureHealthNoticeAcknowledged: jest.fn(() => Promise.resolve(true)),
 }));
+
+// 안전 영역 — 화면을 SafeAreaProvider 없이 그리는 시험이 useSafeAreaInsets 를 쓸 수 있게(라이브러리 공식 목, 여백 0).
+jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
