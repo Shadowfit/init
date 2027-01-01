@@ -1,6 +1,6 @@
 name: API 응답 시간 (매주)
 
-# 주요 API 가 지난번보다 느려졌는지 매주 본다 (#1413, 자동화 후보 §6-12). 방법과 기준: docs/decisions/weekly-api-latency-check.md
+# 주요 API 가 지난번보다 느려졌는지 매주 본다 (#1413, 자동화 후보 §6-12). 방법과 기준: docs/decisions/automation-and-data-pipeline-candidates.md §6-12
 #
 #   1. 지난번에 통과한 커밋(base)과 지금 main(head)의 백엔드를 같은 러너에 띄운다
 #   2. 같은 데이터로 번갈아 재서 쿼리 수·읽은 행·시간을 견준다 (api_latency.py)

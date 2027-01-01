@@ -42,7 +42,7 @@ FEED_EVENTS = 1500
 SAVERS = 200             # 운동 저장을 잴 때 세션을 하나씩 갖는 회원. 모임에는 안 넣는다(뒤따르는 피드 작업이 섞이지 않게)
 REPS, FRAMES = 5, 30     # 저장 한 세션 = 반복 5개 × 30프레임
 
-# ── 재는 양과 판정 기준 (⚠️ Claude 선택, 사용자 미확정, 2027-01-01. 근거: docs/decisions/weekly-api-latency-check.md) ──
+# ── 재는 양과 판정 기준 (⚠️ Claude 선택, 사용자 미확정, 2027-01-01. 근거: docs/decisions/automation-and-data-pipeline-candidates.md §6-12) ──
 WARMUP, ROUNDS, PER_ROUND, COUNTED = 100, 10, 10, 30
 ROWS_RATIO, ROWS_MIN = 1.2, 20      # 행: 1.2배 이상이면서 20행 이상 늘었을 때
 TIME_RATIO, TIME_MIN_MS = 1.5, 3.0  # 시간: 1.5배 이상이면서 3ms 이상 늘었을 때
