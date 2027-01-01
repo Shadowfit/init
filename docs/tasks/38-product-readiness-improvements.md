@@ -299,7 +299,7 @@
 ## P2: 서비스 규모를 키울 때
 
 - **다중 인스턴스**: AI 서버 어피니티 라우팅 방식 미결정, 인메모리 rate limiter·WebSocket 레지스트리가 단일 인스턴스 전제(`FixedWindowCounter.java:22`, `GroupSocketRegistry.java:21-22`), nginx map이 워커 0~9만 지원
-- **백엔드 2대(배포 겹침 구간 포함)** 🔶: 실시간 전달·그룹 연결 끊기·시도 제한·로컬 캐시가 서버마다 따로입니다(2027-01-01 코드로만 확인, [`spring-two-instances.md`](../decisions/spring-two-instances.md))
+- **백엔드 2대(배포 겹침 구간 포함)** 🔶: 실시간 전달·그룹 연결 끊기·시도 제한·로컬 캐시가 서버마다 따로입니다(2027-01-01 EC2 2대로 재현, [`spring-two-instances.md`](../decisions/spring-two-instances.md))
 - **전송 구간 암호화**: gRPC 평문(`ExerciseAnalysisService.java:116`, `ai-server/app/grpc/server.py:93`), DB `useSSL=false`(`application.yml:43`). 같은 도커 네트워크 안이면 허용 가능한 선택일 수 있으나 결정을 문서로 남길 것
 - gRPC reflection 기본 ON(`application.yml:159`), CORS `*`(`WebConfig.java:84`, `ai-server/config.py:108`), AI `DEBUG` 기본 True(`config.py:7`)
 - 가입 입력 검증(이메일 형식·비밀번호 정책·username 길이)이 `@NotBlank`뿐(`MemberRequestDto.java`), 앱도 6자 이상만 확인(`login.tsx:210`)
