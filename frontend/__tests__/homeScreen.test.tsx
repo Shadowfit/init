@@ -162,6 +162,12 @@ it('목표를 고르면 저장하고 진행 상황을 보인다', async () => {
   expect(screen.getByText(/^2회 남았어요\./)).toBeTruthy();
   expect(mockCreateGoal).toHaveBeenCalledWith(3);
   expect(screen.getByText('목표 변경')).toBeTruthy();
+
+  // 바꾸지 않고 닫을 수 있다
+  await fireEvent.press(screen.getByText('목표 변경'));
+  await fireEvent.press(screen.getByLabelText('목표 변경 취소'));
+  await waitFor(() => expect(screen.getByText('목표 변경')).toBeTruthy());
+  expect(mockCreateGoal).toHaveBeenCalledTimes(1);
 });
 
 it('통계를 받기 전에는 0일·0% 가 아니라 - 를 보인다', async () => {

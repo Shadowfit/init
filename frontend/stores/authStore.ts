@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { SignedUpButLoginFailed } from '@/utils/signupError';
 import * as SecureStore from '@/services/secureStorage';
 import { authService } from '@/services/authService';
 import { memberService } from '@/services/memberService';
@@ -234,7 +235,11 @@ export const useAuthStore = create<AuthState>((set, get) => {
   // 신규 가입자는 5개 필드가 다 비어있으니 자동으로 false 가 됨
   signup: async (data) => {
     await authService.signup(data);
-    await get().login({ email: data.email, password: data.password });
+    try {
+      await get().login({ email: data.email, password: data.password });
+    } catch {
+      throw new SignedUpButLoginFailed();
+    }
   },
 
   logout: async () => {

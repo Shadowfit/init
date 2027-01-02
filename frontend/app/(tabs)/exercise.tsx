@@ -5,7 +5,7 @@ import { useCameraPermissions } from 'expo-camera';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useWorkoutUiStore } from '@/stores/workoutUiStore';
-import ReadinessBanner, { deriveReadiness } from '@/components/exercise/ReadinessBanner';
+import ReadinessBanner, { MODEL_PREPARING, deriveReadiness } from '@/components/exercise/ReadinessBanner';
 import { OfflineLongCard, RestCard, WorkoutMessageCard, WorkoutPanel, selectWorkoutMessage } from '@/components/exercise/WorkoutHud';
 import WorkoutNoticeCard from '@/components/exercise/WorkoutNoticeCard';
 import CameraCheckOverlay from '@/components/exercise/CameraCheckOverlay';
@@ -204,6 +204,9 @@ export default function ExerciseScreen() {
   // 새로 시작한 세션이면 시작 요청에 실은 값을 쓴다(서버에 밝힌 방식과 같아야 한다). 이어하기는 지금 값.
   else if (frozenInput.current == null) frozenInput.current = session.takeStartedInput() ?? deviceNow;
   const deviceVariant = (frozenInput.current ?? deviceNow).variant;
+  // 모델을 받기 전에 시작하면 관절을 못 찾아 횟수가 안 오른다 — 받을 때까지 시작을 막는다.
+  const modelReady = devicePose.modelPath != null;
+  const startBlocked = busy || !modelReady || !!devicePose.modelError;
   const isForegroundAndFocused = session.isForeground && session.isScreenFocused;
 
   const markCheckDone = useExerciseEvents({
@@ -412,7 +415,7 @@ export default function ExerciseScreen() {
               ))}
             </View>
             {/* 지금 뭘 해야 하는지 — 폰을 세워 두고 시작 버튼을 누르기 */}
-            <ReadinessBanner readiness={readiness} />
+            <ReadinessBanner readiness={!modelReady && !devicePose.modelError ? MODEL_PREPARING : readiness} />
             {isLunge && (
               <View style={styles.lungePanel}>
                 <Text style={styles.lungeTitle}>전방 런지 · 횟수 측정</Text>
@@ -470,23 +473,24 @@ export default function ExerciseScreen() {
 
             {/* 하단: 위치 확인 + 운동 시작 버튼 + 3D 시범 */}
             <View style={styles.bottomOverlay}>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="카메라 위치 확인하고 시작" accessibilityState={{ disabled: busy }} disabled={busy} style={styles.checkBtn} activeOpacity={0.7} onPress={() => { void handleStart(true); }}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="카메라 위치 확인하고 시작" accessibilityState={{ disabled: startBlocked }} disabled={startBlocked} style={styles.checkBtn} activeOpacity={0.7} onPress={() => { void handleStart(true); }}>
                 <CameraIcon size={18} color={COLORS.action} strokeWidth={2} />
                 <Text style={styles.refVideoText}>위치 확인</Text>
               </TouchableOpacity>
               <View style={styles.bottomCenter}>
-                <Text style={styles.recordHint}>버튼을 눌러 운동을 시작하세요</Text>
                 <TouchableOpacity
-                  accessibilityState={{ disabled: busy, busy }}
-                  style={[styles.recordBtn, busy && { opacity: 0.6 }]}
+                  accessibilityState={{ disabled: startBlocked, busy }}
+                  style={[styles.recordBtn, startBlocked && { opacity: 0.5 }]}
                   onPress={() => { void handleStart(false); }}
-                  disabled={busy}
+                  disabled={startBlocked}
                   activeOpacity={0.7}
                   accessibilityRole="button"
                   accessibilityLabel="운동 시작"
                   testID="exercise-record-button"
                 >
-                  <View style={styles.recordDot} />
+                  <View style={styles.startFill}>
+                    <Text style={styles.startText} maxFontSizeMultiplier={1.2}>시작</Text>
+                  </View>
                 </TouchableOpacity>
               </View>
 

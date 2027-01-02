@@ -124,6 +124,14 @@ function GroupsScreen() {
     invites.reload();
   };
 
+  // 거절한 초대는 되돌릴 수 없다 — 작은 ✕ 를 잘못 눌러도 사라지지 않게 한 번 묻는다
+  const confirmDecline = (inv: Invitation) => {
+    Alert.alert('초대를 거절할까요?', `${inv.groupName} 모임의 초대가 사라져요.`, [
+      { text: '취소', style: 'cancel' },
+      { text: '거절', style: 'destructive', onPress: () => { void respondInvitation(inv, false); } },
+    ]);
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
@@ -145,7 +153,7 @@ function GroupsScreen() {
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${inv.groupName} 초대 수락`} style={styles.inviteBtn} onPress={() => respondInvitation(inv, true)}>
                   <Text style={styles.inviteBtnText}>수락</Text>
                 </TouchableOpacity>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${inv.groupName} 초대 거절`} onPress={() => respondInvitation(inv, false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${inv.groupName} 초대 거절`} onPress={() => confirmDecline(inv)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                   <X size={18} color={COLORS.textMuted} strokeWidth={2} />
                 </TouchableOpacity>
               </Card>

@@ -262,9 +262,9 @@ export default function MyPageScreen() {
           />
         )}
 
-        {/* 페르소나 설정 */}
+        {/* 내 운동 정보 */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>페르소나 설정</Text>
+          <Text style={styles.sectionTitle}>내 운동 정보</Text>
           <Text style={styles.sectionHint}>눌러서 수정</Text>
         </View>
 

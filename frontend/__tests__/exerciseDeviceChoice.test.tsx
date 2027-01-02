@@ -113,6 +113,22 @@ describe('모델 파일을 못 받음(네트워크)', () => {
   });
 });
 
+describe('모델을 받는 중', () => {
+  it('받는 중이라고 알리고, 다 받기 전에는 시작하지 않는다', async () => {
+    mockLoadChoice.mockResolvedValue(stored('full'));
+    let finish: (p: string) => void = () => {};
+    mockEnsure.mockReturnValue(new Promise((r) => { finish = r; }));
+    await render(<ExerciseScreen />);
+
+    await waitFor(() => expect(screen.getByText('자세 인식 모델을 준비하고 있어요')).toBeTruthy());
+    await fireEvent.press(screen.getByLabelText('운동 시작'));
+    expect(mockStart).not.toHaveBeenCalled();
+
+    await act(async () => { finish('file:///model.task'); });
+    expect(screen.queryByText('자세 인식 모델을 준비하고 있어요')).toBeNull();
+  });
+});
+
 describe('시작 응답을 기다리는 사이 속도 측정이 끝남', () => {
   it('고른 모델을 바꾸지 않는다', async () => {
     mockLoadChoice.mockResolvedValue(null); // 처음 쓰는 기기 — full 부터 잰다
@@ -148,6 +164,8 @@ describe('웹에서 관절 찾기 프로그램(WASM)을 못 받음', () => {
     });
     await waitFor(() => expect(screen.getByText('자세 인식 모델을 받지 못했어요')).toBeTruthy());
     expect(mockSaveChoice).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByLabelText('운동 시작'));
+    expect(mockStart).not.toHaveBeenCalled(); // 관절을 못 찾는 동안에는 시작하지 않는다
 
     let finish: (p: string) => void = () => {};
     mockEnsure.mockReturnValueOnce(new Promise((r) => { finish = r; }));

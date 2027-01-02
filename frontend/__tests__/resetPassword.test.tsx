@@ -71,5 +71,5 @@ it('다시 받기는 60초 뒤에 눌린다', async () => {
   await toCodeStep();
   await fireEvent.press(screen.getByTestId('reset-resend'));
   expect(mockRequest).toHaveBeenCalledTimes(1);
-  expect(screen.getByText(/코드 다시 받기 \(\d+초\)/)).toBeTruthy();
+  expect(screen.getByText(/메일 다시 보내기 \(\d+초\)/)).toBeTruthy();
 });

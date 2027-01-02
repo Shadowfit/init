@@ -99,6 +99,9 @@ export default function ActivityScreen() {
                   dailyLogs.map((d, i) => (
                     <View key={i} style={styles.chartCol} accessible accessibilityLabel={`${d.today ? '오늘 ' : ''}${d.dayOfWeek}요일 ${d.workoutMinutes > 0 ? `${d.workoutMinutes}분 운동` : '운동 없음'}`}>
                       <View style={styles.barWrapper}>
+                        {d.workoutMinutes > 0 && (
+                          <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={styles.barValue}>{`${d.workoutMinutes}분`}</Text>
+                        )}
                         <View
                           style={[
                             styles.bar,
@@ -205,11 +208,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
-    height: 120,
+    height: 140,
     marginBottom: SPACING.lg,
   },
   chartCol: { flex: 1, alignItems: 'center' },
-  barWrapper: { height: 80, justifyContent: 'flex-end' },
+  barWrapper: { height: 100, justifyContent: 'flex-end', alignItems: 'center' },
+  barValue: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginBottom: 2 },
   bar: {
     width: 20,
     borderRadius: 4,

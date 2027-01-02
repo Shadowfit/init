@@ -18,6 +18,7 @@ import { authService } from '@/services/authService';
 import { Alert } from '@/utils/alert';
 import { devWarn } from '@/utils/devLog';
 import { errorShape } from '@/utils/apiError';
+import { PASSWORD_HINT, passwordError } from '@/utils/passwordRule';
 
 /** 서버의 PasswordResetLimiter.COOLDOWN_SECONDS 와 같은 값 — 다르면 눌러도 429 가 난다. */
 const RESEND_SECONDS = 60;
@@ -71,7 +72,8 @@ export default function ResetPasswordScreen() {
   const submit = async () => {
     const next: Errors = {};
     if (!/^\d{6}$/.test(code)) next.code = '메일로 받은 숫자 6자리를 입력해주세요';
-    if (password.length < 6) next.password = '6자 이상 입력해주세요';
+    const wrongPassword = passwordError(password);
+    if (wrongPassword) next.password = wrongPassword;
     if (password !== confirm) next.confirm = '비밀번호가 서로 달라요';
     setErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -137,13 +139,23 @@ export default function ResetPasswordScreen() {
                 error={errors.code}
                 keyboardType="number-pad"
                 autoComplete="one-time-code"
-                containerStyle={styles.gap}
+                containerStyle={styles.resend}
                 testID="reset-code"
+              />
+              <Button
+                title={wait > 0 ? `메일 다시 보내기 (${wait}초)` : '메일 다시 보내기'}
+                variant="outline"
+                size="md"
+                onPress={requestCode}
+                disabled={wait > 0 || loading}
+                style={styles.gap}
+                testID="reset-resend"
               />
               <Input
                 label="새 비밀번호"
                 icon={Lock}
-                placeholder="6자 이상 입력"
+                placeholder="비밀번호 입력"
+                hint={PASSWORD_HINT}
                 value={password}
                 onChangeText={setPassword}
                 error={errors.password}
@@ -165,13 +177,6 @@ export default function ResetPasswordScreen() {
               />
               <Text style={styles.hint}>바꾸면 모든 기기에서 로그아웃돼요.</Text>
               <Button title="비밀번호 바꾸기" onPress={submit} loading={loading} style={styles.submit} testID="reset-submit" />
-              <Button
-                title={wait > 0 ? `코드 다시 받기 (${wait}초)` : '코드 다시 받기'}
-                variant="ghost"
-                onPress={requestCode}
-                disabled={wait > 0 || loading}
-                testID="reset-resend"
-              />
               <Button title="이메일 바꾸기" variant="ghost" onPress={() => { setSent(false); setErrors({}); }} disabled={loading} />
             </>
           )}
@@ -195,6 +200,7 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.xxl,
   },
   gap: { marginBottom: SPACING.lg },
+  resend: { marginBottom: SPACING.sm },
   hint: { color: COLORS.textSecondary, fontSize: FONT_SIZE.xs, marginTop: SPACING.md },
   submit: { marginTop: SPACING.lg },
 });

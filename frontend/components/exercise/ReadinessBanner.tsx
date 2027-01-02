@@ -35,6 +35,11 @@ interface ReadinessInput {
   lunge: LungeProgress | null;
 }
 
+/** 관절 모델을 받기 전 — 이 동안은 시작 버튼을 막는다. 앱은 처음 한 번 내려받고, 그 뒤에는 금방 지나간다. */
+export const MODEL_PREPARING: Readiness = {
+  tone: 'wait', step: 0, title: '자세 인식 모델을 준비하고 있어요', detail: '처음에는 내려받느라 조금 걸릴 수 있어요. 준비되면 시작할 수 있어요.',
+};
+
 /**
  * 지금 사용자가 무엇을 해야 하는지를 AI 응답에서 계산한다 (2026-10-06).
  *
