@@ -1,0 +1,79 @@
+# 1년치 운영을 압축해 돌리는 격리 스택 (#1548).
+# 볼륨·포트가 모두 따로라 개발용 스택과 겹치지 않는다. 새 판은 새 프로젝트명(-p)으로 띄운다.
+#
+# 시각: clock 볼륨의 offset 파일에 적힌 «+초» 를 모든 컨테이너가 함께 읽는다(libfaketime).
+# 값을 바꾸면 모두 같은 만큼 앞으로 간다. 컨테이너 밖(컴퓨터)의 시계는 바뀌지 않는다.
+# 이 파일을 Windows 폴더에 두면 시각을 읽을 때마다 느린 파일 접근이 생긴다. 그래서 볼륨에 둔다.
+x-clock: &clock
+  TZ: Asia/Seoul
+  LD_PRELOAD: /faketime.so
+  FAKETIME_TIMESTAMP_FILE: /clock/offset
+  FAKETIME_NO_CACHE: "1"
+  NO_FAKE_STAT: "1"
+
+services:
+  clock-init:
+    image: shadowfit-year-mysql
+    environment:
+      TZ: Asia/Seoul
+      START: "${START:-2027-03-01 00:00:00}"
+    entrypoint: ["bash", "/rig/clock-init.sh"]
+    volumes: ["clock:/clock", "./:/rig:ro"]
+
+  mysql:
+    image: shadowfit-year-mysql
+    depends_on: { clock-init: { condition: service_completed_successfully } }
+    environment:
+      <<: *clock
+      # 내부 대기는 진짜 시계로. DB 에는 시각을 기다리는 예약 작업이 없다.
+      DONT_FAKE_MONOTONIC: "1"
+      MYSQL_ROOT_PASSWORD: year-local-only
+      MYSQL_DATABASE: shadowfit
+      MYSQL_USER: shadowfit
+      MYSQL_PASSWORD: year-local-only
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --innodb-buffer-pool-size=1G
+    volumes: ["clock:/clock", "db:/var/lib/mysql"]
+    healthcheck:
+      # 초기화용 임시 서버는 TCP 를 열지 않으므로 127.0.0.1 로 물어야 진짜 준비를 안다.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-pyear-local-only"]
+      interval: 2s
+      retries: 90
+
+  backend:
+    image: shadowfit-year-backend
+    depends_on: { mysql: { condition: service_healthy } }
+    ports: ["127.0.0.1:28080:8080", "127.0.0.1:29090:9090"]
+    environment:
+      <<: *clock
+      JAVA_OPTS: -XX:MaxRAMPercentage=60
+      DB_HOST: mysql
+      DB_USERNAME: shadowfit
+      DB_PASSWORD: year-local-only
+      FLYWAY_USERNAME: shadowfit
+      FLYWAY_PASSWORD: year-local-only
+      INTERNAL_API_TOKEN: year-local-only-internal-token-000000
+      JWT_SECRET: year-local-only-insecure-jwt-secret-000000000000000000
+      AI_SERVER_HOST: driver
+      AI_SERVER_GRPC_PORT: 8585
+      AI_CHANNEL_POOL_SIZE: 1
+      AUTH_RATE_LIMIT_ENABLED: "false"
+      # 시각을 민 뒤 예약 작업이 빨리 깨도록 발행기만 자주 돌린다(운영 1초). 예약 스레드는 진짜 시간으로 자고 있어 이 주기가 깨는 간격이 된다.
+      OUTBOX_PUBLISHER_POLL_INTERVAL_MS: "200"
+      FEED_PHOTO_DIR: /tmp/feed
+      REFERENCE_VIDEO_DIR: /tmp/ref
+    mem_limit: 2g
+    volumes: ["clock:/clock"]
+
+  driver:
+    image: shadowfit-year-driver
+    environment: { TZ: Asia/Seoul, OUT: /out }
+    volumes:
+      - clock:/clock
+      - ./:/rig:ro
+      - ../../ai-server/exercise_pb2.py:/proto/exercise_pb2.py:ro
+      - ../../ai-server/exercise_pb2_grpc.py:/proto/exercise_pb2_grpc.py:ro
+      - ${OUT_DIR:-./out}:/out
+
+volumes:
+  db:
+  clock:
