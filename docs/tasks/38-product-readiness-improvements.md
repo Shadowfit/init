@@ -241,6 +241,15 @@
 | C3 | 백업 **자동화** 없음(복구 시간 측정만 있음). 주기·보존 기간 숫자 미정 | `docs/decisions/rpo-rto-targets.md`, `19-deployment.md` §4.2 |
 | C4 | 알람 규칙 0건, 스케줄러·outbox 상태를 보는 HealthIndicator 0건 | `monitoring/prometheus.yml`, `SessionTimeoutScheduler.java:133-135` |
 | C5 | staging 환경 없음 | 관련 파일 0건 |
+| C6 | **저장소 비공개 전환과 CI 러너 이전**(2027-01-02 사용자 결정: 출시 전에 한다). 그때까지는 공개 저장소와 GitHub 러너를 유지한다. 할 일은 아래 C6 상세 | 저장소 설정, `.github/workflows/` |
+
+**C6 상세 (비공개로 바꾸기 전에 할 일)**
+- 요금제를 정한다(미정). 비공개 저장소는 무료 플랜에서 규칙셋·자동 병합·머지 큐·CodeQL 을 못 쓴다. Team 은 규칙셋과 자동 병합이 되고, 머지 큐는 Enterprise Cloud 여야 한다
+- 머지 큐를 «최신 main 을 합친 PR 만 병합» 규칙으로 바꾸고, 머지 큐의 실행 결과를 찾는 `cd-backend.yml`·`cd-ai-server.yml` 을 고친다
+- 러너를 직접 띄운다. 2027-01-01 하루의 실행 1,947건 중 1,000건만 표본으로 추정해도 약 4,400분이라 무료 분(월 2,000분)으로는 안 된다. 머지 관문이 다른 검사를 기다리며 러너를 차지하므로 하나로는 멈출 수 있다
+- CodeQL 을 대신할 검사를 정한다(후보 Semgrep)
+- `loadtest/aws/bootstrap.sh` 를 로그인 없이 내려받는 EC2 측정 절차를 바꾼다
+- 공개로 남는 분리 저장소(`backend`·`frontend`·`ai-server`)와 포크를 어떻게 할지 정한다
 
 ---
 
