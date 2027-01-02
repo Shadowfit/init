@@ -30,7 +30,7 @@
 - 문서 버전은 `application.yml`의 `consent.version.terms`, `privacy`, `health-info`, `community`, `usage-analytics`에 있습니다. 지금은 모두 `v1`입니다.
 - 문서를 개정하면 설정의 버전도 올립니다. `GET /member/consents`가 새 버전에 동의하지 않은 항목을 `missing`으로 응답하고, 앱이 다시 동의를 받습니다.
 - 이전 버전에 동의한 기록은 지우지 않습니다. 언제 어떤 버전에 동의했는지 `member_consents`에 남깁니다.
-- `consent.enforce`를 켜면 필수 동의가 없는 가입과 온보딩, 커뮤니티 동의가 없는 모임 이용을 서버가 거절합니다. 기본값은 꺼짐이며, 동의 화면이 있는 앱을 배포한 뒤 켭니다.
+- `consent.enforce`를 켜면 필수 동의가 없는 가입과 온보딩, 커뮤니티 동의가 없는 모임 이용을 서버가 거절합니다. 코드 기본값은 꺼짐이고 운영 설정(`docker-compose.prod.yml`)은 켭니다.
 
 ## 게시하기 전에 확인할 항목
 

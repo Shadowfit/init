@@ -19,7 +19,7 @@
 |---|---|---|---|
 | 1-1 | 이메일, 닉네임, 비밀번호(암호화), 성별을 가입할 때 받음 | 맞음(시험) | `MemberRequestDto`, `SignupInputValidationTest`, `MemberServiceTest` |
 | 1-2 | 생년월일은 확인만 하고 저장하지 않음 | 맞음(시험) | `SignupAgePolicyTest`. `users` 에 날짜 컬럼이 없음(3절) |
-| 1-3 | 키, 몸무게, 운동 수준, 목표를 온보딩에서 별도 동의로 받음 | **다름** | 동의 화면은 있으나 `consent.enforce` 가 꺼져 있어 동의 없는 저장을 서버가 거절하지 않음. 켜면 거절하는 것은 `ConsentEnforcementIntegrationTest` |
+| 1-3 | 키, 몸무게, 운동 수준, 목표를 온보딩에서 별도 동의로 받음 | **일부 다름** | 운영 설정에서 `consent.enforce` 를 켜 키·몸무게는 동의 없이 저장하지 않음(`ConsentEnforcementIntegrationTest`). 목표를 건강정보로 다루는 것(결정 D-44)은 따로 확인 필요 |
 | 1-4 | 운동 시간, 횟수, 싱크로율, 칼로리, 자세 좌표, 메모, 기분, 자세 인식 모델과 판정 규칙의 종류 | 맞음(코드) | `exercise_sessions`, `session_delivery`, `pose_data`, `daily_logs` |
 | 1-5 | 모임 글·사진·신고·차단. 첫 출시에서는 제공하지 않음 | **다름** | 앱은 가리지만(`communityRoute`) 서버 API 는 열려 있음([서비스 정책](../26-service-policy.md) C-6) |
 | 1-6 | 푸시 토큰은 첫 출시에서 등록하지 않음 | 맞음(시험) | `push.test.tsx`, `app/_layout.tsx` |
@@ -67,7 +67,6 @@
 
 **47개 중 맞음 40(시험 23, 코드 17), 다름 4, 확인 못 함 3.** «다름» 4개는 동작이나 운영을 정해야 합니다. 2026-12-31에 Gemini 를 쓰지 않기로 해 5-1을 뺐습니다.
 
-- 1-3: `consent.enforce` 를 언제 켤지([서비스 정책](../26-service-policy.md) 정할 것 2)
 - 1-5: 첫 출시에서 모임 API 도 닫을지
 - 3-5: 내려받은 CSV 를 언제 지울지
 - 3-12: S3 의 파기 기록을 며칠 둘지
