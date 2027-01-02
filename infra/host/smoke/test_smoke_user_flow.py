@@ -30,6 +30,14 @@ class Fake:
         self.calls: list[tuple[str, str]] = []
 
 
+def sent(body: dict) -> list[tuple[str, str]]:
+    return [(c["type"], c["version"]) for c in body["consents"]]
+
+
+def expected(*types: str) -> list[tuple[str, str]]:
+    return [(t, smoke.CONSENT_VERSIONS[t]) for t in types]
+
+
 def handler_for(fake: Fake):
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):  # 조용히
@@ -49,12 +57,12 @@ def handler_for(fake: Fake):
             path = self.path
             fake.calls.append((method, path))
             if path == "/member/signup":
-                assert {c["type"] for c in body["consents"]} == {"TERMS", "PRIVACY"}
+                assert sent(body) == expected("TERMS", "PRIVACY")
                 return self._send(200, {"username": body["username"]})
             if path == "/member/login":
                 return self._send(200, {"accessToken": "t", "refreshToken": "r", "role": "USER"})
             if path == "/member/consents":
-                assert [c["type"] for c in body["consents"]] == ["HEALTH_INFO"]
+                assert sent(body) == expected("HEALTH_INFO")
                 return self._send(200, {})
             if path.startswith("/member/onboarding/"):
                 return self._send(200, {})
