@@ -252,7 +252,7 @@ locals {
       period    = 60
       periods   = 2
       ok        = true
-      text      = "AI 가 운동 화면의 좌표 요청에 1초 넘게 걸려 답한 것이 1분에 5건 이상, 2분째다. 횟수와 음성이 늦는다. 확인: docker stats --no-stream · docker logs --since 5m shadowfit-ai-nginx"
+      text      = "AI 가 운동 화면의 좌표 요청에 1초 넘게 걸려 답한 것이 1분에 5건 이상, 2분째다. 횟수와 음성이 늦는다. 확인: docker stats --no-stream · docker logs --since 5m shadowfit-edge"
     }
     # 정상은 0 이다. Claude 선택(사용자 미확정): 1분에 10건, 2분 연속 — 잠깐 몰린 한 번으로는 울리지 않게.
     ai-rate-limited = {
@@ -262,7 +262,7 @@ locals {
       period    = 60
       periods   = 2
       ok        = true
-      text      = "AI 앞단이 요청 제한으로 돌려보낸 것이 1분에 10건 이상, 2분째다. 같은 와이파이의 회원이면 횟수가 빠진다. 어느 주소인지: docker logs --since 5m shadowfit-ai-nginx 2>&1 | grep limiting"
+      text      = "AI 앞단이 요청 제한으로 돌려보낸 것이 1분에 10건 이상, 2분째다. 같은 와이파이의 회원이면 횟수가 빠진다. 어느 주소인지: docker logs --since 5m shadowfit-edge 2>&1 | grep limiting"
     }
     ai-circuit-open = {
       metric    = "CircuitOpen"

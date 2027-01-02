@@ -2,7 +2,7 @@
 """막아 둔 주소가 다시 열리지 않았는지 밖에서 본다 (#1403).
 
     check_exposure.py --domain example.com                 # 운영: 주소 · 인증서 · 열린 포트 · 보안 헤더
-    check_exposure.py --domain check.internal --edge-only  # CI: 운영 Caddyfile + 가짜 뒷단
+    check_exposure.py --domain check.internal --edge-only  # CI: 운영 앞단 설정 + 가짜 뒷단
 
 요청 제한 시험은 하지 않는다. 종료 코드: 0 통과 · 1 다르다 · 3 서버에 닿지 않아 확인하지 못했다.
 """
@@ -56,7 +56,7 @@ def main():
 
     context = ssl.create_default_context()
     context.minimum_version = ssl.TLSVersion.TLSv1_2  # 낡은 버전만 받는 앞단이면 연결이 실패해 FAIL 이 된다
-    if args.edge_only:  # CI 의 앞단은 Caddy 내부 CA 를 쓴다
+    if args.edge_only:  # CI 의 앞단은 시험용 인증 기관(Pebble)을 쓴다
         context.check_hostname = False
         context.verify_mode = ssl.CERT_NONE
 

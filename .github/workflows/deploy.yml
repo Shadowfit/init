@@ -89,7 +89,7 @@ jobs:
             # 번들은 이미지를 구운 커밋(RUN_SHA)이 아니라 **지금의 main** 에서 만든다.
             # workflow_run 은 워크플로 파일을 항상 기본 브랜치 최신본으로 돌린다. 번들을 RUN_SHA 에서 만들면
             # «새 워크플로 + 옛 파일» 이 섞여, PR 을 연달아 병합했을 때 새 워크플로가 담으려는 파일
-            # (예: infra/edge/Caddyfile)이 옛 커밋에 없어 tar 가 실패했다(2026-12-05, 배포 2건).
+            # (예: infra/edge/site)이 옛 커밋에 없어 tar 가 실패했다(2026-12-05, 배포 2건).
             # main 은 RUN_SHA 를 포함하므로(아래 단계에서 확인) 이미지보다 뒤처진 설정이 배포되는 일은 없다.
             ref="main"
             case "$RUN_NAME" in
@@ -185,7 +185,7 @@ jobs:
             scripts/backup \
             scripts/find_request.sh \
             infra/host/deploy.sh \
-            infra/edge/Caddyfile \
+            infra/edge/nginx \
             infra/edge/site \
             infra/host/alarm \
             infra/host/tmpfiles \

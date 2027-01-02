@@ -7,7 +7,7 @@
     app_version.py clear
 
 이보다 낮은 앱은 업데이트 화면만 보인다. 새 버전이 스토어에 실제로 올라간 뒤에만 올린다.
-파일(app-version.json)은 앞단(Caddy)이 그대로 내보낸다. 파일이 없으면 아무도 막지 않는다.
+파일(app-version.json)은 앞단(edge)이 그대로 내보낸다. 파일이 없으면 아무도 막지 않는다.
 """
 import json
 import os

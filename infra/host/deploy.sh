@@ -7,7 +7,7 @@
 #
 # 새 호스트(호스트 통째 유실 뒤)에서 사람이 넣을 것이 없게 한다 (2026-12-05 복구 훈련에서 드러난 것):
 #   - 떠 있던 태그(state.env)를 배포 버킷 state/ 에도 둔다. 로컬에 없으면 거기서 읽는다 → 첫 배포에 태그를 안 줘도 된다
-#   - Caddy 인증서(/mnt/shadowfit/caddy)를 배포 버킷 caddy/ 에 올려 두고, 새 호스트에 없으면 내려받는다
+#   - 앞단의 인증서(/mnt/shadowfit/acme)를 배포 버킷 caddy/nginx/ 에 올려 두고, 새 호스트에 없으면 내려받는다
 #     → Let's Encrypt 재발급(같은 이름 주간 5회 한도)을 피한다
 #
 # admin-web(문서 38 G1)은 선택이다. 태그가 한 번도 주어지지 않은 호스트에서는 띄우지 않고(compose 프로파일 admin 을 안 켠다),
@@ -40,7 +40,7 @@ ROOT=/opt/shadowfit
 PROJECT=shadowfit
 IMAGE_REPO="${IMAGE_REPO:-ghcr.io/shadowfit/init}"
 STATE="$ROOT/state.env"
-CADDY_DIR=/mnt/shadowfit/caddy
+ACME_DIR=/mnt/shadowfit/acme
 
 # 동시에 두 배포가 돌면 한쪽이 다른 쪽의 compose 를 덮는다.
 exec 9>"$ROOT/deploy.lock"
@@ -144,7 +144,7 @@ else
 fi
 
 # ── 바인드 마운트 설정 파일은 릴리스 폴더 밖, 내용 해시 경로에서 ─────────────────
-# 원본을 $REL 안에 두면 배포마다 경로가 바뀌어 compose 가 MySQL·ai-nginx·edge 를 내용이 같아도 다시 만든다
+# 원본을 $REL 안에 두면 배포마다 경로가 바뀌어 compose 가 MySQL·edge 를 내용이 같아도 다시 만든다
 # (2026-12-17 운영: 배포마다 MySQL 재시작 → 버퍼풀·상태 카운터 초기화. docs/decisions/slow-query-log.md §4).
 # pin-conf.sh 가 $ROOT/conf/<이름>/<내용 해시>/ 에 복사해 두고 그 경로를 준다 — 내용이 같으면 경로도 같아 그대로 두고,
 # 바뀌면 경로가 바뀌어 그 서비스만 다시 만든다. 롤백도 같은 $REL 을 쓰므로 같은 경로다.
@@ -156,9 +156,9 @@ install -d -m 0755 /mnt/shadowfit/status
 pin_conf() { bash "$REL/infra/host/conf/pin-conf.sh" "$REL/$1" "$CONF_STORE" "$2"; }
 MYSQL_CNF="$(pin_conf mysql/my.cnf mysql-cnf)"
 AI_NGINX_CONF="$(pin_conf nginx-ai/default.conf ai-nginx-conf)"
-EDGE_CADDYFILE="$(pin_conf infra/edge/Caddyfile edge-caddyfile)"
+EDGE_CONF="$(pin_conf infra/edge/nginx edge-conf)"
 EDGE_SITE="$(pin_conf infra/edge/site edge-site)"
-log "설정 파일 경로: my.cnf=$MYSQL_CNF ai-nginx=$AI_NGINX_CONF Caddyfile=$EDGE_CADDYFILE site=$EDGE_SITE"
+log "설정 파일 경로: my.cnf=$MYSQL_CNF ai-nginx=$AI_NGINX_CONF edge=$EDGE_CONF site=$EDGE_SITE"
 
 # ── compose 덮어쓰기 파일 ───────────────────────────────────────────────────
 # 1) 서비스별 이미지 태그  2) MySQL 데이터를 별도 EBS 에 두기 (named volume → bind mount)
@@ -187,14 +187,12 @@ services:
         bind:
           create_host_path: false
       - $MYSQL_CNF:/etc/mysql/conf.d/charset.cnf:ro
-  ai-nginx:
-    volumes:
-      - $AI_NGINX_CONF:/etc/nginx/conf.d/default.conf:ro
   edge:
     volumes:
-      - $EDGE_CADDYFILE:/etc/caddy/Caddyfile:ro
+      - $EDGE_CONF:/edge:ro
+      - $AI_NGINX_CONF:/etc/nginx/conf.d/default.conf:ro
       - $EDGE_SITE:/srv/site:ro
-      - /mnt/shadowfit/caddy:/data
+      - /mnt/shadowfit/acme:/data
       - /mnt/shadowfit/status:/srv/status:ro
 EOF
   if [ -n "${3:-}" ]; then
@@ -205,20 +203,24 @@ EOF
   fi
 }
 
-# 인증서는 데이터 EBS 에 둔다 — 인스턴스를 바꿔도 Let's Encrypt 에서 다시 받지 않는다(infra/edge/Caddyfile).
+# 인증서는 데이터 EBS 에 둔다 — 인스턴스를 바꿔도 Let's Encrypt 에서 다시 받지 않는다(infra/edge/nginx).
 # 데이터 EBS 까지 잃은 새 호스트에서는 비어 있다 → 배포 버킷 사본을 내려받는다(배포 성공 때마다 올린다, 아래).
-# 사본이 오래돼 만료됐어도 해는 없다 — Caddy 가 그때 새로 받는다.
-CADDY_S3="s3://$DEPLOY_BUCKET/caddy"
-mkdir -p "$CADDY_DIR"
-if [ -z "$MYSQL_ONLY" ] && [ ! -d "$CADDY_DIR/caddy/certificates" ]; then
-  if aws s3 sync "$CADDY_S3/" "$CADDY_DIR/" --only-show-errors --exclude '*/locks/*'; then
-    if [ -d "$CADDY_DIR/caddy/certificates" ]; then
-      log "인증서 사본을 내려받았다: $CADDY_S3 (재발급 안 함)"
+# 사본이 오래돼 만료됐어도 해는 없다 — nginx 가 그때 새로 받는다.
+# caddy/ 아래인 까닭: 호스트의 IAM 권한이 이 앞부분만 허용한다(infra/terraform/iam.tf). 2027-01-02 까지 앞단이 Caddy 였다.
+ACME_S3="s3://$DEPLOY_BUCKET/caddy/nginx"
+mkdir -p "$ACME_DIR"
+has_certs() { compgen -G "$ACME_DIR/acme/*.crt" >/dev/null; }   # 계정 키(account.key)는 설정만 확인해도 생겨서 안 친다
+if [ -z "$MYSQL_ONLY" ] && ! has_certs; then
+  if aws s3 sync "$ACME_S3/" "$ACME_DIR/" --only-show-errors; then
+    if has_certs; then
+      # 내려받은 파일은 root 것이다. nginx 워커(이미지의 UID 101)가 갱신할 때 쓸 수 있게 돌려놓는다.
+      chown -R 101:101 "$ACME_DIR/acme" && chmod -R go= "$ACME_DIR/acme"
+      log "인증서 사본을 내려받았다: $ACME_S3 (재발급 안 함)"
     else
-      log "인증서 사본이 없다 — Caddy 가 새로 받는다"
+      log "인증서 사본이 없다 — nginx 가 새로 받는다"
     fi
   else
-    log "⚠️ 인증서 사본 내려받기 실패 — Caddy 가 새로 받는다(주간 한도 주의)"
+    log "⚠️ 인증서 사본 내려받기 실패 — nginx 가 새로 받는다(주간 한도 주의)"
   fi
 fi
 
@@ -301,9 +303,11 @@ rollout() {
   ADMIN_ENABLED="${3:-}"
   write_override "$1" "$2" "${3:-}" && dc pull || return 1
   tag_pulled "$1" "$2" "${3:-}"
+  # 앞단 설정이 틀리면 API·AI·관리자 웹이 함께 멈추고 이미지 롤백으로는 못 고친다 → 떠 있는 것을 바꾸기 전에 문법을 본다.
+  dc run --rm --no-deps -T edge check </dev/null || { log "앞단(nginx) 설정이 틀렸다 — 떠 있는 것은 그대로다"; return 1; }
   backend_surge_up || return 1
   local rc=0 out watcher
-  # 바꾸지 않은 MySQL·ai-nginx·edge 가 다시 만들어지면 알린다(#1594). 새 버전이 뜨는 데는 지장이 없어 배포를 실패로 보지 않는다
+  # 바꾸지 않은 MySQL·edge 가 다시 만들어지면 알린다(#1594). 새 버전이 뜨는 데는 지장이 없어 배포를 실패로 보지 않는다
   # (⚠️ Claude 선택, 사용자 미확정, 2026-12-30). 확인하다 실패해도 배포는 이어 간다.
   local recreated="$REL/infra/host/rollout/recreated.py" before
   before="$(mktemp)"
@@ -640,8 +644,8 @@ else
 fi
 
 # ── 공개 앞단(edge) 확인 ───────────────────────────────────────────────────
-# 실패해도 배포를 되돌리지 않는다 — 롤백은 이미지 태그만 바꾸므로 Caddyfile·도메인 문제를 못 고친다.
-# 대신 크게 알린다. 80 으로 api.<도메인> 을 치면 Caddy 는 https 로 넘기는 308 을 준다 — 그게 «라우팅이 산다» 는 뜻이다.
+# 실패해도 배포를 되돌리지 않는다 — 롤백은 이미지 태그만 바꾸므로 앞단 설정·도메인 문제를 못 고친다.
+# 대신 크게 알린다. 80 으로 api.<도메인> 을 치면 앞단은 https 로 넘기는 308 을 준다 — 그게 «라우팅이 산다» 는 뜻이다.
 SITE_DOMAIN="$(sed -n 's/^SITE_DOMAIN=//p' "$ENV_FILE" | tail -1)"
 edge_code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H "Host: api.$SITE_DOMAIN" http://127.0.0.1/ || true)"
 if [ "$edge_code" = "308" ]; then
@@ -650,10 +654,10 @@ else
   log "⚠️ edge 응답이 예상과 다르다(http $edge_code) — 공개 경로가 막혀 있을 수 있다. 'docker logs shadowfit-edge' 확인"
 fi
 
-# 인증서 사본 올리기 — 새 호스트가 재발급 없이 쓰게 한다. 잠금 파일은 뺀다.
-if [ -d "$CADDY_DIR/caddy/certificates" ]; then
-  if aws s3 sync "$CADDY_DIR/" "$CADDY_S3/" --only-show-errors --exclude '*/locks/*'; then
-    log "인증서 사본 저장: $CADDY_S3"
+# 인증서 사본 올리기 — 새 호스트가 재발급 없이 쓰게 한다.
+if has_certs; then
+  if aws s3 sync "$ACME_DIR/" "$ACME_S3/" --only-show-errors; then
+    log "인증서 사본 저장: $ACME_S3"
   else
     log "⚠️ 인증서 사본 저장 실패 — 호스트를 잃으면 Let's Encrypt 에서 다시 받는다"
   fi

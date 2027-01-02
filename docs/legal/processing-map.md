@@ -61,7 +61,7 @@
 | 7-1 | 비밀번호는 BCrypt, 토큰은 해시 | 맞음(시험) | `MemberServiceTest`, V7 마이그레이션 |
 | 7-2 | 로그인 시도 제한 | 맞음(시험) | `AuthRateLimitTest` |
 | 7-3 | 사진의 촬영 위치를 저장할 때 삭제 | 맞음(시험) | `ImageMetadataStripperTest`, `FeedPhotoStorageTest` |
-| 7-4 | 통신은 HTTPS | 확인 못 함 | Caddy 와 `check-release-env.cjs` 가 강제. 서버가 꺼져 있어 접속해 보지 못함 |
+| 7-4 | 통신은 HTTPS | 확인 못 함 | 앞단(nginx)과 `check-release-env.cjs` 가 강제. 서버가 꺼져 있어 접속해 보지 못함 |
 | 7-5 | 접근 권한 통제, 접속 기록 보관 | 확인 못 함 | 관리자 권한은 확인됨. 접속 기록은 [#1404](https://github.com/Shadowfit/init/issues/1404) |
 | 8-1 | 만 14세 미만은 가입할 수 없음 | 맞음(시험) | `SignupAgePolicyTest`. 거짓 날짜는 막지 못함 |
 

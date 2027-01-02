@@ -4,7 +4,7 @@
 #   bash infra/host/systemd/test-units.sh
 #
 # 운영과 같은 것: Amazon Linux 2023 의 systemd · deploy.sh 의 설치 함수(그대로 떼어 온다) · 운영 버전 MySQL · 진짜 aws CLI.
-# 가짜: AWS(요청을 받아 적기만 하는 서버) · 백엔드(지표 파일만 내주는 Caddy). 이 PC·러너의 Docker 컨테이너는 건드리지 않는다.
+# 가짜: AWS(요청을 받아 적기만 하는 서버) · 백엔드(지표 파일만 내주는 nginx). 이 PC·러너의 Docker 컨테이너는 건드리지 않는다.
 # 못 보는 것: EC2 메타데이터로 자격 증명 받기, 재부팅 때 커널 모듈이 없는 상태에서 imds-guard 가 도는 것.
 set -uo pipefail
 
@@ -12,7 +12,7 @@ if [ "${1:-}" != "--inside" ]; then
   export MSYS_NO_PATHCONV=1
   cd "$(dirname "${BASH_SOURCE[0]}")/../../.." || exit 1
   MYSQL="$(sed -n 's/^ *image: *\(mysql:[0-9.]*\)@.*/\1/p' docker-compose.prod.yml)"
-  CADDY="$(sed -n 's/^ *image: *\(caddy:[^@]*\)@.*/\1/p' docker-compose.prod.yml)"
+  NGINX="$(sed -n 's/^ *image: *\(nginx:[^@]*\)@.*/\1/p' docker-compose.prod.yml)"
   NAME="unit-test-$$"
   trap 'docker rm -fv "$NAME" >/dev/null 2>&1' EXIT
   docker build -q -t shadowfit-unit-test - >/dev/null <<'DOCKERFILE' || exit 1
@@ -20,13 +20,13 @@ FROM amazonlinux:2023
 RUN dnf install -yq --setopt=install_weak_deps=False systemd docker awscli-2 jq iptables-nft findutils procps-ng util-linux tar gzip diffutils python3 && dnf clean all
 CMD ["/usr/sbin/init"]
 DOCKERFILE
-  for i in "$MYSQL" "$CADDY"; do docker image inspect "$i" >/dev/null 2>&1 || docker pull -q "$i" || exit 1; done
+  for i in "$MYSQL" "$NGINX"; do docker image inspect "$i" >/dev/null 2>&1 || docker pull -q "$i" || exit 1; done
   docker run -d --privileged --name "$NAME" --tmpfs /run --tmpfs /tmp -v /var/lib/docker -v /mnt/shadowfit shadowfit-unit-test >/dev/null || exit 1
   tar -cf - mysql scripts infra/host docker-compose.prod.yml | docker exec -i "$NAME" sh -c 'mkdir -p /repo && tar -C /repo -xf -' || exit 1
   docker exec "$NAME" sh -c 'find /repo -type f \( -name "*.sh" -o -name "*.py" -o -name "*.service" -o -name "*.timer" -o -name "*.cnf" \) -exec sed -i "s/\r$//" {} +'
   for _ in $(seq 60); do docker exec "$NAME" docker info >/dev/null 2>&1 && break; docker exec "$NAME" systemctl start docker >/dev/null 2>&1; sleep 1; done
-  docker save "$MYSQL" "$CADDY" | docker exec -i "$NAME" docker load -q >/dev/null || exit 1
-  docker exec -e MYSQL_IMAGE="$MYSQL" -e CADDY_IMAGE="$CADDY" "$NAME" bash /repo/infra/host/systemd/test-units.sh --inside
+  docker save "$MYSQL" "$NGINX" | docker exec -i "$NAME" docker load -q >/dev/null || exit 1
+  docker exec -e MYSQL_IMAGE="$MYSQL" -e NGINX_IMAGE="$NGINX" "$NAME" bash /repo/infra/host/systemd/test-units.sh --inside
   exit $?
 fi
 
@@ -86,9 +86,10 @@ chmod 644 $REL/mysql/my.cnf; chmod 755 $REL $REL/mysql
 docker run -d --name shadowfit-mysql -e MYSQL_ROOT_PASSWORD=test -e MYSQL_DATABASE=shadowfit -v /mnt/shadowfit/mysql:/var/lib/mysql \
   -v $REL/mysql/my.cnf:/etc/mysql/conf.d/charset.cnf:ro "$MYSQL_IMAGE" --innodb-buffer-pool-size=64M --performance-schema=ON >/dev/null || exit 1
 printf 'shadowfit_outbox_failed 0.0\nshadowfit_data_rule_violations 0.0\nhttp_server_requests_seconds_count{status="200"} 5\n' > /srv/metrics; chmod 644 /srv/metrics
-docker run -d --name shadowfit-backend -v /srv/metrics:/srv/actuator/prometheus:ro "$CADDY_IMAGE" caddy file-server --root /srv --listen :9090 >/dev/null || exit 1
+docker run -d --name shadowfit-backend -v /srv/metrics:/usr/share/nginx/html/actuator/prometheus:ro "$NGINX_IMAGE" \
+  sh -c 'printf "server { listen 9090; listen [::]:9090; root /usr/share/nginx/html; }" > /etc/nginx/conf.d/default.conf; exec nginx -g "daemon off;"' >/dev/null || exit 1
 # AI 자리 — host-metric 이 이 컨테이너의 로그에서 워커 재기동을 센다
-docker run -d --name shadowfit-ai "$CADDY_IMAGE" sleep infinity >/dev/null || exit 1
+docker run -d --name shadowfit-ai "$NGINX_IMAGE" sleep infinity >/dev/null || exit 1
 # 로그의 문구가 아니라 실제 접속으로 본다. 초기화용 임시 서버는 TCP 를 안 여니 TCP 가 되면 진짜 서버이고, 작업들은 소켓으로 붙으니 소켓도 본다.
 sql() { docker exec -i -e MYSQL_PWD=test shadowfit-mysql mysql "$@" -uroot -N shadowfit; }
 up="" tcp=""

@@ -43,7 +43,7 @@ Spring 백엔드와 FastAPI AI 서버가 지금 어떻게 통신하는지 정리
 
 - 앱은 세션을 시작할 때 받은 워커 번호를 `X-AI-Worker` 헤더에 넣습니다. `ai-nginx`는 이 번호를 보고 같은 워커로 요청을 보냅니다.
 - 종료 요청은 `outbox_events`에 저장한 뒤 `OutboxPublisher`가 보냅니다. 나머지 요청은 바로 보냅니다.
-- 관리 포트 9090은 개발용 compose에서 `127.0.0.1`에만 열려 있습니다. 운영에서는 Caddy가 외부 요청을 받습니다.
+- 관리 포트 9090은 개발용 compose에서 `127.0.0.1`에만 열려 있습니다. 운영에서는 앞단 nginx(`edge`) 하나가 외부 요청을 받고 워커 선택까지 합니다. 개발용 `ai-nginx`와 같은 설정 파일(`nginx-ai/default.conf`)을 씁니다.
 
 ---
 
@@ -228,7 +228,7 @@ AI 서버에 세션이 남아 있으면 상태를 그대로 쓰고, 다음 좌�
 |---|---|---|
 | `shadowfit-backend` | REST 8080, gRPC 6565, 관리 9090 | 9090의 `/actuator/health` |
 | `shadowfit-ai` | HTTP 8000~8002, gRPC 8585~8587 | `/health` |
-| `ai-nginx` | 8000 | 앱의 좌표 요청을 워커로 전달 |
+| `ai-nginx`(개발), `edge`(운영) | 8000 | 앱의 좌표 요청을 워커로 전달 |
 | `mysql` | 내부 3306 | `mysqladmin ping` |
 
 - 컨테이너는 `shadowfit-net`에서 이름으로 통신합니다.

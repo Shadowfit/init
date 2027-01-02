@@ -1,11 +1,11 @@
 # 리버스 프록시·TLS 종료: nginx를 넣어야 하나
 
 작성: 2026-08-09
-상태: **✅ ㄴ(Caddy)로 구현됨 (#979).** 아래 본문은 배포 서버가 없던 2026-08 당시의 검토입니다
+상태: **✅ nginx 하나로 구현(2027-01-02, §9).** 그 전에는 ㄴ(Caddy)였습니다(#979). 아래 본문은 배포 서버가 없던 2026-08 당시의 검토입니다
 범위: 공개 엔드포인트의 TLS 종료와 그 앞단. 배포 호스트 선정 자체는 범위 밖(선행 조건으로만 다룹니다)
 관련 문서: [`../19-deployment.md`](../19-deployment.md) §1·§6 · [`../tasks/24-semester2-plan.md`](../tasks/24-semester2-plan.md) Week 5 OP-02 · [`2026-05-27-channel-and-youtube-review.md`](./2026-05-27-channel-and-youtube-review.md) Tier 3
 
-> **2026-12-25 코드 기준 안내:** 배포 서버(EC2)가 생긴 뒤 앞단 Caddy(`infra/edge/Caddyfile`)가 TLS를 종료합니다. 본문에서 미결로 둔 항목은 이렇게 됐습니다.
+> **2026-12-25 코드 기준 안내:** 배포 서버(EC2)가 생긴 뒤 앞단이 TLS를 종료합니다(2027-01-02부터 `infra/edge/nginx`, 그 전에는 Caddy). 본문에서 미결로 둔 항목은 이렇게 됐습니다.
 > - 공개 포트는 80·443뿐입니다. 8080·8000은 `127.0.0.1`에만 열려 있고, `api.`·`ai.`·`admin.` 주소로 나눠 받습니다.
 > - 도메인은 아직 `sslip.io` 주소를 쓰고, 사면 `SITE_DOMAIN`만 바꿉니다.
 > - 릴리스 빌드의 AI 주소는 `https://`가 아니면 거부합니다(#148 닫힘). CORS에는 `PATCH`가 들어갔습니다.
@@ -298,4 +298,12 @@ IP와 스킴을 위조**할 수 있습니다. 즉 **켜 두는 쪽이 안 켜는
   [측정](../../loadtest/results/api-json-compression-2027-01-01/README.md): 큰 응답이 50~93% 줄었습니다.
 - 2027-01-02: Caddy 대신 nginx 하나로 합치는 안을 쟀습니다([측정](../../loadtest/results/ops-lab-e28-conn-limits-2027-01-01/README.md)). 같은 메모리에서 nginx 가 더 버티고,
   인증서 자동 발급·관리자 페이지·안내 페이지도 옮겨집니다. 지금 구조의 첫 한계는 Caddy 메모리 상한 128MB(연결 약 1,500개)입니다.
-  🔶 **미결정:** ㄱ. Caddy 상한을 256MB 로 · ㄴ. 여기에 `worker_connections` 4096 · ㄷ. nginx 하나로. Claude 추천은 지금 ㄱ, 나중에 ㄷ 입니다.
+  당시 후보는 ㄱ. Caddy 상한을 256MB 로 · ㄴ. 여기에 `worker_connections` 4096 · ㄷ. nginx 하나로였습니다(Claude 추천은 지금 ㄱ, 나중에 ㄷ).
+- 2027-01-02: ✅ **사용자 결정: ㄷ. nginx 하나로 합칩니다.** 운영의 `edge`(Caddy)와 `ai-nginx` 를 nginx 컨테이너 하나(`edge`)로 바꿨습니다.
+  - AI 라우팅은 개발 환경과 같은 `nginx-ai/default.conf` 를 그대로 읽습니다. 관리자 웹 이미지 안의 Caddy 는 그대로입니다.
+  - 출시 전이고 서버를 꺼 둔 때라 중단 없이 바꿀 수 있습니다. 다음에 서버를 켜면 인증서를 한 번 새로 발급받습니다.
+  - 감수하는 점: 앞단이 AI 네트워크에 직접 붙습니다. AI 쪽 설정 오류가 API 까지 멈추므로 배포가 교체 전에 문법을 봅니다.
+    응답 머리글에 `Server: nginx` 가 남습니다(버전은 숨김). 배포 교체 때 드물게 504 가 납니다.
+  - 메모리 상한 256MB, `worker_connections` 4096, 인증서 사본 위치(`caddy/nginx/`)는 Claude 선택(사용자 미확정)입니다.
+  - 되돌리려면 이 변경을 revert 하고 배포합니다. 예전 Caddy 인증서 폴더(`/mnt/shadowfit/caddy`)는 지우지 않았습니다.
+  - 아직 확인 못 한 것: 실제 Let's Encrypt 발급, 운영 서버에서의 동작.

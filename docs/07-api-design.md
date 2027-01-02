@@ -159,6 +159,8 @@ AI 서버에 상태가 남아 있으면 `alreadyActive`가 `true`이고 남아 �
 
 ## 기록과 리포트
 
+평균 싱크로율, 완료 횟수, 운동 시간처럼 여러 API에 나오는 숫자의 뜻과 식은 [지표 정의](./53-metric-definitions.md)에 있습니다.
+
 | API | 설명 |
 |---|---|
 | `GET /reports/calendar?year=&month=` | 월별 운동 기록 |

@@ -23,7 +23,7 @@ mkdir -p "$WORK/bin"
 cat > "$WORK/bin/docker" <<'EOF'
 #!/usr/bin/env bash
 case "$*" in
-  "logs "*shadowfit-ai-nginx) echo "$*" >> "$FAKE_DIR/logs.args"; cat "$FAKE_DIR/nginx.err" >&2 2>/dev/null; cat "$FAKE_DIR/nginx" 2>/dev/null; exit ;;
+  "logs "*shadowfit-edge) echo "$*" >> "$FAKE_DIR/logs.args"; cat "$FAKE_DIR/nginx.err" >&2 2>/dev/null; cat "$FAKE_DIR/nginx" 2>/dev/null; exit ;;
 esac
 case "$*" in *shadowfit-ai*) cat "$FAKE_DIR/ai" 2>/dev/null; exit ;; esac
 v="$(cat "$FAKE_DIR/value")"

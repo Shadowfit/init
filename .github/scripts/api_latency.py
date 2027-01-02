@@ -12,7 +12,7 @@ API 마다 셋을 잰다.
   api_latency.py measure --out result.json    고정 데이터를 넣고 재기 (백엔드 둘은 api_latency_up.sh 가 띄운다)
   api_latency.py compare result.json --report body.md --base <sha> --head <sha>   판정. 나빠졌으면 종료 코드 1
 
-재지 않는 것: AI 서버, 앞단(Caddy), 완료 뒤 아웃박스가 따로 하는 일(피드 글·푸시), 동시에 몰릴 때의 느려짐.
+재지 않는 것: AI 서버, 앞단(nginx), 완료 뒤 아웃박스가 따로 하는 일(피드 글·푸시), 동시에 몰릴 때의 느려짐.
 """
 from __future__ import annotations
 

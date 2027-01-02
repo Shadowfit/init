@@ -92,6 +92,8 @@
 | `W021` `INVALID_REFERENCE_POSES` | 400 | 기준 좌표 형식이 올바르지 않습니다 (JSON 배열, 시각은 오름차순). |  |
 | `W022` `INVALID_SYNC_THRESHOLDS` | 400 | 판정 기준은 0 < 위험 기준 < 정석 기준 ≤ 100 이어야 합니다. |  |
 | `W023` `REFERENCE_URL_NOT_SUPPORTED` | 400 | URL 로는 기준 영상을 등록할 수 없습니다. mp4 파일을 업로드해 주세요 (POST /admin/exercises/{id}/reference-video). |  |
+| `W024` `REFERENCE_ALREADY_EXISTS` | 409 | 이미 등록된 기준이 있습니다. 바꾸려면 분석을 끄고 기준을 지운 뒤 다시 등록해 주세요. |  |
+| `W025` `REFERENCE_DELETE_WHILE_SUPPORTED` | 409 | 분석이 켜진 종목은 기준을 지울 수 없습니다. 분석을 먼저 꺼 주세요. |  |
 | `V004` `DATA_INTEGRITY_VIOLATION` | 422 | 전달된 좌표 데이터가 손상되었거나 형식이 맞지 않습니다. |  |
 
 ### 리포트

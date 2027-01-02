@@ -50,7 +50,30 @@ python -m pytest tests -q          # 테스트 — venv에서 ai-server/ 를 작
 npm install
 npx expo start           # android/ios/web 서브커맨드도 있음
 ```
-정의된 테스트 스크립트 없음.
+시험은 `npm test`(Jest), 린트는 `npm run lint`.
+
+### 푸시 전 로컬 시험
+
+푸시하기 전에 **바뀐 서비스의 시험을 이 PC 에서 먼저 돌리고, 통과한 것만 푸시한다**(2027-01-02 사용자 결정). CI 로 확인하려고 `wip` 커밋을 여러 번 올리지 않는다. 병합 전 최종 검사는 그대로 GitHub 의 머지 관문이 한다.
+
+| 바뀐 곳 | 돌릴 것 |
+|---|---|
+| `backend/`, `proto/` | 저장소 루트에서 `./gradlew :backend:test`. 실 MySQL 시험까지 보려면 Docker Desktop 을 먼저 켠다 |
+| `ai-server/`, `proto/` | Python 3.12 가상환경, `ai-server/` 에서 `python -m pytest tests -q --ignore=tests/test_camera.py` |
+| `frontend/` | `npm ci` 뒤 `node scripts/gen-route-types.cjs`, `npx tsc --noEmit -p .`, `npm run lint`, `npm test -- --ci` |
+| `admin-web/` | `npm ci` 뒤 `npm run typecheck`, `npm run lint`, `npm test` |
+| `docs/`, `*.md` | `python .github/scripts/docs_link_check.py` |
+
+AI 서버는 잠금 파일이 Linux 기준이라 Windows 에서 그대로 설치되지 않는다(`uvloop` 미지원). Git Bash 로 `ai-server/` 에서, Python 3.12 가상환경을 켠 뒤:
+
+```bash
+awk '/^[a-zA-Z]/{s=/^uvloop==/} !s' requirements-dev.txt > "$TEMP/req-win.txt"
+pip install --no-deps --require-hashes -r "$TEMP/req-win.txt" && pip install colorama
+```
+
+`mediapipe` 는 Microsoft Visual C++ 재배포 패키지(x64)가 있어야 불러와진다(`winget install --id Microsoft.VCRedist.2015+.x64 -e`). 가상환경은 한글이 없는 경로에 만든다 — 한글 경로에서는 모델 파일을 못 연다. `tests/test_camera.py` 는 시험이 아니라 웹캠을 켜고 창을 띄우는 수동 스크립트라 로컬에서는 뺀다.
+
+로컬에서 못 돌린 시험이 있으면 PR 본문에 무엇을 못 돌렸는지 적는다.
 
 ## 아키텍처 — 서비스 결합
 
@@ -62,7 +85,7 @@ frontend --(HTTP, 관절 좌표 묶음)--> ai-server   # 분기 H2: 프론트→
 ```
 
 - **gRPC 계약은 저장소 루트 `proto/exercise.proto` 한 벌**이다 — backend 는 Gradle 이 `../proto` 에서 Java 스텁을 생성하고, ai-server 는 이미지 빌드에서 같은 파일로 생성한다. 그래서 두 Dockerfile 의 빌드 컨텍스트가 **저장소 루트**다(`context: .`). 로컬 실행·pytest 는 커밋된 `ai-server/exercise_pb2*.py` 를 import 하므로 **proto 를 고쳤으면 `cd ai-server && ./scripts/gen_proto.sh` 로 재생성해서 같이 커밋**할 것 — CI(`ai-server-test.yml`)가 원본에서 재생성한 것과 다르면 막는다. (2026-09-11 이전엔 두 서비스에 사본이 있어 손으로 맞춰야 했다.)
-- **AI 서버는 멀티프로세스**(`AI_WORKER_COUNT`, 기본 3) — `entrypoint.sh`가 워커별로 다른 포트(8000/8001/8002)에 띄우고, `ai-nginx`가 Spring이 세션 시작 응답으로 알려준 워커 인덱스(`X-AI-Worker` 헤더)로 고정 라우팅한다. 이 구조는 GIL이 프로세스당 처리량을 직렬화한다는 실측(`docs/decisions/per-process-ceiling-cause.md`)에서 나왔다 — 스레드가 아니라 프로세스를 늘리는 이유가 여기 있다.
+- **AI 서버는 멀티프로세스**(`AI_WORKER_COUNT`, 기본 3) — `entrypoint.sh`가 워커별로 다른 포트(8000/8001/8002)에 띄우고, `ai-nginx`(운영에서는 앞단 `edge` — 같은 `nginx-ai/default.conf`)가 Spring이 세션 시작 응답으로 알려준 워커 인덱스(`X-AI-Worker` 헤더)로 고정 라우팅한다. 이 구조는 GIL이 프로세스당 처리량을 직렬화한다는 실측(`docs/decisions/per-process-ceiling-cause.md`)에서 나왔다 — 스레드가 아니라 프로세스를 늘리는 이유가 여기 있다.
 - **아웃박스(`OutboxEvent`/`OutboxPublisher`)는 Spring→AI 방향만** 보장한다 — `STOP_ANALYSIS`·`REATTACH_ANALYSIS` 등을 상태 변경과 같은 트랜잭션에 적재해 dual-write 유실을 없앴다. 반대 방향 **AI→Spring `CompleteAnalysis` 콜백은 아웃박스가 아니다** — AI 쪽 3회 재시도(최대 약 19초, `ai-server/app/grpc/spring_client.py`)뿐이고, 소진되면 세션은 타임아웃이 `FAILED` 로 정리한다.
 - **관절 인식은 앱에서 한다**(ADR-0014) — 폰(웹은 브라우저)이 MediaPipe 로 관절 좌표를 찾아 `POST /api/v1/pose/frames` 로 묶어 보내고, AI 서버는 그 좌표로 판정만 한다. 사진을 서버로 보내던 대체 경로(`POST /pose`)와 세션별 검출기 풀은 2026-12-20 걷어냈다. 서버의 MediaPipe 는 정답지(기준 영상) 추출에만 쓴다. 앱이 실시간 분석을 못 돌리는 기기(lite 모델이 2fps 미만, 또는 모듈 없음)는 «지원하지 않는 기기» 안내를 띄운다.
 - **`docs/architecture/`**는 Spring↔AI 결합을 4가지 각도(현황 스냅샷·시간순 changelog·커밋 단위·월별 로그)로 다룬다 — 결합면을 고칠 때(RPC 추가/삭제, 전달 보장, proto 밖 계약, 실패 처리, 판정 기준 변경) 반드시 같이 갱신한다.

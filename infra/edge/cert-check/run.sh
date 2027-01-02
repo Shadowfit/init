@@ -1,16 +1,19 @@
 #!/bin/sh
-# 인증서의 한살이와 배포 교체를 시험한다: PEBBLE_DIR=<폴더> life.sh <결과 폴더> [단계...](기본 1~6). 2·3 은 1 이 만든 망을 쓴다. 검사 망(edge-full-life)은 끝나면 지운다
-cd "$(dirname "$0")/../../../edge/admin-check" || exit 1
-export MSYS_NO_PATHCONV=1 COMPOSE_PATH_SEPARATOR="|" COMPOSE_FILE="compose.yml|../../ops-lab/e28-conn-limits/one-nginx-full/full.yml" SUPPORT_EMAIL=help@example.com
-[ "$FRONT" = caddy ] && export COMPOSE_FILE=compose.yml   # 3단계를 지금 구조(Caddy)로 재 비교할 때
-P=edge-full-life; O=$1; shift; ST=" ${*:-1 2 3 4 5 6} "; L=../../ops-lab/e28-conn-limits/one-nginx-full
+# 앞단이 인증서를 스스로 받고, 갱신하고, 다시 시작해도 이어 쓰는지와 백엔드를 바꿀 때 끊기지 않는지 본다. 약 15분, CI 에는 없다.
+#   sh infra/edge/cert-check/run.sh <결과 폴더> [단계...]      # 기본 1~6. 2·3 은 1 이 만든 망을 쓴다
+# 인증 기관은 시험용(Pebble)이고 뒷단은 가짜다(infra/edge/admin-check). 결과는 <결과 폴더>/life.txt, 망은 끝나면 지운다.
+O="$(cd "$1" && pwd)" || exit 1; shift
+cd "$(dirname "$0")/../admin-check" || exit 1
+export MSYS_NO_PATHCONV=1
+NGINX_IMAGE="$(sed -n 's/^ *image: *\(nginx:[^ ]*\).*/\1/p' ../../../docker-compose.prod.yml | tr -d '\r')"; export NGINX_IMAGE
+PEBBLE_DIR=.pebble; L=../cert-check; P=edge-cert-check; ST=" ${*:-1 2 3 4 5 6} "
 d() { docker compose -p $P "$@"; }
 poll() { d exec -T exposure python3 - "$@" < $L/poll.py; }
 note() { echo "## $(date +%H:%M:%S) $*"; }
 has() { case "$ST" in *" $1 "*) ;; *) return 1 ;; esac; }
 # 폴링이 첫 줄을 찍은 뒤에 일을 벌인다 — exec 가 느린 PC 에서 일이 먼저 끝나 버리면 못 본다
 during() { poll "$1" > "$O/poll.tmp" & until [ -s "$O/poll.tmp" ]; do sleep 1; done; sleep 3; $2; wait; cat "$O/poll.tmp"; }
-new() { d down -v >/dev/null 2>&1; sh $L/pebble.sh "$PEBBLE_DIR" "$1"; }   # $1 = 인증서 유효 초
+new() { d down -v >/dev/null 2>&1; sh pebble.sh "$PEBBLE_DIR" "$1"; }   # $1 = 인증서 유효 초
 {
 if has 1; then
 note "1 처음 발급: 빈 상태에서 시작"; new 7776000; d up -d --scale edge=0 >/dev/null 2>&1
@@ -34,9 +37,9 @@ note "5 인증 기관이 멈춘 동안"; docker pause $P-pebble-1 >/dev/null; po
 d logs -t edge 2>/dev/null | grep -iE 'acme|emerg|error' | tail -40
 fi
 if has 6; then
-note "6 인증 기관이 죽은 채 처음 시작"; new 7776000; d up -d >/dev/null 2>&1; docker pause $P-pebble-1 >/dev/null; d rm -sf edge >/dev/null 2>&1; docker volume rm ${P}_acme_data >/dev/null 2>&1; d up -d edge >/dev/null 2>&1
+note "6 인증 기관이 죽은 채 처음 시작"; new 7776000; d up -d >/dev/null 2>&1; docker pause $P-pebble-1 >/dev/null; d rm -sf edge >/dev/null 2>&1; docker volume rm ${P}_acme >/dev/null 2>&1; d up -d edge >/dev/null 2>&1
 d exec -T client wget -q -S -O /dev/null http://api.check.internal/x 2>&1 | head -2; poll 40; note "인증 기관 복구"; docker unpause $P-pebble-1 >/dev/null; poll 120
 d logs edge 2>/dev/null | grep -iE 'acme|emerg|error' | tail -15
 fi
 } > "$O/life.txt" 2>&1
-d down -v >/dev/null 2>&1; docker rm -f $P-surge >/dev/null 2>&1; echo 끝
+d down -v >/dev/null 2>&1; docker rm -f $P-surge >/dev/null 2>&1; rm -rf .pebble; echo 끝

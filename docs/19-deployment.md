@@ -10,7 +10,7 @@
 |---|---|
 | 서버 | AWS EC2 1대에서 Docker Compose 실행 |
 | 인프라 관리 | Terraform |
-| 외부 접속 | Caddy의 80, 443 포트만 공개. 인증서는 자동으로 발급하고 갱신 |
+| 외부 접속 | nginx(edge)의 80, 443 포트만 공개. 인증서는 자동으로 발급하고 갱신 |
 | 내부 포트 | 백엔드 8080, AI 8000, 관리자 웹 8090은 서버 안에서만 접속. MySQL과 gRPC 포트는 열지 않음 |
 | 이미지 | GitHub Container Registry(GHCR) |
 | 비밀번호와 토큰 | AWS SSM Parameter Store |
@@ -173,7 +173,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://ai.<도메인>/health
 
 무중단 배포는 출시 전에 갖춥니다. AI 서버는 운동 중인 사람이 없을 때 교체하기로 했고(2027-01-02), **확인 장치는 아직 없습니다.**
 
-백엔드만 겹쳐서 교체합니다. 새 이미지로 여벌(`shadowfit-backend-surge`)을 먼저 띄우고, 정상이 되면 본체를 교체한 뒤 여벌을 내립니다. 여벌은 본체와 같은 네트워크 이름을 쓰므로 Caddy 설정은 바뀌지 않습니다. 구현은 `infra/host/rollout/backend-surge.sh`입니다.
+백엔드만 겹쳐서 교체합니다. 새 이미지로 여벌(`shadowfit-backend-surge`)을 먼저 띄우고, 정상이 되면 본체를 교체한 뒤 여벌을 내립니다. 여벌은 본체와 같은 네트워크 이름을 쓰므로 앞단 설정은 바뀌지 않습니다. 구현은 `infra/host/rollout/backend-surge.sh`입니다.
 
 다음 경우에는 여벌 없이 바로 교체하므로 짧게 끊깁니다. 이유는 배포 로그에 남습니다.
 
@@ -182,9 +182,9 @@ curl -s -o /dev/null -w '%{http_code}\n' https://ai.<도메인>/health
 - 서버에 남은 메모리가 백엔드 상한(`BACKEND_MEM_LIMIT`)보다 적을 때
 - 지금 백엔드가 정상이 아닐 때 (첫 배포 포함)
 
-여벌이 180초 안에 정상이 되지 않으면 본체는 그대로 두고 배포를 실패로 끝냅니다. 그룹 실시간 연결은 교체 중 끊겼다가 앱이 다시 연결합니다. AI 서버, MySQL, Caddy가 바뀌는 배포는 그 컨테이너를 바로 교체합니다.
+여벌이 180초 안에 정상이 되지 않으면 본체는 그대로 두고 배포를 실패로 끝냅니다. 그룹 실시간 연결은 교체 중 끊겼다가 앱이 다시 연결합니다. AI 서버, MySQL, 앞단이 바뀌는 배포는 그 컨테이너를 바로 교체합니다.
 
-개발 PC에서 운영 compose와 Caddy로 교체하며 요청을 계속 보낸 결과입니다(2026-12-24, 방식마다 1회, PC가 다른 작업으로 바쁜 상태).
+개발 PC에서 운영 compose와 당시 앞단이던 Caddy로 교체하며 요청을 계속 보낸 결과입니다(2026-12-24, 방식마다 1회, PC가 다른 작업으로 바쁜 상태).
 
 | 방식 | 요청 | 실패 | 실패가 이어진 시간 | 교체 시간 |
 |---|---|---|---|---|
@@ -204,7 +204,11 @@ curl -s -o /dev/null -w '%{http_code}\n' https://ai.<도메인>/health
 
 2026-12-24 결과에 남은 1건은 Caddy가 재사용하던 연결을 옛 백엔드가 닫는 순간에 걸린 POST입니다. Caddy는 POST를 다시 보내지 않으므로 502가 나갑니다. 연결 재사용을 끄면 없앨 수 있지만 평소 요청마다 연결을 새로 맺게 되어 그대로 둡니다.
 
-설정 파일이 바뀌지 않은 MySQL, Nginx, Caddy는 다시 시작하지 않습니다.
+2027-01-02에 앞단을 nginx 하나로 바꿨습니다. 가짜 뒷단으로 세 번 교체했을 때 1,278번 중 2번, 운영 위치로 옮긴 뒤 한 번 더 교체했을 때 450번 중 2번 실패했습니다(504). 막 내려간 주소로 연결하다 난 것으로 보입니다([측정](../loadtest/results/ops-lab-e28-conn-limits-2027-01-01/README.md)).
+
+앞단 설정이 잘못되면 API, AI, 관리자 웹이 함께 멈추고 이미지 롤백으로는 고쳐지지 않습니다. 그래서 배포 스크립트가 교체 전에 설정 문법을 확인하고, 틀리면 떠 있는 것을 그대로 둡니다.
+
+설정 파일이 바뀌지 않은 MySQL과 앞단(edge)은 다시 시작하지 않습니다.
 
 ### 3.4 AI 워커 수 바꾸기
 
@@ -328,8 +332,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://ai.<도메인>/health
 | 컨테이너 | 되돌린 권한 | 파일 시스템 | 이유 |
 |---|---|---|---|
 | backend, ai-server, admin-web | 없음 | 읽기 전용 | 처음부터 일반 사용자(10001)로 실행 |
-| edge(Caddy) | 없음 | 읽기 전용 | 80, 443 포트는 도커가 컨테이너 안의 낮은 포트 제한을 풀어 두어 권한 없이 열림 |
-| ai-nginx | CHOWN, SETGID, SETUID | 읽기 전용 | root로 시작해 캐시 폴더 소유자를 바꾸고 일반 사용자로 내려감. CHOWN이 없으면 시작하지 못함 |
+| edge(nginx) | CHOWN, DAC_READ_SEARCH, SETGID, SETUID | 읽기 전용 | root로 시작해 캐시 폴더 소유자를 바꾸고 일반 사용자로 내려감. CHOWN이 없으면 시작하지 못함. DAC_READ_SEARCH가 없으면 저장한 인증서를 못 읽어 다시 시작할 때마다 새로 발급받음 |
 | mysql | CHOWN, DAC_OVERRIDE, SETGID, SETUID | 쓰기 가능 | 시작 스크립트가 root로 데이터 폴더 소유자를 맞춤. DAC_OVERRIDE가 없으면 시작하지 못함. 정렬과 ALTER의 임시 파일은 디스크에 둠 |
 
 MySQL은 시작 스크립트만 이 권한을 쓰고, `mysqld`는 권한 없이 실행됩니다(`/proc/1/status`의 `CapEff`가 0).
@@ -344,12 +347,12 @@ AI 서버는 못 보낸 운동 결과를 `ai_spool` 볼륨에 씁니다. 루트 
 
 ### 6.2 컨테이너 네트워크
 
-운영 컨테이너를 네 네트워크로 나눕니다. 외부 요청을 받는 Caddy가 뚫려도 DB에 바로 접속하지 못하게 하기 위해서입니다.
+운영 컨테이너를 네 네트워크로 나눕니다. 외부 요청을 받는 앞단이 뚫려도 DB에 바로 접속하지 못하게 하기 위해서입니다.
 
 | 네트워크 | 붙는 컨테이너 | 인터넷으로 나가기 |
 |---|---|---|
-| `front` | edge(Caddy), admin-web, ai-nginx, backend | 가능 (인증서 발급, 푸시 알림, 메일, S3) |
-| `internal-ai` | ai-nginx, backend, ai-server | 불가 |
+| `front` | edge, admin-web, backend | 가능 (인증서 발급, 푸시 알림, 메일, S3) |
+| `internal-ai` | edge, backend, ai-server | 불가 |
 | `internal-db` | backend, mysql | 불가 |
 | `aws-api` | backend | 가능. 서버의 AWS 권한을 쓸 수 있는 유일한 길 |
 
@@ -357,7 +360,7 @@ DB에 닿는 것은 백엔드뿐입니다. AI 서버와 MySQL은 인터넷으로
 
 서버의 방화벽은 `aws-api`에서 나온 요청만 EC2 메타데이터로 보냅니다. 그래서 `front`에 있는 컨테이너가 뚫려도 서버의 AWS 권한을 빌리지 못합니다. 이유와 방법은 [공격 지점 점검 §8-7](./decisions/attack-surface-review-2026-12-09.md)에 있습니다. `aws-api`가 없는 옛 버전으로 되돌리면 백엔드도 막혀 피드 사진이 열리지 않으므로, 그때는 `imds-guard.sh remove`를 실행합니다.
 
-남은 한계가 있습니다. 같은 네트워크 안에서는 포트를 가리지 않습니다. `front`에 있는 컨테이너는 백엔드의 관리 포트(9090)와 gRPC 포트(6565)에도 닿습니다. 백엔드가 뚫리면 DB에도 닿습니다.
+남은 한계가 있습니다. 같은 네트워크 안에서는 포트를 가리지 않습니다. `front`에 있는 컨테이너는 백엔드의 관리 포트(9090)와 gRPC 포트(6565)에도 닿습니다. 백엔드가 뚫리면 DB에도 닿습니다. 앞단은 `internal-ai`에도 붙어 있어, 뚫리면 AI 서버의 모든 포트에 닿습니다. AI 앞단을 따로 두던 때에는 한 단계를 더 거쳐야 했습니다.
 
 어떤 컨테이너가 어디에 붙을 수 있는지는 `scripts/ci/check_prod_compose.py`의 `ALLOWED_NETWORKS`에 적혀 있고, 다르면 PR이 막힙니다. `infra/host/firewall/test-container-network.sh`는 모든 컨테이너 조합을 실제로 두드려 봅니다.
 

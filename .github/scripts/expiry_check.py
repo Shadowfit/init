@@ -20,7 +20,7 @@ from pathlib import Path
 LIST = Path(__file__).resolve().parents[2] / "docs/33-expiry-list.md"
 HEADER = ["이름", "만료일", "쓰는 곳", "맡은 사람", "바꾸는 방법", "지나면 생기는 일"]
 STAGES = (60, 14, 3)   # 이슈 #1473 에 적힌 값
-# ⚠️ Claude 선택(사용자 미확정, 2026-12-30): 인증서는 60일을 뺀다. Caddy 가 만료 30일쯤 전에 스스로 갱신해, 60일로 보면 늘 울린다.
+# ⚠️ Claude 선택(사용자 미확정, 2026-12-30): 인증서는 60일을 뺀다. 앞단이 만료 30일쯤 전에 스스로 갱신해, 60일로 보면 늘 울린다.
 AUTO_STAGES = (14, 3)
 NO_DATE = ("없음", "아직 없음")   # 기한이 없는 것 · 아직 쓰지 않는 것
 CERT_HOSTS = ("api", "ai", "admin")

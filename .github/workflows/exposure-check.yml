@@ -2,7 +2,7 @@ name: 막아 둔 주소 확인
 
 # 내부용 주소·API 문서·관리자 경로가 설정 변경으로 다시 열리는 것을 잡는다 (#1403, attack-surface-review-2026-12-09 §8-5).
 #
-# PR: 운영 Caddyfile 에 가짜 뒷단을 붙여 앞단 규칙을 본다(infra/edge/admin-check). 뒷단 설정이 막는 주소는 여기서 모른다.
+# PR: 운영 앞단 설정(infra/edge/nginx)에 가짜 뒷단을 붙여 앞단 규칙을 본다(infra/edge/admin-check). 뒷단 설정이 막는 주소는 여기서 모른다.
 # 매주: 운영 주소를 밖에서 본다. user-flow-probe 와 같은 변수(DEPLOY_ENABLED·SITE_DOMAIN)가 있을 때만 돈다.
 #       서버에 닿지 않으면 이슈를 만들지도 닫지도 않는다. 요청 제한 시험은 넣지 않는다.
 # 목록: infra/edge/blocked-paths.txt
@@ -12,7 +12,9 @@ on:
   pull_request:
     paths:
       - 'infra/edge/**'
+      - 'nginx-ai/default.conf'
       - 'admin-web/Caddyfile'
+      - 'docker-compose.prod.yml'
       - 'scripts/ci/check_exposure.py'
       - '.github/workflows/exposure-check.yml'
   schedule:
