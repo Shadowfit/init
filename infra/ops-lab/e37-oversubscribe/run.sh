@@ -17,9 +17,9 @@ pip install -q httpx; lscpu | grep -E "Model name|Thread"; stack_build; stack_up
 cs() { docker exec shadowfit-ai sh -c 'cat /proc/[0-9]*/task/*/status 2>/dev/null' | awk '/ctxt_switches/{n+=$2} END{print n}'; }
 for w in "$@"; do
   sed -i "s/^AI_WORKER_COUNT=.*/AI_WORKER_COUNT=$w/" "$ENV_FILE"; dc up -d --force-recreate shadowfit-ai shadowfit-backend 2>&1 | tail -1; stack_wait; sleep 15
-  c0=$(cs); t0=$(date +%s); for i in 1 2 3; do taskset -c 1-3 python3 "$REL/loadtest/measure_pose_frames_capacity.py" --spring http://127.0.0.1:18080 --ai http://127.0.0.1:18000 --sessions $N --duration 60 --settle 3 --idle 1 --ai-workers $w \
+  c0=$(cs); t0=$(date +%s); rm -f $L/cap*.json; for i in 1 2 3; do taskset -c 1-3 python3 "$REL/loadtest/measure_pose_frames_capacity.py" --spring http://127.0.0.1:18080 --ai http://127.0.0.1:18000 --sessions $N --duration 60 --settle 3 --idle 1 --ai-workers $w \
     --containers shadowfit-ai,shadowfit-backend,shadowfit-mysql,shadowfit-ai-nginx --out $L/cap$i.json >/dev/null & P[$i]=$!; sleep 0.3; done
-  vmstat -n 5 60 > $L/vm.txt & v=$!; wait ${P[1]} ${P[2]} ${P[3]}; kill $v 2>/dev/null || true; c1=$(cs); t1=$(date +%s)
+  vmstat -n 5 60 > $L/vm.txt & v=$!; for p in 1 2 3; do wait ${P[$p]}; done; kill $v 2>/dev/null || true; c1=$(cs); t1=$(date +%s)
   python3 - "$w" "$((c1 - c0))" "$((t1 - t0))" "$(docker exec shadowfit-ai cat /sys/fs/cgroup/memory.peak)" "$(awk 'NR>3{print $15}' $L/vm.txt | sort -n | head -6 | xargs)" <<'P'
 import json, sys; w, sw, sec, peak, idle = sys.argv[1:]; L = [json.load(open(f"/tmp/lab/cap{i}.json"))["levels"][1] for i in (1, 2, 3)]
 print("OVER", w, json.dumps({"처리 묶음/초": round(sum(x["requests_ok"] / x["wall_sec"] for x in L), 1), "wall": max(x["wall_sec"] for x in L), "p50": [x["latency_ms"]["p50"] for x in L], "p95": [x["latency_ms"]["p95"] for x in L], "오류": sum(x["errors"] for x in L),
