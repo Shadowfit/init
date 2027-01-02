@@ -397,3 +397,8 @@ AI 서버에 세션이 남아 있는 채로 웹을 새로고침하거나 기기�
 - 30분 동안 쓰지 않은 gRPC 채널이 대기로 들어가는 순간에 `StartAnalysis`를 부르면 예외가 나고 요청이 사라졌습니다. 세션도 실패로 바뀌지 않았습니다([재현](../../loadtest/results/year-in-a-day-2027-01-02/README.md)).
 - 이제 한 번 다시 걸고, 또 실패하면 `UNAVAILABLE`로 처리합니다. Spring에서 AI로 가는 호출 네 가지에 모두 적용됩니다.
 - AI 서버와 주고받는 형식은 그대로입니다.
+
+## 2027-01-02 — 관절 좌표의 모양이 다르면 알림
+
+- `SavePoseDataBatch`로 받은 좌표의 모양이 [정한 형식](../23-pose-json-format.md)과 다르면 저장은 하면서 지표 `shadowfit.pose.joints.malformed`와 경고를 남깁니다. 전에는 아무 표시 없이 저장됐습니다([측정](../../loadtest/results/pose-json-check-2027-01-02/README.md)).
+- 거부하지 않으므로 AI 서버가 받는 응답과 주고받는 형식은 그대로입니다.

@@ -206,6 +206,7 @@ AI 서버에 세션이 남아 있으면 상태를 그대로 쓰고, 다음 좌�
 | 완료 결과 스레드 제한 | `callback_pool.py` | 스레드 10개로 처리하고 나머지는 큐에서 대기 |
 | 회차 전송 순서 | `session_sender.py` | 세션별 큐에서 차례로 전송 |
 | 낙관적 락 | `SessionService` | 완료 결과와 타임아웃이 겹치면 최대 3번 다시 저장 |
+| 좌표 모양 확인 | `PoseDataValidationGate` | 형식과 다르면 저장은 하고 지표 `shadowfit.pose.joints.malformed`와 경고를 남김 |
 | 데드락 처리 | `savePoseDataBatch` | READ COMMITTED로 저장하고 데드락이 나면 최대 5번 재시도 |
 | 요청 ID | `CorrelationIds`, `correlation.py` | `X-Request-Id`를 두 서버의 로그에 기록. `@Async`와 스케줄러에도 전달 |
 
