@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import AppleButton from '@/components/auth/AppleButton';
 import Button from '@/components/ui/Button';
 import { COLORS, FONT_SIZE, SPACING } from '@/constants/Colors';
 import { availableSocialProviders, socialSignIn } from '@/lib/socialSdk';
@@ -13,7 +14,7 @@ import { errorShape } from '@/utils/apiError';
 import { devError } from '@/utils/devLog';
 import { SOCIAL_NAME } from '@/utils/socialName';
 
-/** 로그인 화면의 «구글·카카오로 계속하기». 키가 없는 빌드·웹·iOS 에서는 아무것도 안 그린다. */
+/** 로그인 화면의 간편 로그인 — 안드로이드는 카카오·구글, iOS 는 Apple. 키가 없는 빌드와 웹에서는 아무것도 안 그린다. */
 export default function SocialLoginButtons() {
   const providers = availableSocialProviders();
   const [busy, setBusy] = useState<SocialProvider | null>(null);
@@ -52,7 +53,9 @@ export default function SocialLoginButtons() {
   return (
     <View style={styles.area}>
       <Text style={styles.divider}>또는</Text>
-      {providers.map((provider) => (
+      {providers.map((provider) => (provider === 'APPLE' ? (
+        <AppleButton key={provider} onPress={() => { if (busy === null) void start(provider); }} />
+      ) : (
         <Button
           key={provider}
           title={`${SOCIAL_NAME[provider]}로 계속하기`}
@@ -65,7 +68,7 @@ export default function SocialLoginButtons() {
           textStyle={provider === 'KAKAO' ? styles.kakaoText : undefined}
           testID={`social-${provider.toLowerCase()}`}
         />
-      ))}
+      )))}
     </View>
   );
 }

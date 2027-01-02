@@ -43,6 +43,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     plugins.push(['@react-native-kakao/core', { nativeAppKey: kakaoNativeAppKey, android: { authCodeHandlerActivity: true } }]);
   }
 
+  // Apple 로그인(iOS) — 켠 빌드에만 권한(entitlement)을 넣는다. Apple 개발자 계정에서 번들 id 에 기능을 켜야 빌드가 된다.
+  const appleLogin = process.env.EXPO_PUBLIC_APPLE_LOGIN === '1';
+  if (appleLogin) plugins.push('expo-apple-authentication');
+
   const googleServicesFile = process.env.GOOGLE_SERVICES_JSON?.trim();
   if (googleServicesFile) plugins.push('@react-native-firebase/app');
 

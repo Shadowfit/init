@@ -5402,14 +5402,14 @@ export interface components {
         SocialLinkRequestDto: {
             password: string;
             /** @enum {string} */
-            provider: "GOOGLE" | "KAKAO";
+            provider: "GOOGLE" | "KAKAO" | "APPLE";
             token: string;
         };
         /** @description 소셜 로그인 req */
         SocialLoginRequestDto: {
             /** @enum {string} */
-            provider: "GOOGLE" | "KAKAO";
-            /** @description 구글은 ID 토큰, 카카오는 액세스 토큰 */
+            provider: "GOOGLE" | "KAKAO" | "APPLE";
+            /** @description 구글·Apple 은 ID 토큰, 카카오는 액세스 토큰 */
             token: string;
         };
         /** @description 소셜 로그인 res */
@@ -5421,7 +5421,7 @@ export interface components {
             /** @description LINK_REQUIRED 일 때만 — false 면 비밀번호가 없어 linkedProviders 로 로그인해야 한다 */
             hasPassword: boolean;
             /** @description LINK_REQUIRED 일 때만 — 이미 연결된 수단 */
-            linkedProviders: ("GOOGLE" | "KAKAO")[];
+            linkedProviders: ("GOOGLE" | "KAKAO" | "APPLE")[];
             /** @description LOGGED_IN 일 때만 */
             refreshToken: string;
             /**
@@ -5441,7 +5441,7 @@ export interface components {
             birthDate: string;
             consents?: components["schemas"]["ConsentItemDto"][];
             /** @enum {string} */
-            provider: "GOOGLE" | "KAKAO";
+            provider: "GOOGLE" | "KAKAO" | "APPLE";
             /** @enum {string} */
             sex?: "MALE" | "FEMALE" | "NONE";
             token: string;

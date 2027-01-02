@@ -20,8 +20,8 @@ function initKakao(): Promise<unknown> {
 
 export function availableSocialProviders(): SocialProvider[] {
   const providers: SocialProvider[] = [];
-  if (GOOGLE_WEB_CLIENT_ID) providers.push('GOOGLE');
   if (KAKAO_NATIVE_APP_KEY) providers.push('KAKAO');
+  if (GOOGLE_WEB_CLIENT_ID) providers.push('GOOGLE');
   return providers;
 }
 

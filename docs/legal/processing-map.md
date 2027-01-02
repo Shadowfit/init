@@ -130,6 +130,7 @@
 | `storage.googleapis.com` | 함 | 관절 모델 파일 내려받기 | 5절 |
 | `cdn.jsdelivr.net` | 함(웹만) | 웹 분석 파일 내려받기 | 5절 |
 | `www.googleapis.com` | 함 | 구글 로그인 토큰을 확인할 공개 키 내려받기 | 회원 정보를 보내지 않음 |
+| `appleid.apple.com` | 함 | Apple 로그인 토큰을 확인할 공개 키 내려받기 | 회원 정보를 보내지 않음. 처리방침에 Apple 로그인을 적는 일은 출시 전에 남음 |
 | `kapi.kakao.com` | 함 | 카카오 로그인 확인, 탈퇴 때 연결 해제 | 1절. 5절에 적을지는 `[법률 확인]` |
 | `accounts.google.com` | 안 함 | 구글 토큰의 발급자 이름 비교 | — |
 | `devrepo.kakao.com` | 안 함 | 앱을 만들 때 카카오 SDK 를 받는 곳 | — |
