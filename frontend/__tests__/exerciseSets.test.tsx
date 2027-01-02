@@ -173,20 +173,30 @@ describe('운동 화면의 세트와 휴식', () => {
     jest.useFakeTimers();
     await startWorkout();
     await rep(2);
-    expect(screen.getByLabelText('1/2세트 2회, 목표 3회')).toBeTruthy();
+    expect(screen.getByLabelText('1/2세트 2회, 목표 3회, 1회 남음')).toBeTruthy();
     expect(screen.queryByTestId('workout-rest')).toBeNull();
 
     await rep(3);
     expect(said()).toContain('3회. 1세트 끝. 40초 쉬세요');
     expect(screen.getByTestId('workout-rest')).toBeTruthy();
-    expect(screen.getByLabelText('1/2세트 3회, 목표 3회')).toBeTruthy();
+    expect(screen.getByLabelText('1/2세트 3회, 목표 3회, 세트 완료')).toBeTruthy();
 
     await rest(38000);
     expect(screen.getByTestId('workout-rest')).toBeTruthy();
     await rest(3000);
     expect(screen.queryByTestId('workout-rest')).toBeNull();
     expect(said().filter((t) => t.startsWith('휴식 끝'))).toEqual(['휴식 끝. 2세트를 시작하세요']);
-    expect(screen.getByLabelText('2/2세트 0회, 목표 3회')).toBeTruthy();
+    expect(screen.getByLabelText('2/2세트 0회, 목표 3회, 3회 남음')).toBeTruthy();
+  });
+
+  it('목표 세트를 넘겨 더 해도 남은 횟수를 다시 세지 않는다', async () => {
+    jest.useFakeTimers();
+    await startWorkout();
+    await rep(3);
+    await rep(6);
+    expect(screen.getByLabelText('2/2세트 3회, 목표 3회, 목표 달성')).toBeTruthy();
+    await rep(7);
+    expect(screen.getByLabelText('3세트 1회, 목표 3회, 목표 달성')).toBeTruthy();
   });
 
   it('쉬는 중에 운동을 시작하면 휴식이 끝나고 그 회차를 센다', async () => {
@@ -195,7 +205,7 @@ describe('운동 화면의 세트와 휴식', () => {
     await rep(3);
     await rep(4);
     expect(screen.queryByTestId('workout-rest')).toBeNull();
-    expect(screen.getByLabelText('2/2세트 1회, 목표 3회')).toBeTruthy();
+    expect(screen.getByLabelText('2/2세트 1회, 목표 3회, 2회 남음')).toBeTruthy();
     expect(said()).toContain('1회');
     expect(said().some((t) => t.startsWith('휴식 끝'))).toBe(false);
   });
@@ -251,7 +261,7 @@ describe('운동 화면의 세트와 휴식', () => {
       data: { sessionId: 7, restoredRepCount: 3, sessionNonce: 'nonce', aiWorkerIndex: 0, analyzerStateReset: false, message: '' },
     });
     await render(<ExerciseScreen />);
-    await waitFor(() => expect(screen.getByLabelText('2/2세트 0회, 목표 3회')).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText('2/2세트 0회, 목표 3회, 3회 남음')).toBeTruthy());
     expect(screen.queryByTestId('workout-rest')).toBeNull();
   });
 

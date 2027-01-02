@@ -159,6 +159,7 @@ it('목표를 고르면 저장하고 진행 상황을 보인다', async () => {
   await waitFor(() => expect(screen.getByText('3회')).toBeTruthy());
   fireEvent.press(screen.getByText('3회'));
   await waitFor(() => expect(screen.getByText('최근 7일 1 / 3회 완료')).toBeTruthy());
+  expect(screen.getByText(/^2회 남았어요\./)).toBeTruthy();
   expect(mockCreateGoal).toHaveBeenCalledWith(3);
   expect(screen.getByText('목표 변경')).toBeTruthy();
 });
