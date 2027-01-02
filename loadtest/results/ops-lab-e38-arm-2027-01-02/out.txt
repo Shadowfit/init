@@ -1,0 +1,76 @@
+## 164937655673 images (ubuntu-24.04-arm) completed success
+ARCH aarch64 Neoverse-N2
+BUILD backend 성공 94초 585MB
+BUILD admin 성공 10초 64MB
+BUILD ai-지금 실패 15초
+ERROR: failed to build: failed to solve: process "/bin/sh -c awk -v drop=\"jax jaxlib ml-dtypes opt-einsum scipy opencv-contrib-python       sentencepiece sounddevice cffi pycparser httpx httpcore certifi python-multipart watchfiles websockets       grpcio-tools setuptools\"       'BEGIN { n = split(drop, a, \" \"); for (i = 1; i <= n; i++) d[a[i]] = 1 }        /^[A-Za-z0-9]/ { split($0, p, \"==\"); skip = (p[1] in d); if (skip) hit++ }        !skip { print } END { if (hit != n) exit 1 }' requirements.txt > /tmp/requirements.image.txt &&     pip install --no-cache-dir --no-deps --require-hashes --prefix=/install -r /tmp/requirements.image.txt" did not complete successfully: exit code: 1
+/etc/nginx/modules/ngx_http_acme_module.so
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+MYSQL 8.4.13 aarch64
+BUILD ai-0.10.18 성공 34초 719MB
+횟수시험-종료코드 0
+LANDMARK aarch64 장 150 찾음 149 CPU초 4.3
+| stock_16 | 평가용 | front | 5 | 3 | 0 | 같음 |
+| stock_16 | 평가용 | front | 2 | 3 | 0 | 같음 |
+영상이 적어 «정확도 몇 %» 로 읽지 않는다. 앞뒤 비교용이다.
+== 스택 전체(0.10.18)와 운동 60개
+[06:33:25] 전부 healthy
+| 순서 | 전 → 뒤 | 판 | 정식으로 끝남 | 실패 | 안 끝남 | 앱이 멈춤 | 재연결한 운동 | 워커가 바뀐 운동 | 앱이 센 반복 | 두 번 센 반복 | 저장 안 된 반복 | 기록된 횟수 합 | 사라진 회차(끊김이 없을 때 대비) |
+| none | 3 → 3 | 1 | 60/60 | 0 | 0 | 0 | 0 | 0 | 2400 | 0 | 0 | 2400 | 0 |
+   앱 요청 결과: {'목록 200': 60, '시작 202': 60, '좌표 200': 19122, '종료 200': 60} · 시작 실패: []
+== 서울 EC2 리눅스 시간당 요금
+"$0.0416 per On Demand Linux t4g.medium Instance Hour"
+"$0.052 per On Demand Linux t3.medium Instance Hour"
+"$0.0816 per On Demand Linux c7g.large Instance Hour"
+"$0.0832 per On Demand Linux t4g.large Instance Hour"
+"$0.08976 per On Demand Linux c8g.large Instance Hour"
+"$0.1008 per On Demand Linux c7i.large Instance Hour"
+"$0.104 per On Demand Linux t3.large Instance Hour"
+"$0.1632 per On Demand Linux c7g.xlarge Instance Hour"
+"$0.17952 per On Demand Linux c8g.xlarge Instance Hour"
+"$0.2016 per On Demand Linux c7i.xlarge Instance Hour"
+## 164937655946 images (ubuntu-24.04) completed success
+ARCH x86_64 Intel(R) Xeon(R) 6975P-C
+BUILD backend 성공 76초 563MB
+BUILD admin 성공 6초 67MB
+BUILD ai-지금 성공 20초 805MB
+/etc/nginx/modules/ngx_http_acme_module.so
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+MYSQL 8.4.13 x86_64
+횟수시험-종료코드 0
+LANDMARK x86_64 장 150 찾음 149 CPU초 2.4
+| stock_16 | 평가용 | front | 5 | 3 | 0 | 같음 |
+| stock_16 | 평가용 | front | 2 | 3 | 0 | 같음 |
+영상이 적어 «정확도 몇 %» 로 읽지 않는다. 앞뒤 비교용이다.
+BUILD ai-0.10.18 성공 18초 805MB
+횟수시험-종료코드 0
+LANDMARK x86_64 장 150 찾음 149 CPU초 2.6
+| stock_16 | 평가용 | front | 5 | 3 | 0 | 같음 |
+| stock_16 | 평가용 | front | 2 | 3 | 0 | 같음 |
+영상이 적어 «정확도 몇 %» 로 읽지 않는다. 앞뒤 비교용이다.
+== 스택 전체(0.10.18)와 운동 60개
+[06:33:02] 전부 healthy
+| 순서 | 전 → 뒤 | 판 | 정식으로 끝남 | 실패 | 안 끝남 | 앱이 멈춤 | 재연결한 운동 | 워커가 바뀐 운동 | 앱이 센 반복 | 두 번 센 반복 | 저장 안 된 반복 | 기록된 횟수 합 | 사라진 회차(끊김이 없을 때 대비) |
+| none | 3 → 3 | 1 | 60/60 | 0 | 0 | 0 | 0 | 0 | 2400 | 0 | 0 | 2400 | 0 |
+   앱 요청 결과: {'목록 200': 60, '시작 202': 60, '좌표 200': 19124, '종료 200': 60} · 시작 실패: []
+== 서울 EC2 리눅스 시간당 요금
+"$0.0416 per On Demand Linux t4g.medium Instance Hour"
+"$0.052 per On Demand Linux t3.medium Instance Hour"
+"$0.0816 per On Demand Linux c7g.large Instance Hour"
+"$0.0832 per On Demand Linux t4g.large Instance Hour"
+"$0.08976 per On Demand Linux c8g.large Instance Hour"
+"$0.1008 per On Demand Linux c7i.large Instance Hour"
+"$0.104 per On Demand Linux t3.large Instance Hour"
+"$0.1632 per On Demand Linux c7g.xlarge Instance Hour"
+"$0.17952 per On Demand Linux c8g.xlarge Instance Hour"
+"$0.2016 per On Demand Linux c7i.xlarge Instance Hour"
+## 164939597485 compare completed success
+관절 aarch64-0.10.18 ↔ x86_64-0.10.18: 둘 다 찾은 장 149/150, 한쪽만 0, 좌표 차이 중간 0.02167 p99 1.09626 최대 1.49955 (화면 폭·높이 = 1)
+관절 aarch64-0.10.18 ↔ x86_64-0.10.21: 둘 다 찾은 장 149/150, 한쪽만 0, 좌표 차이 중간 0.02167 p99 1.09626 최대 1.49955 (화면 폭·높이 = 1)
+관절 x86_64-0.10.18 ↔ x86_64-0.10.21: 둘 다 찾은 장 149/150, 한쪽만 0, 좌표 차이 중간 0.00000 p99 0.00000 최대 0.00000 (화면 폭·높이 = 1)
+횟수 보고서 aarch64-0.10.18 ↔ x86_64-0.10.18: 같음
+횟수 보고서 aarch64-0.10.18 ↔ x86_64-0.10.21: 같음
+횟수 보고서 x86_64-0.10.18 ↔ x86_64-0.10.21: 같음
+보고서 항목: ['provenance', 'truth', 'counts']
