@@ -104,13 +104,15 @@ final class PoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelega
 
   // ── 모델 (analysisQueue) ──
 
-  private func buildLandmarker(path: String, poses: Int) {
+  private func buildLandmarker(path: String, poses: Int, runFailure: String? = nil) {
     guard FileManager.default.fileExists(atPath: path) else {
       emitError("MODEL_LOAD_FAILED", "모델 파일이 없습니다: \((path as NSString).lastPathComponent)")
       return
     }
     var created: PoseLandmarker?
     var delegateUsed = "GPU"
+    // GPU 를 두고 CPU 로 간 까닭 — 앱의 개발 로그에 남긴다(#1501).
+    var fallbackReason = runFailure
     // GPU 가 안 되면 CPU 로 내려간다.
     for name in fallback.candidates() {
       let delegate: Delegate = name == "GPU" ? .GPU : .CPU
@@ -123,10 +125,12 @@ final class PoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelega
       options.minPoseDetectionConfidence = 0.5
       options.minPosePresenceConfidence = 0.5
       options.minTrackingConfidence = 0.5
-      if let lm = try? PoseLandmarker(options: options) {
-        created = lm
+      do {
+        created = try PoseLandmarker(options: options)
         delegateUsed = name
         break
+      } catch {
+        if name == "GPU" { fallbackReason = "생성 실패: \(error.localizedDescription)" }
       }
     }
     guard let lm = created else {
@@ -138,8 +142,10 @@ final class PoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelega
     landmarkerPoses = poses
     landmarkerDelegate = delegateUsed
     clock.reset()
-    let used = delegateUsed
-    DispatchQueue.main.async { [weak self] in self?.onReady(["delegate": used]) }
+    var ready = ["delegate": delegateUsed]
+    if delegateUsed == "CPU" { ready["fallbackReason"] = fallbackReason ?? "앞서 GPU 추론 실패" }
+    let payload = ready
+    DispatchQueue.main.async { [weak self] in self?.onReady(payload) }
   }
 
   // ── 카메라 (sessionQueue) ──
@@ -208,7 +214,7 @@ final class PoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelega
     } catch {
       // GPU 위임은 만들 때는 되고 돌릴 때 실패하는 기기가 있다 — CPU 로 다시 만들어 이어 간다.
       if let path = landmarkerPath, fallback.shouldRebuildOnCpu(activeDelegate: landmarkerDelegate) {
-        buildLandmarker(path: path, poses: landmarkerPoses)
+        buildLandmarker(path: path, poses: landmarkerPoses, runFailure: "추론 실패: \(error.localizedDescription)")
       } else {
         emitError("INFERENCE_FAILED", error.localizedDescription)
       }

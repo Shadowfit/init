@@ -142,7 +142,7 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
 
   // ── 모델 ──
 
-  private fun buildLandmarker(path: String, poses: Int) {
+  private fun buildLandmarker(path: String, poses: Int, runFailure: String? = null) {
     if (released) return
     val file = File(path)
     if (!file.isFile) {
@@ -152,6 +152,8 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
     val buffer = FileInputStream(file).use { it.channel.map(FileChannel.MapMode.READ_ONLY, 0, file.length()) }
     var created: PoseLandmarker? = null
     var delegateUsed = "GPU"
+    // GPU 를 두고 CPU 로 간 까닭 — 앱의 개발 로그에 남긴다(#1501).
+    var fallbackReason = runFailure
     // GPU 가 안 되는 기기(에뮬레이터·일부 저가폰)는 CPU 로 내려간다.
     // 실행 중 GPU 가 한 번 실패한 기기는 다시 GPU 를 시도하지 않는다.
     for (name in fallback.candidates()) {
@@ -171,6 +173,7 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
         break
       } catch (e: Exception) {
         Log.w(TAG, "PoseLandmarker($delegate) 생성 실패: ${e.message}")
+        if (name == "GPU") fallbackReason = "생성 실패: ${e.message}"
       }
     }
     if (created == null) {
@@ -183,7 +186,9 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
     landmarkerPoses = poses
     landmarkerDelegate = delegateUsed
     clock.reset()
-    post { if (!released) onReady(mapOf("delegate" to delegateUsed)) }
+    val ready = mutableMapOf("delegate" to delegateUsed)
+    if (delegateUsed == "CPU") ready["fallbackReason"] = fallbackReason ?: "앞서 GPU 추론 실패"
+    post { if (!released) onReady(ready) }
   }
 
   // ── 카메라 ──
@@ -278,7 +283,7 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
         val broken = landmarker
         landmarker = null
         closeQuietly(broken)
-        buildLandmarker(path, landmarkerPoses)
+        buildLandmarker(path, landmarkerPoses, "추론 실패: ${e.message}")
       } else {
         emitError("INFERENCE_FAILED", e.message ?: "관절 찾기에 실패했습니다")
       }

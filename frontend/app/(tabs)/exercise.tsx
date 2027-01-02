@@ -9,6 +9,7 @@ import ReadinessBanner, { deriveReadiness } from '@/components/exercise/Readines
 import { OfflineLongCard, RestCard, WorkoutMessageCard, WorkoutPanel, selectWorkoutMessage } from '@/components/exercise/WorkoutHud';
 import WorkoutNoticeCard from '@/components/exercise/WorkoutNoticeCard';
 import CameraCheckOverlay from '@/components/exercise/CameraCheckOverlay';
+import { useDelegateLog } from '@/components/exercise/screen/useDelegateLog';
 import MannequinDemo from '@/components/exercise/MannequinDemo';
 import {
   Camera as CameraIcon,
@@ -229,6 +230,7 @@ export default function ExerciseScreen() {
 
   // 프레임 콜백은 네이티브가 부른다 — 둘 다 안정된 함수라 합친 것도 다시 만들어지지 않는다.
   const { onPoseTick, onPoseError: onChoiceError } = devicePose;
+  const onPoseReady = useDelegateLog(devicePose.onReady);
   const { onPose: onStreamPose, onPoseError: onStreamError } = deviceStream;
   const { onPose: onCheckPose } = cameraCheck;
   const onDevicePose = useCallback((e: { nativeEvent: PoseFrameEvent }) => {
@@ -513,7 +515,7 @@ export default function ExerciseScreen() {
             modelPath={devicePose.variant === deviceVariant ? devicePose.modelPath : null}
             targetFps={DEVICE_TARGET_FPS}
             onPose={onDevicePose}
-            onReady={devicePose.onReady}
+            onReady={onPoseReady}
             onPoseError={onDevicePoseError}
           />
           {cameraOverlay}
