@@ -69,6 +69,23 @@ internal class DelegateFallback {
   }
 }
 
+/** 앱에 올리는 카메라 상태 — `onCameraState`. state 는 interrupted(저절로 돌아올 수 있음)·failed·running. */
+internal data class CameraReport(val state: String, val reason: String?)
+
+/**
+ * CameraX 의 상태 → 앱에 올릴 것. 올릴 게 없으면 null.
+ *
+ * 앱이 뒤로 가서 닫히는 것(오류 없는 CLOSING·CLOSED)은 올리지 않는다. PENDING_OPEN 은 한 번 열린 뒤에만 «빼앗겼다» 로 본다.
+ */
+internal object CameraStateRules {
+  fun report(type: String, errorReason: String?, critical: Boolean, wasOpen: Boolean): CameraReport? = when {
+    errorReason != null -> CameraReport(if (critical) "failed" else "interrupted", errorReason)
+    type == "OPEN" -> CameraReport("running", null)
+    type == "PENDING_OPEN" && wasOpen -> CameraReport("interrupted", "IN_USE")
+    else -> null
+  }
+}
+
 /** 같은 오류가 프레임마다 쏟아지지 않게, 코드가 바뀔 때만 올린다. */
 internal class ErrorOnce {
   private var lastCode: String? = null

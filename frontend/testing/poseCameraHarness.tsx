@@ -11,7 +11,7 @@
  */
 import React from 'react';
 import { View } from 'react-native';
-import type { PoseCameraViewProps, PoseErrorEvent } from '@/modules/pose-camera/src/PoseCamera.types';
+import type { CameraStateEvent, PoseCameraViewProps, PoseErrorEvent } from '@/modules/pose-camera/src/PoseCamera.types';
 
 let latest: PoseCameraViewProps | null = null;
 let clock = 1000;
@@ -60,6 +60,10 @@ export function emitFrame() {
 
 export function emitError(code: PoseErrorEvent['code'], message = 'test') {
   cameraProps().onPoseError?.({ nativeEvent: { code, message } });
+}
+
+export function emitCameraState(state: CameraStateEvent['state'], reason?: CameraStateEvent['reason']) {
+  cameraProps().onCameraState?.({ nativeEvent: { state, reason } });
 }
 
 export function resetHarness() {
