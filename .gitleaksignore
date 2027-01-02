@@ -1,3 +1,6 @@
 # 진짜 비밀이 아닌 것으로 확인한 건만 한 줄씩 적는다. 형식: 커밋:파일:규칙:줄
 # 시험용 가짜 암호화 키. Base64 를 풀면 «test-only-health-key-not-secret!» 라는 문장이다(2027-01-02 사용자 승인, #1758)
 aed943322829ee49a6d6f3edd1f3475843e092dc:backend/src/test/resources/application.yml:generic-api-key:61
+# ops-mcp 모델 시험용 격리 compose 의 가짜 값. 이 컴퓨터의 일회용 컨테이너에서만 쓴다(2027-01-03 사용자 승인, #1810)
+3d32b3e2bed3d44b77ec9d0e0e377295a37a29aa:tools/ops-mcp/eval/docker-compose.yml:generic-api-key:34
+3d32b3e2bed3d44b77ec9d0e0e377295a37a29aa:tools/ops-mcp/eval/docker-compose.yml:generic-api-key:35

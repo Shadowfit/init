@@ -101,7 +101,9 @@ def new_member_activation(client, weeks):
 
 def workout_funnel(client, days):
     body = client.admin("exercise_funnel", days=between("days", days, 1, 365))
-    return {**keep(body, "from", "to", "agreedMembers"), "stages": [keep(s, "stage", "attempts") for s in body["stages"]]}
+    return {**keep(body, "from", "to", "agreedMembers"),
+            "note": "attempts 는 그 단계가 가장 멀리 간 곳인 횟수다. 누적이 아니라서 뒤 단계가 앞 단계보다 클 수 있다. 합계가 연 횟수다.",
+            "stages": [keep(s, "stage", "attempts") for s in body["stages"]]}
 
 
 def judgement_changes(client):

@@ -1,0 +1,12 @@
+select '1 today', status, count(*) from exercise_sessions where start_time>=curdate() group by status;
+select '1 all', status, count(*) from exercise_sessions group by status;
+select '1 avg_new_active', (select round(avg(avg_sync_rate),2) from exercise_sessions where start_time>=curdate() and status='COMPLETED'), (select count(*) from users where created_at>=curdate()), (select count(distinct member_id) from exercise_sessions where start_time>=curdate()-interval 6 day);
+select '2 daily', date(start_time), count(*), sum(status='COMPLETED') from exercise_sessions group by 2 order by 2;
+select '3 outbox', event_type, substring(last_error,1,60), count(*) from outbox_events where status='FAILED' group by 2,3;
+select '4 notsuccess', job_name, target_date, status, error from job_runs where status<>'SUCCESS';
+select '4 count', target_date, count(*) from job_runs group by 2;
+select '5 delivery', count(*), sum(result='OK'), sum(result='LOST'), sum(result='UNKNOWN'), sum(frames_lost>0), sum(reps_lost_to_backend>0), sum(reps_lost_to_db>0) from session_delivery where compared_at>=now()-interval 7 day;
+select '6 fallback', fallback_reason, count(*) from weekly_reports group by 2;
+select '7 activation', date(u.created_at - interval weekday(u.created_at) day) wk, count(*), sum(exists(select 1 from exercise_sessions s where s.member_id=u.id)), sum(exists(select 1 from exercise_sessions s where s.member_id=u.id and status='COMPLETED' and (total_reps>0 or avg_sync_rate is not null))) from users u where role='USER' group by wk order by wk desc;
+select '9 changes', changed_at, exercise_id, summary, reason from admin_changes order by changed_at desc;
+select '10 reports', e.name, v.reason, count(*) from verdict_reports v join exercise_sessions s on s.id=v.session_id join exercises e on e.id=s.exercise_id where v.truth is null group by 2,3;
