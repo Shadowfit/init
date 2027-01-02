@@ -5,6 +5,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronLeft, Pause, Play } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
 import Card from '@/components/ui/Card';
+import Button from '@/components/ui/Button';
+import LoadError from '@/components/ui/LoadError';
 import MotionCompareView from '@/components/compare/MotionCompareView';
 import TimelineBar, { SEGMENT_COLOR } from '@/components/compare/TimelineBar';
 import type { CompareMode, CompareViewHandle, PositionEvent } from '@/components/compare/types';
@@ -33,6 +35,8 @@ export default function CompareScreen() {
   const view = useRef<CompareViewHandle>(null);
   const [refs, setRefs] = useState<ReferenceSet | null>(null);
   const [refError, setRefError] = useState<string | null>(null);
+  // 값이 바뀌면 3D 장면을 새로 만든다(«다시 시도»)
+  const [sceneKey, setSceneKey] = useState(0);
   const [repIdx, setRepIdx] = useState(0);
   const [mode, setMode] = useState<CompareMode>('side');
   const [playing, setPlaying] = useState(true);
@@ -52,6 +56,9 @@ export default function CompareScreen() {
       setRefError((e as Error).message);
     }
   }, [exercise]);
+
+  const handleSceneFail = useCallback(() => setRefError('3D 자료를 읽지 못했어요'), []);
+  const retryScene = () => { setRefError(null); setSceneKey((k) => k + 1); };
 
   const handlePosition = useCallback((e: PositionEvent) => {
     if (!seeking.current) setFrac(e.frac);
@@ -102,6 +109,7 @@ export default function CompareScreen() {
           <Text style={styles.muted}>
             3D 비교는 운동 중에 모은 관절 좌표로 만들어요. 앱을 완전히 종료했거나 스쿼트·런지가 아니면 볼 수 없어요. 운동을 한 번 더 하고 바로 열어주세요.
           </Text>
+          <Button title="운동하러 가기" variant="outline" size="sm" onPress={() => router.replace('/(tabs)/exercise')} style={{ marginTop: SPACING.lg }} />
         </View>
       </SafeAreaView>
     );
@@ -129,6 +137,8 @@ export default function CompareScreen() {
             )) : <Text style={styles.body}>기준 시범과 전반적으로 비슷하게 움직였어요.</Text>}
             <Text style={styles.footnote}>{comparison.scoring.formula}. {comparison.scoring.note} 기준과 다르다는 것이 곧 위험한 자세라는 뜻은 아니에요.</Text>
           </Card>
+        ) : refError && !comparison ? (
+          <LoadError message="기준 시범을 불러오지 못했어요." onRetry={retryScene} />
         ) : (
           <Card style={styles.card}>
             <Text style={styles.cardTitle}>{comparison ? '비교할 반복이 없어요' : '기준 시범을 불러오는 중…'}</Text>
@@ -144,11 +154,10 @@ export default function CompareScreen() {
             운동이 길어서 앞부분 {Math.floor(recording.frames[recording.frames.length - 1].t / 60)}분까지만 기록했어요. 그 뒤 회차는 비교에 나오지 않아요.
           </Text>
         )}
-        {refError && <Text style={[styles.body, { color: COLORS.error }]}>기준 시범을 읽지 못했어요: {refError}</Text>}
 
         {/* 중앙: 3D 비교 장면 */}
         <View style={styles.sceneBox}>
-          <MotionCompareView ref={view} exercise={recording.exercise} onReference={handleReference} onPosition={handlePosition} />
+          <MotionCompareView key={sceneKey} ref={view} exercise={recording.exercise} onReference={handleReference} onPosition={handlePosition} onFail={handleSceneFail} />
         </View>
         {payload && <Text style={styles.footnote}>{payload.note}</Text>}
 

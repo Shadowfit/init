@@ -6,9 +6,10 @@ import { parseSceneMessage, type CompareViewHandle, type CompareViewProps } from
 
 /** 3D 운동 비교 장면 (웹). 같은 HTML 을 iframe 으로 띄우고, 장면의 전역 함수를 직접 부른다(srcDoc 는 같은 출처). */
 const MotionCompareView = forwardRef<CompareViewHandle, CompareViewProps>(function MotionCompareView(
-  { exercise, onReference, onPosition }, ref,
+  { exercise, onReference, onPosition, onFail }, ref,
 ) {
   const { html, failed } = useMannequinHtml(exercise, true);
+  useEffect(() => { if (failed) onFail?.(); }, [failed, onFail]);
   const frame = useRef<HTMLIFrameElement>(null);
   const call = useCallback((fn: string, ...args: unknown[]) => {
     const w = frame.current?.contentWindow as unknown as Record<string, ((...a: unknown[]) => void) | undefined> | null;

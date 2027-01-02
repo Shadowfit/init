@@ -3,7 +3,6 @@ import { StyleSheet } from 'react-native';
 import { COLORS, FONT_SIZE, SPACING } from '@/constants/Colors';
 
 export const styles = StyleSheet.create({
-  errorText: { color: COLORS.textSecondary, textAlign: 'center', marginTop: SPACING.xxxl, fontSize: FONT_SIZE.md },
   zeroNote: { color: COLORS.textMuted, fontSize: FONT_SIZE.sm, paddingHorizontal: SPACING.xxl, marginTop: SPACING.md, lineHeight: 20 },
   compareRow: { flexDirection: 'row', gap: SPACING.sm, paddingHorizontal: SPACING.xxl, marginTop: SPACING.md },
   delta: { flex: 1 },

@@ -82,3 +82,10 @@ it('약관 정보를 못 받으면 알리고 동의 버튼은 눌리지 않는�
   expect(await screen.findByText(/약관 정보를 불러오지 못했어요/)).toBeTruthy();
   expect(agreeButton().props.accessibilityState.disabled).toBe(true);
 });
+
+it('약관 정보를 못 받으면 «다시 시도» 로 다시 받는다', async () => {
+  mockGetStatus.mockRejectedValueOnce(new Error('network'));
+  await render(<ConsentScreen />);
+  await fireEvent.press(await screen.findByText('다시 시도'));
+  expect(await screen.findByRole('checkbox', { name: '이용약관에 동의합니다' })).toBeTruthy();
+});

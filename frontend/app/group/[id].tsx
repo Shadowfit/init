@@ -317,11 +317,15 @@ function GroupDetailScreen() {
       <Text style={styles.sectionTitle}>구성원 운동 현황</Text>
       <Text style={styles.sectionSub}>오늘 아직 운동 안 한 친구를 재촉해봐요</Text>
       <View style={styles.sectionBody}>
-        <FriendStatusList
-          statuses={statuses}
-          meId={me?.memberId}
-          emptyText="아직 멤버가 없어요. 초대 코드를 공유해보세요"
-        />
+        {detailError && statuses.length === 0 ? (
+          <LoadError message="구성원 운동 현황을 불러오지 못했어요." onRetry={loadAll} />
+        ) : (
+          <FriendStatusList
+            statuses={statuses}
+            meId={me?.memberId}
+            emptyText="아직 멤버가 없어요. 초대 코드를 공유해보세요"
+          />
+        )}
       </View>
 
       {/* 모임 피드 */}
