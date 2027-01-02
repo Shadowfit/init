@@ -28,7 +28,7 @@ class Lane:
     def __init__(self, n):
         self.n, self.net, self.db = n, f"e57-{n}", f"e57-db-{n}"
         self.app = [f"e57-a-{n}", f"e57-b-{n}"]
-        self.port = [18100 + n * 10, 18101 + n * 10]
+        self.port = [18200 + n * 10, 18201 + n * 10]
 
     def up(self):
         self.down()
@@ -102,8 +102,10 @@ class Lane:
                             "AND object_name IN ('users','exercise_sessions')") == str(tables)
         # 한 행을 60초 넘게 기다리면 소켓 제한에 걸린다. 1분마다 도는 세션 작업이 멈춘 뒤에 5초마다 도는 탈퇴 작업을 걸리게 한다
         self.wait(lambda: stuck(1), 100, "A 의 세션 작업이 x 에서 기다림")
-        self.sql("INSERT INTO member_erasures (member_id, member_created_at, erased_at) SELECT id, created_at, NOW() FROM users "
-                 f"WHERE id IN ({ids['x'][0]},{ids['y'][0]})")
+        # INSERT … SELECT 는 바깥 트랜잭션이 잠근 x 회원 행을 기다리므로 값을 먼저 읽는다
+        born = [self.sql(f"SELECT created_at FROM users WHERE id = {ids[w][0]}") for w in "xy"]
+        self.sql("INSERT INTO member_erasures (member_id, member_created_at, erased_at) VALUES "
+                 + ",".join(f"({ids[w][0]},'{b}',NOW())" for w, b in zip("xy", born)))
         self.wait(lambda: stuck(2), 30, "A 의 탈퇴 작업이 x 에서 기다림")
         assert self.sql(f"SELECT COUNT(*) FROM users WHERE id = {ids['y'][0]}") == "1", "A 가 x 보다 y 를 먼저 지웠다"
         sh("docker", "pause", a)
