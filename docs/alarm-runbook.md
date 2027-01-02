@@ -32,7 +32,12 @@ sudo /opt/shadowfit/bin/capture-state.sh
 
 끝에 저장한 폴더가 나옵니다. 메모리는 `02-processes`, 디스크는 `03-process-io`와 `11-big-files`, 커널이 죽인 프로세스는 `06-kernel`을 봅니다. 비밀번호와 쿼리 속 값, 회원 IP는 넣지 않지만 서버의 약점이 보일 수 있으니 공개 이슈에 붙이지 않습니다. 시험용 컨테이너에서만 확인했고 실제 장애에는 아직 써 보지 않았습니다.
 
-로그가 많이 쏟아진 때에는 일부가 CloudWatch에 없을 수 있습니다. 로그 전송이 밀리면 앱을 멈추지 않고 로그를 버리게 되어 있습니다. 서버에서 `docker logs`도 함께 봅니다.
+CloudWatch에 로그가 비어 있어도 앱이 멈춘 것이 아닐 수 있습니다. 전송이 막히면 앱을 멈추지 않고 로그를 버리게 되어 있습니다. 로그가 적을 때도 그렇습니다([측정](../infra/ops-lab/d3-log-loss/README.md)). 같은 로그가 서버에는 남아 있습니다.
+
+```bash
+docker logs --since 2h shadowfit-backend > /tmp/backend.log 2>&1        # 컨테이너를 지우거나 다시 배포하기 전에 먼저 저장한다
+sudo journalctl -u docker --since "2 hours ago" | grep PutLogEvents     # 전송이 거절된 기록. 답이 없던 경우에는 남지 않는다
+```
 
 ## 서비스가 안 됨
 
@@ -48,6 +53,9 @@ sudo /opt/shadowfit/bin/capture-state.sh
    - 이어서 `docker restart shadowfit-edge`를 실행합니다. 디스크 없이 뜬 앞단은 루트 디스크에 새로 만든 빈 인증서 폴더를 계속 씁니다. [재부팅 실험](../loadtest/results/ops-lab-e6-reboot-2026-12-27/README.md)에서 확인했습니다.
    - **`/mnt/shadowfit/mysql` 폴더를 직접 만들지 않습니다.** 만들면 MySQL이 빈 DB로 뜹니다.
 4. 모두 정상이면 `docker logs --tail 100 shadowfit-edge`에서 인증서 오류를 찾고, 보안 그룹의 443 포트를 확인합니다.
+   - `could not get certificate from issuer`가 있으면 인증서 갱신이 실패한 것입니다. 오류 끝의 이유(80·443 포트, DNS, 인증 기관 접속)를 먼저 고칩니다.
+   - 고친 뒤 `docker restart shadowfit-edge`를 실행합니다. 시험에서는 2초 만에 새 인증서를 받았고, 그냥 기다리면 2분쯤 걸렸습니다([기록](../infra/ops-lab/e7-cert-renew/README.md)). 모든 접속이 잠깐 끊깁니다.
+   - **인증서만 만료된 경우에는 이 알람이 울리지 않습니다.** Route 53 상태 확인은 인증서가 만료됐는지 보지 않습니다. 만료는 매일 도는 `expiry-check`가 14일 전과 3일 전에 알립니다.
 
 ### ai-down
 

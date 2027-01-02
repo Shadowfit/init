@@ -121,10 +121,10 @@
 - [architecture-review-2026-08-11.md](./architecture-review-2026-08-11.md) — 아키텍처 회고: 결함, 다시 설계한다면, 점수 (분석 — 새 결정 없음, 결함 ⑤·⑥은 철회)
 - [circuit-breaker-worker-aggregation.md](./circuit-breaker-worker-aggregation.md) — 서킷브레이커가 워커 3개의 실패율을 합쳐 계산하는 문제(#556) (확정 — 워커별로 서킷을 나눠 구현, main 반영)
 - [grpc-integration-checklist.md](./grpc-integration-checklist.md) — gRPC 좌표 송수신(AI↔Backend) 설계 체크리스트 (진행중 — 일부 완료, 관련 이슈 열려 있음)
-- [grpc-vs-webclient.md](./grpc-vs-webclient.md) — gRPC vs WebClient·RestClient 통신 방식 (결정 — 2026-12-30 RestClient + nginx 전환, 구현됨. §9 전환 뒤 다시 잴 것)
-- [grpc-webclient-empirical-comparison.md](./grpc-webclient-empirical-comparison.md) — gRPC vs WebClient 비교 측정 세 차례(EC2, 2026-09-10): nginx 홉 0.1~0.8ms, 대조군(k6)에서는 ghz와 반대 결론이 나옴. **채택 미결정, 코드는 브랜치에만 있음**
-- [grpc-webclient-production-client-round.md](./grpc-webclient-production-client-round.md) — 2차: 운영에서 쓰는 클라이언트로 지연 재측정 (완료 — 2026-09-10, gRPC가 더 빠름. 채택은 미결정)
-- [grpc-webclient-transport-cost-breakdown.md](./grpc-webclient-transport-cost-breakdown.md) — 3차: gRPC와 WebClient의 시간 차이 1.8ms가 어디서 오는지 측정 (완료 — 2026-09-10, 대부분 클라이언트 쪽. 채택은 미결정)
+- [grpc-vs-webclient.md](./grpc-vs-webclient.md) — gRPC vs WebClient·RestClient 통신 방식 (결정 — 2026-12-30 RestClient 전환 뒤 2027-01-01 gRPC 로 되돌림, ADR-0016)
+- [grpc-webclient-empirical-comparison.md](./grpc-webclient-empirical-comparison.md) — gRPC vs WebClient 비교 측정 세 차례(EC2, 2026-09-10): nginx 홉 0.1~0.8ms, 대조군(k6)에서는 ghz와 반대 결론이 나옴. **채택은 ADR-0016: gRPC**
+- [grpc-webclient-production-client-round.md](./grpc-webclient-production-client-round.md) — 2차: 운영에서 쓰는 클라이언트로 지연 재측정 (완료 — 2026-09-10, gRPC가 더 빠름. 채택은 ADR-0016: gRPC)
+- [grpc-webclient-transport-cost-breakdown.md](./grpc-webclient-transport-cost-breakdown.md) — 3차: gRPC와 WebClient의 시간 차이 1.8ms가 어디서 오는지 측정 (완료 — 2026-09-10, 대부분 클라이언트 쪽. 채택은 ADR-0016: gRPC)
 - [latency-perception.md](./latency-perception.md) — 지연 시간(ms·s)이 뜻하는 것과 ShadowFit 컴포넌트별 값 (분석 — 참고 문서, 값은 대부분 추정치)
 - [observability-correlation-id.md](./observability-correlation-id.md) — 관측성 1차: correlation id 전파와 커스텀 메트릭 (확정 — PR #54, AI 구간 지표는 2026-11-23 추가, 분산 추적은 2027-01-01 측정했고 도입은 미결정)
 - [measurement-status-contract.md](./measurement-status-contract.md) — 0회 세션의 «왜 0 인가»: 완료 통보에 측정 상태(NO_POSE·NOT_FULLY_VISIBLE·NO_REP)를 함께 보내기. 임계값 없이 AI 카운터로만 판정, 기본값 0=측정됨 (결정·구현됨)
@@ -135,7 +135,7 @@
 - [r276-retry-followup.md](./r276-retry-followup.md) — #276 재시도 후속: 남은 실험 목록에 적힌 것보다 남은 일이 적음 (진행중 — 백오프도 이미 측정돼 있음, 남은 실험은 할지 미결정)
 - [redis-adoption.md](./redis-adoption.md) — Redis를 도입할지, 도입한다면 어디에 쓸지 (닫음 — 도입하지 않음, ADR-0008 유지)
 - [redis-introduction.md](./redis-introduction.md) — Redis 도입: MySQL로 부족한지 확인 (확정 — 쓰지 않기로 결론, 면접 자료로 활용)
-- [spring-two-instances.md](./spring-two-instances.md) — Spring 을 2대로 늘리면 깨지는 곳: 실시간 전달·연결 끊기·시도 제한·캐시, 배포 겹침 구간에도 해당 (분석 — 채택 없음, 2대 실행 확인 안 함)
+- [spring-two-instances.md](./spring-two-instances.md) — Spring 을 2대로 늘리면 깨지는 곳: 실시간 전달·연결 끊기·시도 제한·캐시, 배포 겹침 구간에도 해당 (분석 — 채택 없음, EC2 2대로 6항목 재현)
 
 ## 인증·계정·보안
 
@@ -145,6 +145,7 @@
 - [ipv6-support.md](./ipv6-support.md) — IPv6 만 있는 망 지원: 변환에 맡길지 서버도 IPv6 를 받을지, 열면 깨지는 요청 제한 (보류 — 가 추천, 시험 망 확인 전)
 - [external-integration-candidates.md](./external-integration-candidates.md) — 외부 통합 후보 비교(OAuth2/S3/푸시/결제/검색) (닫음 — S3·푸시 채택, OAuth2·결제·검색 보류)
 - [hash-function-selection.md](./hash-function-selection.md) — 해시·체크섬 함수: 목적별 분류와 고르는 방법 (확정 — 참고용)
+- [pii-column-encryption.md](./pii-column-encryption.md) — 키·몸무게 컬럼 암호화(이메일은 제외): 방식과 배포 순서 (진행중 — 3단계 중 1단계 구현)
 - [app-usage-events.md](./app-usage-events.md) — 앱에서 어디까지 하다 그만두는지: 이벤트 9개, 우리 서버와 외부 도구 비교, 끊김·중복 처리 (확정 — 선택 동의한 회원만, 우리 서버에 90일, #1452)
 - [oauth-implementation-considerations.md](./oauth-implementation-considerations.md) — OAuth2 소셜 로그인을 넣기 전에 정할 것 (보류 — OAuth를 할지(D1)부터 미결정, 구현 없음)
 - [token-lifecycle.md](./token-lifecycle.md) — 토큰 수명 설계: #135·#137·#136 (확정 — 1인 1세션·재사용 탐지·블랙리스트 제거·access 30분, 구현 완료)
@@ -161,7 +162,9 @@
 - [two-server-architecture.md](./two-server-architecture.md) — 서버를 두 대로 늘릴 때의 구성·월 비용·옮기는 순서 (확정 — 지금 구성 유지, 옮길 때는 로드밸런서+앱 2대. 설계만, 옮기는 기준값은 미정)
 - [rpo-rto-targets.md](./rpo-rto-targets.md) — RPO·RTO 목표 정하기 (확정 — 백업+binlog는 서버 밖에 저장, 리플리카 보류, 반동기 미채택, 목표 RTO 확정. 반출 주기는 60초로 정했다가 운영에서 5분으로 적용(binlog-shipping.md))
 - [reverse-proxy-and-tls.md](./reverse-proxy-and-tls.md) — 리버스 프록시·TLS 종료: nginx를 넣어야 하나 (확정 — 앞단 Caddy로 구현, 본문은 배포 서버가 없던 때의 검토)
-- [failure-bottleneck-checks.md](./failure-bottleneck-checks.md) — 장애·병목 상황 점검: 탈퇴 삭제·로그인 몰림·멈춘 AI 워커의 결과와 남은 10가지 (진행중 — 3개 확인, 로그인 동시 2개는 사용자 미확정)
+- [failure-bottleneck-checks.md](./failure-bottleneck-checks.md) — 장애·병목 상황 13가지 점검: 탈퇴 삭제·로그인 몰림·느린 업로드·AI 워커 줄이기를 고쳤고 나머지는 결과와 대응을 기록 (점검 완료 — 로그인 동시 2개·한 IP 50개·재연결 10초는 사용자 미확정)
+- [server-image.md](./server-image.md) — 서버 이미지를 미리 만들 것인가: EC2에서 재 보니 서버 준비가 약 62초 줄어듦, 이미지는 만들지 않고 GitHub에서 받는 파일만 S3에도 둠 (2027-01-02 사용자 확정)
+- [image-sbom-provenance.md](./image-sbom-provenance.md) — 이미지의 출처 기록과 패키지 목록(SBOM): 출처 기록은 이미 남고 SBOM은 만들지 않기를 추천 (보류 — 사용자 결정 대기)
 - [minimum-app-version.md](./minimum-app-version.md) — 최소 앱 버전 확인: 너무 오래된 앱에 업데이트 안내 (확정 — 서버 파일·버전 문자열·강제만, 구현. 운영·실기기 미확인)
 
 ## 포트폴리오·전략·서사
@@ -208,6 +211,7 @@
 - [sse-capacity-deep-dive.md](./sse-capacity-deep-dive.md) — SSE 캐파시티 깊이 파기 — 트레이너 모니터링이 실제로 어떻게 동작하나 (미상)
 - [sse-vs-websocket-review-depth.md](./sse-vs-websocket-review-depth.md) — SSE vs WebSocket — 기술 리뷰(면접) 소재로 뭐가 나은가 (미상)
 - [trainer-live-monitoring.md](./trainer-live-monitoring.md) — 실시간 트레이너 모니터링(SSE) (확정 — rep 단위 중계로 구현, 동시 연결 500개까지 측정 2026-08-30)
+- [ws-pose-transport.md](./ws-pose-transport.md) — 앱 → AI 좌표 전송을 WebSocket 으로 바꿀까 (미결정 — AI CPU −29~33%, 검사 붙여 −26~32%, 밀리지 않는 세션 HTTP 252 · WebSocket 336)
 - [weekly-json-table-query-tuning.md](./weekly-json-table-query-tuning.md) — 주간 요약 B층 `JSON_TABLE` 쿼리 — 튜닝할 것인가, 무엇으로 할 것인가 (미상)
 - [weekly-monthly-stat-preaggregation.md](./weekly-monthly-stat-preaggregation.md) — 주간/월간 통계를 미리 집계할지 검토 (보류 — 지금은 시작할 근거가 없음)
 

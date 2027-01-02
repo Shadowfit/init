@@ -62,6 +62,7 @@ NEVER_PUBLISHED = {
 MUST_BE_REQUIRED = [
     "MYSQL_ROOT_PASSWORD", "MYSQL_PASSWORD", "DB_PASSWORD",  # DB 자격 증명
     "JWT_SECRET",                                             # 비면(또는 폴백이면) 토큰을 누구나 위조한다
+    "HEALTH_DATA_KEY",                                        # 폴백이면 저장소에 공개된 키로 암호화한 것이 된다
     "INTERNAL_API_TOKEN",                                     # Spring↔AI 내부 토큰 (앱 번들 토큰은 B-4 로 없앴다)
     "BACKEND_MEM_LIMIT", "BACKEND_CPU_LIMIT", "AI_MEM_LIMIT", # 상한 없이 뜨면 호스트가 스래싱한다(#570·#214)
     "FEED_PHOTO_HOST_DIR",                                    # 기본값(상대 경로)이면 릴리스 폴더가 바뀔 때마다 사진이 빈 폴더로 간다(§2-1)

@@ -49,6 +49,12 @@
 		# 남의 사이트가 관리자 화면을 iframe 으로 감싸지 못하게(클릭재킹). 3D 시범 iframe 은 srcdoc 이라 영향 없다.
 		X-Frame-Options SAMEORIGIN
 		Referrer-Policy no-referrer
+		# 허락한 곳의 스크립트만 돌게 하는 규칙(문서 38 G2) — 토큰이 localStorage 에 있어 낯선 스크립트 하나면 빼 갈 수 있다.
+		# 🔴 아직 «기록만» 이다(Report-Only): 막지 않고 브라우저 콘솔에 위반만 남긴다. 3D 시범(MannequinReferenceModal)이 srcdoc iframe
+		# 안에서 인라인 스크립트·스타일을 쓰고 srcdoc 은 이 규칙을 물려받아, 지금 막으면 3D 시범이 안 뜬다. 그것을 따로 떼면 이름에서
+		# -Report-Only 를 뺀다. 'unsafe-inline' 을 script-src 에 넣어 푸는 것은 이 규칙의 뜻을 없앤다.
+		# 바깥 주소는 index.html 의 글꼴 두 개뿐이다. jsdelivr 는 누구나 파일을 올릴 수 있어 Pretendard 경로까지 적는다.
+		Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self'; style-src 'self' https://cdn.jsdelivr.net/gh/orioncactus/ https://fonts.googleapis.com; font-src 'self' https://cdn.jsdelivr.net/gh/orioncactus/ https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
 		-Server
 	}
 }

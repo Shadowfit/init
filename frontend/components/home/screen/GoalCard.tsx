@@ -5,7 +5,7 @@ import { Target } from '@/components/ui/icons';
 import { COLORS } from '@/constants/Colors';
 import Card from '@/components/ui/Card';
 import { Alert } from '@/utils/alert';
-import { queryClient, queryKeys } from '@/lib/queryClient';
+import { queryClient, queryKeys, STALE } from '@/lib/queryClient';
 import { useFocusQuery } from '@/lib/useFocusQuery';
 import { goalService } from '@/services/goalService';
 import type { WorkoutGoal } from '@/types/goal';
@@ -22,6 +22,7 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
     queryKey: queryKeys.goals,
     queryFn: () => goalService.getGoals().then((res) => res.data.find((item) => item.goalType === 'WEEKLY_SESSIONS') ?? null),
     enabled: isAuthenticated,
+    staleTime: STALE.records,
   });
   const goal = data ?? null;
   // 저장·삭제 응답을 캐시에 바로 넣는다. 받는 중이던 옛 값이 뒤늦게 덮지 않도록 먼저 취소한다.

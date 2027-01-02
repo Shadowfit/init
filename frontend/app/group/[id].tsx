@@ -96,10 +96,21 @@ function GroupDetailScreen() {
   const loadAttendance = useCallback((year: number, month: number) => {
     const seq = ++attendanceSeq.current;
     setAttendanceError(false);
-    groupService
-      .getAttendance(groupId, year, month)
-      .then((res) => {
-        if (seq === attendanceSeq.current) setAttendance(res.data);
+    const queryKey = queryKeys.groupAttendance(groupId, year, month);
+    // 본 적 있는 달은 바로 그린다.
+    const cached = queryClient.getQueryData<GroupAttendanceCalendar>(queryKey);
+    if (cached) setAttendance(cached);
+    const today = new Date();
+    const past = year * 12 + month < today.getFullYear() * 12 + today.getMonth() + 1;
+    queryClient
+      // 이번 달은 포커스마다 새로 받는다. 지난 달은 60초(멤버가 드나들거나 기록을 지울 때만 바뀐다).
+      .fetchQuery({
+        queryKey,
+        queryFn: () => groupService.getAttendance(groupId, year, month).then((res) => res.data),
+        staleTime: past ? STALE.group : 0,
+      })
+      .then((data) => {
+        if (seq === attendanceSeq.current) setAttendance(data);
       })
       .catch((e) => {
         devWarn('[attendance] status=', e?.response?.status);
@@ -113,7 +124,7 @@ function GroupDetailScreen() {
   const loadAll = useCallback(() => {
     if (!groupId) return;
     setDetailError(false);
-    // 상세(이름·멤버·초대 코드)는 60초, 차단 목록은 5분 동안 다시 받지 않는다. 멤버 현황·출석·피드는 포커스마다 새로 받는다 —
+    // 상세(이름·멤버·초대 코드)는 60초, 차단 목록은 5분 동안 다시 받지 않는다. 멤버 현황·이번 달 출석·피드는 포커스마다 새로 받는다 —
     // 재촉·응원 뒤 돌아오면 최신이어야 하는 값들이다. 상세를 고치는 곳(코드 재발급·그룹장 넘기기·탈퇴)이
     // 캐시를 갱신·무효화한다.
     Promise.all([
@@ -136,6 +147,7 @@ function GroupDetailScreen() {
         if (e?.response?.status === 403 || e?.response?.status === 404) {
           // 내보내졌거나 없어진 모임 — 다음에 들어올 때 옛 글이 잠깐이라도 보이지 않게 지운다.
           queryClient.removeQueries({ queryKey: [...queryKeys.groupAll, groupId] });
+          void queryClient.invalidateQueries({ queryKey: queryKeys.myGroups });
           Alert.alert('모임', '이 모임에 접근할 수 없어요.', [{ text: '돌아가기', onPress: () => router.back() }]);
         } else {
           setDetailError(true);
@@ -212,6 +224,7 @@ function GroupDetailScreen() {
             await groupService.leave(groupId);
             // 나간 모임의 상세가 캐시에 남아 있으면 다시 들어왔을 때 «멤버» 로 보인다.
             queryClient.removeQueries({ queryKey: [...queryKeys.groupAll, groupId] });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.myGroups });
             router.back();
           } catch (caught) {
             const e = errorShape(caught);

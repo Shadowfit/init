@@ -1,0 +1,32 @@
+# 백엔드 교체(#1357)와 AI 결과 유실(#1358). 다시 돌리려면 .github/workflows/ 에 복사하고 브랜치 이름을 맞춰 푸시한다.
+name: swap-spool
+on:
+  push:
+    branches: [tmp/swap-spool]
+permissions: { contents: read }
+jobs:
+  swap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: { fail-fast: false, matrix: { way: [surge, direct], small: ["", "1"] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash infra/ops-lab/e9-backend-swap/run.sh ${{ matrix.way }} 3
+        env: { SMALL: "${{ matrix.small }}" }
+      - if: failure()
+        run: docker ps -a; docker logs --tail 40 shadowfit-backend; docker logs --tail 30 shadowfit-ai; docker logs --tail 20 shadowfit-edge
+  spool:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [m0, m3, m40, mr, mid]
+        off: [""]
+        include: [{ arm: m40, off: "1" }]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash infra/ops-lab/e10-result-spool/run.sh ${{ matrix.arm }} 3
+        env: { SPOOL_OFF: "${{ matrix.off }}" }
+      - if: failure()
+        run: docker ps -a; docker logs --tail 40 shadowfit-backend; docker logs --tail 30 shadowfit-ai; docker logs --tail 20 shadowfit-edge

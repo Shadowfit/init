@@ -1,5 +1,7 @@
 # 세션 생명주기(상태 관리) 설계 체크리스트
 
+> **2027-01-02 사용자 결정:** **취소 기능은 만들지 않습니다**(기록 삭제로 충분). `CANCELLED` 값은 그대로 둡니다(D-19). ([55번 문서](../tasks/55-open-items-2027-01-01.md))
+
 작성: 2026-07-15
 대상: 백엔드(Spring) 포트폴리오. 아키텍처를 ① AI 좌표 송수신·gRPC, ② 보고서 조회·DB, ③ 세션 생명주기로 나눴을 때 **③번**의 설계를 점검했습니다. 포트폴리오에서 가장 앞에 내세우는 주제입니다(`portfolio-narrative.md` §1).
 관련 문서: [`../portfolio/portfolio-narrative.md`](../portfolio/portfolio-narrative.md) §1(세션 정합성을 앞세운 구성), [`../portfolio/realmysql-experiments.md`](../portfolio/realmysql-experiments.md) §③(lost-update 실험), [`../portfolio/interview-qa-kandl.md`](../portfolio/interview-qa-kandl.md) §1(Q&A 카드), [`./report-read-path.md`](./report-read-path.md)·[`./grpc-integration-checklist.md`](./grpc-integration-checklist.md)(나머지 두 주제, 같은 형식)

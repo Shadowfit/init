@@ -182,11 +182,12 @@ def has(api: "Api", warm) -> bool:
 class Api:
     def __init__(self, side: str, port: int):
         self.side, self.conn, self.token = side, http.client.HTTPConnection("127.0.0.1", port, timeout=30), ""
+        self.grpc_port, self.stub = port + 1000, None   # api_latency_up.sh 가 준 gRPC 포트
 
-    def call(self, method: str, path: str, body: bytes | None = None, ctype: str = "application/json", token: str | None = None):
-        headers = {"Content-Type": ctype}
-        if token or self.token:
-            headers["Authorization"] = f"Bearer {token or self.token}"
+    def call(self, method: str, path: str, body: bytes | None = None):
+        headers = {"Content-Type": "application/json"}
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
         t0 = time.perf_counter()
         self.conn.request(method, path, body, headers)
         r = self.conn.getresponse()
@@ -195,6 +196,19 @@ class Api:
         if r.status not in (200, 201):   # 오류 응답은 빨라서 «좋아졌다» 로 보인다 — 바로 멈춘다
             raise Refused(f"{self.side} {method} {path}: HTTP {r.status} {raw[:300].decode(errors='replace')}")
         return ms, raw
+
+    def rpc(self, name: str, request) -> float:
+        """AI 서버가 운동 결과를 보내는 gRPC 호출 하나. 걸린 시간(ms)."""
+        import grpc   # 저장을 잴 때만 쓴다
+        import exercise_pb2_grpc   # 찾을 자리는 save_bodies 가 먼저 넣는다
+        if self.stub is None:
+            self.stub = exercise_pb2_grpc.ExerciseServiceStub(grpc.insecure_channel(f"127.0.0.1:{self.grpc_port}"))
+        t0 = time.perf_counter()
+        try:
+            getattr(self.stub, name)(request, timeout=30, metadata=(("authorization", f"Bearer {TOKEN}"),))
+        except grpc.RpcError as e:
+            raise Refused(f"{self.side} gRPC {name}: {e.code().name} {e.details()}") from None
+        return (time.perf_counter() - t0) * 1000
 
     def login(self) -> None:
         raw = self.call("POST", "/member/login", json.dumps({"email": EMAIL, "password": PASSWORD}).encode())[1]
@@ -225,20 +239,20 @@ def reads(heavy_id: int, today: date) -> dict[str, str]:
     }
 
 
-def save_bodies(sid: int) -> tuple[list[bytes], bytes]:
-    sys.path.insert(0, str(ROOT / "ai-server"))
+def save_bodies(sid: int) -> tuple[list, object]:
+    if str(ROOT / "ai-server") not in sys.path:
+        sys.path.insert(0, str(ROOT / "ai-server"))
     import exercise_pb2 as pb   # protobuf 가 있어야 한다 — 저장을 잴 때만 쓴다
     joints = json.dumps([{"index": i, "x": 0.5, "y": round(i / 33, 4), "z": 0.0, "visibility": 0.99} for i in range(33)])
     batches = [pb.PoseDataBatchRequest(session_id=sid, pose_data=[
         pb.PoseDataRequest(timestamp_sec=rep * 3 + f / 15, joint_coordinates=joints, sync_rate=80, rep_number=rep,
-                           smoothed_knee_angle=90 + f, torso_tilt_deg=20) for f in range(FRAMES)]).SerializeToString()
+                           smoothed_knee_angle=90 + f, torso_tilt_deg=20) for f in range(FRAMES)])
         for rep in range(1, REPS + 1)]
     done = pb.SessionCompleteRequest(session_id=sid, total_reps=REPS, avg_sync_rate=80, max_sync_rate=85, min_sync_rate=70)
-    return batches, done.SerializeToString()
+    return batches, done
 
 
 SAVE = ("운동 저장 · 반복 좌표", "운동 저장 · 완료")
-PROTO = "application/x-protobuf"
 
 
 def open_sessions(side: str, first_saver: int, n: int) -> list[int]:
@@ -254,8 +268,8 @@ def save(api: Api, sids: list[int]) -> tuple[list[float], list[float]]:
     batch_ms, done_ms = [], []
     for sid in sids:
         batches, done = save_bodies(sid)
-        batch_ms += [api.call("POST", "/internal/ai/pose-batch", b, PROTO, TOKEN)[0] for b in batches]
-        done_ms.append(api.call("POST", "/internal/ai/complete", done, PROTO, TOKEN)[0])
+        batch_ms += [api.rpc("SavePoseDataBatch", b) for b in batches]
+        done_ms.append(api.rpc("CompleteAnalysis", done))
     return batch_ms, done_ms
 
 
@@ -286,11 +300,11 @@ def measure(apis: dict[str, Api], heavy_id: int, today: date) -> dict:
         mysql(s, RESET)
         for batches, _ in bodies:
             for b in batches:
-                apis[s].call("POST", "/internal/ai/pose-batch", b, PROTO, TOKEN)
+                apis[s].rpc("SavePoseDataBatch", b)
         rows[SAVE[0]][s]["sql"] = per_request(mysql(s, DIGESTS), COUNTED * REPS)
         mysql(s, RESET)
         for _, done in bodies:
-            apis[s].call("POST", "/internal/ai/complete", done, PROTO, TOKEN)
+            apis[s].rpc("CompleteAnalysis", done)
         rows[SAVE[1]][s]["sql"] = per_request(mysql(s, DIGESTS), COUNTED)
     result.update(rows)
     if not any("base" in row for row in result.values()):
