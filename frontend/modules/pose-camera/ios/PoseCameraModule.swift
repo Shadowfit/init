@@ -6,7 +6,7 @@ public class PoseCameraModule: Module {
     Name("PoseCamera")
 
     View(PoseCameraView.self) {
-      Events("onPose", "onReady", "onPoseError")
+      Events("onPose", "onReady", "onPoseError", "onCameraState")
 
       Prop("active") { (view: PoseCameraView, value: Bool) in view.active = value }
       Prop("facing") { (view: PoseCameraView, value: String) in
@@ -17,6 +17,8 @@ public class PoseCameraModule: Module {
       }
       Prop("targetFps") { (view: PoseCameraView, value: Int) in view.targetFps = value }
       Prop("maxPoses") { (view: PoseCameraView, value: Int) in view.maxPoses = PoseFrameRules.clampPoses(value) }
+
+      Prop("restartKey") { (view: PoseCameraView, value: Int) in view.restartKey = value }
 
       OnViewDidUpdateProps { (view: PoseCameraView) in view.applyProps() }
     }

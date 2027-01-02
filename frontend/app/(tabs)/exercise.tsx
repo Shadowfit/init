@@ -9,6 +9,7 @@ import ReadinessBanner, { deriveReadiness } from '@/components/exercise/Readines
 import { OfflineLongCard, RestCard, WorkoutMessageCard, WorkoutPanel, selectWorkoutMessage } from '@/components/exercise/WorkoutHud';
 import WorkoutNoticeCard from '@/components/exercise/WorkoutNoticeCard';
 import CameraCheckOverlay from '@/components/exercise/CameraCheckOverlay';
+import { INTERRUPTION_TEXT, useCameraInterruption } from '@/components/exercise/screen/useCameraInterruption';
 import MannequinDemo from '@/components/exercise/MannequinDemo';
 import {
   Camera as CameraIcon,
@@ -90,9 +91,12 @@ export default function ExerciseScreen() {
   const offline = useIsOffline();
   const live = useLiveAnalysis();
   const {
-    lunge, squat, lastSkip, visibilityCause, gotResponse, aiError, cameraFailed, syncRate,
+    lunge, squat, lastSkip, visibilityCause, gotResponse, aiError, cameraFailed: cameraError, syncRate,
     lastFeedback, coachingNotice, repCount, rejectedCount, repFlash,
   } = live;
+  // 카메라를 빼앗긴 동안도 «영상을 못 가져온다» 다 — 배너·음성 안내·위치 확인이 같이 본다.
+  const camera = useCameraInterruption();
+  const cameraFailed = cameraError || camera.interruption != null;
   // 지금 시작하면 쓸 입력 방식 — 아래에서 매 렌더 채운다. 세션 시작 요청에 실려 AI 가 좌표 세션엔 검출기 자리를 안 잡는다.
   const startInputRef = useRef<{ device: boolean; variant: PoseModelVariant } | null>(null);
   const session = useWorkoutSession({ exerciseId, setExerciseId, live: live.actions, offline, router, targetSets, startInputRef });
@@ -229,17 +233,20 @@ export default function ExerciseScreen() {
 
   // 프레임 콜백은 네이티브가 부른다 — 둘 다 안정된 함수라 합친 것도 다시 만들어지지 않는다.
   const { onPoseTick, onPoseError: onChoiceError } = devicePose;
+  const { onFrame: onCameraFrame, onPoseError: onCameraError } = camera;
   const { onPose: onStreamPose, onPoseError: onStreamError } = deviceStream;
   const { onPose: onCheckPose } = cameraCheck;
   const onDevicePose = useCallback((e: { nativeEvent: PoseFrameEvent }) => {
+    onCameraFrame();
     onPoseTick(e.nativeEvent.tMs);
     onStreamPose(e);
     onCheckPose(e);
-  }, [onPoseTick, onStreamPose, onCheckPose]);
+  }, [onCameraFrame, onPoseTick, onStreamPose, onCheckPose]);
   const onDevicePoseError = useCallback((e: { nativeEvent: PoseErrorEvent }) => {
+    onCameraError(e);
     onChoiceError(e);
     onStreamError(e);
-  }, [onChoiceError, onStreamError]);
+  }, [onCameraError, onChoiceError, onStreamError]);
 
   // 카메라 권한 없을 때
   if (!permission) {
@@ -332,6 +339,15 @@ export default function ExerciseScreen() {
             <Text style={styles.permDesc}>인터넷 연결을 확인한 뒤 다시 시도해 주세요.</Text>
             {__DEV__ && <Text style={styles.permDesc}>{devicePose.modelError}</Text>}
             <Button title="다시 시도" onPress={devicePose.retryModel} style={{ marginTop: SPACING.lg }} />
+          </View>
+        )}
+
+        {camera.interruption && !devicePose.modelError && (
+          <View style={styles.cameraErrorPanel} testID="exercise-camera-interrupted">
+            <CameraIcon size={32} color={COLORS.textMuted} strokeWidth={1.75} />
+            <Text style={styles.permTitle}>카메라가 멈췄어요</Text>
+            <Text style={styles.permDesc}>{INTERRUPTION_TEXT[camera.interruption.reason]}</Text>
+            <Button title="카메라 다시 시도" onPress={camera.retry} style={{ marginTop: SPACING.lg }} />
           </View>
         )}
 
@@ -515,6 +531,8 @@ export default function ExerciseScreen() {
             onPose={onDevicePose}
             onReady={devicePose.onReady}
             onPoseError={onDevicePoseError}
+            onCameraState={camera.onCameraState}
+            restartKey={camera.restartKey}
           />
           {cameraOverlay}
         </View>

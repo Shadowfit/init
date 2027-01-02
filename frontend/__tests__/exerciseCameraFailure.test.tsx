@@ -66,7 +66,7 @@ jest.mock('@/services/exercisesService', () => ({
 }));
 
 import ExerciseScreen from '@/app/(tabs)/exercise';
-import { emitError, emitFrame, framesOk, resetHarness } from '@/testing/poseCameraHarness';
+import { cameraProps, emitCameraState, emitError, emitFrame, framesOk, resetHarness } from '@/testing/poseCameraHarness';
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -128,5 +128,59 @@ describe('운동 중 카메라 프레임 실패', () => {
     await act(async () => { emitError('INFERENCE_FAILED'); });
 
     expect(screen.queryByText(CAMERA_FAILED)).toBeNull();
+  });
+});
+
+describe('카메라를 빼앗김(#1503)', () => {
+  const STOPPED = '카메라가 멈췄어요';
+
+  it('이유와 «다시 시도» 를 보여 주고, 프레임이 다시 오면 사라진다', async () => {
+    jest.useFakeTimers();
+    await startWorkout();
+    await frames(5);
+    await act(async () => { emitCameraState('interrupted', 'IN_USE'); });
+
+    expect(screen.getByText(STOPPED)).toBeTruthy();
+    expect(screen.getByText(/다른 앱이나 전화가 카메라를 쓰고 있어요/)).toBeTruthy();
+    expect(screen.getByText(CAMERA_FAILED)).toBeTruthy();
+
+    await frames(1);
+    expect(screen.queryByText(STOPPED)).toBeNull();
+    expect(screen.queryByText(CAMERA_FAILED)).toBeNull();
+  });
+
+  it('중단이 끝났다고 알리면 프레임 전이라도 사라진다', async () => {
+    jest.useFakeTimers();
+    await startWorkout();
+    await act(async () => { emitCameraState('interrupted', 'SPLIT_VIEW'); });
+    await act(async () => { emitCameraState('running'); });
+
+    expect(screen.queryByText(STOPPED)).toBeNull();
+  });
+
+  it('«다시 시도» 는 카메라에 다시 켜라고 알리고, 돌아오기 전까지 안내를 지우지 않는다', async () => {
+    jest.useFakeTimers();
+    await startWorkout();
+    await act(async () => { emitError('CAMERA_FAILED'); });
+    expect(cameraProps().restartKey).toBe(0);
+
+    await fireEvent.press(screen.getByText('카메라 다시 시도'));
+
+    expect(cameraProps().restartKey).toBe(1);
+    expect(screen.getByText(STOPPED)).toBeTruthy();
+  });
+
+  it('돌아온 뒤 보내는 프레임의 촬영 시각은 끊기기 전보다 뒤다', async () => {
+    jest.useFakeTimers();
+    await startWorkout();
+    await frames(10);
+    await act(async () => { emitCameraState('interrupted', 'IN_USE'); });
+    await act(async () => { jest.advanceTimersByTime(3000); });
+    await frames(10);
+
+    const sent: number[] = mockDetectFrames.mock.calls.flatMap(([body]) => body.frames.map((f: { t_ms: number }) => f.t_ms));
+    expect(sent.length).toBeGreaterThan(10);
+    expect(sent).toEqual([...sent].sort((a, b) => a - b));
+    expect(new Set(sent).size).toBe(sent.length);
   });
 });
