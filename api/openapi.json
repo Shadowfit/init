@@ -4642,7 +4642,7 @@
             "type" : "string"
           },
           "provider" : {
-            "enum" : [ "GOOGLE", "KAKAO" ],
+            "enum" : [ "GOOGLE", "KAKAO", "APPLE" ],
             "type" : "string"
           },
           "token" : {
@@ -4658,11 +4658,11 @@
         "description" : "소셜 로그인 req",
         "properties" : {
           "provider" : {
-            "enum" : [ "GOOGLE", "KAKAO" ],
+            "enum" : [ "GOOGLE", "KAKAO", "APPLE" ],
             "type" : "string"
           },
           "token" : {
-            "description" : "구글은 ID 토큰, 카카오는 액세스 토큰",
+            "description" : "구글·Apple 은 ID 토큰, 카카오는 액세스 토큰",
             "maxLength" : 4096,
             "minLength" : 0,
             "type" : "string"
@@ -4689,7 +4689,7 @@
           "linkedProviders" : {
             "description" : "LINK_REQUIRED 일 때만 — 이미 연결된 수단",
             "items" : {
-              "enum" : [ "GOOGLE", "KAKAO" ],
+              "enum" : [ "GOOGLE", "KAKAO", "APPLE" ],
               "type" : "string"
             },
             "type" : "array"
@@ -4726,7 +4726,7 @@
             "type" : "array"
           },
           "provider" : {
-            "enum" : [ "GOOGLE", "KAKAO" ],
+            "enum" : [ "GOOGLE", "KAKAO", "APPLE" ],
             "type" : "string"
           },
           "sex" : {

@@ -328,6 +328,13 @@ private final Map<String,Long> blacklist = new ConcurrentHashMap<>();  // JwtBla
 - **앱 화면**: 첫 가입(`(auth)/social-signup`)과 계정 연결(`(auth)/social-link`)을 따로 두고, 토큰은 주소에 싣지 않고 메모리로 넘깁니다.
 - **남은 것**: 실제 기기에서 로그인해 본 적이 없습니다(안드로이드 패키지 이름 미정, 구글·카카오 콘솔 등록 전). 버튼은 글자만 있어, 출시 전에 두 회사의 버튼 디자인 지침(로고)을 맞춰야 합니다.
 
+### Apple 로그인 추가 (2027-01-02, 사용자 요청)
+
+간편 로그인은 카카오·구글·Apple 만 둡니다. Apple 은 iOS 에서 identity token 을 받고, 서버가 Apple 공개키와 `aud`(번들 id, `APPLE_CLIENT_IDS`)로 확인합니다.
+앱은 `EXPO_PUBLIC_APPLE_LOGIN=1` 인 빌드에만 버튼과 권한을 넣습니다. iOS 의 카카오·구글은 아직 없습니다.
+
+출시 전에 남은 것: Apple 개발자 계정에서 기능 켜기, 실제 기기 로그인, **탈퇴 때 Apple 토큰 폐기**(서버에 .p8 키와 인증 코드 교환이 필요, 아직 구현하지 않음), 개인정보 처리방침에 Apple 적기.
+
 ## 결정 로그
 
 - 2026-12-30: §9 확정. 정책은 그날 공식 문서로 확인했습니다 — [카카오 REST API](https://developers.kakao.com/docs/ko/kakaologin/rest-api) · [카카오 앱 설정(개인 개발자 비즈 앱)](https://developers.kakao.com/docs/ko/app-setting/app) · [구글 ID 토큰 검증](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token).

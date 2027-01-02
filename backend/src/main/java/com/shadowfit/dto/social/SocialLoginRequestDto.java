@@ -9,6 +9,6 @@ import jakarta.validation.constraints.Size;
 @Schema(description = "소셜 로그인 req")
 public record SocialLoginRequestDto(
         @NotNull SocialProvider provider,
-        @Schema(description = "구글은 ID 토큰, 카카오는 액세스 토큰")
+        @Schema(description = "구글·Apple 은 ID 토큰, 카카오는 액세스 토큰")
         @NotBlank @Size(max = 4096) String token) {
 }

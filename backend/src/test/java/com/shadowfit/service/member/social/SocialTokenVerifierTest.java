@@ -2,6 +2,7 @@ package com.shadowfit.service.member.social;
 
 import com.shadowfit.global.error.BusinessException;
 import com.shadowfit.global.error.ErrorCode;
+import com.shadowfit.model.member.SocialProvider;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Jwks;
@@ -39,6 +40,7 @@ class SocialTokenVerifierTest {
     private final KeyPair keys = Jwts.SIG.RS256.keyPair().build();
     private final SocialProperties properties = new SocialProperties();
     private MockRestServiceServer server;
+    private RestClient appleClient;
     private GoogleTokenVerifier google;
     private KakaoClient kakao;
 
@@ -47,6 +49,7 @@ class SocialTokenVerifierTest {
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
         RestClient client = builder.build();
+        appleClient = client;
         properties.getGoogle().setClientIds(List.of("our-client"));
         properties.getKakao().setAppId("1234");
         properties.getKakao().setAdminKey("admin");
@@ -83,6 +86,22 @@ class SocialTokenVerifierTest {
         properties.getGoogle().setClientIds(List.of());
 
         assertCode(() -> google.verify("x"), ErrorCode.SOCIAL_LOGIN_UNAVAILABLE);
+    }
+
+    @Test
+    @DisplayName("Apple — 우리 번들 id 로 발급된 Apple 토큰만 받는다")
+    void apple() {
+        properties.getApple().setClientIds(List.of("our-client"));
+        properties.getApple().setJwksUrl(properties.getGoogle().getJwksUrl());
+        servesJwks();
+        var apple = new AppleTokenVerifier(properties, appleClient, Clock.fixed(NOW, ZoneOffset.UTC));
+
+        SocialIdentity identity = apple.verify(token(b -> b.issuer("https://appleid.apple.com")));
+
+        assertThat(identity.provider()).isEqualTo(SocialProvider.APPLE);
+        assertThat(identity.providerUserId()).isEqualTo("sub-1");
+        // 구글이 발급자인 토큰은 Apple 로그인에 쓸 수 없다
+        assertCode(() -> apple.verify(token(b -> { })), ErrorCode.SOCIAL_TOKEN_INVALID);
     }
 
     @Test

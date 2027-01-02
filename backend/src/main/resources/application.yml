@@ -284,10 +284,12 @@ springdoc:
 support:
   email: ${SUPPORT_EMAIL:}
 
-# 구글·카카오 로그인. 비워 두면 그 제공자는 503 A014 — 콘솔 등록 전에도 서버는 뜬다.
+# 구글·카카오·Apple 로그인. 비워 두면 그 제공자는 503 A014 — 콘솔 등록 전에도 서버는 뜬다.
 social:
   google:
     client-ids: ${GOOGLE_CLIENT_IDS:}
+  apple:
+    client-ids: ${APPLE_CLIENT_IDS:}
   kakao:
     app-id: ${KAKAO_APP_ID:}
     admin-key: ${KAKAO_ADMIN_KEY:}

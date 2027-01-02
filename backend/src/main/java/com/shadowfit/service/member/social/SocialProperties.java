@@ -16,6 +16,7 @@ public class SocialProperties {
 
     private final Google google = new Google();
     private final Kakao kakao = new Kakao();
+    private final Apple apple = new Apple();
 
     @Getter
     @Setter
@@ -23,6 +24,14 @@ public class SocialProperties {
         /** ID 토큰의 {@code aud} 로 받아들일 OAuth 클라이언트 ID. */
         private List<String> clientIds = List.of();
         private String jwksUrl = "https://www.googleapis.com/oauth2/v3/certs";
+    }
+
+    @Getter
+    @Setter
+    public static class Apple {
+        /** identity token 의 {@code aud} 로 받아들일 값 — iOS 번들 id. */
+        private List<String> clientIds = List.of();
+        private String jwksUrl = "https://appleid.apple.com/auth/keys";
     }
 
     @Getter
