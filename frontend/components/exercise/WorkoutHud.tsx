@@ -134,7 +134,8 @@ export function WorkoutPanel({ repCount, rejectedCount, justCounted, kind, lunge
   const shown = at ? at.repInSet : repCount;
   const countSize = countFontSize(shown, width);
   const remaining = setPlan ? Math.max(0, setPlan.repsPerSet - shown) : 0;
-  const remainingText = remaining > 0 ? `${remaining}회 남음` : '세트 완료';
+  // 목표 세트를 다 채운 뒤 더 하는 회차에는 «남음» 을 다시 세지 않는다.
+  const remainingText = setPlan && isAllDone(setPlan, repCount) ? '목표 달성' : remaining > 0 ? `${remaining}회 남음` : '세트 완료';
   return (
     <View style={[styles.panel, { bottom: SPACING.lg + bottomInset }, justCounted && styles.panelCounted]} testID="workout-panel">
       <View style={styles.row}>

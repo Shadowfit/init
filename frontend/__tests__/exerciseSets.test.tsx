@@ -189,6 +189,16 @@ describe('운동 화면의 세트와 휴식', () => {
     expect(screen.getByLabelText('2/2세트 0회, 목표 3회, 3회 남음')).toBeTruthy();
   });
 
+  it('목표 세트를 넘겨 더 해도 남은 횟수를 다시 세지 않는다', async () => {
+    jest.useFakeTimers();
+    await startWorkout();
+    await rep(3);
+    await rep(6);
+    expect(screen.getByLabelText('2/2세트 3회, 목표 3회, 목표 달성')).toBeTruthy();
+    await rep(7);
+    expect(screen.getByLabelText('3세트 1회, 목표 3회, 목표 달성')).toBeTruthy();
+  });
+
   it('쉬는 중에 운동을 시작하면 휴식이 끝나고 그 회차를 센다', async () => {
     jest.useFakeTimers();
     await startWorkout();
