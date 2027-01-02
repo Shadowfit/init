@@ -133,10 +133,12 @@ export function WorkoutPanel({ repCount, rejectedCount, justCounted, kind, lunge
   const at = setPlan ? displayPosition(setPlan, repCount, resting) : null;
   const shown = at ? at.repInSet : repCount;
   const countSize = countFontSize(shown, width);
+  const remaining = setPlan ? Math.max(0, setPlan.repsPerSet - shown) : 0;
+  const remainingText = remaining > 0 ? `${remaining}회 남음` : '세트 완료';
   return (
     <View style={[styles.panel, { bottom: SPACING.lg + bottomInset }, justCounted && styles.panelCounted]} testID="workout-panel">
       <View style={styles.row}>
-        <View style={styles.count} accessible accessibilityLabel={setPlan && at ? `${setLabel(setPlan, at.setNo)} ${shown}회, 목표 ${setPlan.repsPerSet}회` : `센 횟수 ${repCount}회`}>
+        <View style={styles.count} accessible accessibilityLabel={setPlan && at ? `${setLabel(setPlan, at.setNo)} ${shown}회, 목표 ${setPlan.repsPerSet}회, ${remainingText}` : `센 횟수 ${repCount}회`}>
           <Text
             style={[styles.countValue, { fontSize: countSize }, justCounted && styles.onCounted]}
             numberOfLines={1}
@@ -147,7 +149,7 @@ export function WorkoutPanel({ repCount, rejectedCount, justCounted, kind, lunge
           </Text>
           {setPlan && at && (
             <Text style={[styles.setText, justCounted && styles.onCounted]} maxFontSizeMultiplier={1.2}>
-              {`${setLabel(setPlan, at.setNo)}\n목표 ${setPlan.repsPerSet}회`}
+              {`${setLabel(setPlan, at.setNo)}\n${remainingText}`}
             </Text>
           )}
         </View>
