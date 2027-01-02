@@ -4,6 +4,7 @@ exec > /var/log/repro.log 2>&1
 say() { echo "REPRO $*" > /dev/console; echo "REPRO $*"; }
 finish() {
   say "LOG_TAIL"; tail -n 30 /var/log/repro.log | cut -c1-200 > /dev/console
+  if ! grep -q "^6_local_cache" /tmp/repro.out 2>/dev/null; then for c in shadowfit-backend shadowfit-backend2; do docker logs --tail 12 $c 2>&1 | cut -c1-300 > /dev/console; done; fi
   say "END"; sleep 240; shutdown -h now
 }
 trap finish EXIT

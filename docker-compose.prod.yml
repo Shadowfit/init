@@ -135,7 +135,12 @@ services:
       # 127.0.0.1 에만 — 밖에서는 edge(Caddy)의 api.<도메인> 으로만 들어온다. 아래 FORWARD_HEADERS_STRATEGY 가
       # 안전한 전제가 «이 포트를 앞단 없이 칠 수 없다» 이므로, 0.0.0.0 으로 되돌리면 그 설정도 같이 꺼야 한다.
       - "127.0.0.1:8080:8080"
-      # AI→백엔드 콜백(/internal/ai/*)은 AI 가 서비스 이름(shadowfit-backend:8080)으로 붙는다. 밖에서는 edge 가 /internal 을 404 로 막는다.
+      # 6565(Spring gRPC)는 dev 와 달리 host 노출이 없다 — AI는 이 컨테이너를
+      # 서비스 이름(shadowfit-backend:6565)으로 붙는다(ai-server/app/config.py:59,
+      # AI_SERVER_HOST/AI_SERVER_GRPC_PORT 도 서비스 이름·컨테이너 내부 포트만 쓴다).
+      # dev compose 가 이 포트를 여는 이유는 loadtest/ghz/* 가 호스트에서 localhost:6565로
+      # 직접 때리기 때문인데, 그 rig 는 prod 배포 대상에서 안 돈다 — 그래서 여기는 근거가 없다
+      # (docs/decisions/reverse-proxy-and-tls.md §1-1, 2026-08-26 확인).
     # 메모리 한도 — #570. shadowfit-ai(#212)와 같은 이유(옆 컨테이너를 굶기지 않기 위함)지만,
     # dev 와 달리 기본값을 두지 않는다 — 배포 호스트 스펙이 여기서 정해지고, 그걸 모르는 채
     # 숫자를 박으면 근거 없는 값이 된다([[feedback_no_arbitrary_threshold_values]]). AI_MEM_LIMIT
@@ -148,6 +153,7 @@ services:
       # 이게 없으면 모든 요청의 remote addr 이 Caddy 컨테이너 IP 하나가 되어 로그인 IP 한도가
       # 전역 한도로 무너진다(AuthRateLimitFilter).
       FORWARD_HEADERS_STRATEGY: framework
+      CONCURRENT_REQUESTS_PER_IP: ${CONCURRENT_REQUESTS_PER_IP:-50}   # 한 IP 가 동시에 처리시키는 요청 수 (#1218). 0 이면 끈다
       TZ: Asia/Seoul
       # 컨테이너 힙 옵션 — 위 mem_limit 과 짝이다(#570). 2026-12-27 사용자 확정, 한도 1024m 에서 잰 값이다
       # (docs/tasks/45-book-candidates-2026-12-26.md §3-1).
@@ -168,6 +174,7 @@ services:
       FLYWAY_PASSWORD: ${MYSQL_PASSWORD:?운영 배포에는 필수}
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?운영 배포에는 필수}
       AI_SERVER_HOST: shadowfit-ai
+      AI_SERVER_GRPC_PORT: 8585
       # AI 채널 풀 크기 — shadowfit-ai 의 AI_WORKER_COUNT 와 같은 값이어야 한다(#552,
       # dev docker-compose.yml 과 같은 소스 ${AI_WORKER_COUNT} 하나). 이게 없으면 둘이
       # 각자 기본값(둘 다 3)에 우연히 맞을 뿐이라, 배포 스크립트가 AI_WORKER_COUNT 만
@@ -175,6 +182,8 @@ services:
       AI_CHANNEL_POOL_SIZE: ${AI_WORKER_COUNT:-3}
       # 폴백 없음 — dev compose 와 의도적으로 다르다 (위 3번)
       JWT_SECRET: ${JWT_SECRET:?운영 배포에는 필수. Base64 32바이트 이상}
+      # 키·몸무게 암호화 키. 잃으면 되살릴 수 없으므로 SSM 밖에도 한 부 보관한다(docs/19-deployment.md §2.1)
+      HEALTH_DATA_KEY: ${HEALTH_DATA_KEY:?운영 배포에는 필수. Base64 32바이트}
       # 서명 키를 바꾸는 동안만 넣는다(docs/19-deployment.md §2.2)
       JWT_SECONDARY_SECRET: ${JWT_SECONDARY_SECRET:-}
       JWT_SECONDARY_SECRET_UNTIL: ${JWT_SECONDARY_SECRET_UNTIL:-}
@@ -283,10 +292,14 @@ services:
     # 호스트 포트 매핑이 없다 — 프론트가 워커를 직접 못 찍고 항상 ai-nginx(8000)를 거쳐야
     # 세션 고정 라우팅(X-AI-Worker 헤더)이 성립한다. #552: 이 계층이 없으면 워커 1·2로
     # 시작된 세션의 프레임이 워커 0 으로만 가서 NO_LEASE 로 거절된다.
+    # gRPC 8585-8587 은 Spring 만 같은 네트워크에서 호출하므로 expose 로 유지(외부 노출 X).
     expose:
       - "8000"
       - "8001"
       - "8002"
+      - "8585"
+      - "8586"
+      - "8587"
     # 🔴 **왜 필수인가** (#214·#212). 한도가 없으면 AI 가 커질 때 커널 OOM killer 가 «가장 큰» 프로세스(보통 MySQL)를
     #    죽인다 — 한도를 걸면 AI 만 죽는다. (예전에는 세션별 검출기 풀이 크기를 이 한도에서 유도해서 더 급했다 — 그 풀은
     #    사진 경로와 함께 2026-12-20 걷어냈다. 이제 이 값은 «옆 컨테이너를 굶기지 않는 상한» 하나다.)
@@ -333,7 +346,13 @@ services:
     healthcheck:
       # 워커 0(8000)만 보던 것을 AI_WORKER_COUNT 만큼 전부 확인한다 — dev(docker-compose.yml, #580)와 같다.
       # entrypoint.sh 가 죽은 워커만 다시 띄우므로(D5), 워커 0 만 보면 다른 워커가 못 뜨는 상태가 healthy 로 숨는다(#430).
-      test: ["CMD", "python", "-c", "import os,urllib.request; [urllib.request.urlopen(f'http://localhost:{8000+i}/health', timeout=2) for i in range(int(os.environ.get('AI_WORKER_COUNT', 3)))]"]
+      # Python 을 새로 띄워 묻지 않고 bash 로 직접 묻는다 — 10초마다 띄우는 Python 이 40명 부하에서 서버 CPU 의 약 7% 를 썼다
+      # (loadtest/results/ops-lab-e27-cpu-profile-2027-01-01). 보는 것은 같다: 워커마다 2초 안에 200 인가(503·응답 없음은 실패).
+      test:
+        - CMD
+        - bash
+        - -c
+        - 'for ((i=0; i<$${AI_WORKER_COUNT:-3}; i++)); do exec 3<>/dev/tcp/127.0.0.1/$$((8000+i)) || exit 1; printf "GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3; read -r -t 2 l <&3 || exit 1; [[ $$l == *" 200 "* ]] || exit 1; exec 3>&-; done'
       interval: 10s
       timeout: 5s
       retries: 5

@@ -21,7 +21,7 @@ ap-northeast-2c · AL2023 · 커밋 `c81708f` 의 rig 3파일을 scp 로 얹어�
 | **⑤ 앵커 판** | `B anc1 10` 행 존재 · **앵커 앞에서 팔 B 버림판이 먼저** 돌았다(계열 오염 방지가 실제로 동작) |
 | **⑦ 부하기 샘플러** | `loader_*.tsv` 판마다 생성(8판 전부) |
 | **⑨ ghz 지연 백분위** | `ghz.tsv` 에 `p50/p95/p99` — 11.0~13.7ms. 팔 A 는 설계대로 `-`. **H3 판정 열이 처음으로 존재한다** |
-| **⑨ 옆 지표** | `side.tsv` 4,639행 · `pre/mid/post` 세 국면 · **`grpc_server_*`·`hikaricp_*`·MySQL `Threads_running` 이 실제로 걷힌다**(actuator 74줄 확인) |
+| **⑨ 옆 지표** | `side.tsv.gz` 4,639행 · `pre/mid/post` 세 국면 · **`grpc_server_*`·`hikaricp_*`·MySQL `Threads_running` 이 실제로 걷힌다**(actuator 74줄 확인) |
 | 무결성 | 8판 전부 `detect_pct` 100.00 · `nolease`·`nopose`·`setup_fail` 0 · ghz 실패 0/569 |
 
 ## 2. 못 본 것 (다음 리허설로)
@@ -83,6 +83,6 @@ ssh 는 **heredoc 을 먹으므로** 루프가 첫 줄만 돌고 끝난다 — �
 
 ## 4. 원문
 
-`coresidency.tsv` · `ghz.tsv` · `side.tsv` · `caps.tsv` · `probe_rtt.tsv`(헤더만 — §3-1) ·
+`coresidency.tsv` · `ghz.tsv` · `side.tsv.gz` · `caps.tsv` · `probe_rtt.tsv`(헤더만 — §3-1) ·
 `loader_*.tsv` · `req_*_summary.tsv` · `run_all.log`.
 ⚠️ `ghz_*.json`·`req_*.tsv`(요청 단위 원본, 263MB)는 **안 받았다** — 리허설이라 값이 필요 없다.

@@ -9,6 +9,7 @@ import LoadError from '@/components/ui/LoadError';
 import Loading from '@/components/ui/Loading';
 import { Alert } from '@/utils/alert';
 import { groupService } from '@/services/groupService';
+import { queryClient, queryKeys, STALE } from '@/lib/queryClient';
 import type { Group } from '@/types/social';
 import { errorShape } from '@/utils/apiError';
 
@@ -61,13 +62,19 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
     setSelected(new Set());
     setLoading(true);
     setLoadFailed(false);
-    Promise.all([groupService.listMine(), groupService.getSharedGroupIds(sessionId)])
+    // 내 모임 목록은 모임 탭과 같은 캐시를 쓴다(만들기·참여·탈퇴가 무효화한다). «이미 올린 모임» 은 늘 새로 받는다.
+    const mine = queryClient.fetchQuery({
+      queryKey: queryKeys.myGroups,
+      queryFn: () => groupService.listMine().then((res) => res.data),
+      staleTime: STALE.group,
+    });
+    Promise.all([mine, groupService.getSharedGroupIds(sessionId)])
       .then(([g, s]) => {
         const done = new Set(s.data);
-        setGroups(g.data);
+        setGroups(g);
         setShared(done);
         // 모임이 하나뿐이고 아직 안 올렸으면 미리 골라 둔다
-        const open = g.data.filter((x) => !done.has(x.id));
+        const open = g.filter((x) => !done.has(x.id));
         if (open.length === 1) setSelected(new Set([open[0].id]));
       })
       .catch(() => setLoadFailed(true))

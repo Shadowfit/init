@@ -1,0 +1,9 @@
+# AI 헬스체크만 바꾼다. 묻는 것은 같다(워커마다 /health 가 200 인가, 2초 제한) — 10초마다 Python 을 새로 띄우지 않고 bash 로 직접 묻는다
+services:
+  shadowfit-ai:
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - 'for ((i=0; i<$${AI_WORKER_COUNT:-3}; i++)); do exec 3<>/dev/tcp/127.0.0.1/$$((8000+i)) || exit 1; printf "GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3; read -r -t 2 l <&3 || exit 1; [[ $$l == *" 200 "* ]] || exit 1; exec 3>&-; done'

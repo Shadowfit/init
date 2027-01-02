@@ -76,13 +76,25 @@ ALTER TABLE pose_data ADD INDEX ix_x (rep_number), ALGORITHM=INPLACE, LOCK=NONE;
 | 열·표를 지웠거나 값을 바꿈 | SQL 로는 못 되돌립니다. 백업 복원(그 뒤의 쓰기는 잃습니다) |
 | 마이그레이션이 중간에 실패 | 아래 |
 
-### 마이그레이션이 중간에 실패했을 때 — ⚠️ 아직 연습하지 않음 (#1219)
+### 마이그레이션이 중간에 실패했을 때
 
-MySQL 의 DDL 은 트랜잭션으로 되돌아가지 않아 앞 문장은 남습니다.
+MySQL 의 DDL 은 트랜잭션으로 되돌아가지 않아 앞 문장은 남습니다. 2027-01-02 에 CI 에서 연습했습니다([기록](../infra/ops-lab/e1-migration-fail/README.md)).
 
-1. `SELECT version, success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 5;` 로 실패 기록을 봅니다. 기록이 없어도 DDL 이 아직 돌 수 있으니 `SHOW PROCESSLIST` 를 먼저 봅니다.
-2. 실제 스키마를 저장해 둔 것과 데이터 사전(`docs/data-dictionary.md`, #1444)에 대조합니다.
-3. 남은 것을 손으로 정리한 뒤 `flyway repair` 를 하거나, 백업을 복원합니다. 어느 쪽이 나은지는 #1219 의 결과로 채웁니다.
+1. **서비스부터 살립니다.** `deploy.sh` 가 직전 이미지로 되돌립니다. 열이나 표를 **더하는** 마이그레이션이면 직전 버전이 그대로 뜹니다.
+2. **원인을 봅니다.** 배포 로그의 `SQL State`·`Message`·`Line` 줄입니다. 재시작한 컨테이너의 마지막 줄에는 «실패한 기록이 있다» 만 나옵니다.
+3. **아직 도는 DDL 이 없는지 봅니다**: `SHOW PROCESSLIST`. 앱이 죽어도 MySQL 은 DDL 을 끝까지 실행하고, 그때까지 실패 기록이 없을 수 있습니다.
+4. **남은 것을 찾습니다.** 마이그레이션 파일에서 `Line` 앞의 문장들이 적용된 것입니다. `SHOW CREATE TABLE` 로 확인합니다.
+5. **손으로 정리하고 실패 기록을 지웁니다.** 기록을 지우기 전에는 고친 판도 뜨지 못합니다.
+   ```sql
+   -- 예: 앞 문장이 더한 것을 되돌린다
+   ALTER TABLE 대상 DROP COLUMN 새_열;
+   DROP TABLE 새_표;
+   DELETE FROM flyway_schema_history WHERE version = '실패한 번호' AND success = 0;
+   ```
+   `flyway repair` 도 실패 기록만 지웁니다. 남은 열과 표는 어느 쪽이든 손으로 지워야 합니다.
+6. 고친 마이그레이션을 배포하고 §5 를 확인합니다.
+
+**백업 복원은 데이터를 바꾸거나 지운 마이그레이션에만 씁니다.** 백업 뒤에 들어온 데이터를 잃습니다. 덤프에 없는 새 표는 복원이 지우지 않으므로 먼저 `DROP TABLE` 합니다.
 
 ## 5. 실행 후 확인
 
@@ -105,7 +117,7 @@ MySQL 의 DDL 은 트랜잭션으로 되돌아가지 않아 앞 문장은 남습
 | 실행 계획 | `rep_number` 조건이 1,829,641행 인덱스 전체 스캔에서 394,154행 `ref` 로 |
 | 되돌리기 | 1초. `SHOW CREATE TABLE` 이 실행 전과 같음 |
 
-**연습하지 않은 것**: 배포 경로(3-1), pt-osc, `KILL QUERY`, 백업 복원, 중간 실패 복구.
+**연습하지 않은 것**: 배포 경로(3-1), pt-osc, `KILL QUERY`.
 
 다시 하려면(Docker 필요, 인자는 행 수를 백만 단위로):
 ```bash

@@ -52,8 +52,8 @@ flowchart TB
     Admin -->|"REST"| API
     App -->|"관절 좌표 묶음"| NG
     NG --> AI
-    API -->|"HTTP · 분석 시작 / 중단 / 재연결"| AI
-    AI -->|"HTTP · 좌표 저장 / 완료 결과"| API
+    API -->|"gRPC · 분석 시작 / 중단 / 재연결"| AI
+    AI -->|"gRPC · 좌표 저장 / 완료 결과"| API
     API --- DB
     API -.-> G["Gemini<br/>주간 총평"]
     API -.-> E["Expo Push"]
@@ -146,8 +146,8 @@ flowchart TB
 | 영역 | 사용 기술 |
 | :--- | :--- |
 | 앱 | React Native · Expo · TypeScript · Zustand · TanStack Query · MediaPipe |
-| 백엔드 | Java 21 · Spring Boot 4.2 · MySQL 8.4 · Flyway · Protobuf · Micrometer |
-| AI 서버 | Python · FastAPI · DTW(dtaidistance) · MediaPipe(기준 영상 분석) · Protobuf |
+| 백엔드 | Java 21 · Spring Boot 4.2 · MySQL 8.4 · Flyway · gRPC · Micrometer |
+| AI 서버 | Python · FastAPI · DTW(dtaidistance) · MediaPipe(기준 영상 분석) · gRPC |
 | 관리자 웹 | React · Vite · TypeScript |
 | 인프라 | AWS EC2 · Terraform · Docker Compose · nginx · Caddy · GitHub Actions · Prometheus · Grafana |
 
@@ -219,7 +219,7 @@ PR을 올리면 변경한 영역의 테스트와 보안 검사가 실행되고, 
 | `ai-server/` | FastAPI 자세 분석 서버 |
 | `admin-web/` | 관리자 웹 |
 | `api/` | REST API 명세(OpenAPI). 앱과 관리자 웹의 타입을 만드는 데 사용 |
-| `proto/` | 백엔드와 AI 서버가 함께 쓰는 메시지 명세 |
+| `proto/` | 백엔드와 AI 서버가 함께 쓰는 gRPC 명세 |
 | `infra/` | Terraform, 배포 스크립트, 알람, Kubernetes 실습 |
 | `mysql/` | MySQL 설정과 개발용 데이터. 스키마 변경 이력은 백엔드의 Flyway로 관리 |
 | `nginx-ai/` | AI 워커 라우팅 설정 |

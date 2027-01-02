@@ -11,7 +11,7 @@
 
 작성일: 2026-09-08
 최종 갱신: 2026-09-10 (§9 착수 현황 + §9.4 전체 실행 + §10 1차 실측 + **§11 세 라운드 정리**)
-상태: **세 라운드 완료(EC2) · 채택은 [ADR-0015](../adr/0015-replace-grpc-with-restclient.md)에서 HTTP로 결정(2026-12-30)** — 현재 상태는 [§11 정리](#11-정리-세-라운드가-답한-것과-남은-것-2026-09-10). (결정 ✅ 는 사용자 확인 후)
+상태: **세 라운드 완료(EC2) · 채택은 [ADR-0015](../adr/0015-replace-grpc-with-restclient.md)에서 HTTP로 결정(2026-12-30)** 했다가 [ADR-0016](../adr/0016-restore-grpc-between-spring-and-ai.md)에서 gRPC로 되돌림(2027-01-01) — 현재 상태는 [§11 정리](#11-정리-세-라운드가-답한-것과-남은-것-2026-09-10). (결정 ✅ 는 사용자 확인 후)
 관련 문서: [`./grpc-vs-webclient.md`](./grpc-vs-webclient.md)(먼저 쓴 분석 — 이 문서는 그다음) ·
 [`./ai-sticky-routing-probe.md`](./ai-sticky-routing-probe.md)(같은 방법을 쓴 예 — 정적 vs 해시 라우팅을
 같은 측정 스크립트로 실측 비교) · `docs/tasks/24-semester2-plan.md`(BE-07/08, 이 작업과 일정이 겹치는, 이미

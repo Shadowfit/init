@@ -9,6 +9,8 @@
 [`./token-lifecycle.md`](./token-lifecycle.md) ·
 [`./automation-and-data-pipeline-candidates.md`](./automation-and-data-pipeline-candidates.md)
 
+> 로그인과 운동 한 번의 흐름을 따라 위협을 따진 문서는 [위협 모델](../53-threat-model.md)입니다.
+>
 > **2026-12-25 코드 기준 안내:** 점검 뒤 바뀐 것만 적습니다.
 > - §0·§1: 서버의 사진 경로 `/pose`는 #1127에서 없어졌고, 앱은 관절 좌표를 `/pose/frames`로 보냅니다. 본문의 «디코딩»은 사진 경로 이야기입니다.
 > - §6: Spring Boot 4 이전(#1231)이 병합됐습니다. 저장소 설정의 secret scanning과 push protection도 켜져 있습니다.

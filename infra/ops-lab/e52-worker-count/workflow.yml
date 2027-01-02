@@ -1,0 +1,16 @@
+# AI 워커 수 변경(#1559). 다시 돌리려면 .github/workflows/ 에 복사하고 브랜치 이름을 맞춰 푸시한다. 앞에 OLD_APP=1 을 붙이면 고치기 전 앱이다.
+name: worker-count
+on:
+  push:
+    branches: [tmp/worker-count]
+permissions: { contents: read }
+jobs:
+  workers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: { fail-fast: false, max-parallel: 4, matrix: { f: [none 3 3, ai 3 3, deploy 3 4, deploy 4 3, ai 3 4, ai 4 3, backend 3 4, backend 4 3] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash infra/ops-lab/e52-worker-count/run.sh ${{ matrix.f }} 3
+      - if: failure()
+        run: docker ps -a; docker logs --tail 40 shadowfit-backend; docker logs --tail 30 shadowfit-ai; docker logs --tail 20 shadowfit-edge

@@ -45,7 +45,7 @@ eas build --profile development --platform android
 
 빌드가 끝나면 설치 링크가 나옵니다. 스마트폰 브라우저에서 링크를 열어 APK를 설치합니다. 팀원에게도 같은 링크를 보내면 됩니다. 지난 빌드는 expo.dev의 프로젝트 화면에서 찾을 수 있습니다.
 
-Android 앱 ID는 아직 정하지 않았습니다. 빌드할 때 앱 ID가 없다는 오류가 나면 환경 변수 `ANDROID_PACKAGE`에 시험용 값을 넣습니다.
+앱 ID는 `com.shadowpose.app`이고 `eas.json`의 preview·production 프로파일에 들어 있습니다. 개발 빌드처럼 값이 없는 프로파일에서 앱 ID가 없다는 오류가 나면 환경 변수 `ANDROID_PACKAGE`에 시험용 값을 넣습니다.
 
 ## 4. 개발할 때
 
@@ -85,7 +85,7 @@ npm start -- --dev-client
 | `EXPO_PUBLIC_API_BASE_URL` | 백엔드 HTTPS 주소 | 운영 도메인이 정해지면 입력 |
 | `EXPO_PUBLIC_AI_BASE_URL` | AI 서버 HTTPS 주소(`/api/v1` 포함) | 운영 도메인이 정해지면 입력 |
 | `EXPO_PUBLIC_TERMS_URL` · `EXPO_PUBLIC_PRIVACY_URL` | 약관과 개인정보 처리방침 주소 | 문서를 게시한 뒤 입력 |
-| `ANDROID_PACKAGE` · `IOS_BUNDLE_IDENTIFIER` | 스토어에서 쓰는 앱 ID | 미정. 한 번 출시하면 바꿀 수 없음 |
+| `ANDROID_PACKAGE` · `IOS_BUNDLE_IDENTIFIER` | 스토어에서 쓰는 앱 ID | `com.shadowpose.app` (2026-12-31). 한 번 출시하면 바꿀 수 없음 |
 | `EAS_PROJECT_ID` | EAS 프로젝트 ID | `eas.json`에 입력함 |
 
 개발 서버를 쓰는 값이나 시험용 앱 ID가 남아 있어도 빌드를 멈춥니다. 직접 확인하려면 `frontend`에서 다음 명령을 실행합니다.

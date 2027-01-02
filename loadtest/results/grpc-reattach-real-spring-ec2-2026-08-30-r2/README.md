@@ -43,8 +43,8 @@ success 6000/6000 · 에러 0 · 채널 상태 전환 2회(TRANSIENT_FAILURE 0�
 
 원본: [`grpc_threadpool_sizing_reattach_result.json`](./grpc_threadpool_sizing_reattach_result.json) ·
 [`grpc_channel_state_log.json`](./grpc_channel_state_log.json) ·
-[`grpc_call_log.json`](./grpc_call_log.json) · [`ai_server.log`](./ai_server.log)(9.1MB) ·
-[`pidstat_threads.txt`](./pidstat_threads.txt)(15.3MB) · [`pyspy_dumps.txt`](./pyspy_dumps.txt)
+[`grpc_call_log.json`](./grpc_call_log.json) · [`ai_server.log.gz`](./ai_server.log.gz)(풀면 9.1MB) ·
+[`pidstat_threads.txt.gz`](./pidstat_threads.txt.gz)(풀면 7.0MB) · [`pyspy_dumps.txt`](./pyspy_dumps.txt)
 
 ### 콜백 스레드 수 — 시간에 따라
 
