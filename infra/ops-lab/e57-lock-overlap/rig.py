@@ -28,7 +28,7 @@ class Lane:
     def __init__(self, n):
         self.n, self.net, self.db = n, f"e57-{n}", f"e57-db-{n}"
         self.app = [f"e57-a-{n}", f"e57-b-{n}"]
-        self.port = [18200 + n * 10, 18201 + n * 10]
+        self.port = [18600 + n * 10, 18601 + n * 10]
 
     def up(self):
         self.down()
@@ -125,12 +125,13 @@ class Lane:
         y_after_b = self.sql(f"SELECT status FROM exercise_sessions WHERE id = {ids['y'][1]}")
         status = self.signup(f"{tag}y@rig.test")
         assert y_after_b == "IN_PROGRESS" and self.sql(f"SELECT COUNT(*) FROM users WHERE email = '{tag}y@rig.test'") == "1", "준비가 틀렸다"
-        # A 의 진행이 끝났는지는 A 가 쥔 x 회원이 지워지는 것과 로그로 본다
+        # A 가 멈췄던 두 실행을 끝냈는지는 끝날 때 남기는 로그로 본다
+        ended = ("세션 타임아웃 처리 완료", "탈퇴 회원 재삭제 — ")
+        logged = lambda: [subprocess.run(["docker", "logs", a], stdout=subprocess.PIPE, stderr=subprocess.STDOUT).stdout.decode("utf-8", "replace").count(w) for w in ended]
+        seen = logged()
         sh("docker", "unpause", a)
         paused = time.time() - t0
-        self.wait(lambda: self.sql(f"SELECT COUNT(*) FROM users WHERE id = {ids['x'][0]}") == "0", 60, "A 가 이어서 돎")
-        self.wait(lambda: self.sql(f"SELECT status FROM exercise_sessions WHERE id = {ids['x'][1]}") != "IN_PROGRESS", 60, "A 가 x 세션을 닫음")
-        time.sleep(8)
+        self.wait(lambda: all(n > m for n, m in zip(logged(), seen)), 60, "A 가 멈췄던 두 작업을 끝냄")
         account = self.sql(f"SELECT COUNT(*) FROM users WHERE email = '{tag}y@rig.test'")
         session = self.sql(f"SELECT status FROM exercise_sessions WHERE id = {ids['y'][1]}")
         runs = self.sql("SELECT GROUP_CONCAT(status ORDER BY id) FROM (SELECT id, status FROM job_runs WHERE job_name='erasureReplay' ORDER BY id DESC LIMIT 4) t")
