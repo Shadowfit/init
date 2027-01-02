@@ -1,0 +1,61 @@
+name: 관리자 웹 브라우저 시험
+
+# 실제 백엔드·MySQL 에 브라우저를 붙여 핵심 흐름을 확인한다(#1462). 화면만 보는 시험은 admin-web-test.yml.
+# 로컬: bash admin-web/e2e/run.sh
+
+on:
+  workflow_dispatch:   # 손으로 돌릴 때. 머지 큐(merge_gate.py)에는 20회 연속 통과를 확인한 뒤에 넣는다
+  pull_request:
+    paths:
+      - 'admin-web/**'
+      - 'backend/src/main/**'
+      - '.github/workflows/admin-web-e2e.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'admin-web/**'
+      - 'backend/src/main/**'
+      - '.github/workflows/admin-web-e2e.yml'
+
+concurrency:
+  group: admin-web-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: admin-web e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 45   # 임시: 반복 확인이 끝나면 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: admin-web/package-lock.json
+      - working-directory: admin-web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: 브라우저 시험
+        # 임시: #1462 의 «20회 연속 통과» 를 PR 에서 확인한다. 확인 뒤 반복 인자와 위 시간을 되돌린다
+        run: bash admin-web/e2e/run.sh --repeat-each=20
+      - name: 실패하면 화면·기록 올리기
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: admin-web-e2e
+          path: |
+            admin-web/playwright-report/
+            admin-web/test-results/
+            admin-web/e2e-backend.log
+          if-no-files-found: ignore
+          retention-days: 14
