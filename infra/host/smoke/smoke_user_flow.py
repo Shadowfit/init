@@ -41,6 +41,12 @@ FPS = 15.0
 BATCH = 5
 # AI 가 아직 이 세션을 모를 때(StartAnalysis 는 Spring 이 비동기로 보낸다) 돌려주는 사유 — 잠깐 기다렸다 다시 보낸다.
 NOT_YET_ASSIGNED = {"SESSION_NOT_FOUND", "NO_LEASE"}
+# 운영은 필수 동의 없는 가입·몸 정보 저장을 거절한다. application.yml 의 consent.version 과 같아야 한다(시험이 대조한다).
+CONSENT_VERSIONS = {"TERMS": "v1", "PRIVACY": "v1", "HEALTH_INFO": "v1"}
+
+
+def consents(*types: str) -> list[dict]:
+    return [{"type": t, "version": CONSENT_VERSIONS[t]} for t in types]
 
 
 class SmokeError(Exception):
@@ -100,10 +106,13 @@ def run(spring: str, ai: str, frames: list[list], aspect: float, assign_wait: fl
     try:
         step("가입")
         expect("가입", *call("POST", f"{spring}/member/signup",
-                             {"username": username, "email": email, "password": password, "sex": "MALE", "birthDate": "2000-01-01"}))
+                             {"username": username, "email": email, "password": password, "sex": "MALE", "birthDate": "2000-01-01",
+                              "consents": consents("TERMS", "PRIVACY")}))
         step("로그인")
         body = expect("로그인", *call("POST", f"{spring}/member/login", {"email": email, "password": password}))
         auth = {"Authorization": f"Bearer {body['accessToken']}"}
+        step("건강정보 동의")
+        expect("건강정보 동의", *call("POST", f"{spring}/member/consents", {"consents": consents("HEALTH_INFO")}, auth))
         step("온보딩")
         expect("온보딩", *call("PATCH", f"{spring}/member/onboarding/{email}",
                                {"selectedPersona": "BEGINNER", "workoutLevel": "BEGINNER", "height": 175.0,

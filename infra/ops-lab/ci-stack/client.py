@@ -12,8 +12,9 @@ def call(method, url, body=None, headers=None, timeout=10):
     return s, b, time.time() - t
 def user(name):
     mail, pw = f"{name}@lab.invalid", "Rig-only-1234"
-    s, b, _ = call("POST", f"{API}/member/signup", {"username": name, "email": mail, "password": pw, "sex": "MALE", "birthDate": "2000-01-01"}, timeout=30); assert s in (200, 201), (s, b)
+    s, b, _ = call("POST", f"{API}/member/signup", {"username": name, "email": mail, "password": pw, "sex": "MALE", "birthDate": "2000-01-01", "consents": [{"type": "TERMS", "version": "v1"}, {"type": "PRIVACY", "version": "v1"}]}, timeout=30); assert s in (200, 201), (s, b)
     s, b, _ = call("POST", f"{API}/member/login", {"email": mail, "password": pw}, timeout=30); assert s == 200, (s, b); auth = {"Authorization": f"Bearer {b['accessToken']}"}
+    s, b, _ = call("POST", f"{API}/member/consents", {"consents": [{"type": "HEALTH_INFO", "version": "v1"}]}, auth, 30); assert s == 200, (s, b)
     s, b, _ = call("PATCH", f"{API}/member/onboarding/{mail}", {"selectedPersona": "BEGINNER", "workoutLevel": "BEGINNER", "height": 175.0, "weight": 70.0, "preferredUrl": "https://example.com/squat"}, auth, 30); assert s == 200, (s, b)
     return auth
 def until_ok(log, kind, method, url, body, auth, ok=(200, 202, 204), tries=90):

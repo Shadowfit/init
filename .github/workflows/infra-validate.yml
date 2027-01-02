@@ -40,6 +40,7 @@ on:
       - 'infra/host/diag/**'
       - 'infra/host/rollout/**'
       - 'infra/host/smoke/**'
+      - 'backend/src/main/resources/application.yml'   # 점검 스크립트의 동의 버전과 대조한다
       - 'nginx-ai/**'
       - 'infra/host/test-aws-throttle.sh'
       - 'infra/host/systemd/shadowfit-backup.service'
@@ -78,6 +79,7 @@ on:
       - 'infra/host/diag/**'
       - 'infra/host/rollout/**'
       - 'infra/host/smoke/**'
+      - 'backend/src/main/resources/application.yml'   # 점검 스크립트의 동의 버전과 대조한다
       - 'nginx-ai/**'
       - 'infra/host/test-aws-throttle.sh'
       - 'infra/host/systemd/shadowfit-backup.service'
