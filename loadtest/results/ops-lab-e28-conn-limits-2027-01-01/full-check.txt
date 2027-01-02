@@ -1,4 +1,4 @@
-# 로컬 확인 기록 (one-nginx-full)
+# 로컬 확인 기록 (당시 infra/ops-lab/e28-conn-limits/one-nginx-full, 지금은 infra/edge/nginx 와 cert-check)
 ## life.sh 첫 실행 — 권한 보태기 전(2단계에서 다시 발급됨)
 ## 00:23:15 1 처음 발급: 빈 상태에서 시작
 ## 00:24:50 앞단 시작

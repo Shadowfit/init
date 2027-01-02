@@ -5,7 +5,7 @@ import Constants from 'expo-constants';
 import { isOutdated, parseMinVersion } from '@/utils/appVersion';
 
 /**
- * 이 앱이 너무 오래됐는지 확인한다. 점검 안내(lib/serviceStatus.ts)처럼 앞단(Caddy)의 파일을 읽어서
+ * 이 앱이 너무 오래됐는지 확인한다. 점검 안내(lib/serviceStatus.ts)처럼 앞단(nginx)의 파일을 읽어서
  * 백엔드가 꺼져 있어도 된다. 앱을 켤 때와 다시 앞으로 올 때 확인한다.
  *
  * 웹은 새로 고치면 최신이라 보지 않는다. 개발 빌드는 EXPO_PUBLIC_VERSION_CHECK=1 일 때만 본다(로컬 확인용).

@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 ROOT="$(mktemp -d)"; trap 'rm -rf "$ROOT"' EXIT
-IMAGE_REPO=example MYSQL_CNF=/c/my.cnf AI_NGINX_CONF=/c/ai.conf EDGE_CADDYFILE=/c/Caddyfile EDGE_SITE=/c/site
+IMAGE_REPO=example MYSQL_CNF=/c/my.cnf AI_NGINX_CONF=/c/ai.conf EDGE_CONF=/c/edge EDGE_SITE=/c/site
 eval "$(sed -n '/^write_override() {/,/^}/p' infra/host/deploy.sh)"
 write_override b a
 # 필수 변수(${이름:?…})는 아무 값으로나 채운다. 폴더 변수는 경로여야 이름 붙은 볼륨으로 읽히지 않는다.

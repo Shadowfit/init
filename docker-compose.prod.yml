@@ -36,9 +36,9 @@
 #
 # ── 공개 경로 ─────────────────────────────────────────────────────────────────
 #
-#   인터넷에서 닿는 것은 edge(Caddy, 80·443)뿐이다. 8080·8000 은 127.0.0.1 에만 게시한다 —
+#   인터넷에서 닿는 것은 edge(nginx, 80·443)뿐이다. 8080·8000 은 127.0.0.1 에만 게시한다 —
 #   호스트 안의 헬스 체크·디버깅용이고, 보안 그룹도 80·443 만 연다(infra/terraform/network.tf).
-#   라우팅은 infra/edge/Caddyfile.
+#   라우팅은 infra/edge/nginx/edge.conf.tpl.
 
 # ── 로그 ──────────────────────────────────────────────────────────────────────
 #
@@ -132,7 +132,7 @@ services:
     # 30초보다 커야 한다 — scripts/ci/check_prod_compose.py 11번이 본다.
     stop_grace_period: 60s
     ports:
-      # 127.0.0.1 에만 — 밖에서는 edge(Caddy)의 api.<도메인> 으로만 들어온다. 아래 FORWARD_HEADERS_STRATEGY 가
+      # 127.0.0.1 에만 — 밖에서는 edge 의 api.<도메인> 으로만 들어온다. 아래 FORWARD_HEADERS_STRATEGY 가
       # 안전한 전제가 «이 포트를 앞단 없이 칠 수 없다» 이므로, 0.0.0.0 으로 되돌리면 그 설정도 같이 꺼야 한다.
       - "127.0.0.1:8080:8080"
       # 6565(Spring gRPC)는 dev 와 달리 host 노출이 없다 — AI는 이 컨테이너를
@@ -149,8 +149,8 @@ services:
     cpus: ${BACKEND_CPU_LIMIT:?운영 배포에는 필수 — 호스트 논리 코어 수를 넘지 않게 (이슈 570)}
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      # 앞단(Caddy)이 X-Forwarded-* 를 덮어쓰므로 믿는다(application-prod.yml 주석의 «켜야 할 때»).
-      # 이게 없으면 모든 요청의 remote addr 이 Caddy 컨테이너 IP 하나가 되어 로그인 IP 한도가
+      # 앞단(edge)이 X-Forwarded-* 를 덮어쓰므로 믿는다(application-prod.yml 주석의 «켜야 할 때»).
+      # 이게 없으면 모든 요청의 remote addr 이 앞단 컨테이너 IP 하나가 되어 로그인 IP 한도가
       # 전역 한도로 무너진다(AuthRateLimitFilter).
       FORWARD_HEADERS_STRATEGY: framework
       CONCURRENT_REQUESTS_PER_IP: ${CONCURRENT_REQUESTS_PER_IP:-50}   # 한 IP 가 동시에 처리시키는 요청 수 (#1218). 0 이면 끈다
@@ -285,11 +285,11 @@ services:
     <<: *hardening
     read_only: true
     # 영상 추출의 임시 파일·잠금, 글꼴 캐시(HOME=/tmp). 메모리라 mem_limit 에 들어간다.
-    # 128m 은 Claude 선택(사용자 미확정) — 본문 상한 21MB(edge) 의 약 6배.
+    # 128m 은 Claude 선택(사용자 미확정) — AI 본문 상한 21MB 의 약 6배.
     tmpfs: ["/tmp:size=128m,mode=1777"]
     restart: unless-stopped
     # 워커 3개(N=3, GIL 병목 회피 — ai-channel-pool-hardening.md)를 별도 포트로 띄운다.
-    # 호스트 포트 매핑이 없다 — 프론트가 워커를 직접 못 찍고 항상 ai-nginx(8000)를 거쳐야
+    # 호스트 포트 매핑이 없다 — 프론트가 워커를 직접 못 찍고 항상 앞단(edge)을 거쳐야
     # 세션 고정 라우팅(X-AI-Worker 헤더)이 성립한다. #552: 이 계층이 없으면 워커 1·2로
     # 시작된 세션의 프레임이 워커 0 으로만 가서 NO_LEASE 로 거절된다.
     # gRPC 8585-8587 은 Spring 만 같은 네트워크에서 호출하므로 expose 로 유지(외부 노출 X).
@@ -360,36 +360,11 @@ services:
     networks:
       - internal-ai
 
-  # 프론트 → AI 프레임 경로(POST /pose) 세션 고정 라우팅 (#552, dev docker-compose.yml 과 같은
-  # 구성). Spring 이 세션 시작 응답으로 알려준 워커 인덱스를 프론트가 X-AI-Worker 헤더로
-  # 실어 보내면, 그대로 해당 워커 포트로 고정 전달한다(nginx-ai/default.conf).
-  ai-nginx:
-    image: nginx:1.31.11-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
-    container_name: shadowfit-ai-nginx
-    logging: *cloudwatch
-    <<: *hardening
-    # 마스터가 root 로 시작해 캐시 폴더 소유자를 바꾸고 워커를 nginx 사용자로 내린다. 셋 중 CHOWN 이 없으면 뜨지 않는다.
-    cap_add: [CHOWN, SETGID, SETUID]
-    read_only: true
-    # 큰 요청 본문이 잠시 여기에 쌓인다. 128m 은 Claude 선택(사용자 미확정) — 본문 상한 21MB(edge) 의 약 6배.
-    tmpfs: ["/var/cache/nginx:size=128m", "/run:size=1m"]
-    restart: unless-stopped
-    depends_on:
-      - shadowfit-ai
-    ports:
-      # 127.0.0.1 에만 — 밖에서는 edge 의 ai.<도메인> 으로 들어온다. deploy.sh 의 smoke 가 이 포트를 친다.
-      - "127.0.0.1:8000:8000"
-    volumes:
-      - ./nginx-ai/default.conf:/etc/nginx/conf.d/default.conf:ro
-    networks:
-      - front
-      - internal-ai
-
   # 관리자 웹 (문서 38 G1, 2026-12-02 결정: 같은 EC2 + admin.<도메인>). 정적 파일 + 같은 출처 /api → 백엔드(admin-web/Caddyfile).
   #
   # - profiles: ["admin"] — 관리자 웹 이미지를 아직 한 번도 배포하지 않은 호스트에서도 기존 배포가 그대로 돈다.
   #   infra/host/deploy.sh 가 admin 태그가 있을 때만 이 프로파일을 켠다.
-  # - 127.0.0.1 에만 연다 — 인터넷 쪽 admin.<도메인> 은 edge(Caddy)가 compose 네트워크로 넘긴다(infra/edge/Caddyfile).
+  # - 127.0.0.1 에만 연다 — 인터넷 쪽 admin.<도메인> 은 edge 가 compose 네트워크로 넘긴다(infra/edge/nginx/edge.conf.tpl).
   #   보안그룹은 8090 을 열지 않는다(infra/terraform/network.tf).
   admin-web:
     image: ${ADMIN_WEB_IMAGE:-ghcr.io/shadowfit/init/admin-web}:${IMAGE_TAG:-latest}
@@ -410,42 +385,55 @@ services:
     networks:
       - front
 
-  # 공개 TLS 앞단 (문서 38 C2). 인증서 발급·갱신을 Caddy 가 한다. 라우팅·이유는 infra/edge/Caddyfile.
-  # SITE_DOMAIN 은 SSM 에서 온다 — 도메인을 사기 전에는 <IP 하이픈>.sslip.io.
+  # 공개 앞단 (문서 38 C2). TLS 와 인증서 발급·갱신, 도메인별 라우팅, AI 워커 고정 라우팅(X-AI-Worker)을 nginx 하나가 맡는다.
+  # 라우팅·이유는 infra/edge/nginx/edge.conf.tpl, AI 쪽은 nginx-ai/default.conf(개발 환경의 ai-nginx 와 같은 파일).
+  # 2027-01-02 까지는 Caddy(edge)와 ai-nginx 두 컨테이너였다(docs/decisions/reverse-proxy-and-tls.md).
   edge:
-    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    image: nginx:1.31.11-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
     container_name: shadowfit-edge
     logging: *cloudwatch
     <<: *hardening
-    # 80·443 을 여는 데 NET_BIND_SERVICE 가 필요 없다 — 도커가 컨테이너 안의 «낮은 포트» 제한을 0 으로 풀어 둔다.
+    # 마스터가 root 로 시작해 캐시 폴더 소유자를 바꾸고 워커를 nginx 사용자로 내린다. 셋 중 CHOWN 이 없으면 뜨지 않는다.
+    # 🔴 DAC_READ_SEARCH: 워커가 만든 인증서 폴더(0700)를 마스터가 읽는다. 없으면 다시 시작할 때마다 **경고 없이** 인증서를
+    #    새로 발급받아 Let's Encrypt 의 주간 한도에 걸린다(infra/edge/cert-check/run.sh 2단계가 본다).
+    # 80·443 을 여는 데 NET_BIND_SERVICE 는 필요 없다 — 도커가 컨테이너 안의 «낮은 포트» 제한을 0 으로 풀어 둔다.
+    cap_add: [CHOWN, DAC_READ_SEARCH, SETGID, SETUID]
     read_only: true
+    # 큰 요청 본문이 잠시 cache 에 쌓인다. 128m 은 Claude 선택(사용자 미확정) — AI 본문 상한 21MB 의 약 6배.
+    # /run 에는 시작할 때 만든 설정과 안내 페이지가 놓인다.
+    tmpfs: ["/var/cache/nginx:size=128m", "/run:size=8m"]
     restart: unless-stopped
+    entrypoint: ["/bin/sh", "/edge/start.sh"]
     depends_on:
       - shadowfit-backend
-      - ai-nginx
+      - shadowfit-ai
     ports:
       - "80:80"
       - "443:443"
+      # 127.0.0.1 에만 — 밖에서는 ai.<도메인> 으로 들어온다. deploy.sh 의 smoke 가 이 포트를 친다.
+      - "127.0.0.1:8000:8000"
     environment:
       SITE_DOMAIN: ${SITE_DOMAIN:?운영 배포에는 필수 — 공개 도메인, 도메인이 없으면 IP-하이픈.sslip.io (infra/README.md)}
       # 계정 삭제 페이지의 «메일로 요청» 주소(선택). 비우면 그 절이 빠진다 — infra/edge/site/account/delete.html.
       SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
-      # 관리자 웹(admin.<도메인>)에 들어올 수 있는 IP(선택, CIDR 을 공백으로 구분). 비우면 전체 허용 — infra/edge/Caddyfile.
+      # 관리자 웹(admin.<도메인>)에 들어올 수 있는 IP(선택, CIDR 을 공백으로 구분). 비우면 전체 허용 — infra/edge/nginx/edge.conf.tpl.
       ADMIN_ALLOWED_IPS: "${ADMIN_ALLOWED_IPS:-0.0.0.0/0 ::/0}"
     volumes:
-      - ./infra/edge/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./infra/edge/nginx:/edge:ro
+      - ./nginx-ai/default.conf:/etc/nginx/conf.d/default.conf:ro
       - ./infra/edge/site:/srv/site:ro
       # 인증서·ACME 계정 키. deploy.sh 가 데이터 EBS 로 덮어쓴다(인스턴스 교체 후 재발급 방지).
-      - caddy_data:/data
-      - caddy_config:/config
-    # 프록시뿐이다. 값은 실측이 아니라 «백엔드·AI 몫을 침범하지 않는» 안전판(admin-web 과 같은 성격).
-    mem_limit: 128m
+      - edge_data:/data
+    # 연결 4,000개가 한꺼번에 몰려도 129~176MB 였다(loadtest/results/ops-lab-e28-conn-limits-2027-01-01).
+    # Claude 선택(사용자 미확정): 256m — 예전 Caddy 128m 과 상한 없던 ai-nginx 를 합친 자리다.
+    mem_limit: 256m
     networks:
       - front
+      - internal-ai
 
 # 외부 요청을 받는 컨테이너가 뚫려도 DB 까지 바로 가지 못하게 나눈다. 넷에 다 붙는 것은 백엔드뿐이다(docs/19-deployment.md §6.2).
-#   front        edge → 백엔드·ai-nginx·관리자 웹. 인터넷으로 나갈 수 있다(인증서 발급, 푸시·메일·S3)
-#   internal-ai  ai-nginx·백엔드 ↔ AI
+#   front        edge → 백엔드·관리자 웹. 인터넷으로 나갈 수 있다(인증서 발급, 푸시·메일·S3)
+#   internal-ai  edge·백엔드 ↔ AI
 #   internal-db  백엔드 → MySQL
 #   aws-api      백엔드만. 호스트의 AWS 역할(EC2 메타데이터)을 쓸 수 있는 유일한 길
 # internal: true 라 AI 와 MySQL 은 인터넷에도, EC2 메타데이터에도 못 나간다. 호스트에 게시한 포트도 internal 쪽으로는 안 열린다.
@@ -476,5 +464,4 @@ volumes:
   # 이름을 바꾸면 infra/host/tmpfiles/shadowfit-heapdump.conf 도 같이 바꾼다 — 안 그러면 덤프가 지워지지 않는다.
   backend_dump:
     driver: local
-  caddy_data:
-  caddy_config:
+  edge_data:

@@ -116,20 +116,23 @@ aws s3 cp $F "s3://shadowfit-prod-deploy-<계정ID>/tools/$F"
 
 ## 공개 주소·TLS
 
-인터넷에서 닿는 문은 `edge`(Caddy) 컨테이너의 80·443 하나다. 8080·8000 은 `127.0.0.1` 에만 게시되고 보안 그룹도 열지 않는다.
+인터넷에서 닿는 문은 `edge`(nginx, `edge/nginx`) 컨테이너의 80·443 하나다. 8080·8000 은 `127.0.0.1` 에만 게시되고 보안 그룹도 열지 않는다.
 
 | 주소 | 넘기는 곳 | 쓰는 쪽 |
 |---|---|---|
 | `https://api.<SITE_DOMAIN>` | `shadowfit-backend:8080` | 앱 `EXPO_PUBLIC_API_BASE_URL` |
-| `https://ai.<SITE_DOMAIN>/api/v1` | `ai-nginx:8000` (세션 고정 라우팅 유지, `/metrics` 는 404) | 앱 `EXPO_PUBLIC_AI_BASE_URL` |
+| `https://ai.<SITE_DOMAIN>/api/v1` | AI 워커 (`../nginx-ai/default.conf`, 세션 고정 라우팅 유지, `/metrics` 는 404) | 앱 `EXPO_PUBLIC_AI_BASE_URL` |
 | `https://admin.<SITE_DOMAIN>` | `admin-web:8090` | 관리자 웹 (`CORS_ALLOWED_ORIGINS` 에 이 주소) |
 | `https://<SITE_DOMAIN>/account/delete` | 정적 페이지 `infra/edge/site` + `/api/` 로 로그인·탈퇴 두 요청만 백엔드로 | **구글 플레이 «계정 삭제 요청 URL»**(Data safety 양식에 이 주소) |
 
 - **도메인을 사기 전**: `SITE_DOMAIN` 에 `terraform output sslip_domain` 값(예: `3-36-184-180.sslip.io`)을 넣는다.
   sslip.io 는 이름 안의 IP 를 돌려주는 공개 DNS 라, 도메인 없이도 Let's Encrypt 인증서가 나온다. 베타·시연용이다.
 - **도메인을 산 뒤**: DNS 에 루트(`@`)·`api`·`ai`·`admin` A 레코드(→ 고정 IP)를 걸고 `SITE_DOMAIN`·`CORS_ALLOWED_ORIGINS` 를 바꿔 재배포한다.
-- 인증서는 Caddy 가 받고 갱신한다. 저장 위치는 데이터 EBS(`/mnt/shadowfit/caddy`)라 인스턴스를 바꿔도 재발급하지 않는다.
-- 백엔드는 `FORWARD_HEADERS_STRATEGY=framework` 로 뜬다. Caddy 가 `X-Forwarded-For` 를 덮어쓰고 8080 을 밖에서 직접 칠 수 없다는
+- 인증서는 nginx 가 스스로 받고 갱신한다(이미지에 든 `ngx_http_acme_module`, 따로 도는 certbot 은 없다). 저장 위치는 데이터 EBS(`/mnt/shadowfit/acme`)라 인스턴스를 바꿔도 재발급하지 않는다.
+  배포 버킷 사본은 `caddy/nginx/` 다 — 호스트 권한이 `caddy/` 아래만 허용해서 그대로 쓴다. 새로 발급받는 동안(몇 초)은 https 가 실패한다.
+- 앞단 설정이 틀리면 API·AI·관리자 웹이 함께 멈춘다. 그래서 `deploy.sh` 가 컨테이너를 바꾸기 전에 `edge/nginx/start.sh check` 로 문법을 본다.
+- 시험: `sh infra/edge/admin-check/run.sh`(경로·차단, PR 마다), `sh infra/edge/cert-check/run.sh <결과 폴더>`(발급·갱신·재시작·배포 교체, 손으로 약 15분).
+- 백엔드는 `FORWARD_HEADERS_STRATEGY=framework` 로 뜬다. 앞단이 `X-Forwarded-For` 를 덮어쓰고 8080 을 밖에서 직접 칠 수 없다는
   두 전제 위에서만 안전하다 — 8080 을 다시 공개하면 이 값도 꺼야 한다(`AuthRateLimitFilter` 주석).
 
 ```powershell
@@ -153,13 +156,13 @@ aws ssm put-parameter --type String --name /shadowfit/prod/ADMIN_ALLOWED_IPS --v
 «남은 계정» 으로 남는다). 손으로 돌리려면 호스트에서 `python3 /opt/shadowfit/releases/<번들>/infra/host/smoke/smoke_user_flow.py`,
 밖에서는 `--spring https://api.<도메인> --ai https://ai.<도메인>`. 시험: `python infra/host/smoke/test_smoke_user_flow.py`.
 
-**설정 파일은 바뀔 때만 컨테이너를 다시 만든다(2026-12-17~)**: `mysql/my.cnf`·`nginx-ai/default.conf`·`infra/edge/Caddyfile`·`infra/edge/site` 는
+**설정 파일은 바뀔 때만 컨테이너를 다시 만든다(2026-12-17~)**: `mysql/my.cnf`·`nginx-ai/default.conf`·`infra/edge/nginx`·`infra/edge/site` 는
 릴리스 폴더가 아니라 `/opt/shadowfit/conf/<이름>/<내용 해시>/` 사본을 마운트한다(`infra/host/conf/pin-conf.sh`). 내용이 같으면 경로가 같아
-MySQL·ai-nginx·edge 가 배포를 지나도 그대로 떠 있고, 바뀐 것만 다시 만들어진다. 이전에는 경로가 릴리스마다 바뀌어 셋 다 매번 재생성됐다
+MySQL·edge 가 배포를 지나도 그대로 떠 있고, 바뀐 것만 다시 만들어진다. 이전에는 경로가 릴리스마다 바뀌어 셋 다 매번 재생성됐다
 (MySQL 버퍼풀·상태 카운터 초기화, edge 순간 끊김 — `docs/decisions/slow-query-log.md` §4). 사본은 이름마다 최근 5개를 남긴다.
 시험: `bash infra/host/conf/test-pin-conf.sh`. 고정 경로를 거치지 않은 마운트를 새로 넣으면 `scripts/ci/check_prod_compose.py` 16번이 PR 을 막는다.
 
-**이유 없이 다시 만들어지면 알린다(#1594)**: 배포 앞뒤로 MySQL·ai-nginx·edge 의 컨테이너 ID 를 비교한다(`infra/host/rollout/recreated.py`).
+**이유 없이 다시 만들어지면 알린다(#1594)**: 배포 앞뒤로 MySQL·edge 의 컨테이너 ID 를 비교한다(`infra/host/rollout/recreated.py`).
 ID 가 바뀌었는데 이미지·설정·마운트한 파일의 내용이 그대로면 배포 결과 알림에 «바꾸지 않았는데 다시 만들어진 컨테이너» 가 붙는다.
 배포는 실패로 보지 않는다(Claude 선택, 사용자 미확정). 시험: `python infra/host/rollout/test_recreated.py`.
 
@@ -272,8 +275,8 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 | `*-reference-unfinished` · `*-orphan-files` | 기준 영상 처리 실패·멈춤 · 행 없는 사진·영상 파일 | 새로 늘어남 |
 | `*-judgement-drift` | 최근 7일의 스쿼트 판정이 그 앞 28일과 크게 달라진 신호 수(하루 1회 계산, 같은 스크립트가 1분마다 올림) | 새로 늘어남 |
 | `*-http-5xx` | 백엔드가 돌려준 5xx 수 | 5분에 5건 이상 |
-| `*-ai-slow-requests` | AI 가 답하는 데 1초 넘게 걸린 좌표 요청 수. 앱이 AI 로 바로 보내는 요청이라 ai-nginx 로그에서 센다(같은 스크립트, 1분) | 1분에 5건 이상 2분 연속 |
-| `*-ai-rate-limited` | AI 앞단(ai-nginx)이 주소별 요청 제한으로 돌려보낸(429) 수(같은 스크립트, 1분) | 1분에 10건 이상 2분 연속 |
+| `*-ai-slow-requests` | AI 가 답하는 데 1초 넘게 걸린 좌표 요청 수. 앱이 AI 로 바로 보내는 요청이라 앞단(edge) 로그에서 센다(같은 스크립트, 1분) | 1분에 5건 이상 2분 연속 |
+| `*-ai-rate-limited` | 앞단(edge)이 주소별 요청 제한으로 돌려보낸(429) 수(같은 스크립트, 1분) | 1분에 10건 이상 2분 연속 |
 | `*-slow-response` | 1분에 5번 이상 불린 주소 중 평균 응답이 가장 긴 것(같은 스크립트, 1분) | 1초 초과 2분 연속 |
 | `*-ai-circuit-open` | 열렸거나 시험 중인 AI 서킷 수(같은 스크립트, 1분) | 1개 이상 2분 연속 |
 
@@ -289,7 +292,7 @@ aws cloudwatch set-alarm-state --alarm-name shadowfit-prod-outbox-failed-new --s
 - 비용: 헬스 체크 2개(HTTPS)·알람 10개·지표 5개로 월 몇 달러(2026-12-24 에 알람 8개·지표 12개가 더해졌다 — 무료 한도(각 10개)를 넘은 만큼 알람 개당 약 $0.1, 지표 개당 약 $0.3).
 
 **2026-12-05 실제 시험**
-- `*-ai-down`: `docker stop shadowfit-ai-nginx` → 약 4분 뒤 ALARM(🔴), 다시 시작 → 약 5분 뒤 OK(🟢). 두 번 다 Lambda 오류 없이 전달.
+- `*-ai-down`: `docker stop shadowfit-ai-nginx`(지금은 `shadowfit-edge` 에 합쳐졌다) → 약 4분 뒤 ALARM(🔴), 다시 시작 → 약 5분 뒤 OK(🟢). 두 번 다 Lambda 오류 없이 전달.
 - 백업: `systemctl start shadowfit-backup.service` → 덤프·S3 전송 성공 → `BackupSucceeded=1` 도착.
 - 디스크: `/=17%`, `/mnt/shadowfit=2%` 도착, 두 알람 OK.
 
@@ -357,8 +360,8 @@ cd infra/terraform && checkov -d . --config-file .checkov.yaml   # «Parsing err
 
 ## 아직 없는 것 (숨기지 않는다)
 
-- **진짜 도메인.** TLS 는 Caddy + sslip.io 로 붙었지만 도메인 구매(문서 39 D-1)는 사람이 할 일이다. 앱 스토어 빌드는 그 뒤에 주소를 굳힌다.
-- **앞단 rate limit.** 로그인 경로 IP 한도는 백엔드(`AuthRateLimitFilter`)에 있다. Caddy 에는 없다 — 표준 이미지에 그 모듈이 없어서다.
+- **진짜 도메인.** TLS 는 앞단 + sslip.io 로 붙었지만 도메인 구매(문서 39 D-1)는 사람이 할 일이다. 앱 스토어 빌드는 그 뒤에 주소를 굳힌다.
+- **앞단 rate limit.** 로그인 경로 IP 한도는 백엔드(`AuthRateLimitFilter`)에 있다. 앞단에는 AI 주소에만 걸려 있다(`nginx-ai/default.conf`).
 - **PITR·물리 백업(XtraBackup).** 위 논리 백업만 붙어 있다(복구 훈련은 2026-12-05 에 했다 — docs/21). binlog 보존과 물리 백업은 데이터가 커질 때.
 - **지표 수집·대시보드.** `obs` 프로파일(Prometheus·Grafana)을 이 호스트에 올리는 일. 알람은 위 표들이 전부다 — pending 적체 같은 앱 지표 알람은 아직 없다.
 - **HA.** 단일 노드다. DB 리플리카·수동 승격 훈련은 이 위에 얹는다.

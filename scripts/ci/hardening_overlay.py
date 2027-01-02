@@ -15,7 +15,8 @@ from pathlib import Path
 import check_prod_compose as prod
 
 KEYS = ("cap_drop", "cap_add", "security_opt", "read_only", "tmpfs")
-SERVICES = ("mysql", "shadowfit-backend", "shadowfit-ai", "ai-nginx")   # 전체 스택 시험이 띄우는 것
+# 전체 스택 시험이 띄우는 dev 서비스 → 설정을 뽑아 올 운영 서비스. 운영에서는 앞단(edge)이 ai-nginx 일까지 한다.
+SERVICES = {"mysql": "mysql", "shadowfit-backend": "shadowfit-backend", "shadowfit-ai": "shadowfit-ai", "ai-nginx": "edge"}
 
 
 def main():
@@ -29,13 +30,13 @@ def main():
         sys.exit(f"운영 compose 를 해석하지 못했다: {err.strip()[:300]}")
     cfg = json.loads(out)
     services = cfg["services"]
-    overlay = {s: {k: services[s][k] for k in KEYS if services[s].get(k)} for s in SERVICES}
+    overlay = {s: {k: services[src][k] for k in KEYS if services[src].get(k)} for s, src in SERVICES.items()}
     empty_services = [s for s, v in overlay.items() if not v.get("cap_drop")]
     if empty_services:
         sys.exit(f"권한 설정이 없다: {empty_services} — 덮을 것이 없으면 시험이 의미가 없다")
     # 네트워크는 이름과 internal 만 옮긴다. 그대로 덮으면 dev 의 네트워크가 «추가로» 남아 나뉘지 않으므로 서비스 쪽은 통째로 바꾼다.
     for name, body in overlay.items():
-        body["networks"] = {n: None for n in services[name]["networks"]}
+        body["networks"] = {n: None for n in services[SERVICES[name]]["networks"]}
     networks = {n: {"internal": bool(v.get("internal"))} for n, v in cfg["networks"].items()}
     text = json.dumps({"services": overlay}, indent=2).replace('"networks": {', '"networks": !override {')
     print(text[:text.rindex("}")].rstrip() + ',\n  "networks": ' + json.dumps(networks) + "\n}")

@@ -4,7 +4,7 @@ import axios from 'axios';
 import { maintenancePhase, parseMaintenance, type Maintenance, type MaintenancePhase } from '@/utils/serviceStatus';
 
 /**
- * 점검 안내를 받아 온다 (#1470). 백엔드가 아니라 앞단(Caddy)이 주는 파일이라 백엔드가 꺼져 있어도 읽힌다.
+ * 점검 안내를 받아 온다 (#1470). 백엔드가 아니라 앞단(nginx)이 주는 파일이라 백엔드가 꺼져 있어도 읽힌다.
  *
  * 앱을 켤 때, 다시 앞으로 올 때, 요청이 서버 문제로 실패했을 때 확인한다. 안내가 있는 동안에는 1분마다 다시 본다.
  * 점검이 끝난 것을 알게 되는 때를 앱마다 0~20초 흩어, 모든 앱이 한꺼번에 다시 불러오지 않게 한다.

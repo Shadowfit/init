@@ -15,7 +15,7 @@ docker run -d --name "$N-ai" --network "$N" --network-alias shadowfit-ai -v "$HE
 docker run -d --name "$N" --network "$N" -v "$CONF:/etc/nginx/conf.d/default.conf:ro" "$IMAGE" >/dev/null
 for _ in $(seq 1 20); do docker exec "$N" curl -s -o /dev/null http://127.0.0.1:8000/ready && break; sleep 0.5; done
 
-# 앞단(Caddy)이 붙이는 X-Forwarded-For 를 흉내 낸다. 203.0.113.0/24 는 문서용 공인 대역이고, 시험마다 다른 주소를 쓴다.
+# 출발지를 X-Forwarded-For 로 바꿔 가며 본다(default.conf 의 real_ip). 203.0.113.0/24 는 문서용 공인 대역이고, 시험마다 다른 주소를 쓴다.
 # phones 주소 사람수 경로 한사람의요청수 → «200 개수 429 개수». 한 사람은 앱처럼 초당 3번, 한 번에 하나씩 보낸다.
 phones() {
   docker exec "$N" sh -c '

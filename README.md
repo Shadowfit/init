@@ -123,7 +123,7 @@ flowchart TB
 ## 배포와 운영
 
 - **배포**: `main`에 병합하면 GitHub Actions가 테스트와 이미지 빌드를 거칩니다. 저장소 변수 `DEPLOY_ENABLED`를 켜 두면 AWS EC2에 배포합니다. 배포 후 상태 확인에 실패하면 이전 버전으로 되돌립니다.
-- **인프라**: EC2 1대와 네트워크, 권한, 알람을 Terraform으로 관리합니다. HTTPS는 Caddy가 처리하고, SSH 포트는 열지 않습니다.
+- **인프라**: EC2 1대와 네트워크, 권한, 알람을 Terraform으로 관리합니다. HTTPS는 nginx가 처리하고, SSH 포트는 열지 않습니다.
 - **백업**: 매일 덤프를 만들고 5분마다 binlog를 S3로 보냅니다. 서버를 잃은 상황을 가정한 복구 훈련에서는 6분 16초가 걸렸습니다. 당시 DB는 거의 비어 있었습니다([백업·복구](./docs/21-backup-and-restore.md)).
 - **모니터링**: Prometheus와 Grafana로 세션, outbox, AI 워커 상태를 확인합니다. 서비스 중단, 디스크 부족, 백업 누락은 알람으로 받습니다([`monitoring/`](./monitoring/README.md)).
 - **Kubernetes 실습**: 같은 서비스를 로컬 클러스터에 올려 백엔드 2대 구성, 중앙 로그, 분산 추적을 실험했습니다. 운영 환경에는 쓰지 않습니다([`infra/k8s-lab/`](./infra/k8s-lab/README.md)).
@@ -149,7 +149,7 @@ flowchart TB
 | 백엔드 | Java 21 · Spring Boot 4.2 · MySQL 8.4 · Flyway · gRPC · Micrometer |
 | AI 서버 | Python · FastAPI · DTW(dtaidistance) · MediaPipe(기준 영상 분석) · gRPC |
 | 관리자 웹 | React · Vite · TypeScript |
-| 인프라 | AWS EC2 · Terraform · Docker Compose · nginx · Caddy · GitHub Actions · Prometheus · Grafana |
+| 인프라 | AWS EC2 · Terraform · Docker Compose · nginx · GitHub Actions · Prometheus · Grafana |
 
 ---
 

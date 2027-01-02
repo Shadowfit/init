@@ -118,7 +118,7 @@ resource "aws_ebs_volume" "data" {
   type              = "gp3"
   encrypted         = true
   # 호스트를 내렸다 다시 올릴 때 지우기 직전 스냅숏에서 되살린다(2026-12-17 복원). 부트스트랩은 빈 볼륨일 때만
-  # 포맷하므로(user_data.sh.tftpl blkid) 스냅숏의 MySQL·Caddy 데이터가 그대로 쓰인다.
+  # 포맷하므로(user_data.sh.tftpl blkid) 스냅숏의 MySQL·인증서 데이터가 그대로 쓰인다.
   snapshot_id = var.data_snapshot_id
 
   tags = { Name = "${var.name}-data" }

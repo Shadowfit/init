@@ -386,10 +386,10 @@ updates:
         versions: ["23.x", "25.x", "27.x", "29.x"]
 
   # ══════════════════════════════════════════════════════════════════════════
-  # compose 이미지 (mysql · nginx · caddy — §4-5)
+  # compose 이미지 (mysql · nginx — §4-5)
   # ══════════════════════════════════════════════════════════════════════════
   #
-  # 위 «docker» 항목은 Dockerfile 의 FROM 만 본다. 운영에 뜨는 MySQL·ai-nginx·앞단 Caddy 는 compose 의 image: 라서
+  # 위 «docker» 항목은 Dockerfile 의 FROM 만 본다. 운영에 뜨는 MySQL·앞단 nginx 는 compose 의 image: 라서
   # 여기가 없으면 업데이트 알림이 전혀 오지 않는다. compose 는 정확한 버전 + 다이제스트로 고정돼 있고
   # (scripts/ci/check_prod_compose.py 9번이 지킨다), 이 PR 이 둘을 같이 올린다.
   #

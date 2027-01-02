@@ -2,7 +2,7 @@
 #
 # compose 는 컨테이너를 «멈추고 → 새로 만들고 → 기동을 기다리는» 순서로 바꿔서, 그동안(기동 1분 안팎) API 가 죽는다.
 # 그래서 바꾸기 전에 새 이미지로 여벌(shadowfit-backend-surge)을 하나 더 띄운다. 여벌은 compose 네트워크에서
-# shadowfit-backend 라는 이름을 같이 쓰므로, 본체가 멈춰 있는 동안 edge·admin-web(Caddy)·AI(gRPC)의 새 연결이 여벌로 간다.
+# shadowfit-backend 라는 이름을 같이 쓰므로, 본체가 멈춰 있는 동안 edge(nginx)·admin-web(Caddy)·AI(gRPC)의 새 연결이 여벌로 간다.
 #   여벌 기동 → healthy → 본체 교체 → healthy → 여벌 종료(요청 마무리 후)
 #
 # 여벌을 못 띄우는 조건이면 예전처럼 바로 바꾼다(짧게 끊긴다). 조건은 backend_surge_reason 에 모여 있다.

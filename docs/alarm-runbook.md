@@ -183,7 +183,7 @@ docker run --rm --network none --cap-drop ALL --user 10001:10001 --memory 700m -
 
 운동 중인 앱이 AI로 바로 보내는 요청에 AI가 1초 넘게 걸려 답하고 있습니다. 1분에 5건 이상, 2분째입니다. 회원에게는 횟수와 음성이 늦게 나옵니다. 휴대폰 통신이 느린 것은 세지 않습니다.
 
-1. `docker logs --since 5m shadowfit-ai-nginx | grep pose/frames`에서 `urt`(AI가 답한 시간)와 `worker`를 봅니다.
+1. `docker logs --since 5m shadowfit-edge | grep pose/frames`에서 `urt`(AI가 답한 시간)와 `worker`를 봅니다.
 2. 한 워커만 느리면 그 워커가 막힌 것입니다. `docker logs --since 5m shadowfit-ai`를 봅니다.
 3. 모든 워커가 느리면 `docker stats --no-stream`과 `free -m`으로 CPU와 메모리를 봅니다. 기준 영상을 처리하는 중이면 함께 느려질 수 있습니다.
 4. 방금 배포했으면 롤백을 먼저 생각합니다.
@@ -193,8 +193,8 @@ docker run --rm --network none --cap-drop ALL --user 10001:10001 --memory 700m -
 
 AI 앞단이 한 주소에서 온 요청을 너무 많다고 보고 돌려보내고 있습니다(429). 1분에 10건 이상, 2분째입니다. 정상이면 0건입니다. 막힌 쪽이 회원이면 운동 횟수가 빠집니다.
 
-1. `docker logs --since 5m shadowfit-ai-nginx 2>&1 | grep limiting | grep -o 'client: [^,]*' | sort | uniq -c | sort -rn | head`로 어느 주소인지 봅니다.
-2. `docker logs --since 5m shadowfit-ai-nginx 2>&1 | grep limiting | grep -F 'client: <주소>,' | grep -o 'request: "[^"]*"' | sort | uniq -c | sort -rn | head`로 그 주소가 무엇을 요청했는지 봅니다. `POST /api/v1/pose/frames`가 대부분이고 주소가 한두 개면, 같은 와이파이나 통신사 주소를 쓰는 회원이 많은 것일 수 있습니다. `AiActiveSessions` 지표로 운동 중인 사람 수를 함께 봅니다.
+1. `docker logs --since 5m shadowfit-edge 2>&1 | grep limiting | grep -o 'client: [^,]*' | sort | uniq -c | sort -rn | head`로 어느 주소인지 봅니다.
+2. `docker logs --since 5m shadowfit-edge 2>&1 | grep limiting | grep -F 'client: <주소>,' | grep -o 'request: "[^"]*"' | sort | uniq -c | sort -rn | head`로 그 주소가 무엇을 요청했는지 봅니다. `POST /api/v1/pose/frames`가 대부분이고 주소가 한두 개면, 같은 와이파이나 통신사 주소를 쓰는 회원이 많은 것일 수 있습니다. `AiActiveSessions` 지표로 운동 중인 사람 수를 함께 봅니다.
 3. 회원이 맞으면 `nginx-ai/default.conf`의 `rate`·`burst`·`limit_conn`을 올립니다. 지금 값은 한 주소에 40명 기준입니다. 서버가 그만큼 버티는지도 `cpu-high`와 `ai-slow-requests`로 확인합니다.
 4. 다른 경로를 두드리거나 운동 중인 사람이 거의 없으면 공격일 수 있습니다. 제한이 막고 있으므로 급하지 않습니다. 계속되면 서브넷의 네트워크 ACL에 그 주소의 DENY 규칙을 넣습니다. 번호가 작은 규칙부터 적용되므로 기존 허용 규칙보다 작은 번호로 넣어야 합니다. 보안 그룹에는 거부 규칙이 없어 주소 하나만 막을 수 없습니다.
 
