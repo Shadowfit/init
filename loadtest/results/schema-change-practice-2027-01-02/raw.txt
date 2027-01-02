@@ -1,0 +1,195 @@
+## 164958217485 practice (3) completed success
+## 무대: pose_data 2000000행, 1984MiB
+## 1. 백업
+- 덤프 25초, 21MiB
+## 2. 배포에 싣는 변경 (§3-1)
+- INSTANT 로 못 하는 변경을 INSTANT 로 적음: 기동 실패, 스키마 그대로, 이유 ALGORITHM=INSTANT is not supported. Reason: Need to rebuild the table to change column type. Try ALGORITHM=COPY/INPLACE., 기록 [['0', '128']]
+- 직전 버전으로 되돌림: 떴다
+- 고친 판을 실패 기록을 둔 채 배포: 기동 실패
+- 실패 기록을 지우고 배포: 떴다, 마이그레이션 125ms, 열 생김
+- 열이 더해진 뒤 직전 버전: 떴다
+## 3. 배포 밖에서 먼저 하고 조건부로 싣는 변경 (§3-2)
+- 손으로 먼저: 6.0초. 그동안 쓰기 55건, 실패 0건, 가장 느린 것 75ms
+- 그다음 배포: 떴다, 마이그레이션 16ms (이미 있어 건너뜀)
+- 인덱스가 없는 환경: 떴다, 마이그레이션 5911ms, 인덱스 생김
+- 되돌림: 스키마가 처음과 같다
+## 4. 실행 중에 멈추기 (§4)
+- 클라이언트를 강제로 끊음: 0.5초 뒤 DDL 이 서버에서 계속 돈다, 4.1초 뒤 사라짐, 인덱스 생김
+- KILL QUERY: 0.1초 만에 멈춤, ERROR 1317 (70100) at line 1: Query execution was interrupted, 스키마 그대로. 그동안 쓰기 19건, 실패 0건, 가장 느린 것 79ms
+## 5. pt-osc 로 타입 변경 (§0·§4)
+- --dry-run: 통과
+- 복사하다 도구를 강제로 죽임: 남은 것 {'트리거': ['pt_osc_shadowfit_pose_data_del', 'pt_osc_shadowfit_pose_data_upd', 'pt_osc_shadowfit_pose_data_ins'], '표': ['_pose_data_new']}. 그동안 쓰기 43건, 실패 0건, 가장 느린 것 104ms
+- ❌ 새 표를 먼저 지우면: 그동안 쓰기 16건, 실패 0건, 가장 느린 것 64ms
+- 트리거까지 지우면: 그동안 쓰기 10건, 실패 0건, 가장 느린 것 74ms
+- ✅ 트리거를 먼저 지우면: 그동안 쓰기 18건, 실패 0건, 가장 느린 것 95ms, 남은 것 {'트리거': [], '표': []}, 스키마 그대로
+- 끝까지: 39초. 그동안 쓰기 372건, 실패 0건, 가장 느린 것 87ms. 타입 bigint, 남은 것 {'트리거': [], '표': ['_pose_data_old']}
+- 행 수: 새 표 2000533, 옛 표 2000531
+- 바꾼 뒤에 쓴 10건은 옛 표에 0건 들어감 → 옛 표로 되돌리면 잃는다
+- 거꾸로 한 번 더 돌려 되돌림: 40초. 그동안 쓰기 371건, 실패 0건, 가장 느린 것 251ms. 행 2000543 → 2000914(그동안 쓴 371건 포함), 스키마가 처음과 다르다: -CREATE TABLE `pose_data` (\n  `id` bigint NOT NULL AUTO_INCREMENT,\n  `session_id` bigint NOT NULL,\n  `rep_number` int NOT NULL DEFAULT '0',\n  `tim / +CREATE TABLE `pose_data` (\n  `id` bigint NOT NULL AUTO_INCREMENT,\n  `session_id` bigint NOT NULL,\n  `rep_number` int NOT NULL DEFAULT '0',\n  `tim
+## 6. 값을 망가뜨린 변경을 백업으로 되살리기 (§4)
+- 복원 77초. 망가진 값 0건 남음, 백업 뒤에 쓴 914건 중 0건 남음, 스키마가 처음과 다르다: -CREATE TABLE `pose_data` (\n  `id` bigint NOT NULL AUTO_INCREMENT,\n  `session_id` bigint NOT NULL,\n  `rep_number` int NOT NULL DEFAULT '0',\n  `tim / +CREATE TABLE `pose_data` (\n  `id` bigint NOT NULL AUTO_INCREMENT,\n  `session_id` bigint NOT NULL,\n  `rep_number` int NOT NULL DEFAULT '0',\n  `tim
+- 복원한 DB 로 백엔드: 떴다
+끝까지 돌았다
+## 164958217710 practice (1) completed success
+## 무대: pose_data 2000000행, 1984MiB
+## 1. 백업
+- 덤프 25초, 21MiB
+## 2. 배포에 싣는 변경 (§3-1)
+- INSTANT 로 못 하는 변경을 INSTANT 로 적음: 기동 실패, 스키마 그대로, 이유 ALGORITHM=INSTANT is not supported. Reason: Need to rebuild the table to change column type. Try ALGORITHM=COPY/INPLACE., 기록 [['0', '121']]
+- 직전 버전으로 되돌림: 떴다
+- 고친 판을 실패 기록을 둔 채 배포: 기동 실패
+- 실패 기록을 지우고 배포: 떴다, 마이그레이션 125ms, 열 생김
+- 열이 더해진 뒤 직전 버전: 떴다
+## 3. 배포 밖에서 먼저 하고 조건부로 싣는 변경 (§3-2)
+- 손으로 먼저: 6.0초. 그동안 쓰기 53건, 실패 0건, 가장 느린 것 75ms
+- 그다음 배포: 떴다, 마이그레이션 12ms (이미 있어 건너뜀)
+- 인덱스가 없는 환경: 떴다, 마이그레이션 5884ms, 인덱스 생김
+- 되돌림: 스키마가 처음과 같다
+## 4. 실행 중에 멈추기 (§4)
+- 클라이언트를 강제로 끊음: 0.5초 뒤 DDL 이 서버에서 계속 돈다, 4.3초 뒤 사라짐, 인덱스 생김
+- KILL QUERY: 0.1초 만에 멈춤, ERROR 1317 (70100) at line 1: Query execution was interrupted, 스키마 그대로. 그동안 쓰기 19건, 실패 0건, 가장 느린 것 82ms
+## 5. pt-osc 로 타입 변경 (§0·§4)
+- --dry-run: 통과
+- 복사하다 도구를 강제로 죽임: 남은 것 {'트리거': ['pt_osc_shadowfit_pose_data_del', 'pt_osc_shadowfit_pose_data_upd', 'pt_osc_shadowfit_pose_data_ins'], '표': ['_pose_data_new']}. 그동안 쓰기 43건, 실패 0건, 가장 느린 것 96ms
+- ❌ 새 표를 먼저 지우면: 그동안 쓰기 16건, 실패 0건, 가장 느린 것 63ms
+- 트리거까지 지우면: 그동안 쓰기 10건, 실패 0건, 가장 느린 것 65ms
+- ✅ 트리거를 먼저 지우면: 그동안 쓰기 18건, 실패 0건, 가장 느린 것 90ms, 남은 것 {'트리거': [], '표': []}, 스키마 그대로
+- 끝까지: 40초. 그동안 쓰기 372건, 실패 0건, 가장 느린 것 76ms. 타입 bigint, 남은 것 {'트리거': [], '표': ['_pose_data_old']}
+- 행 수: 새 표 2000531, 옛 표 2000529
+- 바꾼 뒤에 쓴 10건은 옛 표에 0건 들어감 → 옛 표로 되돌리면 잃는다
+- 거꾸로 한 번 더 돌려 되돌림: 40초. 그동안 쓰기 379건, 실패 0건, 가장 느린 것 85ms. 행 2000541 → 2000920(그동안 쓴 379건 포함), 스키마가 처음과 다르다: -CREATE TABLE `pose_data` (\n  `id` bigint NOT NULL AUTO_INCREMENT,\n  `session_id` bigint NOT NULL,\n  `rep_number` int NOT NULL DEFAULT '0',\n  `tim / +CREATE TABLE `pose_data` (\n  `id` bigint NOT NULL AUTO_INCREMENT,\n  `session_id` bigint NOT NULL,\n  `rep_number` int NOT NULL DEFAULT '0',\n  `tim
+## 6. 값을 망가뜨린 변경을 백업으로 되살리기 (§4)
+- 복원 79초. 망가진 값 0건 남음, 백업 뒤에 쓴 920건 중 0건 남음, 스키마가 처음과 다르다: -CREATE TABLE `pose_data` (\n  `id` bigint NOT NULL AUTO_INCREMENT,\n  `session_id` bigint NOT NULL,\n  `rep_number` int NOT NULL DEFAULT '0',\n  `tim / +CREATE TABLE `pose_data` (\n  `id` bigint NOT NULL AUTO_INCREMENT,\n  `session_id` bigint NOT NULL,\n  `rep_number` int NOT NULL DEFAULT '0',\n  `tim
+- 복원한 DB 로 백엔드: 떴다
+끝까지 돌았다
+## 164958217749 practice (2) completed success
+## 무대: pose_data 2000000행, 1984MiB
+## 1. 백업
+- 덤프 13초, 21MiB
+## 2. 배포에 싣는 변경 (§3-1)
+- INSTANT 로 못 하는 변경을 INSTANT 로 적음: 기동 실패, 스키마 그대로, 이유 ALGORITHM=INSTANT is not supported. Reason: Need to rebuild the table to change column type. Try ALGORITHM=COPY/INPLACE., 기록 [['0', '84']]
+- 직전 버전으로 되돌림: 떴다
+- 고친 판을 실패 기록을 둔 채 배포: 기동 실패
+- 실패 기록을 지우고 배포: 떴다, 마이그레이션 74ms, 열 생김
+- 열이 더해진 뒤 직전 버전: 떴다
+## 3. 배포 밖에서 먼저 하고 조건부로 싣는 변경 (§3-2)
+- 손으로 먼저: 2.0초. 그동안 쓰기 20건, 실패 0건, 가장 느린 것 50ms
+- 그다음 배포: 떴다, 마이그레이션 9ms (이미 있어 건너뜀)
+- 인덱스가 없는 환경: 떴다, 마이그레이션 2044ms, 인덱스 생김
+- 되돌림: 스키마가 처음과 같다
+## 4. 실행 중에 멈추기 (§4)
+- 클라이언트를 강제로 끊음: 0.5초 뒤 DDL 이 서버에서 계속 돈다, 0.9초 뒤 사라짐, 인덱스 생김
+- KILL QUERY: 0.1초 만에 멈춤, ERROR 1317 (70100) at line 1: Query execution was interrupted, 스키마 그대로. 그동안 쓰기 12건, 실패 0건, 가장 느린 것 51ms
+## 5. pt-osc 로 타입 변경 (§0·§4)
+- --dry-run: 통과
+- 복사하다 도구를 강제로 죽임: 남은 것 {'트리거': ['pt_osc_shadowfit_pose_data_del', 'pt_osc_shadowfit_pose_data_upd', 'pt_osc_shadowfit_pose_data_ins'], '표': ['_pose_data_new']}. 그동안 쓰기 38건, 실패 0건, 가장 느린 것 159ms
+- ❌ 새 표를 먼저 지우면: 그동안 쓰기 16건, 실패 0건, 가장 느린 것 46ms
+- 트리거까지 지우면: 그동안 쓰기 10건, 실패 0건, 가장 느린 것 42ms
+- ✅ 트리거를 먼저 지우면: 그동안 쓰기 17건, 실패 0건, 가장 느린 것 43ms, 남은 것 {'트리거': [], '표': []}, 스키마 그대로
+- 끝까지: 46초. 그동안 쓰기 367건, 실패 0건, 가장 느린 것 168ms. 타입 bigint, 남은 것 {'트리거': [], '표': ['_pose_data_old']}
+- 행 수: 새 표 2000480, 옛 표 2000479
+- 바꾼 뒤에 쓴 10건은 옛 표에 0건 들어감 → 옛 표로 되돌리면 잃는다
+- 거꾸로 한 번 더 돌려 되돌림: 46초. 그동안 쓰기 362건, 실패 0건, 가장 느린 것 720ms. 행 2000490 → 2000852(그동안 쓴 362건 포함), 스키마가 처음과 다르다: -CREATE TABLE `pose_data` (\n  `id` bigint NOT NULL AUTO_INCREMENT,\n  `session_id` bigint NOT NULL,\n  `rep_number` int NOT NULL DEFAULT '0',\n  `tim / +CREATE TABLE `pose_data` (\n  `id` bigint NOT NULL AUTO_INCREMENT,\n  `session_id` bigint NOT NULL,\n  `rep_number` int NOT NULL DEFAULT '0',\n  `tim
+## 6. 값을 망가뜨린 변경을 백업으로 되살리기 (§4)
+- 복원 52초. 망가진 값 0건 남음, 백업 뒤에 쓴 852건 중 0건 남음, 스키마가 처음과 다르다: -CREATE TABLE `pose_data` (\n  `id` bigint NOT NULL AUTO_INCREMENT,\n  `session_id` bigint NOT NULL,\n  `rep_number` int NOT NULL DEFAULT '0',\n  `tim / +CREATE TABLE `pose_data` (\n  `id` bigint NOT NULL AUTO_INCREMENT,\n  `session_id` bigint NOT NULL,\n  `rep_number` int NOT NULL DEFAULT '0',\n  `tim
+- 복원한 DB 로 백엔드: 떴다
+끝까지 돌았다
+## 164961051692 practice (2) completed success
+- 복원 64초. 망가진 값 0건 남음, 백업 뒤에 쓴 946건 중 0건 남음, 스키마가 처음과 다르다: -  `feedback_message` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL, / +  `feedback_message` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL, / -  `lead_leg` varchar(5) COLLATE utf8mb4_unicode_ci DEFAULT NULL, / +  `lead_leg` varchar(5) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+- 복원한 DB 로 백엔드: 떴다
+끝까지 돌았다
+## 무대: pose_data 2000000행, 1984MiB
+## 1. 백업
+- 덤프 14초, 21MiB
+## 2. 배포에 싣는 변경 (§3-1)
+- INSTANT 로 못 하는 변경을 INSTANT 로 적음: 기동 실패, 스키마 그대로, 이유 ALGORITHM=INSTANT is not supported. Reason: Need to rebuild the table to change column type. Try ALGORITHM=COPY/INPLACE., 기록 [['0', '79']]
+- 직전 버전으로 되돌림: 떴다
+- 고친 판을 실패 기록을 둔 채 배포: 기동 실패
+- 실패 기록을 지우고 배포: 떴다, 마이그레이션 115ms, 열 생김
+- 열이 더해진 뒤 직전 버전: 떴다
+## 3. 배포 밖에서 먼저 하고 조건부로 싣는 변경 (§3-2)
+- 손으로 먼저: 5.1초. 그동안 쓰기 46건, 실패 0건, 가장 느린 것 112ms
+- 그다음 배포: 떴다, 마이그레이션 8ms (이미 있어 건너뜀)
+- 인덱스가 없는 환경: 떴다, 마이그레이션 4681ms, 인덱스 생김
+- 되돌림: 스키마가 처음과 같다
+## 4. 실행 중에 멈추기 (§4)
+- 클라이언트를 강제로 끊음: 0.5초 뒤 DDL 이 서버에서 계속 돈다, 3.1초 뒤 사라짐, 인덱스 생김
+- KILL QUERY: 0.1초 만에 멈춤, ERROR 1317 (70100) at line 1: Query execution was interrupted, 스키마 그대로. 그동안 쓰기 16건, 실패 0건, 가장 느린 것 49ms
+## 5. pt-osc 로 타입 변경 (§0·§4)
+- --dry-run: 통과
+- 복사하다 도구를 강제로 죽임: 남은 것 {'트리거': ['pt_osc_shadowfit_pose_data_del', 'pt_osc_shadowfit_pose_data_upd', 'pt_osc_shadowfit_pose_data_ins'], '표': ['_pose_data_new']}. 그동안 쓰기 39건, 실패 0건, 가장 느린 것 88ms
+- 트리거 본문: BEGIN DECLARE CONTINUE HANDLER FOR 1146 begin end; REPLACE INTO `shadowfit`.`_pose_data_new` (`id`, `session_id`, `rep_number`, `timestamp_sec`, `joint_coordinates`, `sync_rate`, `smoothed_knee_angle`, `feedback_message`, `created_at`, `lead_leg`, `torso_tilt_
+- ❌ 새 표를 먼저 지우면: 그동안 쓰기 15건, 실패 0건, 가장 느린 것 46ms
+- 트리거까지 지우면: 그동안 쓰기 10건, 실패 0건, 가장 느린 것 47ms
+- ✅ 트리거를 먼저 지우면: 그동안 쓰기 17건, 실패 0건, 가장 느린 것 105ms, 남은 것 {'트리거': [], '표': []}, 스키마 그대로
+- 끝까지: 50초. 그동안 쓰기 395건, 실패 0건, 가장 느린 것 217ms. 타입 bigint, 남은 것 {'트리거': [], '표': ['_pose_data_old']}
+- 행 수: 새 표 2000538, 옛 표 2000537
+- 바꾼 뒤에 쓴 10건은 옛 표에 0건 들어감 → 옛 표로 되돌리면 잃는다
+- 거꾸로 한 번 더 돌려 되돌림: 50초. 그동안 쓰기 398건, 실패 0건, 가장 느린 것 144ms. 행 2000548 → 2000946(그동안 쓴 398건 포함), 스키마가 처음과 다르다: -  `feedback_message` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL, / +  `feedback_message` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL, / -  `lead_leg` varchar(5) COLLATE utf8mb4_unicode_ci DEFAULT NULL, / +  `lead_leg` varchar(5) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+## 6. 값을 망가뜨린 변경을 백업으로 되살리기 (§4)
+## 164961052017 practice (3) completed success
+- 복원 88초. 망가진 값 0건 남음, 백업 뒤에 쓴 1143건 중 0건 남음, 스키마가 처음과 다르다: -  `feedback_message` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL, / +  `feedback_message` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL, / -  `lead_leg` varchar(5) COLLATE utf8mb4_unicode_ci DEFAULT NULL, / +  `lead_leg` varchar(5) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+- 복원한 DB 로 백엔드: 떴다
+끝까지 돌았다
+## 무대: pose_data 2000000행, 1984MiB
+## 1. 백업
+- 덤프 23초, 21MiB
+## 2. 배포에 싣는 변경 (§3-1)
+- INSTANT 로 못 하는 변경을 INSTANT 로 적음: 기동 실패, 스키마 그대로, 이유 ALGORITHM=INSTANT is not supported. Reason: Need to rebuild the table to change column type. Try ALGORITHM=COPY/INPLACE., 기록 [['0', '106']]
+- 직전 버전으로 되돌림: 떴다
+- 고친 판을 실패 기록을 둔 채 배포: 기동 실패
+- 실패 기록을 지우고 배포: 떴다, 마이그레이션 168ms, 열 생김
+- 열이 더해진 뒤 직전 버전: 떴다
+## 3. 배포 밖에서 먼저 하고 조건부로 싣는 변경 (§3-2)
+- 손으로 먼저: 6.0초. 그동안 쓰기 52건, 실패 0건, 가장 느린 것 322ms
+- 그다음 배포: 떴다, 마이그레이션 20ms (이미 있어 건너뜀)
+- 인덱스가 없는 환경: 떴다, 마이그레이션 5042ms, 인덱스 생김
+- 되돌림: 스키마가 처음과 같다
+## 4. 실행 중에 멈추기 (§4)
+- 클라이언트를 강제로 끊음: 0.5초 뒤 DDL 이 서버에서 계속 돈다, 4.1초 뒤 사라짐, 인덱스 생김
+- KILL QUERY: 0.2초 만에 멈춤, ERROR 1317 (70100) at line 1: Query execution was interrupted, 스키마 그대로. 그동안 쓰기 19건, 실패 0건, 가장 느린 것 69ms
+## 5. pt-osc 로 타입 변경 (§0·§4)
+- --dry-run: 통과
+- 복사하다 도구를 강제로 죽임: 남은 것 {'트리거': ['pt_osc_shadowfit_pose_data_del', 'pt_osc_shadowfit_pose_data_upd', 'pt_osc_shadowfit_pose_data_ins'], '표': ['_pose_data_new']}. 그동안 쓰기 42건, 실패 0건, 가장 느린 것 103ms
+- 트리거 본문: BEGIN DECLARE CONTINUE HANDLER FOR 1146 begin end; REPLACE INTO `shadowfit`.`_pose_data_new` (`id`, `session_id`, `rep_number`, `timestamp_sec`, `joint_coordinates`, `sync_rate`, `smoothed_knee_angle`, `feedback_message`, `created_at`, `lead_leg`, `torso_tilt_
+- ❌ 새 표를 먼저 지우면: 그동안 쓰기 15건, 실패 0건, 가장 느린 것 53ms
+- 트리거까지 지우면: 그동안 쓰기 10건, 실패 0건, 가장 느린 것 57ms
+- ✅ 트리거를 먼저 지우면: 그동안 쓰기 18건, 실패 0건, 가장 느린 것 54ms, 남은 것 {'트리거': [], '표': []}, 스키마 그대로
+- 끝까지: 59초. 그동안 쓰기 468건, 실패 0건, 가장 느린 것 219ms. 타입 bigint, 남은 것 {'트리거': [], '표': ['_pose_data_old']}
+- 행 수: 새 표 2000624, 옛 표 2000622
+- 바꾼 뒤에 쓴 10건은 옛 표에 0건 들어감 → 옛 표로 되돌리면 잃는다
+- 거꾸로 한 번 더 돌려 되돌림: 65초. 그동안 쓰기 509건, 실패 0건, 가장 느린 것 369ms. 행 2000634 → 2001143(그동안 쓴 509건 포함), 스키마가 처음과 다르다: -  `feedback_message` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL, / +  `feedback_message` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL, / -  `lead_leg` varchar(5) COLLATE utf8mb4_unicode_ci DEFAULT NULL, / +  `lead_leg` varchar(5) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+## 6. 값을 망가뜨린 변경을 백업으로 되살리기 (§4)
+## 164961052114 practice (1) completed success
+- 복원 53초. 망가진 값 0건 남음, 백업 뒤에 쓴 839건 중 0건 남음, 스키마가 처음과 다르다: -  `feedback_message` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL, / +  `feedback_message` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL, / -  `lead_leg` varchar(5) COLLATE utf8mb4_unicode_ci DEFAULT NULL, / +  `lead_leg` varchar(5) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+- 복원한 DB 로 백엔드: 떴다
+끝까지 돌았다
+## 무대: pose_data 2000000행, 1984MiB
+## 1. 백업
+- 덤프 13초, 21MiB
+## 2. 배포에 싣는 변경 (§3-1)
+- INSTANT 로 못 하는 변경을 INSTANT 로 적음: 기동 실패, 스키마 그대로, 이유 ALGORITHM=INSTANT is not supported. Reason: Need to rebuild the table to change column type. Try ALGORITHM=COPY/INPLACE., 기록 [['0', '103']]
+- 직전 버전으로 되돌림: 떴다
+- 고친 판을 실패 기록을 둔 채 배포: 기동 실패
+- 실패 기록을 지우고 배포: 떴다, 마이그레이션 75ms, 열 생김
+- 열이 더해진 뒤 직전 버전: 떴다
+## 3. 배포 밖에서 먼저 하고 조건부로 싣는 변경 (§3-2)
+- 손으로 먼저: 2.0초. 그동안 쓰기 20건, 실패 0건, 가장 느린 것 53ms
+- 그다음 배포: 떴다, 마이그레이션 6ms (이미 있어 건너뜀)
+- 인덱스가 없는 환경: 떴다, 마이그레이션 2104ms, 인덱스 생김
+- 되돌림: 스키마가 처음과 같다
+## 4. 실행 중에 멈추기 (§4)
+- 클라이언트를 강제로 끊음: 0.5초 뒤 DDL 이 서버에서 계속 돈다, 0.7초 뒤 사라짐, 인덱스 생김
+- KILL QUERY: 0.1초 만에 멈춤, ERROR 1317 (70100) at line 1: Query execution was interrupted, 스키마 그대로. 그동안 쓰기 12건, 실패 0건, 가장 느린 것 55ms
+## 5. pt-osc 로 타입 변경 (§0·§4)
+- --dry-run: 통과
+- 복사하다 도구를 강제로 죽임: 남은 것 {'트리거': ['pt_osc_shadowfit_pose_data_del', 'pt_osc_shadowfit_pose_data_upd', 'pt_osc_shadowfit_pose_data_ins'], '표': ['_pose_data_new']}. 그동안 쓰기 40건, 실패 0건, 가장 느린 것 150ms
+- 트리거 본문: BEGIN DECLARE CONTINUE HANDLER FOR 1146 begin end; REPLACE INTO `shadowfit`.`_pose_data_new` (`id`, `session_id`, `rep_number`, `timestamp_sec`, `joint_coordinates`, `sync_rate`, `smoothed_knee_angle`, `feedback_message`, `created_at`, `lead_leg`, `torso_tilt_
+- ❌ 새 표를 먼저 지우면: 그동안 쓰기 16건, 실패 0건, 가장 느린 것 46ms
+- 트리거까지 지우면: 그동안 쓰기 10건, 실패 0건, 가장 느린 것 48ms
+- ✅ 트리거를 먼저 지우면: 그동안 쓰기 17건, 실패 0건, 가장 느린 것 72ms, 남은 것 {'트리거': [], '표': []}, 스키마 그대로
+- 끝까지: 46초. 그동안 쓰기 354건, 실패 0건, 가장 느린 것 622ms. 타입 bigint, 남은 것 {'트리거': [], '표': ['_pose_data_old']}
+- 행 수: 새 표 2000469, 옛 표 2000468
+- 바꾼 뒤에 쓴 10건은 옛 표에 0건 들어감 → 옛 표로 되돌리면 잃는다
+- 거꾸로 한 번 더 돌려 되돌림: 46초. 그동안 쓰기 360건, 실패 0건, 가장 느린 것 414ms. 행 2000479 → 2000839(그동안 쓴 360건 포함), 스키마가 처음과 다르다: -  `feedback_message` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL, / +  `feedback_message` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL, / -  `lead_leg` varchar(5) COLLATE utf8mb4_unicode_ci DEFAULT NULL, / +  `lead_leg` varchar(5) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+## 6. 값을 망가뜨린 변경을 백업으로 되살리기 (§4)
