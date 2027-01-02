@@ -1,3 +1,5 @@
 # 진짜 비밀이 아닌 것으로 확인한 건만 한 줄씩 적는다. 형식: 커밋:파일:규칙:줄
 # 시험용 가짜 암호화 키. Base64 를 풀면 «test-only-health-key-not-secret!» 라는 문장이다(2027-01-02 사용자 승인, #1758)
 aed943322829ee49a6d6f3edd1f3475843e092dc:backend/src/test/resources/application.yml:generic-api-key:61
+# 루틴을 폰에 저장할 때 쓰는 AsyncStorage 키 이름. 비밀값이 아니다(2027-01-03 사용자 승인, #1805)
+57fb2f02dd8ec6c0b62376180f475313d729390e:frontend/stores/routineStore.ts:generic-api-key:6
