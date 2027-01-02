@@ -172,6 +172,9 @@ jobs:
       # AWS 가 «호출이 너무 많음» 을 줄 때 백업·배포·알림(#1521) — 가짜 aws 로, CLI 재시도는 가짜 로컬 서버로 센다.
       - name: AWS 호출 제한 응답
         run: bash infra/host/test-aws-throttle.sh
+      # 새 서버 첫 부팅 — S3 사본이 없거나 깨졌을 때 GitHub 에서 받는지, 둘 다 안 되면 멈추는지(#1488).
+      - name: 첫 부팅의 Docker Compose 받기
+        run: bash infra/terraform/tests/test-compose-install.sh
       - name: AWS 한도 점검 스크립트
         run: python scripts/aws/test_quota_report.py -v
       # MySQL 느린 쿼리 기록 회전(하루 1번, 3일 보관) — 임시 폴더와 가짜 docker 로 돈다.

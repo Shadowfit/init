@@ -1,0 +1,194 @@
+diff --git a/ai-server/Dockerfile b/ai-server/Dockerfile
+index 27f46e90..01e3174f 100644
+--- a/ai-server/Dockerfile
++++ b/ai-server/Dockerfile
+@@ -10,12 +10,12 @@ COPY ai-server/requirements.txt .
+ #   sentencepiece·sounddevice(와 그 하위 cffi·pycparser): mediapipe 의 글·소리 기능만 쓴다.
+ # 우리가 적었지만 서버가 실행 중에 안 쓰는 것도 뺀다.
+ #   python-multipart: 파일·폼을 받는 API 가 없다.
+-#   watchfiles·websockets: uvicorn[standard] 가 가져온다. --reload 와 웹소켓을 쓰지 않는다.
++#   watchfiles: uvicorn[standard] 가 가져온다. --reload 를 쓰지 않는다. (websockets 는 시험판에서만 남긴다)
+ #   grpcio·grpcio-tools(와 setuptools): 아래에서 코드를 만들 때만 쓴다. 그래서 /install 밖에 따로 깐다.
+ # 고정 목록(requirements.txt)은 그대로 두고 설치할 때만 거른다. 목록에 모든 하위 의존성이 적혀 있어 --no-deps 로 빠지는 것은 없다.
+ # 뺄 이름이 목록에서 사라지면(mediapipe 를 올리는 날) awk 가 실패해 빌드가 멈춘다.
+ RUN awk -v drop="jax jaxlib ml-dtypes opt-einsum scipy opencv-contrib-python \
+-      sentencepiece sounddevice cffi pycparser python-multipart watchfiles websockets \
++      sentencepiece sounddevice cffi pycparser python-multipart watchfiles \
+       grpcio grpcio-tools setuptools" \
+       'BEGIN { n = split(drop, a, " "); for (i = 1; i <= n; i++) d[a[i]] = 1 } \
+        /^[A-Za-z0-9]/ { split($0, p, "=="); skip = (p[1] in d); if (skip) hit++ } \
+diff --git a/ai-server/app/api/endpoints/pose_stream.py b/ai-server/app/api/endpoints/pose_stream.py
+new file mode 100644
+index 00000000..f3583c2a
+--- /dev/null
++++ b/ai-server/app/api/endpoints/pose_stream.py
+@@ -0,0 +1,33 @@
++"""시험판 — `POST /pose/frames` 를 WebSocket 으로 (전송 방식 비교 측정용, 2027-01-01). 운영에 넣는 코드가 아니다.
++
++메시지 하나 = HTTP 요청 본문 하나. 처리는 HTTP 핸들러를 같은 스레드풀에서 그대로 부른다 — 두 팔의 차이를 전송만으로 좁히려는 것이다.
++빠진 것: 재연결, 연결 단위 인증(메시지마다 하는 nonce 대조뿐이다), 요청 제한, 지표.
++"""
++from fastapi import APIRouter, WebSocket, WebSocketDisconnect
++from pydantic import ValidationError
++from starlette.concurrency import run_in_threadpool
++
++from app.api.endpoints.pose_frames import detect_pose_frames
++from app.models.pose import FRAMES_BODY_LIMIT_BYTES, PoseFramesRequest
++
++router = APIRouter(prefix="/pose", tags=["포즈 감지"])
++
++
++@router.websocket("/stream")
++async def pose_stream(ws: WebSocket) -> None:
++    await ws.accept()
++    try:
++        while True:
++            text = await ws.receive_text()
++            if len(text) > FRAMES_BODY_LIMIT_BYTES:
++                await ws.close(code=1009)
++                return
++            try:
++                req = PoseFramesRequest.model_validate_json(text)
++            except ValidationError:
++                await ws.close(code=1003)
++                return
++            result = await run_in_threadpool(detect_pose_frames, req, ws)
++            await ws.send_text(result.model_dump_json())
++    except WebSocketDisconnect:
++        pass
+diff --git a/ai-server/app/api/endpoints/pose_stream_full.py b/ai-server/app/api/endpoints/pose_stream_full.py
+new file mode 100644
+index 00000000..c0a1df63
+--- /dev/null
++++ b/ai-server/app/api/endpoints/pose_stream_full.py
+@@ -0,0 +1,79 @@
++"""시험판 — `pose_stream` 에 운영에 필요한 검사·지표를 붙인 판 (절감폭 측정용, 2027-01-01). 운영에 넣는 코드가 아니다.
++
++HTTP 가 요청마다 하는 일에 맞춰 붙인다: 상관 ID, 남용 방어(연결당 메시지 상한·첫 메시지 대기·거절 시 닫기), 지표, 느린 메시지 로그.
++값은 새로 정하지 않고 있는 것에서 가져왔다 — 대기는 앱의 요청 시간 초과(8초), 메시지 상한은 세션당 장수 상한과 같은 창·같은 수
++(메시지에는 장이 하나 이상 있다). 채택한 값이 아니다. 재연결은 앱의 일이라 여기 없다.
++"""
++import asyncio
++import logging
++import time
++
++from fastapi import APIRouter, WebSocket, WebSocketDisconnect
++from prometheus_client import Counter, Gauge, Histogram
++from pydantic import ValidationError
++from starlette.concurrency import run_in_threadpool
++
++from app.api.endpoints.pose_frames import DEVICE_RATE_MAX_FRAMES, DEVICE_RATE_WINDOW_SEC, detect_pose_frames
++from app.grpc.correlation import _correlation_id, new_correlation_id
++from app.models.pose import FRAMES_BODY_LIMIT_BYTES, PoseFramesRequest, PoseSkipReason
++
++logger = logging.getLogger(__name__)
++router = APIRouter(prefix="/pose", tags=["포즈 감지"])
++
++FIRST_MESSAGE_TIMEOUT_SEC = 8.0
++SLOW_MESSAGE_SEC = 1.0
++
++open_connections = Gauge("shadowfit_ai_ws_open_connections", "열린 좌표 WebSocket 연결 수")
++message_seconds = Histogram("shadowfit_ai_ws_message_seconds", "좌표 메시지를 받아 답을 보내기까지(초)")
++slow_messages = Counter("shadowfit_ai_ws_slow_messages", "답하는 데 1초 넘게 걸린 좌표 메시지")
++closes = Counter("shadowfit_ai_ws_closes", "좌표 WebSocket 이 닫힌 이유", ["reason"])
++
++
++@router.websocket("/stream-full")
++async def pose_stream_full(ws: WebSocket) -> None:
++    await ws.accept()
++    open_connections.inc()
++    reason = "error"
++    window_start, count = 0.0, 0
++    try:
++        text = await asyncio.wait_for(ws.receive_text(), FIRST_MESSAGE_TIMEOUT_SEC)
++        while True:
++            started = time.monotonic()
++            _correlation_id.set(new_correlation_id("ai-ws"))
++            if started - window_start >= DEVICE_RATE_WINDOW_SEC:
++                window_start, count = started, 0
++            count += 1
++            if count > DEVICE_RATE_MAX_FRAMES:
++                reason = "rate_limited"
++                await ws.close(code=1008)
++                return
++            if len(text.encode("utf-8")) > FRAMES_BODY_LIMIT_BYTES:
++                reason = "too_large"
++                await ws.close(code=1009)
++                return
++            try:
++                req = PoseFramesRequest.model_validate_json(text)
++            except ValidationError:
++                reason = "invalid"
++                await ws.close(code=1003)
++                return
++            result = await run_in_threadpool(detect_pose_frames, req, ws)
++            await ws.send_text(result.model_dump_json())
++            elapsed = time.monotonic() - started
++            message_seconds.observe(elapsed)
++            if elapsed > SLOW_MESSAGE_SEC:
++                slow_messages.inc()
++                logger.warning("좌표 메시지 처리 %.2f초 - 세션 %s", elapsed, req.session_id)
++            if result.skip_reason == PoseSkipReason.SESSION_NOT_FOUND:
++                reason = "session_not_found"
++                await ws.close(code=1008)
++                return
++            text = await ws.receive_text()
++    except WebSocketDisconnect:
++        reason = "client"
++    except asyncio.TimeoutError:
++        reason = "idle_before_first"
++        await ws.close(code=1008)
++    finally:
++        open_connections.dec()
++        closes.labels(reason=reason).inc()
+diff --git a/ai-server/app/api/router.py b/ai-server/app/api/router.py
+index 31104ca7..e329df5a 100644
+--- a/ai-server/app/api/router.py
++++ b/ai-server/app/api/router.py
+@@ -2,13 +2,15 @@
+ 
+ from fastapi import APIRouter
+ 
+-from app.api.endpoints import pose_frames, sync
++from app.api.endpoints import pose_frames, pose_stream, pose_stream_full, sync
+ from app.observability import frame_path
+ 
+ api_router = APIRouter(prefix="/api/v1")
+ # 좌표 입력(온디바이스, 2026-12-10). 2026-12-20 사진 경로(`/pose`)를 걷어낸 뒤로 유일한 프레임 경로다.
+ # 세션 인증(nonce)과 워커 고정 라우팅(X-AI-Worker)을 탄다.
+ api_router.include_router(pose_frames.router)
++api_router.include_router(pose_stream.router)
++api_router.include_router(pose_stream_full.router)  # 시험판(전송 비교 측정)
+ api_router.include_router(sync.router)
+ # /video/analyze 는 제거했다(2026-11): 호출자 0건(#293)인데 크기 제한 없는 업로드를 받고 async 핸들러에서
+ # 블로킹 추론을 돌려 이벤트 루프를 막았다. 기준 좌표 추출의 정본은 gRPC ExtractReferenceData 다.
+diff --git a/nginx-ai/default.conf b/nginx-ai/default.conf
+index bdb09aa7..ca2570bd 100644
+--- a/nginx-ai/default.conf
++++ b/nginx-ai/default.conf
+@@ -117,6 +117,25 @@ server {
+     limit_req_status  429;
+     limit_conn_status 429;
+ 
++    # 시험판(전송 비교 측정) — WebSocket 통과
++    location = /api/v1/pose/stream {
++        proxy_pass http://$ai_backend;
++        proxy_set_header Host $host;
++        proxy_http_version 1.1;
++        proxy_set_header Upgrade $http_upgrade;
++        proxy_set_header Connection "upgrade";
++        proxy_read_timeout 120s;
++    }
++
++    location = /api/v1/pose/stream-full {
++        proxy_pass http://$ai_backend;
++        proxy_set_header Host $host;
++        proxy_http_version 1.1;
++        proxy_set_header Upgrade $http_upgrade;
++        proxy_set_header Connection "upgrade";
++        proxy_read_timeout 120s;
++    }
++
+     location / {
+         proxy_pass http://$ai_backend;
+         proxy_set_header Host $host;

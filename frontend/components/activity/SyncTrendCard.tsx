@@ -1,7 +1,4 @@
-import { useCallback } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { useFocusEffect } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
 import { COLORS, FONT_SIZE, SPACING } from '@/constants/Colors';
 import Card from '@/components/ui/Card';
 import EmptyState from '@/components/ui/EmptyState';
@@ -9,9 +6,9 @@ import LoadError from '@/components/ui/LoadError';
 import Loading from '@/components/ui/Loading';
 import SyncScore from '@/components/ui/SyncScore';
 import { SYNC_LEVEL_LABEL, syncColor, syncLevel } from '@/constants/sync';
-import { queryClient, queryKeys } from '@/lib/queryClient';
+import { queryKeys, STALE } from '@/lib/queryClient';
+import { useFocusQuery } from '@/lib/useFocusQuery';
 import { reportService } from '@/services/reportService';
-import { useReloadOnReconnect } from '@/utils/network';
 import { shortDate, weekLabel } from './week';
 
 const PLOT_HEIGHT = 96;
@@ -23,19 +20,12 @@ const PLOT_HEIGHT = 96;
  * 점수가 없는 주는 0 이 아니라 «기록 없음» 이다(서버가 null 로 구분해 준다).
  */
 export default function SyncTrendCard() {
-  const { data, isError, refetch } = useQuery(
-    {
-      queryKey: queryKeys.intensityTrend,
-      queryFn: () => reportService.getIntensityTrend().then((res) => res.data),
-      networkMode: 'always',
-    },
-    queryClient,
-  );
-  // cancelRefetch: false — 이미 받는 중이면 거기에 합친다. 없으면 지난 주를 보다 돌아올 때(마운트 + 포커스) 두 번 요청한다.
-  const reload = useCallback(() => { void refetch({ cancelRefetch: false }); }, [refetch]);
-  // 운동을 끝내고 돌아오면 이번 주 값이 바뀐다.
-  useFocusEffect(reload);
-  useReloadOnReconnect(isError && !data, reload);
+  // 운동을 끝내거나 지우면 invalidateRecords() 가 바로 낡게 한다. 탭을 오갈 때만 아낀다.
+  const { data, failed: isError, reload } = useFocusQuery({
+    queryKey: queryKeys.intensityTrend,
+    queryFn: () => reportService.getIntensityTrend().then((res) => res.data),
+    staleTime: STALE.records,
+  });
 
   const weeks = data?.weeklyTrend ?? [];
   const hasScore = weeks.some((w) => w.avgSyncRate != null);

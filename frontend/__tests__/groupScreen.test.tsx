@@ -6,6 +6,7 @@
  * - 피드 조회가 실패하면 «아직 소식이 없어요» 가 아니라 다시 시도를 보이고, 누르면 다시 받는다
  * - 응원 펼치기: 응원이 3개 이상이면 2개만 보이다가 «더 보기» 로 펼친다
  * - 출석 캘린더에서 달을 넘기면 출석만 한 번 받는다 — 피드를 다시 받지 않아 «더 보기» 로 불러온 글이 남는다
+ * - 본 적 있는 달은 바로 그린다. 지난 달은 60초 안에 다시 안 받고, 이번 달은 들어올 때마다 받는다
  *
  * 라우터·서버는 가짜로 대체한다. 파일 위치가 app/ 밖인 이유는 exerciseBack.test.tsx 참고.
  */
@@ -29,10 +30,14 @@ jest.mock('expo-router', () => {
 // 모임 화면은 커뮤니티를 켰을 때만 열린다(components/ui/CommunityRoute.tsx) — 켠 채로 그린다.
 jest.mock('@/constants/features', () => ({ COMMUNITY_ENABLED: true }));
 jest.mock('react-native-calendars', () => {
-  const { Text } = require('react-native');
+  const { Text, View } = require('react-native');
   return {
-    Calendar: ({ onMonthChange }: { onMonthChange: (d: { year: number; month: number }) => void }) => (
-      <Text onPress={() => onMonthChange({ year: 2025, month: 3 })}>달 넘기기</Text>
+    Calendar: ({ onMonthChange, markedDates }: { onMonthChange: (d: { year: number; month: number }) => void; markedDates?: object }) => (
+      <View>
+        <Text onPress={() => onMonthChange({ year: 2025, month: 3 })}>달 넘기기</Text>
+        <Text onPress={() => onMonthChange({ year: 2025, month: 4 })}>4월로</Text>
+        <Text>{`표시:${Object.keys(markedDates ?? {}).join(',')}`}</Text>
+      </View>
     ),
   };
 });
@@ -221,5 +226,46 @@ describe('다시 들어올 때 (#1564)', () => {
     await render(<GroupDetailScreen />);
     await waitFor(() => expect(mockAlert).toHaveBeenCalled());
     expect(queryClient.getQueryData(queryKeys.groupFeed(3))).toBeUndefined();
+  });
+});
+
+describe('출석 달력 캐시', () => {
+  const attendance = groupService.getAttendance as jest.Mock;
+  const month = (date: string) => ({ data: { activeMemberCount: 2, days: [{ date, attendedCount: 1 }] } });
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+
+  beforeEach(() => {
+    attendance.mockImplementation((_id: number, year: number, m: number) =>
+      Promise.resolve(month(year === 2025 ? `2025-0${m}-05` : today)));
+  });
+  afterEach(() => attendance.mockImplementation(() => Promise.resolve({ data: { activeMemberCount: 2, days: [] } })));
+
+  const callsFor = (year: number, m: number) => attendance.mock.calls.filter((c) => c[1] === year && c[2] === m).length;
+
+  it('지난 달로 돌아가면 다시 받지 않고 그린다', async () => {
+    await render(<GroupDetailScreen />);
+    await waitFor(() => expect(screen.getByText(`표시:${today}`)).toBeTruthy());
+
+    await fireEvent.press(screen.getByText('달 넘기기'));
+    await waitFor(() => expect(screen.getByText('표시:2025-03-05')).toBeTruthy());
+    await fireEvent.press(screen.getByText('4월로'));
+    await waitFor(() => expect(screen.getByText('표시:2025-04-05')).toBeTruthy());
+    await fireEvent.press(screen.getByText('달 넘기기'));
+    await waitFor(() => expect(screen.getByText('표시:2025-03-05')).toBeTruthy());
+
+    expect(callsFor(2025, 3)).toBe(1);
+  });
+
+  it('이번 달은 전에 본 값을 바로 그리고, 다시 들어올 때마다 새로 받는다', async () => {
+    const view = await render(<GroupDetailScreen />);
+    await waitFor(() => expect(screen.getByText(`표시:${today}`)).toBeTruthy());
+    await view.unmount();
+    attendance.mockReturnValue(new Promise(() => {}));
+    attendance.mockClear();
+
+    await render(<GroupDetailScreen />);
+    await waitFor(() => expect(screen.getByText(`표시:${today}`)).toBeTruthy());
+    expect(attendance).toHaveBeenCalledTimes(1);
   });
 });

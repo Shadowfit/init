@@ -121,10 +121,10 @@
 - [architecture-review-2026-08-11.md](./architecture-review-2026-08-11.md) — 아키텍처 회고: 결함, 다시 설계한다면, 점수 (분석 — 새 결정 없음, 결함 ⑤·⑥은 철회)
 - [circuit-breaker-worker-aggregation.md](./circuit-breaker-worker-aggregation.md) — 서킷브레이커가 워커 3개의 실패율을 합쳐 계산하는 문제(#556) (확정 — 워커별로 서킷을 나눠 구현, main 반영)
 - [grpc-integration-checklist.md](./grpc-integration-checklist.md) — gRPC 좌표 송수신(AI↔Backend) 설계 체크리스트 (진행중 — 일부 완료, 관련 이슈 열려 있음)
-- [grpc-vs-webclient.md](./grpc-vs-webclient.md) — gRPC vs WebClient·RestClient 통신 방식 (결정 — 2026-12-30 RestClient + nginx 전환, 구현됨. §9 전환 뒤 다시 잴 것)
-- [grpc-webclient-empirical-comparison.md](./grpc-webclient-empirical-comparison.md) — gRPC vs WebClient 비교 측정 세 차례(EC2, 2026-09-10): nginx 홉 0.1~0.8ms, 대조군(k6)에서는 ghz와 반대 결론이 나옴. **채택 미결정, 코드는 브랜치에만 있음**
-- [grpc-webclient-production-client-round.md](./grpc-webclient-production-client-round.md) — 2차: 운영에서 쓰는 클라이언트로 지연 재측정 (완료 — 2026-09-10, gRPC가 더 빠름. 채택은 미결정)
-- [grpc-webclient-transport-cost-breakdown.md](./grpc-webclient-transport-cost-breakdown.md) — 3차: gRPC와 WebClient의 시간 차이 1.8ms가 어디서 오는지 측정 (완료 — 2026-09-10, 대부분 클라이언트 쪽. 채택은 미결정)
+- [grpc-vs-webclient.md](./grpc-vs-webclient.md) — gRPC vs WebClient·RestClient 통신 방식 (결정 — 2026-12-30 RestClient 전환 뒤 2027-01-01 gRPC 로 되돌림, ADR-0016)
+- [grpc-webclient-empirical-comparison.md](./grpc-webclient-empirical-comparison.md) — gRPC vs WebClient 비교 측정 세 차례(EC2, 2026-09-10): nginx 홉 0.1~0.8ms, 대조군(k6)에서는 ghz와 반대 결론이 나옴. **채택은 ADR-0016: gRPC**
+- [grpc-webclient-production-client-round.md](./grpc-webclient-production-client-round.md) — 2차: 운영에서 쓰는 클라이언트로 지연 재측정 (완료 — 2026-09-10, gRPC가 더 빠름. 채택은 ADR-0016: gRPC)
+- [grpc-webclient-transport-cost-breakdown.md](./grpc-webclient-transport-cost-breakdown.md) — 3차: gRPC와 WebClient의 시간 차이 1.8ms가 어디서 오는지 측정 (완료 — 2026-09-10, 대부분 클라이언트 쪽. 채택은 ADR-0016: gRPC)
 - [latency-perception.md](./latency-perception.md) — 지연 시간(ms·s)이 뜻하는 것과 ShadowFit 컴포넌트별 값 (분석 — 참고 문서, 값은 대부분 추정치)
 - [observability-correlation-id.md](./observability-correlation-id.md) — 관측성 1차: correlation id 전파와 커스텀 메트릭 (확정 — PR #54, AI 구간 지표는 2026-11-23 추가, 분산 추적은 2027-01-01 측정했고 도입은 미결정)
 - [measurement-status-contract.md](./measurement-status-contract.md) — 0회 세션의 «왜 0 인가»: 완료 통보에 측정 상태(NO_POSE·NOT_FULLY_VISIBLE·NO_REP)를 함께 보내기. 임계값 없이 AI 카운터로만 판정, 기본값 0=측정됨 (결정·구현됨)
@@ -163,7 +163,7 @@
 - [rpo-rto-targets.md](./rpo-rto-targets.md) — RPO·RTO 목표 정하기 (확정 — 백업+binlog는 서버 밖에 저장, 리플리카 보류, 반동기 미채택, 목표 RTO 확정. 반출 주기는 60초로 정했다가 운영에서 5분으로 적용(binlog-shipping.md))
 - [reverse-proxy-and-tls.md](./reverse-proxy-and-tls.md) — 리버스 프록시·TLS 종료: nginx를 넣어야 하나 (확정 — 앞단 Caddy로 구현, 본문은 배포 서버가 없던 때의 검토)
 - [failure-bottleneck-checks.md](./failure-bottleneck-checks.md) — 장애·병목 상황 13가지 점검: 탈퇴 삭제·로그인 몰림·느린 업로드·AI 워커 줄이기를 고쳤고 나머지는 결과와 대응을 기록 (점검 완료 — 로그인 동시 2개·한 IP 50개·재연결 10초는 사용자 미확정)
-- [server-image.md](./server-image.md) — 서버 이미지를 미리 만들 것인가: EC2에서 재 보니 서버 준비가 약 62초 줄어듦, GitHub에서 받는 파일만 S3에도 두기를 추천 (보류 — 사용자 결정 대기)
+- [server-image.md](./server-image.md) — 서버 이미지를 미리 만들 것인가: EC2에서 재 보니 서버 준비가 약 62초 줄어듦, 이미지는 만들지 않고 GitHub에서 받는 파일만 S3에도 둠 (2027-01-02 사용자 확정)
 - [image-sbom-provenance.md](./image-sbom-provenance.md) — 이미지의 출처 기록과 패키지 목록(SBOM): 출처 기록은 이미 남고 SBOM은 만들지 않기를 추천 (보류 — 사용자 결정 대기)
 - [minimum-app-version.md](./minimum-app-version.md) — 최소 앱 버전 확인: 너무 오래된 앱에 업데이트 안내 (확정 — 서버 파일·버전 문자열·강제만, 구현. 운영·실기기 미확인)
 
@@ -211,6 +211,7 @@
 - [sse-capacity-deep-dive.md](./sse-capacity-deep-dive.md) — SSE 캐파시티 깊이 파기 — 트레이너 모니터링이 실제로 어떻게 동작하나 (미상)
 - [sse-vs-websocket-review-depth.md](./sse-vs-websocket-review-depth.md) — SSE vs WebSocket — 기술 리뷰(면접) 소재로 뭐가 나은가 (미상)
 - [trainer-live-monitoring.md](./trainer-live-monitoring.md) — 실시간 트레이너 모니터링(SSE) (확정 — rep 단위 중계로 구현, 동시 연결 500개까지 측정 2026-08-30)
+- [ws-pose-transport.md](./ws-pose-transport.md) — 앱 → AI 좌표 전송을 WebSocket 으로 바꿀까 (미결정 — AI CPU −29~33%, 검사 붙여 −26~32%, 밀리지 않는 세션 HTTP 252 · WebSocket 336)
 - [weekly-json-table-query-tuning.md](./weekly-json-table-query-tuning.md) — 주간 요약 B층 `JSON_TABLE` 쿼리 — 튜닝할 것인가, 무엇으로 할 것인가 (미상)
 - [weekly-monthly-stat-preaggregation.md](./weekly-monthly-stat-preaggregation.md) — 주간/월간 통계를 미리 집계할지 검토 (보류 — 지금은 시작할 근거가 없음)
 

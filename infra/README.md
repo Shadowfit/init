@@ -100,6 +100,20 @@ state 는 S3 `shadowfit-tfstate-055447613012` 의 `shadowfit/prod/terraform.tfst
 - **state 에는 시크릿이 없지만 민감하다** — 리소스 ID·IP·ARN 이 다 들어 있다. 버킷 읽기 권한은 apply 하는 사람에게만 준다.
 - **잠금이 남았을 때**(apply 도중 끊김): `terraform force-unlock <ID>` — 다른 사람이 정말 안 돌리고 있는지 먼저 확인한다.
 
+## Docker Compose 사본
+
+새 서버는 Docker Compose를 배포 버킷의 `tools/`에서 먼저 받고, 못 쓰면 GitHub에서 받는다([이유](../docs/decisions/server-image.md)). 버전을 올릴 때:
+
+1. `terraform/user_data.sh.tftpl`의 `COMPOSE_VERSION`과 `COMPOSE_SHA256`을 바꾼다. 체크섬은 릴리스의 `.sha256` 파일에 있다.
+2. 새 파일을 올린다. 안 올려도 GitHub에서 받으므로 서버는 켜지지만, GitHub가 막히면 멈춘다.
+
+```powershell
+$V="v2.29.7"; $F="docker-compose-$V-linux-x86_64"
+curl.exe -fsSL "https://github.com/docker/compose/releases/download/$V/docker-compose-linux-x86_64" -o $F
+(Get-FileHash $F).Hash   # COMPOSE_SHA256 과 같아야 한다
+aws s3 cp $F "s3://shadowfit-prod-deploy-<계정ID>/tools/$F"
+```
+
 ## 공개 주소·TLS
 
 인터넷에서 닿는 문은 `edge`(Caddy) 컨테이너의 80·443 하나다. 8080·8000 은 `127.0.0.1` 에만 게시되고 보안 그룹도 열지 않는다.
