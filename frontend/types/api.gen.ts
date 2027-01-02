@@ -5409,7 +5409,7 @@ export interface components {
         SocialLoginRequestDto: {
             /** @enum {string} */
             provider: "GOOGLE" | "KAKAO" | "APPLE";
-            /** @description 구글은 ID 토큰, 카카오는 액세스 토큰 */
+            /** @description 구글·Apple 은 ID 토큰, 카카오는 액세스 토큰 */
             token: string;
         };
         /** @description 소셜 로그인 res */

@@ -289,6 +289,12 @@
    "text": 2
   },
   {
+   "name": "expo-apple-authentication",
+   "license": "MIT",
+   "copyright": "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)",
+   "text": 2
+  },
+  {
    "name": "expo-application",
    "license": "MIT",
    "copyright": "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)",
