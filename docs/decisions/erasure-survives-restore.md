@@ -26,7 +26,7 @@
 | ① 기록 | 탈퇴 트랜잭션 안에서 `member_erasures(member_id, member_created_at, erased_at)` 한 행 | `MemberService.deleteAccount`, V44 |
 | ② 반출 | 5분마다 표 전체를 TSV로 S3에 올립니다. 바뀌었거나 하루가 지났을 때만 올립니다 | `infra/host/erasure/export-erasures.sh`, `shadowfit-erasure-export.timer` |
 | ③ 복원 | 덤프를 복원한 뒤 S3의 TSV를 `member_erasures`에 다시 넣습니다 | `mysql-restore.sh --erasures`, [`21-backup-and-restore.md`](../21-backup-and-restore.md) 4번 |
-| ④ 재삭제 | 백엔드 기동 직후(+매일 04:40) «기록이 있는데 회원 행이 있는» 사람을 탈퇴와 **같은 방법**으로 지웁니다 | `ErasureReplayService` |
+| ④ 재삭제 | 백엔드 기동 직후(+매일 04:40) «기록이 있는데 회원 행이 있는» 사람을 탈퇴와 **같은 방법**으로 지웁니다. 지우기 직전에 파기 기록과 다시 맞춰 봅니다(#1562) | `ErasureReplayService` |
 
 이렇게 설계한 이유:
 

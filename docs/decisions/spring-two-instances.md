@@ -15,7 +15,7 @@
 
 | 항목 | 방법 |
 |---|---|
-| 하루·주기 작업 중복 실행 | ShedLock(`SchedulerLockConfig`). 처음 문제를 적은 이슈 #420 은 닫혔습니다 |
+| 하루·주기 작업 중복 실행 | ShedLock(`SchedulerLockConfig`). 처음 문제를 적은 이슈 #420 은 닫혔습니다. 잠금 시간보다 오래 멈췄다 깨어난 서버가 남의 계정이나 활동 중인 세션을 건드리던 것은 고쳤습니다([실험](../../loadtest/results/scheduler-lock-overlap-2027-01-02/README.md)) |
 | 아웃박스 중복 발송 | `FOR UPDATE SKIP LOCKED` 선점(`AbstractOutboxPublisher`, `OutboxEventStore`) |
 | 빠진 작업 다시 돌리기 | `DailyJobCatchUp` 은 서버마다 돌지만 잠금이 걸린 작업 메서드를 부릅니다 |
 | 트레이너 연결 하트비트 | 서버마다 자기 연결에 보내는 것이 맞습니다 |
