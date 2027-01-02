@@ -43,7 +43,7 @@ set -euo pipefail
 
 CONTAINER="${BACKEND_CONTAINER:-shadowfit-backend}"
 STATE_FILE="${STATE_FILE:-/var/lib/shadowfit/outbox-failed.last}"
-NAMESPACE="ShadowFit"
+NAMESPACE="${METRIC_NAMESPACE:-ShadowFit}"
 
 log() { echo "[outbox-metric] $*"; }
 

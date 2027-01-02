@@ -51,6 +51,8 @@ mkdir -p /opt/shadowfit
 cat > /opt/shadowfit/host.env <<'EOF'
 AWS_REGION=${region}
 SSM_PREFIX=${ssm_prefix}
+# CloudWatch 지표 이름 공간 — 시험 환경의 값이 운영 알람에 섞이지 않게 환경마다 다르다 (#1387)
+METRIC_NAMESPACE=${metric_namespace}
 DEPLOY_BUCKET=${deploy_bucket}
 # docker-compose.prod.yml 의 필수 한도 (값과 근거는 infra/terraform/variables.tf)
 AI_MEM_LIMIT=${ai_mem_mib}m

@@ -1,7 +1,7 @@
 locals {
   # 시크릿은 Terraform 이 만들지 않는다 — 값이 state 에 남지 않게 하려는 것이다.
   # 사람이 `aws ssm put-parameter --type SecureString` 으로 넣는다 (infra/README.md).
-  ssm_param_prefix = "/shadowfit/prod"
+  ssm_param_prefix = var.ssm_param_prefix
 }
 
 # ── 호스트(EC2)가 쓰는 역할 ────────────────────────────────────────────────────
@@ -117,7 +117,7 @@ data "aws_iam_policy_document" "host" {
     condition {
       test     = "StringEquals"
       variable = "cloudwatch:namespace"
-      values   = ["ShadowFit"]
+      values   = [var.metric_namespace]
     }
   }
 }

@@ -139,3 +139,67 @@ variable "data_snapshot_id" {
   type        = string
   default     = null
 }
+
+# ── 환경을 가르는 값 (#1387). 기본값이 운영이고, 시험 환경은 envs/test.tfvars 로 덮는다.
+variable "ssm_param_prefix" {
+  description = "호스트가 읽는 앱 설정·시크릿의 SSM 경로"
+  type        = string
+  default     = "/shadowfit/prod"
+  validation {
+    condition     = can(regex("^(/[A-Za-z0-9_.-]+)+$", var.ssm_param_prefix))
+    error_message = "ssm_param_prefix 는 / 로 시작하고 / 로 끝나지 않아야 한다."
+  }
+  validation {
+    condition     = (var.ssm_param_prefix == "/shadowfit/prod") == (var.name == "shadowfit-prod")
+    error_message = "/shadowfit/prod 는 name 이 shadowfit-prod 인 운영만 쓴다."
+  }
+  # 호스트는 이 경로 아래를 통째로 읽는다. 운영 경로의 위나 아래를 주면 시험 호스트가 운영 시크릿을 읽는다.
+  validation {
+    condition = var.name == "shadowfit-prod" || alltrue([
+      for prod in ["/shadowfit/prod", "/shadowfit/alerts"] :
+      !startswith("${var.ssm_param_prefix}/", "${prod}/") && !startswith("${prod}/", "${var.ssm_param_prefix}/")
+    ])
+    error_message = "운영이 아닌 환경의 ssm_param_prefix 는 운영 경로(/shadowfit/prod, /shadowfit/alerts)의 위나 아래일 수 없다."
+  }
+}
+
+variable "alert_param_prefix" {
+  description = "알람 웹훅과 LLM 키의 SSM 경로"
+  type        = string
+  default     = "/shadowfit/alerts"
+  validation {
+    condition     = can(regex("^(/[A-Za-z0-9_.-]+)+$", var.alert_param_prefix))
+    error_message = "alert_param_prefix 는 / 로 시작하고 / 로 끝나지 않아야 한다."
+  }
+  validation {
+    condition     = (var.alert_param_prefix == "/shadowfit/alerts") == (var.name == "shadowfit-prod")
+    error_message = "/shadowfit/alerts 는 name 이 shadowfit-prod 인 운영만 쓴다."
+  }
+  validation {
+    condition = var.name == "shadowfit-prod" || alltrue([
+      for prod in ["/shadowfit/prod", "/shadowfit/alerts"] :
+      !startswith("${var.alert_param_prefix}/", "${prod}/") && !startswith("${prod}/", "${var.alert_param_prefix}/")
+    ])
+    error_message = "운영이 아닌 환경의 alert_param_prefix 는 운영 경로의 위나 아래일 수 없다."
+  }
+  # 알람 값은 앱이 통째로 읽는 경로 밖에 있어야 한다 (alarm.tf).
+  validation {
+    condition     = !startswith("${var.alert_param_prefix}/", "${var.ssm_param_prefix}/") && !startswith("${var.ssm_param_prefix}/", "${var.alert_param_prefix}/")
+    error_message = "alert_param_prefix 와 ssm_param_prefix 는 서로의 아래에 둘 수 없다."
+  }
+}
+
+variable "metric_namespace" {
+  description = "호스트·백엔드 지표와 알람이 쓰는 CloudWatch 이름 공간. 같으면 시험 서버의 «백업 성공» 이 운영의 백업 실패를 가린다"
+  type        = string
+  default     = "ShadowFit"
+  # host.env 를 셸이 source 한다 — 공백이 있으면 뒤가 명령으로 실행되고 배포가 멈춘다.
+  validation {
+    condition     = can(regex("^[A-Za-z0-9_./-]+$", var.metric_namespace))
+    error_message = "metric_namespace 는 영문·숫자와 _ . / - 만 쓴다."
+  }
+  validation {
+    condition     = (var.metric_namespace == "ShadowFit") == (var.name == "shadowfit-prod")
+    error_message = "이름 공간 ShadowFit 은 name 이 shadowfit-prod 인 운영만 쓴다."
+  }
+}

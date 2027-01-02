@@ -16,13 +16,15 @@ Nice=10
 Restart=on-failure
 RestartSec=60
 # BACKUP_S3_URI·BACKUP_DIR 등은 host.env 에 있다 (infra/terraform/user_data.sh.tftpl)
+# host.env 에 없으면(이 값이 생기기 전에 만든 호스트) 운영 이름 공간
+Environment=METRIC_NAMESPACE=ShadowFit
 EnvironmentFile=/opt/shadowfit/host.env
 ExecStart=/opt/shadowfit/backup/mysql-backup.sh
 # 종료 코드 3 = 로컬은 성공했으나 S3 전송 실패. 실패로 남겨 두어 `systemctl --failed` 에 보이게 한다.
 # 백업이 끝까지(S3 전송 포함) 성공했을 때만 «성공 1» 을 올린다 — ExecStartPost 는 ExecStart 가 0 으로 끝나야 돈다.
 # 알람은 실패가 아니라 «성공이 26시간째 없음» 에 건다(infra/terraform/alarm_host.tf). 그래야 스크립트가 아예 안 돈 날
 # (타이머가 꺼졌거나 호스트가 죽었거나)도 잡힌다. ${AWS_REGION} 은 위 EnvironmentFile 에서 systemd 가 채운다.
-ExecStartPost=/usr/bin/aws cloudwatch put-metric-data --region ${AWS_REGION} --namespace ShadowFit --metric-name BackupSucceeded --value 1 --unit Count
+ExecStartPost=/usr/bin/aws cloudwatch put-metric-data --region ${AWS_REGION} --namespace ${METRIC_NAMESPACE} --metric-name BackupSucceeded --value 1 --unit Count
 
 # ── 격리 (docs/19-deployment.md §6.3) — 모든 shadowfit-*.service 가 같은 블록을 갖는다. scripts/ci/check_host_units.py 가 본다.
 # 공통 파일(drop-in)로 빼지 않은 이유: 옛 번들을 배포하면 유닛만 옛것이 되고 공통 파일은 남아, 쓸 폴더를 못 열고 백업이 멈춘다.

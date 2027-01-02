@@ -7,7 +7,7 @@ variable "alarm_triage_enabled" {
 
 locals {
   triage_count     = var.alarm_triage_enabled ? 1 : 0
-  triage_key_param = "/shadowfit/alerts/gemini-api-key"
+  triage_key_param = "${var.alert_param_prefix}/gemini-api-key"
 }
 
 data "archive_file" "alarm_triage" {

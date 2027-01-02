@@ -238,3 +238,81 @@ run "reject_bad_values" {
     var.allowed_cidrs,
   ]
 }
+
+# ── 시험 환경 (#1387). 상태는 작업 공간으로 나뉘고, 운영 값과 섞이면 plan 이 멈춰야 한다.
+run "test_env_names_in_prod_workspace_are_refused" {
+  command = plan
+  variables {
+    name                        = "shadowfit-test"
+    ssm_param_prefix            = "/shadowfit/test"
+    alert_param_prefix          = "/shadowfit/test-alerts"
+    metric_namespace            = "ShadowFitTest"
+    create_github_oidc_provider = false
+  }
+  expect_failures = [aws_vpc.main]
+}
+
+run "test_env_must_not_share_prod_metrics" {
+  command = plan
+  variables {
+    name               = "shadowfit-test"
+    ssm_param_prefix   = "/shadowfit/test"
+    alert_param_prefix = "/shadowfit/test-alerts"
+  }
+  expect_failures = [var.metric_namespace, aws_vpc.main]
+}
+
+run "ssm_prefix_above_prod_is_refused" {
+  command = plan
+  variables {
+    name               = "shadowfit-test"
+    ssm_param_prefix   = "/shadowfit"
+    alert_param_prefix = "/shadowfit/test-alerts"
+    metric_namespace   = "ShadowFitTest"
+  }
+  expect_failures = [var.ssm_param_prefix, aws_vpc.main]
+}
+
+run "ssm_prefix_below_prod_is_refused" {
+  command = plan
+  variables {
+    name               = "shadowfit-test"
+    ssm_param_prefix   = "/shadowfit/prod/x"
+    alert_param_prefix = "/shadowfit/test-alerts"
+    metric_namespace   = "ShadowFitTest"
+  }
+  expect_failures = [var.ssm_param_prefix, aws_vpc.main]
+}
+
+run "ssm_prefix_trailing_slash_is_refused" {
+  command = plan
+  variables {
+    name               = "shadowfit-test"
+    ssm_param_prefix   = "/shadowfit/prod/"
+    alert_param_prefix = "/shadowfit/test-alerts"
+    metric_namespace   = "ShadowFitTest"
+  }
+  expect_failures = [var.ssm_param_prefix, aws_vpc.main]
+}
+
+run "alert_prefix_under_prod_is_refused" {
+  command = plan
+  variables {
+    name               = "shadowfit-test"
+    ssm_param_prefix   = "/shadowfit/test"
+    alert_param_prefix = "/shadowfit/prod/alerts"
+    metric_namespace   = "ShadowFitTest"
+  }
+  expect_failures = [var.alert_param_prefix, aws_vpc.main]
+}
+
+run "namespace_with_space_is_refused" {
+  command = plan
+  variables {
+    name               = "shadowfit-test"
+    ssm_param_prefix   = "/shadowfit/test"
+    alert_param_prefix = "/shadowfit/test-alerts"
+    metric_namespace   = "ShadowFit Test"
+  }
+  expect_failures = [var.metric_namespace, aws_vpc.main]
+}

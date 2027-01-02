@@ -56,7 +56,7 @@ resource "aws_cloudwatch_log_metric_filter" "log_errors" {
 
   metric_transformation {
     name          = "LogErrors"
-    namespace     = "ShadowFit"
+    namespace     = var.metric_namespace
     value         = "1"
     default_value = "0"
   }
@@ -69,7 +69,7 @@ resource "aws_cloudwatch_log_metric_filter" "log_errors_json" {
 
   metric_transformation {
     name          = "LogErrors"
-    namespace     = "ShadowFit"
+    namespace     = var.metric_namespace
     value         = "1"
     default_value = "0"
   }
@@ -85,7 +85,7 @@ variable "log_error_threshold" {
 resource "aws_cloudwatch_metric_alarm" "log_errors" {
   alarm_name          = "${var.name}-log-errors"
   alarm_description   = "ERROR 로그가 5분에 ${var.log_error_threshold}줄을 넘었다. 확인: CloudWatch Logs Insights 저장 쿼리 «${var.name}/최근 ERROR»"
-  namespace           = "ShadowFit"
+  namespace           = var.metric_namespace
   metric_name         = "LogErrors"
   statistic           = "Sum"
   period              = 300
@@ -102,24 +102,24 @@ resource "aws_cloudwatch_metric_alarm" "log_errors" {
 locals {
   dashboard_widgets = [
     { title = "CPU (%)", metrics = [["AWS/EC2", "CPUUtilization", "InstanceId", aws_instance.app.id]], stat = "Average" },
-    { title = "디스크 사용률 (%)", metrics = [for m in values(local.disk_mounts) : ["ShadowFit", "DiskUsedPercent", "MountPath", m]], stat = "Maximum" },
-    { title = "컨테이너 재시작 · OOM", metrics = [["ShadowFit", "ContainerRestarts"], ["ShadowFit", "OomKills"], ["ShadowFit", "AiWorkerRestarts"]], stat = "Sum" },
-    { title = "ERROR 로그", metrics = [["ShadowFit", "LogErrors"]], stat = "Sum" },
-    { title = "outbox 실패 · 데이터 규칙 위반", metrics = [["ShadowFit", "OutboxFailed"], ["ShadowFit", "DataRuleViolations"]], stat = "Maximum" },
-    { title = "느린 쿼리", metrics = [["ShadowFit", "SlowQueries"]], stat = "Sum" },
-    { title = "MySQL 가장 오래된 트랜잭션 (초)", metrics = [["ShadowFit", "DbOldestTrxSeconds"]], stat = "Maximum" },
-    { title = "MySQL 접속 (한도의 %)", metrics = [["ShadowFit", "DbConnectionsPercent"]], stat = "Maximum" },
-    { title = "MySQL 잠금 실패 · 교착", metrics = [["ShadowFit", "DbLockTimeouts"], ["ShadowFit", "DbDeadlocks"]], stat = "Sum" },
-    { title = "AI 활성 세션 · DB 커넥션 대기", metrics = [["ShadowFit", "AiActiveSessions"], ["ShadowFit", "DbPoolWaiting"]], stat = "Maximum" },
-    { title = "AI 가 1초 넘게 걸린 좌표 요청", metrics = [["ShadowFit", "AiSlowRequests"]], stat = "Sum" },
-    { title = "AI 앞단이 요청 제한으로 막은 수", metrics = [["ShadowFit", "AiRateLimited"]], stat = "Sum" },
-    { title = "비동기 작업 넘침", metrics = [["ShadowFit", "AsyncOverflow"]], stat = "Sum" },
+    { title = "디스크 사용률 (%)", metrics = [for m in values(local.disk_mounts) : [var.metric_namespace, "DiskUsedPercent", "MountPath", m]], stat = "Maximum" },
+    { title = "컨테이너 재시작 · OOM", metrics = [[var.metric_namespace, "ContainerRestarts"], [var.metric_namespace, "OomKills"], [var.metric_namespace, "AiWorkerRestarts"]], stat = "Sum" },
+    { title = "ERROR 로그", metrics = [[var.metric_namespace, "LogErrors"]], stat = "Sum" },
+    { title = "outbox 실패 · 데이터 규칙 위반", metrics = [[var.metric_namespace, "OutboxFailed"], [var.metric_namespace, "DataRuleViolations"]], stat = "Maximum" },
+    { title = "느린 쿼리", metrics = [[var.metric_namespace, "SlowQueries"]], stat = "Sum" },
+    { title = "MySQL 가장 오래된 트랜잭션 (초)", metrics = [[var.metric_namespace, "DbOldestTrxSeconds"]], stat = "Maximum" },
+    { title = "MySQL 접속 (한도의 %)", metrics = [[var.metric_namespace, "DbConnectionsPercent"]], stat = "Maximum" },
+    { title = "MySQL 잠금 실패 · 교착", metrics = [[var.metric_namespace, "DbLockTimeouts"], [var.metric_namespace, "DbDeadlocks"]], stat = "Sum" },
+    { title = "AI 활성 세션 · DB 커넥션 대기", metrics = [[var.metric_namespace, "AiActiveSessions"], [var.metric_namespace, "DbPoolWaiting"]], stat = "Maximum" },
+    { title = "AI 가 1초 넘게 걸린 좌표 요청", metrics = [[var.metric_namespace, "AiSlowRequests"]], stat = "Sum" },
+    { title = "AI 앞단이 요청 제한으로 막은 수", metrics = [[var.metric_namespace, "AiRateLimited"]], stat = "Sum" },
+    { title = "비동기 작업 넘침", metrics = [[var.metric_namespace, "AsyncOverflow"]], stat = "Sum" },
     { title = "캐시 적중률 (%)", stat = "Sum", metrics = [
       [{ expression = "100 * h / (h + m)", label = "적중률", id = "e" }],
-      ["ShadowFit", "CacheHits", { id = "h", visible = false }], ["ShadowFit", "CacheMisses", { id = "m", visible = false }],
+      [var.metric_namespace, "CacheHits", { id = "h", visible = false }], [var.metric_namespace, "CacheMisses", { id = "m", visible = false }],
     ] },
-    { title = "주간 리포트: LLM · 정해진 문구", metrics = [["ShadowFit", "WeeklyReportLlm"], ["ShadowFit", "WeeklyReportFallback"]], stat = "Sum" },
-    { title = "백업 · binlog 반출 성공", metrics = [["ShadowFit", "BackupSucceeded"], ["ShadowFit", "BinlogShipped"]], stat = "Sum" },
+    { title = "주간 리포트: LLM · 정해진 문구", metrics = [[var.metric_namespace, "WeeklyReportLlm"], [var.metric_namespace, "WeeklyReportFallback"]], stat = "Sum" },
+    { title = "백업 · binlog 반출 성공", metrics = [[var.metric_namespace, "BackupSucceeded"], [var.metric_namespace, "BinlogShipped"]], stat = "Sum" },
     { title = "알람 전달 Lambda 오류", metrics = [["AWS/Lambda", "Errors", "FunctionName", aws_lambda_function.alert_forwarder.function_name]], stat = "Sum" },
   ]
 }
