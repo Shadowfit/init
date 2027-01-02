@@ -307,3 +307,5 @@ IP와 스킴을 위조**할 수 있습니다. 즉 **켜 두는 쪽이 안 켜는
   - 메모리 상한 256MB, `worker_connections` 4096, 인증서 사본 위치(`caddy/nginx/`)는 Claude 선택(사용자 미확정)입니다.
   - 되돌리려면 이 변경을 revert 하고 배포합니다. 예전 Caddy 인증서 폴더(`/mnt/shadowfit/caddy`)는 지우지 않았습니다.
   - 아직 확인 못 한 것: 실제 Let's Encrypt 발급, 운영 서버에서의 동작.
+- 2027-01-02: ✅ **사용자 결정: HTTP/3(443/UDP)를 열지 않습니다**([측정](../../loadtest/results/ops-lab-e34-http3-2027-01-02/README.md), #1468). 손실 3% 에서 p95 가 HTTP/2 보다 40~60% 짧지만,
+  안드로이드 앱은 쓰지 못하고 좌표는 WebSocket 으로 옮길 예정이라 이득이 닿지 않습니다.

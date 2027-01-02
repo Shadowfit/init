@@ -1,0 +1,30 @@
+ProductName:		macOS
+ProductVersion:		26.7.3
+BuildVersion:		25G342
+== 그대로
+  cloudflare-quic.com h3 재사용=false 155ms
+  cloudflare-quic.com h3 재사용=true 26ms
+  cloudflare-quic.com h3 재사용=true 26ms
+  cloudflare-quic.com h3 재사용=true 25ms
+  cloudflare-quic.com h3 재사용=true 26ms
+  cloudflare-quic.com h3 재사용=true 24ms
+  www.google.com h3 재사용=false 73ms
+  www.google.com h3 재사용=true 12ms
+  www.google.com h3 재사용=true 12ms
+  www.google.com h3 재사용=true 16ms
+  www.google.com h3 재사용=true 13ms
+  www.google.com h3 재사용=true 12ms
+pf enabled
+== UDP 443 을 막음
+  cloudflare-quic.com h2 재사용=false 273ms
+  cloudflare-quic.com h2 재사용=true 23ms
+  cloudflare-quic.com h2 재사용=true 28ms
+  cloudflare-quic.com h2 재사용=true 23ms
+  cloudflare-quic.com h2 재사용=true 26ms
+  cloudflare-quic.com h2 재사용=true 24ms
+  www.google.com h2 재사용=false 199ms
+  www.google.com h2 재사용=true 13ms
+  www.google.com h2 재사용=true 11ms
+  www.google.com h2 재사용=true 11ms
+  www.google.com h2 재사용=true 10ms
+  www.google.com h2 재사용=true 11ms

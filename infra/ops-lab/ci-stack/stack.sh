@@ -1,5 +1,6 @@
 # 운영 compose(docker-compose.prod.yml)를 CI 러너에 그대로 띄운다. source 해서 쓴다: stack_build · stack_up · dc · sql
 # 운영과 다른 것: 이미지는 여기서 빌드하고, 로그는 CloudWatch 대신 파일, 인증서는 Caddy 자체 발급, 앞단 포트는 18443(러너의 443 은 다른 것이 쓸 때가 있다).
+# 🔴 앞단이 Caddy 이던 구조용이다. nginx 하나로 합친 뒤(#1775)의 커밋에서는 뜨지 않는다 — 다시 재려면 c804c437 에서 돌리거나 이 파일을 nginx 에 맞춘다.
 REL=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd); L=/tmp/lab; ENV_FILE=$L/env; PATH_DOWN=$L/ctl/path
 log() { echo "[$(date +%H:%M:%S)] $*"; }
 dc() { docker compose -p shadowfit --project-directory "$REL" --env-file "$ENV_FILE" -f "$REL/docker-compose.prod.yml" -f "$L/override.yml" "$@"; }
@@ -21,6 +22,7 @@ DB_USERNAME=shadowfit
 DB_PASSWORD=$p
 JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')
 INTERNAL_API_TOKEN=$(r)
+HEALTH_DATA_KEY=$(openssl rand -base64 32)
 CORS_ALLOWED_ORIGINS=http://localhost
 SITE_DOMAIN=lab.test
 FEED_PHOTO_HOST_DIR=$L/photos
