@@ -50,7 +50,30 @@ python -m pytest tests -q          # 테스트 — venv에서 ai-server/ 를 작
 npm install
 npx expo start           # android/ios/web 서브커맨드도 있음
 ```
-정의된 테스트 스크립트 없음.
+시험은 `npm test`(Jest), 린트는 `npm run lint`.
+
+### 푸시 전 로컬 시험
+
+푸시하기 전에 **바뀐 서비스의 시험을 이 PC 에서 먼저 돌리고, 통과한 것만 푸시한다**(2027-01-02 사용자 결정). CI 로 확인하려고 `wip` 커밋을 여러 번 올리지 않는다. 병합 전 최종 검사는 그대로 GitHub 의 머지 관문이 한다.
+
+| 바뀐 곳 | 돌릴 것 |
+|---|---|
+| `backend/`, `proto/` | 저장소 루트에서 `./gradlew :backend:test`. 실 MySQL 시험까지 보려면 Docker Desktop 을 먼저 켠다 |
+| `ai-server/`, `proto/` | Python 3.12 가상환경, `ai-server/` 에서 `python -m pytest tests -q --ignore=tests/test_camera.py` |
+| `frontend/` | `npm ci` 뒤 `node scripts/gen-route-types.cjs`, `npx tsc --noEmit -p .`, `npm run lint`, `npm test -- --ci` |
+| `admin-web/` | `npm ci` 뒤 `npm run typecheck`, `npm run lint`, `npm test` |
+| `docs/`, `*.md` | `python .github/scripts/docs_link_check.py` |
+
+AI 서버는 잠금 파일이 Linux 기준이라 Windows 에서 그대로 설치되지 않는다(`uvloop` 미지원). Git Bash 로 `ai-server/` 에서, Python 3.12 가상환경을 켠 뒤:
+
+```bash
+awk '/^[a-zA-Z]/{s=/^uvloop==/} !s' requirements-dev.txt > "$TEMP/req-win.txt"
+pip install --no-deps --require-hashes -r "$TEMP/req-win.txt" && pip install colorama
+```
+
+`mediapipe` 는 Microsoft Visual C++ 재배포 패키지(x64)가 있어야 불러와진다(`winget install --id Microsoft.VCRedist.2015+.x64 -e`). 가상환경은 한글이 없는 경로에 만든다 — 한글 경로에서는 모델 파일을 못 연다. `tests/test_camera.py` 는 시험이 아니라 웹캠을 켜고 창을 띄우는 수동 스크립트라 로컬에서는 뺀다.
+
+로컬에서 못 돌린 시험이 있으면 PR 본문에 무엇을 못 돌렸는지 적는다.
 
 ## 아키텍처 — 서비스 결합
 
