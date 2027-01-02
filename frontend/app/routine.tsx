@@ -3,9 +3,10 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Button from '@/components/ui/Button';
+import Card from '@/components/ui/Card';
 import { ChevronDown, ChevronLeft, ChevronUp, X } from '@/components/ui/icons';
 import { PUSH_UP_CODE, loadExerciseCatalog } from '@/components/exercise/screen/exerciseType';
-import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
+import { COLORS, FONT_SIZE, SPACING } from '@/constants/Colors';
 import { queryKeys } from '@/lib/queryClient';
 import { useFocusQuery } from '@/lib/useFocusQuery';
 import { useAuthStore } from '@/stores/authStore';
@@ -44,7 +45,7 @@ export default function RoutineScreen() {
         {cards.length === 0 && <Text style={styles.sub}>아래에서 운동을 넣으면 넣은 순서대로 해요.</Text>}
         {cards.map((card, i) => (
           <View key={i}>
-            <View style={styles.card} testID={`routine-card-${i}`}>
+            <Card style={styles.card} testID={`routine-card-${i}`}>
               <View style={styles.row}>
                 <Text style={styles.name}>{i + 1}  {card.name}</Text>
                 <View style={styles.actions}>
@@ -62,7 +63,7 @@ export default function RoutineScreen() {
               <Stepper label={`${i + 1}번 세트`} title="세트" text={`${card.sets}`} value={card.sets} {...ROUTINE_LIMITS.sets} onChange={(sets) => update(i, { sets })} />
               <Stepper label={`${i + 1}번 횟수`} title="횟수" text={`${card.reps}`} value={card.reps} {...ROUTINE_LIMITS.reps} onChange={(reps) => update(i, { reps })} />
               <RestStepper label={`${i + 1}번 세트 휴식`} title="세트 휴식" empty="추천 시간" value={card.restSec} onChange={(restSec) => update(i, { restSec })} />
-            </View>
+            </Card>
             {i < cards.length - 1 && (
               <View style={styles.between}>
                 <RestStepper label={`${i + 1}번 다음 운동까지`} title="다음 운동까지" empty="눌러서 시작" value={card.moveRestSec} onChange={(moveRestSec) => update(i, { moveRestSec })} />
@@ -135,7 +136,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, paddingHorizontal: SPACING.md },
   title: { color: COLORS.text, fontSize: FONT_SIZE.xl, fontWeight: '700' },
   list: { padding: SPACING.lg, gap: SPACING.md },
-  card: { padding: SPACING.md, gap: SPACING.xs, borderRadius: RADIUS.md, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.cardBorder },
+  card: { padding: SPACING.md, gap: SPACING.xs },
   between: { paddingHorizontal: SPACING.md, paddingTop: SPACING.md },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACING.sm },
   actions: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs },

@@ -1,7 +1,7 @@
 /** 루틴 중 카메라 화면 위에 겹치는 것들 — 진행 띠, 종목 사이 휴식, 자동 종료 안내, 끝 요약. */
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Button from '@/components/ui/Button';
-import { ChevronRight } from '@/components/ui/icons';
+import ListRow from '@/components/ui/ListRow';
 import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
 import type { RoutineResult, RoutineRun } from '@/stores/routineStore';
 import { placementText, type RoutineCard } from '@/utils/routine';
@@ -88,22 +88,16 @@ export function RoutineSummary({ run, onOpenReport, onClose }: SummaryProps) {
       <Text style={[styles.sub, styles.center]}>총 횟수</Text>
       <ScrollView style={styles.list} contentContainerStyle={styles.listInner}>
         {run.results.map((r: RoutineResult) => (
-          <TouchableOpacity
+          <ListRow
             key={r.sessionId}
-            accessibilityRole="button"
+            title={r.name}
+            sub={`${r.reps}회 · 리포트 보기`}
             accessibilityLabel={`${r.name} ${r.reps}회 리포트 보기`}
             onPress={() => onOpenReport(r.sessionId)}
-            style={[styles.next, styles.row]}
-          >
-            <View style={styles.flex}>
-              <Text style={styles.name}>{r.name}</Text>
-              <Text style={styles.sub}>{r.reps}회 · 리포트 보기</Text>
-            </View>
-            <ChevronRight size={20} color={COLORS.textSecondary} strokeWidth={2} />
-          </TouchableOpacity>
+          />
         ))}
       </ScrollView>
-      <Button title="확인" onPress={onClose} />
+      <Button title="닫기" onPress={onClose} />
     </View>
   );
 }
@@ -119,8 +113,8 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   name: { color: COLORS.text, fontSize: FONT_SIZE.md, fontWeight: '700' },
   title: { color: COLORS.text, fontSize: FONT_SIZE.xl, fontWeight: '700' },
-  big: { color: COLORS.text, fontSize: 64, fontWeight: '700', textAlign: 'center' },
-  total: { color: COLORS.emphasis, fontSize: 64, fontWeight: '700', textAlign: 'center', marginTop: SPACING.xl },
+  big: { color: COLORS.text, fontSize: 44, fontWeight: '700', textAlign: 'center' },
+  total: { color: COLORS.emphasis, fontSize: FONT_SIZE.hero, fontWeight: '700', textAlign: 'center', marginTop: SPACING.xl },
   next: { padding: SPACING.md, borderRadius: RADIUS.md, backgroundColor: COLORS.card, gap: SPACING.xs },
   place: { color: COLORS.emphasis, fontSize: FONT_SIZE.lg, fontWeight: '700', marginTop: SPACING.xs },
   buttons: { flexDirection: 'row', gap: SPACING.md },
