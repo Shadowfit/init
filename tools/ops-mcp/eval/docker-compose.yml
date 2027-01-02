@@ -1,0 +1,47 @@
+# ops-mcp 모델 시험용 격리 스택 (#1683). 개발용 compose 와 이름·포트가 겹치지 않는다. 값은 전부 시험 전용이다.
+name: mcpq
+
+services:
+  mysql:
+    image: mysql:8.4.13
+    environment:
+      MYSQL_ROOT_PASSWORD: mcpq-root-only
+      MYSQL_DATABASE: shadowfit
+      MYSQL_USER: shadowfit
+      MYSQL_PASSWORD: mcpq-only
+      TZ: Asia/Seoul
+    ports: ["127.0.0.1:23306:3306"]
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pmcpq-root-only"]
+      interval: 5s
+      retries: 30
+
+  # Spring 의 이름표(DB_HOST)와 prometheus.yml 이 컨테이너 이름을 쓴다.
+  backend:
+    image: mcpq-backend:latest
+    depends_on:
+      mysql: {condition: service_healthy}
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      TZ: Asia/Seoul
+      DB_HOST: mysql
+      DB_USERNAME: shadowfit
+      DB_PASSWORD: mcpq-only
+      FLYWAY_USERNAME: shadowfit
+      FLYWAY_PASSWORD: mcpq-only
+      INTERNAL_API_TOKEN: mcpq-internal-token-for-local-test-only
+      JWT_SECRET: ZGV2LW9ubHktaW5zZWN1cmUtand0LXNlY3JldC1uZXZlci11c2UtaW4tcHJvZC0wMDAw
+      HEALTH_DATA_KEY: ZGV2LW9ubHktaGVhbHRoLWtleS1kby1ub3QtdXNlISE=
+      # 가짜 키. 아래 extra_hosts 가 Gemini 주소를 컨테이너 자신(아무도 안 듣는 443)으로 돌려
+      # 호출이 실패하고 폴백이 쌓인다. 바깥으로는 아무것도 나가지 않는다.
+      GEMINI_API_KEY: fake-key-for-local-test
+      OUTBOX_WEEKLY_REPORT_MAX_RETRY: "1" # 폴백이 한 시간이 아니라 바로 쌓이게
+    extra_hosts: ["generativelanguage.googleapis.com:127.0.0.1"]
+    ports: ["127.0.0.1:28080:8080"]
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml"]
+    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["127.0.0.1:29091:9090"]

@@ -79,7 +79,8 @@ def new_member_activation(weeks: int = 8) -> dict:
 
 @server.tool(annotations=READ_ONLY)
 def workout_funnel(days: int = 30) -> dict:
-    """운동 화면을 연 뒤 어느 단계까지 갔나(이용 기록에 동의한 회원만). days 는 1~365."""
+    """운동 화면을 연 것마다 가장 멀리 간 단계 하나에만 센 수(이용 기록에 동의한 회원만). days 는 1~365.
+    누적 깔때기가 아니다 — 한 단계의 수에 그 뒤까지 간 것은 들어 있지 않고, 모든 단계를 더하면 연 횟수다."""
     return ask("workout_funnel", days=days)
 
 
