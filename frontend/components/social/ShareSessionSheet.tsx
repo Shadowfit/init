@@ -6,6 +6,7 @@ import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import Button from '@/components/ui/Button';
 import Dialog from '@/components/ui/Dialog';
 import LoadError from '@/components/ui/LoadError';
+import EmptyState from '@/components/ui/EmptyState';
 import Loading from '@/components/ui/Loading';
 import { Alert } from '@/utils/alert';
 import { groupService } from '@/services/groupService';
@@ -166,7 +167,7 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
             // «모임이 없어요» 와 구분한다 — 예전에는 알림창을 닫으면 모임이 없는 것처럼 보였다
             <LoadError message="모임 목록을 불러오지 못했어요." onRetry={() => setReloadKey((n) => n + 1)} />
           ) : groups.length === 0 ? (
-            <Text style={styles.empty}>아직 참여한 모임이 없어요. 모임 탭에서 만들거나 참여해보세요.</Text>
+            <EmptyState card={false} title="아직 참여한 모임이 없어요" message="모임 탭에서 만들거나 초대 코드로 참여해보세요" />
           ) : (
             groups.map((g) => {
               const isShared = shared.has(g.id);
@@ -233,7 +234,6 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
 
 const styles = StyleSheet.create({
   label: { fontSize: FONT_SIZE.sm, fontWeight: '700', color: COLORS.text },
-  empty: { fontSize: FONT_SIZE.sm, color: COLORS.textMuted },
   groupRow: {
     flexDirection: 'row', alignItems: 'center', gap: SPACING.md,
     backgroundColor: COLORS.card, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.cardBorder,

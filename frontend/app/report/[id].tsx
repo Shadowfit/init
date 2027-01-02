@@ -17,6 +17,8 @@ import ShareSessionSheet from '@/components/social/ShareSessionSheet';
 import { COMMUNITY_ENABLED } from '@/constants/features';
 import CoachingSummary from '@/components/report/CoachingSummary';
 import LoadError from '@/components/ui/LoadError';
+import EmptyState from '@/components/ui/EmptyState';
+import Loading from '@/components/ui/Loading';
 import { exercisesService } from '@/services/exercisesService';
 import { motionRecorder } from '@/lib/motion/recorder';
 import { syncColor, syncThresholdsFrom } from '@/constants/sync';
@@ -146,13 +148,13 @@ export default function ReportScreen() {
         </View>
         {loading ? (
           <View style={{ alignItems: 'center', marginTop: SPACING.xxxl, gap: SPACING.md }}>
-            <ActivityIndicator color={COLORS.progress} />
+            <Loading />
             {pending && <Text style={styles.zeroNote}>AI 가 방금 운동을 정리하고 있어요…</Text>}
           </View>
         ) : error && errorRetryable ? (
           <LoadError message={error} onRetry={retryLoad} />
         ) : (
-          <Text style={styles.errorText}>{error}</Text>
+          <EmptyState card={false} title={error ?? '보고서를 찾을 수 없어요.'} action={{ label: '홈으로', onPress: () => router.replace('/(tabs)') }} />
         )}
       </SafeAreaView>
     );

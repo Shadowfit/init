@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Alert } from '@/utils/alert';
 import { devWarn } from '@/utils/devLog';
 import Button from '@/components/ui/Button';
 import Checkbox from '@/components/ui/Checkbox';
+import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import { consentService } from '@/services/consentService';
 import { openLegalDocument } from '@/utils/legalLinks';
@@ -38,7 +40,7 @@ export default function ConsentScreen() {
   const [checked, setChecked] = useState<Partial<Record<ConsentType, boolean>>>({});
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     consentService
       .getStatus()
       .then((res) => setStatus(res.data))
@@ -47,6 +49,7 @@ export default function ConsentScreen() {
         setLoadFailed(true);
       });
   }, []);
+  useEffect(load, [load]);
 
   const missing = (status?.missing ?? []).filter((t) => DOCS[t]);
   const allChecked = missing.length > 0 && missing.every((t) => checked[t]);
@@ -89,11 +92,11 @@ export default function ConsentScreen() {
         </Text>
 
         {!status && !loadFailed ? (
-          <ActivityIndicator color={COLORS.progress} style={styles.loading} />
+          <Loading style={styles.loading} />
         ) : null}
 
         {loadFailed ? (
-          <Text style={styles.error}>약관 정보를 불러오지 못했어요. 네트워크를 확인하고 다시 열어주세요.</Text>
+          <LoadError message="약관 정보를 불러오지 못했어요. 네트워크를 확인해주세요." onRetry={() => { setLoadFailed(false); load(); }} />
         ) : null}
 
         {status && missing.length === 0 ? (
@@ -141,7 +144,6 @@ const styles = StyleSheet.create({
   title: { fontSize: FONT_SIZE.xxl, fontWeight: '700', color: COLORS.text, marginBottom: SPACING.md },
   desc: { fontSize: FONT_SIZE.md, color: COLORS.textSecondary, lineHeight: 22, marginBottom: SPACING.lg },
   loading: { marginTop: SPACING.xl },
-  error: { fontSize: FONT_SIZE.sm, color: COLORS.error, marginTop: SPACING.md },
   box: {
     marginTop: SPACING.md,
     padding: SPACING.md,

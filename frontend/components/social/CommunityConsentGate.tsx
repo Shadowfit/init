@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Button from '@/components/ui/Button';
 import Checkbox from '@/components/ui/Checkbox';
 import LoadError from '@/components/ui/LoadError';
+import Loading from '@/components/ui/Loading';
 import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 import { consentService } from '@/services/consentService';
 import { useAuthStore } from '@/stores/authStore';
@@ -54,7 +55,7 @@ export default function CommunityConsentGate({ children }: { children: ReactNode
             <LoadError message="동의 정보를 불러오지 못했어요." onRetry={() => { setFailed(false); load(); }} />
           </View>
         )
-        : <ActivityIndicator color={COLORS.progress} style={styles.loading} accessibilityLabel="불러오는 중" />}
+        : <Loading style={styles.loading} />}
     </SafeAreaView>
   );
 }

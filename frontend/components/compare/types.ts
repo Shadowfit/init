@@ -25,6 +25,8 @@ export interface CompareViewProps {
   /** 장면이 기준 시범 관절을 다 뽑았다 — 비교를 시작할 수 있다 */
   onReference: (cycles: ReferenceCycle[]) => void;
   onPosition: (e: PositionEvent) => void;
+  /** 3D 자료를 못 읽었다 — 기준 시범이 끝내 오지 않는다 */
+  onFail?: () => void;
 }
 
 /** 장면(WebView/iframe)이 앱으로 보내는 메시지를 해석한다. 모르는 형태는 null. */

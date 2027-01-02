@@ -77,7 +77,7 @@ export default function FeedbackTimeline({ sessionId, totalCount, hasScore }: Pr
         <LoadError message="자세 교정 알림 목록을 불러오지 못했어요." onRetry={load} />
       )}
       {open && status === 'ready' && rows.length === 0 && (
-        <EmptyState card={false} title="기록된 알림이 없어요." />
+        <EmptyState card={false} title="기록된 알림이 없어요." message="운동 중에 자세 알림이 나오면 시각과 함께 여기에 남아요" />
       )}
       {open && status === 'ready' && rows.length > 0 && (
         <Card style={styles.list}>
