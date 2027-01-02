@@ -90,7 +90,7 @@ export const FeedRow = memo(function FeedRow({
         )}
       </View>
       {!!d.photoUrl && (
-        <Image source={{ uri: `${API_BASE_URL}${d.photoUrl}` }} style={styles.feedPhoto} resizeMode="cover" />
+        <Image source={{ uri: `${API_BASE_URL}${d.photoUrl}` }} style={styles.feedPhoto} resizeMode="cover" accessible accessibilityRole="image" accessibilityLabel={`${d.username}님이 공유한 사진`} />
       )}
       <Text style={styles.feedText}>{d.caption || `오늘 ${d.exerciseName} ${d.totalReps}회 완료`}</Text>
       <Text style={styles.feedStats}>{d.exerciseName} · {d.totalReps}회 · {d.workoutMinutes}분</Text>

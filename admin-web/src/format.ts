@@ -4,7 +4,7 @@ export const PERSONA: Record<Persona, string> = {
   BEGINNER: '헬린이',
   ADVANCED: 'FM 교관',
   DIET: '다이어터',
-  REHAB: '재활 전문',
+  REHAB: '천천히 코치',
 };
 
 export const LEVEL: Record<WorkoutLevel, string> = {

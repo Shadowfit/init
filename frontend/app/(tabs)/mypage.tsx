@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, Platform } from 'react-native';
 import { Alert } from '@/utils/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Slider from '@react-native-community/slider';
@@ -56,8 +56,8 @@ const LEVEL_MAP: Record<string, { label: string; desc: string }> = {
 const PERSONA_MAP: Record<string, { Icon: LucideIcon; label: string; desc: string }> = {
   BEGINNER: { Icon: Sprout, label: '헬린이', desc: '친절하고 격려하는 초보 친화 코치' },
   ADVANCED: { Icon: Crosshair, label: 'FM 교관', desc: '엄격하고 체계적인 군대식 트레이너' },
-  DIET: { Icon: Apple, label: '다이어터', desc: '체중 관리에 특화된 식단·운동 코치' },
-  REHAB: { Icon: HeartPulse, label: '재활 전문', desc: '무리하지 않게, 천천히 안내' },
+  DIET: { Icon: Apple, label: '다이어터', desc: '가볍고 부담 없는 말투로 안내' },
+  REHAB: { Icon: HeartPulse, label: '천천히 코치', desc: '무리하지 않게, 천천히 안내' },
 };
 
 export default function MyPageScreen() {
@@ -123,6 +123,21 @@ export default function MyPageScreen() {
   // 음성 속도: 슬라이드를 놓을 때만 서버 반영(0.1 단위). 운동 화면은 다음 포커스 때 캐시에서 읽는다.
   const handleTtsSpeedCommit = (speed: number) =>
     saveTts({ ttsSpeed: Math.round(speed * 10) / 10 }, '음성 속도를 바꾸지 못했어요');
+
+  // 슬라이더 모듈의 웹 판은 키보드를 받지 않는다 — 탭으로 닿고 화살표로 0.1 씩 바꾸게 한다.
+  const sliderKeys = Platform.OS === 'web' && tts ? {
+    tabIndex: 0 as const,
+    'aria-valuemin': 0.5,
+    'aria-valuemax': 2,
+    'aria-valuenow': tts.ttsSpeed,
+    onKeyDown: (e: { key: string; preventDefault: () => void }) => {
+      const step = { ArrowRight: 0.1, ArrowUp: 0.1, ArrowLeft: -0.1, ArrowDown: -0.1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      const next = Math.min(2, Math.max(0.5, tts.ttsSpeed + step));
+      if (next !== tts.ttsSpeed) void handleTtsSpeedCommit(next);
+    },
+  } : {};
 
   const level = profile?.workoutLevel ? LEVEL_MAP[profile.workoutLevel] : null;
   const persona = profile?.selectedPersona ? PERSONA_MAP[profile.selectedPersona] : null;
@@ -316,6 +331,7 @@ export default function MyPageScreen() {
                 <Text style={styles.ttsSpeedValue}>{tts.ttsSpeed.toFixed(1)}x</Text>
               </View>
               <Slider
+                {...sliderKeys}
                 style={styles.ttsSlider}
                 accessibilityLabel="음성 속도"
                 minimumValue={0.5}
@@ -383,6 +399,7 @@ export default function MyPageScreen() {
           ...(COMMUNITY_ENABLED ? [{ Icon: Ban, label: '차단한 사용자', onPress: () => router.push('/blocked') }] : []),
           { Icon: FileText, label: '이용약관', onPress: () => { void openLegalDocument('terms'); } },
           { Icon: FileText, label: '개인정보 처리방침', onPress: () => { void openLegalDocument('privacy'); } },
+          { Icon: FileText, label: '오픈소스 라이선스', onPress: () => router.push('/licenses') },
           ...(hasHealthInfo ? [{ Icon: HeartPulse, label: '건강정보 동의 거두기', onPress: handleWithdrawHealth }] : []),
         ] as { Icon: LucideIcon; label: string; badge?: string; onPress: () => void }[]).map(({ Icon, label, badge, onPress }) => (
           <ListRow
