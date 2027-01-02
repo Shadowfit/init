@@ -1,0 +1,141 @@
+작업	멈춘 자리	그 사이 생긴 일	판	판정	최종 상태	기대	실행 기록
+세션 시간 초과	시작	없음	1	안전	FAILED 통보 1	FAILED 통보 1	
+세션 시간 초과	시작	없음	2	안전	FAILED 통보 1	FAILED 통보 1	
+세션 시간 초과	시작	없음	3	안전	FAILED 통보 1	FAILED 통보 1	
+세션 시간 초과	시작	없음	4	안전	FAILED 통보 1	FAILED 통보 1	
+세션 시간 초과	시작	없음	5	안전	FAILED 통보 1	FAILED 통보 1	
+세션 시간 초과	중간	없음	1	안전	FAILED 통보 1	FAILED 통보 1	
+세션 시간 초과	중간	없음	2	안전	FAILED 통보 1	FAILED 통보 1	
+세션 시간 초과	중간	없음	3	안전	FAILED 통보 1	FAILED 통보 1	
+세션 시간 초과	중간	없음	4	안전	FAILED 통보 1	FAILED 통보 1	
+세션 시간 초과	중간	없음	5	안전	FAILED 통보 1	FAILED 통보 1	
+세션 시간 초과	저장 직전	없음	1	안전	FAILED 통보 1	FAILED 통보 1	
+세션 시간 초과	저장 직전	없음	2	안전	FAILED 통보 1	FAILED 통보 1	
+세션 시간 초과	저장 직전	없음	3	안전	FAILED 통보 1	FAILED 통보 1	
+세션 시간 초과	저장 직전	없음	4	안전	FAILED 통보 1	FAILED 통보 1	
+세션 시간 초과	저장 직전	없음	5	안전	FAILED 통보 1	FAILED 통보 1	
+파티션	시작	없음	1	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	SUCCESS+SUCCESS
+파티션	시작	없음	2	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	SUCCESS+SUCCESS
+파티션	시작	없음	3	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	SUCCESS+SUCCESS
+파티션	시작	없음	4	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	SUCCESS+SUCCESS
+파티션	시작	없음	5	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	SUCCESS+SUCCESS
+파티션	중간	없음	1	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	FAILED:UncategorizedSQLException+SUCCESS
+파티션	중간	없음	2	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	FAILED:UncategorizedSQLException+SUCCESS
+파티션	중간	없음	3	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	FAILED:UncategorizedSQLException+SUCCESS
+파티션	중간	없음	4	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	FAILED:UncategorizedSQLException+SUCCESS
+파티션	중간	없음	5	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	FAILED:UncategorizedSQLException+SUCCESS
+파티션	저장 직전	없음	1	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	FAILED:UncategorizedSQLException+SUCCESS
+파티션	저장 직전	없음	2	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	FAILED:UncategorizedSQLException+SUCCESS
+파티션	저장 직전	없음	3	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	FAILED:UncategorizedSQLException+SUCCESS
+파티션	저장 직전	없음	4	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	FAILED:UncategorizedSQLException+SUCCESS
+파티션	저장 직전	없음	5	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4]	FAILED:UncategorizedSQLException+SUCCESS
+이벤트 지우기	시작	없음	1	안전	[4, 5, 6]	[4, 5, 6]	
+이벤트 지우기	시작	없음	2	안전	[4, 5, 6]	[4, 5, 6]	
+이벤트 지우기	시작	없음	3	안전	[4, 5, 6]	[4, 5, 6]	
+이벤트 지우기	시작	없음	4	안전	[4, 5, 6]	[4, 5, 6]	
+이벤트 지우기	시작	없음	5	안전	[4, 5, 6]	[4, 5, 6]	
+이벤트 지우기	중간	없음	1	안전	[4, 5, 6]	[4, 5, 6]	
+이벤트 지우기	중간	없음	2	안전	[4, 5, 6]	[4, 5, 6]	
+이벤트 지우기	중간	없음	3	안전	[4, 5, 6]	[4, 5, 6]	
+이벤트 지우기	중간	없음	4	안전	[4, 5, 6]	[4, 5, 6]	
+이벤트 지우기	중간	없음	5	안전	[4, 5, 6]	[4, 5, 6]	
+탈퇴 다시 처리	시작	없음	1	안전	옛 계정 0 새 계정 0 파기 기록 1	옛 계정 0 새 계정 0 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	시작	없음	2	안전	옛 계정 0 새 계정 0 파기 기록 1	옛 계정 0 새 계정 0 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	시작	없음	3	안전	옛 계정 0 새 계정 0 파기 기록 1	옛 계정 0 새 계정 0 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	시작	없음	4	안전	옛 계정 0 새 계정 0 파기 기록 1	옛 계정 0 새 계정 0 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	시작	없음	5	안전	옛 계정 0 새 계정 0 파기 기록 1	옛 계정 0 새 계정 0 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	중간	없음	1	안전	옛 계정 0 새 계정 0 파기 기록 1	옛 계정 0 새 계정 0 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	중간	없음	2	안전	옛 계정 0 새 계정 0 파기 기록 1	옛 계정 0 새 계정 0 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	중간	없음	3	안전	옛 계정 0 새 계정 0 파기 기록 1	옛 계정 0 새 계정 0 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	중간	없음	4	안전	옛 계정 0 새 계정 0 파기 기록 1	옛 계정 0 새 계정 0 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	중간	없음	5	안전	옛 계정 0 새 계정 0 파기 기록 1	옛 계정 0 새 계정 0 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	저장 직전	없음	1	안전	옛 계정 0 새 계정 0 파기 기록 1	옛 계정 0 새 계정 0 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	저장 직전	없음	2	안전	옛 계정 0 새 계정 0 파기 기록 1	옛 계정 0 새 계정 0 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	저장 직전	없음	3	안전	옛 계정 0 새 계정 0 파기 기록 1	옛 계정 0 새 계정 0 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	저장 직전	없음	4	안전	옛 계정 0 새 계정 0 파기 기록 1	옛 계정 0 새 계정 0 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	저장 직전	없음	5	안전	옛 계정 0 새 계정 0 파기 기록 1	옛 계정 0 새 계정 0 파기 기록 1	SUCCESS+SUCCESS
+건강정보 다시 지우기	시작	없음	1	안전	키 없음	키 없음	SUCCESS+SUCCESS
+건강정보 다시 지우기	시작	없음	2	안전	키 없음	키 없음	SUCCESS+SUCCESS
+건강정보 다시 지우기	시작	없음	3	안전	키 없음	키 없음	SUCCESS+SUCCESS
+건강정보 다시 지우기	시작	없음	4	안전	키 없음	키 없음	SUCCESS+SUCCESS
+건강정보 다시 지우기	시작	없음	5	안전	키 없음	키 없음	SUCCESS+SUCCESS
+건강정보 다시 지우기	중간	없음	1	안전	키 없음	키 없음	SUCCESS+SUCCESS
+건강정보 다시 지우기	중간	없음	2	안전	키 없음	키 없음	SUCCESS+SUCCESS
+건강정보 다시 지우기	중간	없음	3	안전	키 없음	키 없음	SUCCESS+SUCCESS
+건강정보 다시 지우기	중간	없음	4	안전	키 없음	키 없음	SUCCESS+SUCCESS
+건강정보 다시 지우기	중간	없음	5	안전	키 없음	키 없음	SUCCESS+SUCCESS
+건강정보 다시 지우기	저장 직전	없음	1	안전	키 없음	키 없음	SUCCESS+SUCCESS
+건강정보 다시 지우기	저장 직전	없음	2	안전	키 없음	키 없음	SUCCESS+SUCCESS
+건강정보 다시 지우기	저장 직전	없음	3	안전	키 없음	키 없음	SUCCESS+SUCCESS
+건강정보 다시 지우기	저장 직전	없음	4	안전	키 없음	키 없음	SUCCESS+SUCCESS
+건강정보 다시 지우기	저장 직전	없음	5	안전	키 없음	키 없음	SUCCESS+SUCCESS
+세션 시간 초과	시작	있음	1	안전	IN_PROGRESS 통보 0	IN_PROGRESS 통보 0	
+세션 시간 초과	시작	있음	2	안전	IN_PROGRESS 통보 0	IN_PROGRESS 통보 0	
+세션 시간 초과	시작	있음	3	안전	IN_PROGRESS 통보 0	IN_PROGRESS 통보 0	
+세션 시간 초과	시작	있음	4	안전	IN_PROGRESS 통보 0	IN_PROGRESS 통보 0	
+세션 시간 초과	시작	있음	5	안전	IN_PROGRESS 통보 0	IN_PROGRESS 통보 0	
+세션 시간 초과	중간	있음	1	위험	FAILED 통보 1	IN_PROGRESS 통보 0	
+세션 시간 초과	중간	있음	2	위험	FAILED 통보 1	IN_PROGRESS 통보 0	
+세션 시간 초과	중간	있음	3	위험	FAILED 통보 1	IN_PROGRESS 통보 0	
+세션 시간 초과	중간	있음	4	위험	FAILED 통보 1	IN_PROGRESS 통보 0	
+세션 시간 초과	중간	있음	5	위험	FAILED 통보 1	IN_PROGRESS 통보 0	
+세션 시간 초과	저장 직전	있음	1	위험	FAILED 통보 1	IN_PROGRESS 통보 0	
+세션 시간 초과	저장 직전	있음	2	위험	FAILED 통보 1	IN_PROGRESS 통보 0	
+세션 시간 초과	저장 직전	있음	3	위험	FAILED 통보 1	IN_PROGRESS 통보 0	
+세션 시간 초과	저장 직전	있음	4	위험	FAILED 통보 1	IN_PROGRESS 통보 0	
+세션 시간 초과	저장 직전	있음	5	위험	FAILED 통보 1	IN_PROGRESS 통보 0	
+파티션	시작	있음	1	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	SUCCESS+SUCCESS
+파티션	시작	있음	2	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	SUCCESS+SUCCESS
+파티션	시작	있음	3	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	SUCCESS+SUCCESS
+파티션	시작	있음	4	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	SUCCESS+SUCCESS
+파티션	시작	있음	5	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	SUCCESS+SUCCESS
+파티션	중간	있음	1	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	FAILED:UncategorizedSQLException+SUCCESS
+파티션	중간	있음	2	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	FAILED:UncategorizedSQLException+SUCCESS
+파티션	중간	있음	3	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	FAILED:UncategorizedSQLException+SUCCESS
+파티션	중간	있음	4	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	FAILED:UncategorizedSQLException+SUCCESS
+파티션	중간	있음	5	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	FAILED:UncategorizedSQLException+SUCCESS
+파티션	저장 직전	있음	1	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	FAILED:UncategorizedSQLException+SUCCESS
+파티션	저장 직전	있음	2	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	FAILED:UncategorizedSQLException+SUCCESS
+파티션	저장 직전	있음	3	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	FAILED:UncategorizedSQLException+SUCCESS
+파티션	저장 직전	있음	4	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	FAILED:UncategorizedSQLException+SUCCESS
+파티션	저장 직전	있음	5	안전	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	p2026_12,p2027_01,p2027_02,p2027_03,pfuture 행 [3, 4, 5]	FAILED:UncategorizedSQLException+SUCCESS
+이벤트 지우기	시작	있음	1	안전	[3, 4, 5, 6]	[3, 4, 5, 6]	
+이벤트 지우기	시작	있음	2	안전	[3, 4, 5, 6]	[3, 4, 5, 6]	
+이벤트 지우기	시작	있음	3	안전	[3, 4, 5, 6]	[3, 4, 5, 6]	
+이벤트 지우기	시작	있음	4	안전	[3, 4, 5, 6]	[3, 4, 5, 6]	
+이벤트 지우기	시작	있음	5	안전	[3, 4, 5, 6]	[3, 4, 5, 6]	
+이벤트 지우기	중간	있음	1	안전	[3, 4, 5, 6]	[3, 4, 5, 6]	
+이벤트 지우기	중간	있음	2	안전	[3, 4, 5, 6]	[3, 4, 5, 6]	
+이벤트 지우기	중간	있음	3	안전	[3, 4, 5, 6]	[3, 4, 5, 6]	
+이벤트 지우기	중간	있음	4	안전	[3, 4, 5, 6]	[3, 4, 5, 6]	
+이벤트 지우기	중간	있음	5	안전	[3, 4, 5, 6]	[3, 4, 5, 6]	
+탈퇴 다시 처리	시작	있음	1	안전	옛 계정 0 새 계정 1 파기 기록 1	옛 계정 0 새 계정 1 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	시작	있음	2	안전	옛 계정 0 새 계정 1 파기 기록 1	옛 계정 0 새 계정 1 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	시작	있음	3	안전	옛 계정 0 새 계정 1 파기 기록 1	옛 계정 0 새 계정 1 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	시작	있음	4	안전	옛 계정 0 새 계정 1 파기 기록 1	옛 계정 0 새 계정 1 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	시작	있음	5	안전	옛 계정 0 새 계정 1 파기 기록 1	옛 계정 0 새 계정 1 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	중간	있음	1	위험	옛 계정 0 새 계정 0 파기 기록 2	옛 계정 0 새 계정 1 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	중간	있음	2	위험	옛 계정 0 새 계정 0 파기 기록 2	옛 계정 0 새 계정 1 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	중간	있음	3	위험	옛 계정 0 새 계정 0 파기 기록 2	옛 계정 0 새 계정 1 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	중간	있음	4	위험	옛 계정 0 새 계정 0 파기 기록 2	옛 계정 0 새 계정 1 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	중간	있음	5	위험	옛 계정 0 새 계정 0 파기 기록 2	옛 계정 0 새 계정 1 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	저장 직전	막힘	1	안전	옛 계정 0 새 계정 0 파기 기록 1	옛 계정 0 새 계정 0 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	저장 직전	막힘	2	안전	옛 계정 0 새 계정 0 파기 기록 1	옛 계정 0 새 계정 0 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	저장 직전	막힘	3	안전	옛 계정 0 새 계정 0 파기 기록 1	옛 계정 0 새 계정 0 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	저장 직전	막힘	4	안전	옛 계정 0 새 계정 0 파기 기록 1	옛 계정 0 새 계정 0 파기 기록 1	SUCCESS+SUCCESS
+탈퇴 다시 처리	저장 직전	막힘	5	안전	옛 계정 0 새 계정 0 파기 기록 1	옛 계정 0 새 계정 0 파기 기록 1	SUCCESS+SUCCESS
+건강정보 다시 지우기	시작	있음	1	안전	키 있음	키 있음	SUCCESS+SUCCESS
+건강정보 다시 지우기	시작	있음	2	안전	키 있음	키 있음	SUCCESS+SUCCESS
+건강정보 다시 지우기	시작	있음	3	안전	키 있음	키 있음	SUCCESS+SUCCESS
+건강정보 다시 지우기	시작	있음	4	안전	키 있음	키 있음	SUCCESS+SUCCESS
+건강정보 다시 지우기	시작	있음	5	안전	키 있음	키 있음	SUCCESS+SUCCESS
+건강정보 다시 지우기	중간	있음	1	안전	키 있음	키 있음	SUCCESS+SUCCESS
+건강정보 다시 지우기	중간	있음	2	안전	키 있음	키 있음	SUCCESS+SUCCESS
+건강정보 다시 지우기	중간	있음	3	안전	키 있음	키 있음	SUCCESS+SUCCESS
+건강정보 다시 지우기	중간	있음	4	안전	키 있음	키 있음	SUCCESS+SUCCESS
+건강정보 다시 지우기	중간	있음	5	안전	키 있음	키 있음	SUCCESS+SUCCESS
+건강정보 다시 지우기	저장 직전	막힘	1	안전	키 없음	키 없음	SUCCESS+SUCCESS
+건강정보 다시 지우기	저장 직전	막힘	2	안전	키 없음	키 없음	SUCCESS+SUCCESS
+건강정보 다시 지우기	저장 직전	막힘	3	안전	키 없음	키 없음	SUCCESS+SUCCESS
+건강정보 다시 지우기	저장 직전	막힘	4	안전	키 없음	키 없음	SUCCESS+SUCCESS
+건강정보 다시 지우기	저장 직전	막힘	5	안전	키 없음	키 없음	SUCCESS+SUCCESS
