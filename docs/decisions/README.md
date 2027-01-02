@@ -120,6 +120,7 @@
 - [resource-ownership-403-vs-404.md](./resource-ownership-403-vs-404.md) — 다른 사람의 리소스에 403과 404 중 무엇을 반환할지 (확정 — 2026-09-23 C 채택: 개인 소유 404·그룹 403, 로그는 구분하지 않음)
 - [architecture-review-2026-08-11.md](./architecture-review-2026-08-11.md) — 아키텍처 회고: 결함, 다시 설계한다면, 점수 (분석 — 새 결정 없음, 결함 ⑤·⑥은 철회)
 - [circuit-breaker-worker-aggregation.md](./circuit-breaker-worker-aggregation.md) — 서킷브레이커가 워커 3개의 실패율을 합쳐 계산하는 문제(#556) (확정 — 워커별로 서킷을 나눠 구현, main 반영)
+- [feature-boundaries.md](./feature-boundaries.md) — 기능별 경계: 남의 표를 누가 읽고 쓰나(#1408) (진행중 — 경계 표와 CI 규칙을 만들고 신고→모임 한 쌍을 바꿔 비교, 나머지는 미정)
 - [grpc-integration-checklist.md](./grpc-integration-checklist.md) — gRPC 좌표 송수신(AI↔Backend) 설계 체크리스트 (진행중 — 일부 완료, 관련 이슈 열려 있음)
 - [grpc-vs-webclient.md](./grpc-vs-webclient.md) — gRPC vs WebClient·RestClient 통신 방식 (결정 — 2026-12-30 RestClient 전환 뒤 2027-01-01 gRPC 로 되돌림, ADR-0016)
 - [grpc-webclient-empirical-comparison.md](./grpc-webclient-empirical-comparison.md) — gRPC vs WebClient 비교 측정 세 차례(EC2, 2026-09-10): nginx 홉 0.1~0.8ms, 대조군(k6)에서는 ghz와 반대 결론이 나옴. **채택은 ADR-0016: gRPC**
