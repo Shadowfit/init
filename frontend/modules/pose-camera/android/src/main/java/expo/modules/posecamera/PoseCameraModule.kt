@@ -14,13 +14,15 @@ class PoseCameraModule : Module() {
     Name("PoseCamera")
 
     View(PoseCameraView::class) {
-      Events("onPose", "onReady", "onPoseError")
+      Events("onPose", "onReady", "onPoseError", "onCameraState")
 
       Prop("active") { view: PoseCameraView, value: Boolean -> view.setActive(value) }
       Prop("facing") { view: PoseCameraView, value: String -> view.setFacing(value) }
       Prop("modelPath") { view: PoseCameraView, value: String? -> view.setModelPath(value) }
       Prop("targetFps") { view: PoseCameraView, value: Int -> view.setTargetFps(value) }
       Prop("maxPoses") { view: PoseCameraView, value: Int -> view.setMaxPoses(value) }
+
+      Prop("restartKey") { view: PoseCameraView, value: Int -> view.setRestartKey(value) }
 
       OnViewDidUpdateProps { view: PoseCameraView -> view.applyProps() }
       OnViewDestroys { view: PoseCameraView -> view.release() }

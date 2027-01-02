@@ -54,6 +54,14 @@ class PoseFrameRulesTest {
     assertEquals(c.getAsJsonArray("candidatesAfter").map { it.asString }, fallback.candidates(), c.name())
   }
 
+  @Test fun cameraState() = cases("cameraState").forEach { c ->
+    val actual = CameraStateRules.report(
+      c.get("type").asString, c.get("errorReason").stringOrNull(), c.get("critical").asBoolean, c.get("wasOpen").asBoolean,
+    )
+    val expected = c.get("state").stringOrNull()?.let { CameraReport(it, c.get("reason").stringOrNull()) }
+    assertEquals(expected, actual, c.name())
+  }
+
   @Test fun props() {
     val props = fixtures.getAsJsonObject("props")
     fun pairs(key: String) = props.getAsJsonArray(key).map { it.asJsonArray[0] to it.asJsonArray[1] }

@@ -15,6 +15,16 @@ final class PoseFrameRulesTests: XCTestCase {
     let errorOnce: [Errors]
     let delegateFallback: [Fallback]
     let props: Props
+    let iosInterruption: [[InterruptionValue]]
+  }
+
+  /// [원시값, 이유] 한 줄 — 숫자와 문자열·null 이 섞여 있다.
+  private enum InterruptionValue: Decodable {
+    case number(Int), text(String), none
+    init(from decoder: Decoder) throws {
+      let c = try decoder.singleValueContainer()
+      if c.decodeNil() { self = .none } else if let n = try? c.decode(Int.self) { self = .number(n) } else { self = .text(try c.decode(String.self)) }
+    }
   }
 
   private func fixtures() throws -> Fixtures {
@@ -68,6 +78,15 @@ final class PoseFrameRulesTests: XCTestCase {
       let actual = c.failures.map { fallback.shouldRebuildOnCpu(activeDelegate: $0) }
       XCTAssertEqual(actual, c.rebuild, c.name)
       XCTAssertEqual(fallback.candidates(), c.candidatesAfter, c.name)
+    }
+  }
+
+  func testInterruptionReason() throws {
+    for p in try fixtures().iosInterruption {
+      guard case let .number(raw) = p[0] else { return XCTFail("원시값이 숫자가 아니다") }
+      var expected: String?
+      if case let .text(reason) = p[1] { expected = reason }
+      XCTAssertEqual(CameraStateRules.interruptionReason(raw), expected, "raw \(raw)")
     }
   }
 

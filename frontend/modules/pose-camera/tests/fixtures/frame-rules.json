@@ -33,6 +33,15 @@
     { "name": "처음부터 CPU 면 다시 만들지 않고, 다음 모델은 GPU 부터",
       "failures": ["CPU"], "rebuild": [false], "candidatesAfter": ["GPU", "CPU"] }
   ],
+  "cameraState": [
+    { "name": "열림", "type": "OPEN", "errorReason": null, "critical": false, "wasOpen": false, "state": "running", "reason": null },
+    { "name": "처음 열기 전의 대기는 알리지 않는다", "type": "PENDING_OPEN", "errorReason": null, "critical": false, "wasOpen": false, "state": null, "reason": null },
+    { "name": "열렸다가 대기 — 빼앗김", "type": "PENDING_OPEN", "errorReason": null, "critical": false, "wasOpen": true, "state": "interrupted", "reason": "IN_USE" },
+    { "name": "오류 없이 닫힘(앱이 뒤로 감)은 알리지 않는다", "type": "CLOSED", "errorReason": null, "critical": false, "wasOpen": true, "state": null, "reason": null },
+    { "name": "되돌릴 수 있는 오류", "type": "OPENING", "errorReason": "IN_USE", "critical": false, "wasOpen": true, "state": "interrupted", "reason": "IN_USE" },
+    { "name": "되돌릴 수 없는 오류", "type": "CLOSING", "errorReason": "BLOCKED", "critical": true, "wasOpen": false, "state": "failed", "reason": "BLOCKED" }
+  ],
+  "iosInterruption": [[1, null], [2, "IN_USE"], [3, "IN_USE"], [4, "SPLIT_VIEW"], [5, "HOT"], [99, "ERROR"]],
   "props": {
     "facing": [["back", "back"], ["front", "front"], ["", "front"], ["BACK", "front"]],
     "modelPath": [["file:///data/a.task", "/data/a.task"], ["/data/a.task", "/data/a.task"], ["file://", null], ["", null], [null, null]],
