@@ -23,16 +23,17 @@ resource "aws_instance" "app" {
   }
 
   user_data = templatefile("${path.module}/user_data.sh.tftpl", {
-    region        = var.region
-    data_volume   = aws_ebs_volume.data.id
-    ssm_prefix    = local.ssm_param_prefix
-    ai_mem_mib    = var.ai_mem_mib
-    ai_workers    = var.ai_worker_count
-    backend_mib   = var.backend_mem_mib
-    cpus          = var.vcpus
-    buffer_pool   = var.innodb_buffer_pool
-    deploy_bucket = aws_s3_bucket.deploy.bucket
-    backup_bucket = aws_s3_bucket.backup.bucket
+    region           = var.region
+    data_volume      = aws_ebs_volume.data.id
+    ssm_prefix       = local.ssm_param_prefix
+    metric_namespace = var.metric_namespace
+    ai_mem_mib       = var.ai_mem_mib
+    ai_workers       = var.ai_worker_count
+    backend_mib      = var.backend_mem_mib
+    cpus             = var.vcpus
+    buffer_pool      = var.innodb_buffer_pool
+    deploy_bucket    = aws_s3_bucket.deploy.bucket
+    backup_bucket    = aws_s3_bucket.backup.bucket
   })
 
   tags = { Name = var.name }

@@ -4,6 +4,14 @@ resource "aws_vpc" "main" {
   enable_dns_hostnames = true
 
   tags = { Name = var.name }
+
+  # 상태 파일은 작업 공간으로 나뉜다(default = 운영). 시험용 값으로 운영 상태를 고치거나 그 반대를 막는다 (#1387).
+  lifecycle {
+    precondition {
+      condition     = (terraform.workspace == "default") == (var.name == "shadowfit-prod")
+      error_message = "작업 공간과 name 이 어긋난다 — 운영은 default, 시험 환경은 test 작업 공간에서 -var-file=envs/test.tfvars 로 한다."
+    }
+  }
 }
 
 resource "aws_internet_gateway" "main" {

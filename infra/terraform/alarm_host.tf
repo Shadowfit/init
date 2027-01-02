@@ -129,7 +129,7 @@ resource "aws_cloudwatch_metric_alarm" "disk" {
 
   alarm_name        = "${var.name}-disk-${each.key}"
   alarm_description = "${each.value} 사용률이 85% 를 넘었다. 루트면 docker image prune·/var/backups/shadowfit, 데이터면 볼륨 확장(data_volume_gb)."
-  namespace         = "ShadowFit"
+  namespace         = var.metric_namespace
   metric_name       = "DiskUsedPercent"
   dimensions        = { MountPath = each.value }
   statistic         = "Maximum"
@@ -153,7 +153,7 @@ resource "aws_cloudwatch_metric_alarm" "disk" {
 resource "aws_cloudwatch_metric_alarm" "backup_missing" {
   alarm_name          = "${var.name}-backup-missing"
   alarm_description   = "MySQL 백업이 26시간째 성공하지 않았다(S3 전송까지). 확인: systemctl status shadowfit-backup.service · journalctl -u shadowfit-backup"
-  namespace           = "ShadowFit"
+  namespace           = var.metric_namespace
   metric_name         = "BackupSucceeded"
   statistic           = "Sum"
   period              = 3600
@@ -193,7 +193,7 @@ resource "aws_cloudwatch_metric_alarm" "snapshot_missing" {
 resource "aws_cloudwatch_metric_alarm" "binlog_ship_missing" {
   alarm_name          = "${var.name}-binlog-ship-missing"
   alarm_description   = "MySQL binlog 반출이 30분째 성공하지 않았다 — 지금 호스트를 잃으면 마지막 덤프까지만 되살린다. 확인: journalctl -u shadowfit-binlog-ship"
-  namespace           = "ShadowFit"
+  namespace           = var.metric_namespace
   metric_name         = "BinlogShipped"
   statistic           = "Sum"
   period              = 300
@@ -211,7 +211,7 @@ resource "aws_cloudwatch_metric_alarm" "binlog_ship_missing" {
 resource "aws_cloudwatch_metric_alarm" "files_backup_missing" {
   alarm_name          = "${var.name}-files-backup-missing"
   alarm_description   = "피드 사진·기준 영상 반출이 30분째 성공하지 않았다 — 지금 호스트를 잃으면 새 사진을 되살릴 수 없다. 확인: journalctl -u shadowfit-files-backup"
-  namespace           = "ShadowFit"
+  namespace           = var.metric_namespace
   metric_name         = "FilesBackupSucceeded"
   statistic           = "Sum"
   period              = 300
@@ -229,7 +229,7 @@ resource "aws_cloudwatch_metric_alarm" "files_backup_missing" {
 resource "aws_cloudwatch_metric_alarm" "restore_verify_stale" {
   alarm_name          = "${var.name}-restore-verify-stale"
   alarm_description   = "최근 덤프가 되살려지는 것을 8일째 확인하지 못했다 — 백업이 못 쓰는 파일일 수 있다. 확인: journalctl -u shadowfit-restore-verify · 다시: systemctl start shadowfit-restore-verify.service"
-  namespace           = "ShadowFit"
+  namespace           = var.metric_namespace
   metric_name         = "RestoreVerifiedAgeDays"
   statistic           = "Maximum"
   period              = 3600
@@ -247,7 +247,7 @@ resource "aws_cloudwatch_metric_alarm" "restore_verify_stale" {
 resource "aws_cloudwatch_metric_alarm" "os_patch_stale" {
   alarm_name          = "${var.name}-os-patch-stale"
   alarm_description   = "서버가 15일째 OS 보안 업데이트를 끝내지 못했다. 확인: journalctl -u shadowfit-os-patch · 다시(재부팅될 수 있다, API 약 1분 중단): systemctl start shadowfit-os-patch.service"
-  namespace           = "ShadowFit"
+  namespace           = var.metric_namespace
   metric_name         = "OsPatchedAgeDays"
   statistic           = "Maximum"
   period              = 3600
@@ -335,7 +335,7 @@ resource "aws_cloudwatch_metric_alarm" "container_health" {
 
   alarm_name          = "${var.name}-container-${each.key}"
   alarm_description   = each.value.description
-  namespace           = "ShadowFit"
+  namespace           = var.metric_namespace
   metric_name         = each.value.metric
   statistic           = "Sum"
   period              = 300
@@ -403,7 +403,7 @@ resource "aws_cloudwatch_metric_alarm" "db" {
 
   alarm_name          = "${var.name}-db-${each.key}"
   alarm_description   = each.value.text
-  namespace           = "ShadowFit"
+  namespace           = var.metric_namespace
   metric_name         = each.value.metric
   statistic           = each.value.statistic
   period              = 300

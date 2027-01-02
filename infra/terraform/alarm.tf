@@ -8,7 +8,7 @@
 # 앱 환경변수로 읽어 들이므로 웹훅 URL 이 백엔드 컨테이너로 새어 들어간다.
 
 locals {
-  alert_webhook_param = "/shadowfit/alerts/webhook-url"
+  alert_webhook_param = "${var.alert_param_prefix}/webhook-url"
 }
 
 resource "aws_sns_topic" "alerts" {
@@ -118,7 +118,7 @@ resource "aws_sns_topic_subscription" "alert_forwarder" {
 resource "aws_cloudwatch_metric_alarm" "outbox_failed_new" {
   alarm_name          = "${var.name}-outbox-failed-new"
   alarm_description   = "outbox 이벤트가 재시도를 소진해 FAILED 가 됐다 (탈퇴 후 삭제·AI 통보 등). 확인: outbox_events WHERE status='FAILED'"
-  namespace           = "ShadowFit"
+  namespace           = var.metric_namespace
   metric_name         = "OutboxFailedNew"
   statistic           = "Sum"
   period              = 300
@@ -137,7 +137,7 @@ resource "aws_cloudwatch_metric_alarm" "outbox_failed_new" {
 resource "aws_cloudwatch_metric_alarm" "data_rule_violations" {
   alarm_name          = "${var.name}-data-rule-violations"
   alarm_description   = "있으면 안 되는 데이터가 있다 — 어떤 규칙인지: 백엔드 로그 «데이터 규칙 위반» 또는 /actuator/prometheus 의 shadowfit_data_rule_violations (DataRuleMonitor, §4-8)"
-  namespace           = "ShadowFit"
+  namespace           = var.metric_namespace
   metric_name         = "DataRuleViolations"
   statistic           = "Maximum"
   period              = 300
@@ -155,7 +155,7 @@ resource "aws_cloudwatch_metric_alarm" "data_rule_violations" {
 resource "aws_cloudwatch_metric_alarm" "outbox_metric_missing" {
   alarm_name          = "${var.name}-outbox-metric-missing"
   alarm_description   = "outbox FAILED 지표가 15분째 안 올라온다 — 호스트의 shadowfit-outbox-metric.timer 또는 백엔드 확인"
-  namespace           = "ShadowFit"
+  namespace           = var.metric_namespace
   metric_name         = "OutboxFailed"
   statistic           = "SampleCount"
   period              = 300
@@ -281,7 +281,7 @@ resource "aws_cloudwatch_metric_alarm" "app" {
 
   alarm_name          = "${var.name}-${each.key}"
   alarm_description   = each.value.text
-  namespace           = "ShadowFit"
+  namespace           = var.metric_namespace
   metric_name         = each.value.metric
   statistic           = each.value.statistic
   period              = try(each.value.period, 300)

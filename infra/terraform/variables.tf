@@ -139,3 +139,34 @@ variable "data_snapshot_id" {
   type        = string
   default     = null
 }
+
+# ── 환경을 가르는 값 (#1387). 기본값이 운영이고, 시험 환경은 envs/test.tfvars 로 덮는다.
+variable "ssm_param_prefix" {
+  description = "호스트가 읽는 앱 설정·시크릿의 SSM 경로"
+  type        = string
+  default     = "/shadowfit/prod"
+  validation {
+    condition     = (var.ssm_param_prefix == "/shadowfit/prod") == (var.name == "shadowfit-prod")
+    error_message = "/shadowfit/prod 는 name 이 shadowfit-prod 인 운영만 쓴다."
+  }
+}
+
+variable "alert_param_prefix" {
+  description = "알람 웹훅과 LLM 키의 SSM 경로"
+  type        = string
+  default     = "/shadowfit/alerts"
+  validation {
+    condition     = (var.alert_param_prefix == "/shadowfit/alerts") == (var.name == "shadowfit-prod")
+    error_message = "/shadowfit/alerts 는 name 이 shadowfit-prod 인 운영만 쓴다."
+  }
+}
+
+variable "metric_namespace" {
+  description = "호스트·백엔드 지표와 알람이 쓰는 CloudWatch 이름 공간. 같으면 시험 서버의 «백업 성공» 이 운영의 백업 실패를 가린다"
+  type        = string
+  default     = "ShadowFit"
+  validation {
+    condition     = (var.metric_namespace == "ShadowFit") == (var.name == "shadowfit-prod")
+    error_message = "이름 공간 ShadowFit 은 name 이 shadowfit-prod 인 운영만 쓴다."
+  }
+}

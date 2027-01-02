@@ -6,3 +6,6 @@
 !*.tfvars.example
 crash.log
 tfplan
+
+# 시험 환경의 변수는 비밀이 아니다. 저장소에 둔다 (#1387)
+!terraform/envs/test.tfvars

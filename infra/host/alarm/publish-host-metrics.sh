@@ -41,7 +41,7 @@ MOUNTS="${MOUNTS:-/ /mnt/shadowfit}"
 STATE_DIR="${STATE_DIR:-/var/lib/shadowfit}"
 NOW="${NOW:-$(date +%s)}"
 MEMINFO="${MEMINFO:-/proc/meminfo}"
-NAMESPACE="ShadowFit"
+NAMESPACE="${METRIC_NAMESPACE:-ShadowFit}"
 
 log() { echo "[host-metric] $*"; }
 trap 'rc=$?; log "예상 못 한 실패: 줄 $LINENO, 종료 코드 $rc: $BASH_COMMAND" >&2' ERR
