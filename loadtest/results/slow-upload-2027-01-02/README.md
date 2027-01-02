@@ -20,7 +20,7 @@
 
 `ConcurrentRequestLimitFilter` 가 본문을 읽기 전에 IP 마다 처리 중인 요청을 센다. 한도를 넘으면 429 로 답한다. 코칭 스트림과 그룹 실시간 연결은 스레드를 쥐지 않아 세지 않는다.
 
-- 한도는 `security.concurrent-requests.per-ip`(환경 변수 `CONCURRENT_REQUESTS_PER_IP`). **50 은 Claude 선택(사용자 미확정)**: 스레드 200개의 4분의 1이다.
+- 한도는 `security.concurrent-requests.per-ip`(환경 변수 `CONCURRENT_REQUESTS_PER_IP`). **50 은 2027-01-02 사용자 확정**: 스레드 200개의 4분의 1이다.
 - 같은 공유기나 통신사 IP 를 쓰는 사람들은 한도를 나눠 쓴다. 보통 요청은 50ms 안에 끝나 초당 1,000번까지는 걸리지 않는 계산이지만, 서버가 느려지면 먼저 걸릴 수 있다.
 - **한 대에서 동시 요청을 50개 넘게 보내는 부하 시험은 `CONCURRENT_REQUESTS_PER_IP=0` 으로 꺼야 한다.**
 
