@@ -32,7 +32,11 @@ import { usePoseFrameStream } from '@/components/exercise/screen/usePoseFrameStr
 import { useDevicePoseChoice } from '@/components/exercise/screen/useDevicePoseChoice';
 import { useSetRest } from '@/components/exercise/screen/useSetRest';
 import { useRestSec } from '@/components/exercise/screen/useRestSec';
-import { SET_CHOICES, positionOf, setLabel } from '@/utils/workoutSets';
+import { SET_CHOICES, isAllDone, positionOf, setLabel } from '@/utils/workoutSets';
+import { useAutoEnd, useMoveRest, useRoutine } from '@/components/exercise/screen/useRoutine';
+import { AutoEndCard, MoveRestPanel, RoutineBanner, RoutineSummary } from '@/components/routine/RoutineOverlays';
+import { useRoutineStore } from '@/stores/routineStore';
+import { placementText } from '@/utils/routine';
 import { useCameraCheck } from '@/components/exercise/screen/useCameraCheck';
 import { markCameraChecked, needsCameraCheck } from '@/lib/cameraCheckStore';
 import { stopSpeaking } from '@/lib/speechPlayer';
@@ -63,6 +67,7 @@ const DEVICE_TARGET_FPS = 15;
  * - components/exercise/screen/useWorkoutCues.ts     — 효과음·음성·진동 안내
  * - components/exercise/screen/useSetRest.ts         — 세트 사이 휴식 타이머
  * - components/exercise/screen/useCameraCheck.ts     — 첫 운동 전 카메라 위치 확인
+ * - components/exercise/screen/useRoutine.ts         — 루틴 진행(종목 사이 휴식·자동 종료). 화면은 components/routine
  * - components/exercise/screen/styles.ts             — 스타일
  */
 export default function ExerciseScreen() {
@@ -87,6 +92,10 @@ export default function ExerciseScreen() {
   // 목표 세트 수 — 시작할 때 서버에 보낸다. 기본은 «자유»(정하지 않음).
   const [targetSets, setTargetSets] = useState<number | null>(null);
 
+  // 루틴 — 카드가 있으면 종목·세트·횟수를 카드가 정한다. 짜는 화면은 app/routine.tsx.
+  const { run: routine, card } = useRoutine();
+  const routineActions = useRoutineStore.getState();
+
   const offline = useIsOffline();
   const live = useLiveAnalysis();
   const {
@@ -95,14 +104,18 @@ export default function ExerciseScreen() {
   } = live;
   // 지금 시작하면 쓸 입력 방식 — 아래에서 매 렌더 채운다. 세션 시작 요청에 실려 AI 가 좌표 세션엔 검출기 자리를 안 잡는다.
   const startInputRef = useRef<{ device: boolean; variant: PoseModelVariant } | null>(null);
-  const session = useWorkoutSession({ exerciseId, setExerciseId, live: live.actions, offline, router, targetSets, startInputRef });
+  const session = useWorkoutSession({ exerciseId, setExerciseId, live: live.actions, offline, router, startInputRef,
+    targetSets: card ? card.sets : targetSets, targetReps: card?.reps, inRoutine: card != null,
+    onSessionStarted: routineActions.sessionStarted, onSessionFinished: routineActions.sessionFinished,
+  });
   const { isRecording, busy, thresholds, setPlan, sessionId, handleToggleRecord, handleBack } = session;
   // 카메라 위치 확인 단계 — 첫 운동 전에 자동으로, 그 뒤에는 «위치 확인» 을 눌렀을 때. 운동이 시작되거나(이어하기 포함) 화면을 떠나면 끝난다.
   const [checkRequested, setCheckRequested] = useState(false);
   const checking = checkRequested && !isRecording && !busy && sessionId == null && session.isScreenFocused;
   if (checkRequested && (isRecording || !session.isScreenFocused)) setCheckRequested(false);
   // 운동 중(과 위치 확인 중) 자동 잠금으로 카메라가 멈추지 않게 — 다른 탭으로 가면 푼다.
-  useKeepScreenOn((isRecording || checking) && session.isScreenFocused);
+  const moving = routine?.phase === 'rest' && !isRecording && sessionId == null;
+  useKeepScreenOn((isRecording || checking || moving) && session.isScreenFocused);
   // 운동 중에는 탭바를 숨긴다. 종료를 기다리는 동안(ending)은 다른 화면에 가 있어도 되므로 다시 보인다.
   const immersive = session.isScreenFocused && ((isRecording && !session.ending) || checking);
   const setImmersive = useWorkoutUiStore((s) => s.setImmersive);
@@ -125,9 +138,19 @@ export default function ExerciseScreen() {
     }
   }, [params.exerciseId, isRecording, busy, sessionId, live.actions]);
 
+  // 루틴의 지금 카드로 종목을 맞춘다. 운동 중(이어하기 포함)에는 건드리지 않는다.
+  useEffect(() => {
+    if (card == null || isRecording || busy || sessionId != null || exerciseId === card.exerciseId) return;
+    setExerciseId(card.exerciseId);
+    live.actions.setLunge(null);
+  }, [card, exerciseId, isRecording, busy, sessionId, live.actions]);
+  useEffect(() => {
+    if (card != null && isRecording) useRoutineStore.getState().setReps(repCount);
+  }, [card, isRecording, repCount]);
+
   const readiness = deriveReadiness({ isRecording, ending: session.ending, kind, gotResponse, aiError, offline, cameraFailed, lastSkip, visibilityCause, squat, lunge });
 
-  const restSec = useRestSec(isRecording && setPlan != null);
+  const restSec = useRestSec(isRecording && setPlan != null, card?.restSec);
   // 다른 탭을 보고 있으면 휴식이 끝나도 말하지 않는다.
   const announceRestEnd = () => {
     if (setPlan == null || !session.isScreenFocused) return;
@@ -178,6 +201,11 @@ export default function ExerciseScreen() {
     stopSpeaking();
   }, []);
   const preparing = useRef(false);
+  // 루틴의 휴식 화면에서 시작 — 종목이 바뀌면 폰 자리도 바뀌므로 늘 위치 확인부터 한다.
+  const startNext = () => {
+    useRoutineStore.getState().beginExercise();
+    void handleStart(true);
+  };
   const handleStart = async (forceCheck: boolean) => {
     if (busy || preparing.current) return;
     preparing.current = true;
@@ -240,6 +268,25 @@ export default function ExerciseScreen() {
     onChoiceError(e);
     onStreamError(e);
   }, [onChoiceError, onStreamError]);
+
+  // ── 루틴 ──
+  const moveLeft = useMoveRest(moving ? routine.restEndsAt : null, session.isScreenFocused && session.isForeground && devicePose.modelPath != null, startNext);
+  const restAnnounced = useRef<number | null>(null);
+  useEffect(() => {
+    if (!moving || card == null || !session.isScreenFocused) {
+      if (!moving) restAnnounced.current = null;
+      return;
+    }
+    if (restAnnounced.current === routine.index || exerciseId !== card.exerciseId) return;
+    restAnnounced.current = routine.index;
+    announce(`다음은 ${card.name}. ${placementText(kind)}`);
+  }, [moving, card, routine?.index, exerciseId, kind, announce, session.isScreenFocused]);
+
+  const allDone = card != null && isRecording && !session.ending && setPlan != null && isAllDone(setPlan, repCount);
+  const toggleRef = useRef(handleToggleRecord);
+  toggleRef.current = handleToggleRecord;
+  const endByRoutine = useCallback(() => { void toggleRef.current(); }, []);
+  const autoEnd = useAutoEnd(allDone, sessionId, endByRoutine);
 
   // 카메라 권한 없을 때
   if (!permission) {
@@ -335,7 +382,9 @@ export default function ExerciseScreen() {
           </View>
         )}
 
-        {isRecording ? (
+        {routine?.phase === 'summary' && !isRecording ? (
+          <RoutineSummary run={routine} onOpenReport={(id) => router.push(`/report/${id}`)} onClose={routineActions.clearRun} />
+        ) : isRecording ? (
           // 운동 중 — 떨어져서 보는 화면이다. 안내 하나와 숫자만 크게 남기고 종목 선택·촬영 가이드는 숨긴다.
           <>
             {/* 쉬는 중에는 화면 밖으로 나가도 된다 — «안 보여요» 대신 휴식을 보여 준다. 끊김·카메라 오류는 쉬는 중에도 먼저다. */}
@@ -367,6 +416,9 @@ export default function ExerciseScreen() {
               onStop={handleBack}
               bottomInset={bottomInset}
             />
+            {autoEnd.left != null && routine != null && (
+              <AutoEndCard left={autoEnd.left} last={routine.index === routine.cards.length - 1} onKeepGoing={autoEnd.keepGoing} />
+            )}
           </>
         ) : checking ? (
           <CameraCheckOverlay
@@ -377,8 +429,19 @@ export default function ExerciseScreen() {
             onSkip={() => { markCheckDone('skipped', cameraCheck.status); cancelCameraCheck(); void handleToggleRecord(); }}
             onCancel={cancelCameraCheck}
           />
+        ) : moving ? (
+          <MoveRestPanel
+            run={routine}
+            kind={kind}
+            left={moveLeft}
+            disabled={busy}
+            onExtend={() => routineActions.extendRest(30)}
+            onStart={startNext}
+            onQuit={routineActions.quit}
+          />
         ) : (
           <>
+            {routine != null && card != null ? <RoutineBanner run={routine} onQuit={routineActions.quit} /> : <>
             {/* 종목 선택과 측정 상태 */}
             <View style={styles.exercisePicker}>
               {([{ id: 1, name: '스쿼트' }, { id: 2, name: '전방 런지' }, ...(pushUp ? [{ id: pushUp.id, name: '푸시업' }] : [])]).map((exercise) => (
@@ -410,7 +473,11 @@ export default function ExerciseScreen() {
                   <Text style={styles.exerciseChoiceText}>{n ?? '자유'}</Text>
                 </TouchableOpacity>
               ))}
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="루틴 짜기" disabled={busy} onPress={() => router.push('/routine')} style={styles.setChoice}>
+                <Text style={styles.exerciseChoiceText}>루틴</Text>
+              </TouchableOpacity>
             </View>
+            </>}
             {/* 지금 뭘 해야 하는지 — 폰을 세워 두고 시작 버튼을 누르기 */}
             <ReadinessBanner readiness={readiness} />
             {isLunge && (

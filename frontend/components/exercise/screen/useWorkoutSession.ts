@@ -34,6 +34,12 @@ type Args<I extends StartInput> = {
   router: ReturnType<typeof useRouter>;
   /** 시작 전에 고른 목표 세트 수. null 이면 정하지 않음 */
   targetSets?: number | null;
+  /** 세트당 목표 횟수(루틴 카드). 없으면 서버가 추천으로 정한다. */
+  targetReps?: number | null;
+  /** 루틴 중인가 — 끝내도 리포트로 가지 않고, 앞 운동이 정리되는 중이면 기다렸다 시작한다. */
+  inRoutine?: boolean;
+  onSessionStarted?: (sessionId: number) => void;
+  onSessionFinished?: (sessionId: number) => void;
   /** 지금 시작하면 쓸 입력 방식(화면이 매 렌더 갱신). 시작 요청에 실어 AI 가 좌표 세션엔 검출기 자리를 안 잡게 한다. */
   startInputRef?: { current: I | null };
 };
@@ -45,6 +51,29 @@ type Args<I extends StartInput> = {
 const canResendEnd = (e: unknown): boolean =>
   isTransientFailure(e) || (errorShape(e).response?.status === 401 && useAuthStore.getState().isAuthenticated);
 
+/** 앞 운동 정리를 기다리는 간격과 횟수(합 30초). Claude 선택(사용자 미확정). */
+const PREVIOUS_WAIT_MS = 2000;
+const PREVIOUS_WAIT_TRIES = 15;
+
+/**
+ * 루틴에서 다음 운동 시작 — 서버는 앞 세션의 분석 결과가 올 때까지 «진행 중» 으로 보고 새 시작을 거절한다(409 W005).
+ * 진행 중 세션이 «이미 끝낸 것»(endTime 있음)일 때만 기다린다. 아니면 그대로 던져 이어하기 흐름이 받는다.
+ */
+async function startAfterPrevious<T>(start: () => Promise<T>, onWait: () => void): Promise<T> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await start();
+    } catch (caught) {
+      const e = errorShape(caught);
+      if (attempt >= PREVIOUS_WAIT_TRIES || e.response?.status !== 409 || e.response?.data?.code !== 'W005') throw caught;
+      const active = await exercisesService.getActiveSession();
+      if (active.status !== 204 && active.data?.sessionId != null && active.data.endTime == null) throw caught;
+      onWait();
+      await new Promise((resolve) => setTimeout(resolve, PREVIOUS_WAIT_MS));
+    }
+  }
+}
+
 /**
  * 운동 세션의 수명 — 시작·종료, 이어하기(#59), 뒤로가기 확인, 앱 전경/배경·화면 포커스, 운동 중 연결 끊김 안내.
  *
@@ -54,7 +83,10 @@ const canResendEnd = (e: unknown): boolean =>
  * 백엔드 세션 (POST /exercises/sessions → PATCH /sessions/{id}/end). 세션 비밀값(sessionNonce)과
  * AI 워커 인덱스는 화면 상태로만 들고 저장소에 남기지 않는다(아래 주석).
  */
-export function useWorkoutSession<I extends StartInput>({ exerciseId, setExerciseId, live, offline, router, targetSets, startInputRef }: Args<I>) {
+export function useWorkoutSession<I extends StartInput>({ exerciseId, setExerciseId, live, offline, router, targetSets, targetReps, inRoutine = false, onSessionStarted, onSessionFinished, startInputRef }: Args<I>) {
+  // 루틴 값은 비동기 작업(종료 재전송)이 나중에 읽는다 — 늘 최신 것을 본다.
+  const routineRef = useRef({ inRoutine, onSessionStarted, onSessionFinished });
+  routineRef.current = { inRoutine, onSessionStarted, onSessionFinished };
   // 시작 요청에 실은 입력 방식 — 화면이 세션의 입력 방식을 고정할 때 이 값을 가져간다(takeStartedInput).
   // 시작을 기다리는 사이 화면의 «최신 값» 이 바뀌어도 서버에 밝힌 값과 실제로 쓰는 값이 갈리지 않게 한다.
   const startedInputRef = useRef<I | null>(null);
@@ -266,6 +298,9 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
     setSessionId(null);
     // 홈·활동 탭의 기록 조회를 낡은 것으로 만든다 — 뒤에서 늦게 닿은 종료도 다음에 열 때 목록에 나온다.
     invalidateRecords();
+    routineRef.current.onSessionFinished?.(id);
+    // 루틴 중에는 리포트를 루틴 끝 요약에서 연다.
+    if (routineRef.current.inRoutine) return;
     // 스쿼트·런지 모두 리포트로 이동한다 — 런지도 깊이·체간·보폭 점수가 리포트에 나온다.
     if (openReport) router.replace(`/report/${id}`);
   }, [router]);
@@ -333,16 +368,22 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
         // ── 시작: 백엔드에 세션 생성 + 멘트 프리로드 ─────────
         // 하프 스쿼트는 시연 범위에서 뺐다(2026-10-06) — depthMode 를 생략하면 백엔드가 FULL 로 취급.
         const input = startInputRef?.current ?? null;
-        const res = await exercisesService.startSession(
-          {
-            exerciseId,
-            ...(input != null && { inputSource: input.device ? 'DEVICE' as const : 'SERVER' as const }),
-            ...(targetSets != null && { targetSets }),
-          },
-        );
+        const request = {
+          exerciseId,
+          ...(input != null && { inputSource: input.device ? 'DEVICE' as const : 'SERVER' as const }),
+          ...(targetSets != null && { targetSets }),
+          ...(targetReps != null && { targetRepsPerSet: targetReps }),
+        };
+        const res = await (routineRef.current.inRoutine
+          ? startAfterPrevious(() => exercisesService.startSession(request), () => {
+            setNotice({ kind: 'info', title: '앞 운동을 정리하고 있어요', message: '정리되면 바로 시작해요.' });
+          })
+          : exercisesService.startSession(request));
+        setNotice(null);
         startedInputRef.current = input;
         setSessionId(res.data.sessionId);
         trackEvent('session_started', res.data.sessionId);
+        routineRef.current.onSessionStarted?.(res.data.sessionId);
         // 3D 동작 비교용 관절 좌표 기록 시작(스쿼트·런지만 기록한다 — recorder 가 종목을 보고 거른다)
         frameCounts.start(res.data.sessionId);
         motionRecorder.start(res.data.sessionId, exerciseTypeOf(exerciseId) ?? 'unsupported'); // 기록기는 스쿼트·런지만 받는다
@@ -422,14 +463,14 @@ export function useWorkoutSession<I extends StartInput>({ exerciseId, setExercis
     }
     Alert.alert(
       '운동을 끝낼까요?',
-      '지금까지의 기록으로 리포트를 만들어요.',
+      inRoutine ? '지금까지의 기록을 남기고 루틴의 다음 순서로 가요.' : '지금까지의 기록으로 리포트를 만들어요.',
       [
         { text: '계속 운동하기', style: 'cancel' },
-        { text: '종료하고 리포트 보기', onPress: () => { void handleToggleRecord(); } },
+        { text: inRoutine ? '이 운동 끝내기' : '종료하고 리포트 보기', onPress: () => { void handleToggleRecord(); } },
       ],
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isRecording, router, sessionId, busy, endingId]);
+  }, [isRecording, router, sessionId, busy, endingId, inRoutine]);
 
   // 안드로이드 하드웨어 뒤로가기도 같은 확인을 거친다. 운동 중이고 이 화면이 보일 때만 가로챈다.
   useEffect(() => {
