@@ -160,6 +160,8 @@ export default function OnboardingScreen() {
         ...(field === 'persona' && { selectedPersona: data.persona ?? undefined }),
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.onboardingAll });
+      // 추천은 운동 수준에서 나온다.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.nextSession });
       closeEdit();
     } catch (caught) {
       showSaveError(caught);
@@ -199,6 +201,8 @@ export default function OnboardingScreen() {
       });
       // 마이페이지가 이 값을 5분 캐시한다 — 고쳤으니 낡은 값이 보이지 않게 버린다.
       queryClient.invalidateQueries({ queryKey: queryKeys.onboardingAll });
+      // 추천은 운동 수준에서 나온다.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.nextSession });
       markOnboardingCompleted(); // 가드가 (onboarding) 으로 다시 안 빠지게
       router.replace('/(tabs)');
     } catch (caught) {

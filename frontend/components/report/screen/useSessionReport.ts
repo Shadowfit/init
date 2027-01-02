@@ -1,5 +1,5 @@
 import { useFocusQuery } from '@/lib/useFocusQuery';
-import { queryKeys } from '@/lib/queryClient';
+import { queryKeys, STALE } from '@/lib/queryClient';
 import { exercisesService } from '@/services/exercisesService';
 import { reportService } from '@/services/reportService';
 import { errorShape } from '@/utils/apiError';
@@ -24,6 +24,8 @@ export function useSessionReport(sessionId: number) {
     queryKey: queryKeys.sessionReport(sessionId),
     queryFn: () => reportService.getSessionReport(sessionId).then((res) => res.data),
     enabled: valid,
+    // 만들어진 리포트는 거의 안 바뀐다(판정 색 기준을 관리자가 바꾸는 정도). 404 는 값이 없어 계속 낡은 것이다.
+    staleTime: STALE.profile,
     retry: (failures, e) => isNotReady(e) && failures < MAX_ATTEMPTS - 1,
     retryDelay: RETRY_DELAY_MS,
   });
@@ -32,6 +34,8 @@ export function useSessionReport(sessionId: number) {
     queryKey: queryKeys.sessionFeedback(sessionId),
     queryFn: () => exercisesService.getSessionFeedbackSummary(sessionId).then((res) => res.data),
     enabled: valid,
+    // 운동 직후에는 늦게 닿는 교정 이벤트가 있을 수 있어 짧게.
+    staleTime: STALE.records,
   });
 
   // 이미 받은 리포트가 있으면 다시 받기가 실패해도 그대로 보여 준다.

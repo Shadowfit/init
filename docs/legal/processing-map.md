@@ -82,7 +82,7 @@
 
 | 표 | 컬럼 | 처리방침 |
 |---|---|---|
-| `users` | `id`, `email`, `password`, `username`, `sex`, `role`, `profile_image_url`, `height`, `weight`, `workout_level`, `workout_level_changed_at`, `selected_persona`, `preferred_url`, `onboarding_completed`, `tts_enabled`, `tts_speed`, `created_at`, `updated_at`, `suspended_until`, `credentials_changed_at` | 1절 계정·건강정보·음성 안내 |
+| `users` | `id`, `email`, `password`, `username`, `sex`, `role`, `profile_image_url`, `height`, `weight`, `height_enc`, `weight_enc`, `workout_level`, `workout_level_changed_at`, `selected_persona`, `preferred_url`, `onboarding_completed`, `tts_enabled`, `tts_speed`, `created_at`, `updated_at`, `suspended_until`, `credentials_changed_at` | 1절 계정·건강정보·음성 안내 |
 | `refresh_token` | `member_id`, `token`, `token_version`, `rotated_at` | 7절 로그인 유지 토큰 |
 | `password_reset_codes` | `member_id`, `code_hash`, `expires_at`, `attempts` | 5절 재설정 메일 |
 | `member_consents` | `id`, `member_id`, `consent_type`, `version`, `agreed_at`, `withdrawn_at`, `active` | 3절 동의 기록 |

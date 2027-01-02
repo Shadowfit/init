@@ -24,6 +24,12 @@
 export const SESSION_LINK_GRACE_MS = 5000;
 /** 한 번 끊긴 동안 재부착을 부르는 최대 횟수 — 워커 재기동(실측 ~6초)이 첫 시도보다 늦어도 두 번째에 닿는다. */
 export const MAX_RELINKS = 3;
+/**
+ * 502 가 이만큼 이어지면 재부착을 부른다(#1559). 502 는 nginx 가 그 워커에 닿지 못했다는 뜻이다. 대개 재시작이라 몇 초면 풀리지만,
+ * 워커 수를 줄여 그 워커가 없어졌으면 영영 안 풀린다 — 재부착해야 새 워커 번호를 받는다(infra/ops-lab/e52-worker-count 실측).
+ * Claude 선택(사용자 미확정): 10초. AI 재시작(실측 7초)보다 길게 잡아, 평소 배포에서는 거의 부르지 않는다.
+ */
+export const UNREACHABLE_RELINK_MS = 10_000;
 
 const WAITABLE = new Set(['NO_LEASE', 'SESSION_NOT_FOUND']);
 const ALWAYS_FATAL = new Set(['UNSUPPORTED_EXERCISE']);
@@ -34,9 +40,11 @@ export type LinkVerdict = 'continue' | 'relink' | 'stop';
 export class SessionLinkGrace {
   private since: number | null = null;
   private relinks = 0;
+  private unreachableSince: number | null = null;
 
   /** 판정에 못 들어간 응답 하나에 대한 판정. */
   onSkip(reason: string | null | undefined, nowMs: number): LinkVerdict {
+    this.unreachableSince = null; // 워커가 답은 했다
     if (reason && ALWAYS_FATAL.has(reason)) return 'stop';
     if (!reason || !WAITABLE.has(reason)) {
       // 안 보임·빠름 같은 정상 스킵 — 세션은 살아 있다는 뜻이라 기다리던 것도 풀린다.
@@ -52,14 +60,31 @@ export class SessionLinkGrace {
     return 'relink';
   }
 
+  /**
+   * 묶음을 끝내 못 보냈다. 502 가 이어질 때만 재부착을 부르고, 이것만으로는 운동을 멈추지 않는다(서버가 돌아오면 이어진다).
+   * 다른 실패(망 끊김·시간 초과·429 등)는 재부착으로 풀리지 않으므로 세지 않는다.
+   */
+  onSendFailed(status: number | undefined, nowMs: number): boolean {
+    if (status !== 502) {
+      this.unreachableSince = null;
+      return false;
+    }
+    if (this.unreachableSince == null) this.unreachableSince = nowMs;
+    if (nowMs - this.unreachableSince < UNREACHABLE_RELINK_MS) return false;
+    this.unreachableSince = nowMs; // 안 풀리면 같은 시간 뒤에 다시 부른다
+    return true;
+  }
+
   /** 정상 응답 — 세션이 이어져 있다. */
   onOk(): void {
+    this.unreachableSince = null;
     this.since = null;
     this.relinks = 0;
   }
 
   /** 세션이 바뀌면 처음부터. */
   reset(): void {
+    this.unreachableSince = null;
     this.since = null;
     this.relinks = 0;
   }

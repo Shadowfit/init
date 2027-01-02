@@ -1,0 +1,2 @@
+# 둘째 한도 확인용. nginx.conf 는 이미지의 것에서 worker_connections 숫자만 바꾼 사본(nginx-ab.sh 가 만든다). 4096 은 Claude 선택(사용자 미확정)
+services: {ai-nginx: {volumes: ["/root/e28/nginx.conf:/etc/nginx/nginx.conf:ro"]}}

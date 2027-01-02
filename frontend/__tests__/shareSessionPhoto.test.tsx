@@ -22,6 +22,14 @@ jest.mock('@/services/groupService', () => ({
 }));
 
 import ShareSessionSheet from '@/components/social/ShareSessionSheet';
+import { queryClient, queryKeys } from '@/lib/queryClient';
+import { groupService } from '@/services/groupService';
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  queryClient.clear();
+});
+afterEach(() => queryClient.clear());
 
 it('권한을 묻지 않고 사진 선택창을 열어 고른 사진을 보여 준다', async () => {
   mockLaunch.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///a.jpg', mimeType: 'image/jpeg' }] });
@@ -33,4 +41,22 @@ it('권한을 묻지 않고 사진 선택창을 열어 고른 사진을 보여 �
   await waitFor(() => expect(screen.getByLabelText('사진 빼기')).toBeTruthy());
   expect(mockLaunch).toHaveBeenCalledTimes(1);
   expect(mockRequest).not.toHaveBeenCalled();
+});
+
+it('다시 열면 내 모임은 캐시를 쓰고 «이미 올린 모임» 은 새로 받는다. 모임이 바뀌면 다시 받는다', async () => {
+  const open = async () => {
+    const view = await render(<ShareSessionSheet visible sessionId={7} defaultCaption="완료" onClose={jest.fn()} />);
+    await waitFor(() => expect(screen.getByText('아침 스쿼트')).toBeTruthy());
+    await view.unmount();
+  };
+
+  await open();
+  await open();
+  expect(groupService.listMine).toHaveBeenCalledTimes(1);
+  expect(groupService.getSharedGroupIds).toHaveBeenCalledTimes(2);
+
+  // 만들기·참여·탈퇴가 하는 일
+  await queryClient.invalidateQueries({ queryKey: queryKeys.myGroups });
+  await open();
+  expect(groupService.listMine).toHaveBeenCalledTimes(2);
 });

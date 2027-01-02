@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { queryClient, queryKeys } from '@/lib/queryClient';
+import { queryClient, queryKeys, STALE } from '@/lib/queryClient';
 import { recommendationService } from '@/services/recommendationService';
 import { DEFAULT_REST_SEC, restSecFrom } from '@/utils/workoutSets';
 
@@ -14,7 +14,7 @@ export function useRestSec(enabled: boolean): number {
     if (!enabled) return;
     let stale = false;
     queryClient
-      .fetchQuery({ queryKey: queryKeys.nextSession, queryFn: () => recommendationService.getNextSession().then((res) => res.data) })
+      .fetchQuery({ queryKey: queryKeys.nextSession, queryFn: () => recommendationService.getNextSession().then((res) => res.data), staleTime: STALE.records })
       .then((rec) => { if (!stale) setSec(restSecFrom(rec?.restTimeSec)); })
       .catch(() => {});
     return () => { stale = true; };
