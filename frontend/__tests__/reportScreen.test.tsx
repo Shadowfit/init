@@ -110,7 +110,7 @@ it('리포트가 만들어지는 중(404)이면 기다렸다가 다시 묻는다
   expect(mockGetReport).toHaveBeenCalledTimes(2);
 });
 
-it('끝까지 못 찾으면 «찾을 수 없어요» 를 보인다', async () => {
+it('끝까지 못 찾으면 «찾을 수 없어요» 와 «다시 시도» 를 보인다', async () => {
   jest.useFakeTimers();
   mockGetReport.mockRejectedValue({ response: { status: 404 } });
   await render(<ReportScreen />);
@@ -118,6 +118,7 @@ it('끝까지 못 찾으면 «찾을 수 없어요» 를 보인다', async () =>
   for (let i = 0; i < 12; i++) {
     await act(async () => { jest.advanceTimersByTime(1500); });
   }
-  await waitFor(() => expect(screen.getByText(/보고서를 찾을 수 없어요/)).toBeTruthy());
+  await waitFor(() => expect(screen.getByText(/보고서를 아직 찾을 수 없어요/)).toBeTruthy());
   expect(mockGetReport).toHaveBeenCalledTimes(12);
+  expect(screen.getByLabelText('다시 시도')).toBeTruthy();
 });

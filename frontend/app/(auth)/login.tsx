@@ -1,6 +1,6 @@
 import { suspendedMessage } from '@/services/accountSuspended';
 import { devError } from '@/utils/devLog';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   TouchableOpacity,
+  type TextInput,
 } from 'react-native';
 import { Alert } from '@/utils/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -23,6 +24,8 @@ import SignupConsent from '@/components/auth/SignupConsent';
 import SocialLoginButtons from '@/components/auth/SocialLoginButtons';
 import { CONSENT_VERSION } from '@/constants/consent';
 import { parseBirthDate } from '@/utils/birthDate';
+import { PASSWORD_HINT, passwordError } from '@/utils/passwordRule';
+import { SignedUpButLoginFailed, signupFieldErrors, type SignupField } from '@/utils/signupError';
 import { useAuthStore } from '@/stores/authStore';
 import {
   Mail,
@@ -55,6 +58,10 @@ const DEV_ROUTES: { label: string; Icon: LucideIcon; path: Href }[] = [
 export default function LoginScreen() {
   const [activeTab, setActiveTab] = useState(0);
   const router = useRouter();
+  // 가입은 됐는데 로그인이 실패하면 로그인 탭에 이메일을 채워 넘긴다
+  const [signedUpEmail, setSignedUpEmail] = useState('');
+  const scrollRef = useRef<ScrollView>(null);
+  const formY = useRef(0);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -63,6 +70,7 @@ export default function LoginScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -83,8 +91,15 @@ export default function LoginScreen() {
             onTabChange={setActiveTab}
           />
 
-          <View style={styles.formArea}>
-            {activeTab === 0 ? <LoginForm /> : <SignupForm />}
+          <View style={styles.formArea} onLayout={(e) => { formY.current = e.nativeEvent.layout.y; }}>
+            {activeTab === 0 ? (
+              <LoginForm initialEmail={signedUpEmail} />
+            ) : (
+              <SignupForm
+                scrollTo={(y) => scrollRef.current?.scrollTo({ y: formY.current + y - SPACING.lg, animated: true })}
+                onSignedUp={(email) => { setSignedUpEmail(email); setActiveTab(0); }}
+              />
+            )}
           </View>
 
           <SocialLoginButtons />
@@ -116,8 +131,9 @@ export default function LoginScreen() {
 }
 
 // ─── 로그인 폼 ───────────────────────────────────
-function LoginForm() {
-  const [email, setEmail] = useState('');
+function LoginForm({ initialEmail }: { initialEmail: string }) {
+  const [email, setEmail] = useState(initialEmail);
+  const passwordRef = useRef<TextInput>(null);
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const [loading, setLoading] = useState(false);
@@ -159,18 +175,23 @@ function LoginForm() {
         keyboardType="email-address"
         autoCapitalize="none"
         autoComplete="email"
+        returnKeyType="next"
+        onSubmitEditing={() => passwordRef.current?.focus()}
         containerStyle={styles.inputGap}
         testID="login-email"
       />
       <Input
         label="비밀번호"
         icon={Lock}
-        placeholder="6자 이상 입력"
+        placeholder="비밀번호 입력"
         value={password}
         onChangeText={setPassword}
         error={errors.password}
         isPassword
         autoComplete="password"
+        inputRef={passwordRef}
+        returnKeyType="go"
+        onSubmitEditing={() => { if (!loading) void handleLogin(); }}
         containerStyle={styles.inputGap}
         testID="login-password"
       />
@@ -200,7 +221,9 @@ function LoginForm() {
 }
 
 // ─── 회원가입 폼 ──────────────────────────────────
-function SignupForm() {
+const SIGNUP_ORDER = ['username', 'email', 'password', 'passwordConfirm', 'birthDate', 'consent'] as const;
+
+function SignupForm({ scrollTo, onSignedUp }: { scrollTo: (y: number) => void; onSignedUp: (email: string) => void }) {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -222,6 +245,18 @@ function SignupForm() {
   const [agreeUsage, setAgreeUsage] = useState(false);
   const signup = useAuthStore((s) => s.signup);
   const setUsageConsent = useAuthStore((s) => s.setUsageConsent);
+  const fieldY = useRef<Partial<Record<(typeof SIGNUP_ORDER)[number], number>>>({});
+  const measure = (field: (typeof SIGNUP_ORDER)[number]) => ({
+    onLayout: (e: { nativeEvent: { layout: { y: number } } }) => { fieldY.current[field] = e.nativeEvent.layout.y; },
+  });
+
+  /** 오류를 칸 아래에 보이고, 맨 위의 틀린 칸이 화면에 오게 옮긴다 */
+  const showErrors = (next: typeof errors) => {
+    setErrors(next);
+    const first = SIGNUP_ORDER.find((field) => next[field]);
+    const y = first && fieldY.current[first];
+    if (y !== undefined) scrollTo(y);
+  };
 
   const validate = () => {
     const newErrors: typeof errors = {};
@@ -229,14 +264,14 @@ function SignupForm() {
     else if (username.trim().length < 3) newErrors.username = '3자 이상 입력해주세요';
     if (!email.trim()) newErrors.email = '이메일을 입력해주세요';
     else if (!/\S+@\S+\.\S+/.test(email)) newErrors.email = '올바른 이메일 형식이 아니에요';
-    if (!password) newErrors.password = '비밀번호를 입력해주세요';
-    else if (password.length < 6) newErrors.password = '6자 이상 입력해주세요';
+    const wrongPassword = passwordError(password);
+    if (wrongPassword) newErrors.password = wrongPassword;
     if (password !== passwordConfirm)
       newErrors.passwordConfirm = '비밀번호가 서로 달라요';
     if (!parseBirthDate(birthDate)) newErrors.birthDate = '생년월일 8자리를 입력해주세요 (예: 20000131)';
     if (!agreeTerms || !agreePrivacy)
       newErrors.consent = '필수 약관에 모두 동의해야 가입할 수 있어요';
-    setErrors(newErrors);
+    showErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
@@ -260,26 +295,17 @@ function SignupForm() {
     } catch (caught) {
       const e = errorShape(caught);
       devError('[signup] status=', e.response?.status, 'data=', e.response?.data);
-      // 금칙어(M001)는 아이디 칸 아래에 보여 준다 — 팝업보다 어느 칸을 고칠지 바로 보인다(문서 40 R5).
-      if (e.response?.data?.code === 'M001') {
-        const { message } = e.response.data;
-        setErrors((prev) => ({ ...prev, username: message }));
+      if (caught instanceof SignedUpButLoginFailed) {
+        Alert.alert('가입은 됐어요', '로그인하지 못했어요. 방금 만든 비밀번호로 로그인해주세요.');
+        onSignedUp(email.trim());
         return;
       }
-      if (e.response?.data?.code === 'U012') {
-        const { message } = e.response.data;
-        setErrors((prev) => ({ ...prev, birthDate: message }));
+      const fields: Partial<Record<SignupField, string>> = signupFieldErrors(e.response?.data?.code, e.response?.data?.message);
+      if (Object.keys(fields).length > 0) {
+        showErrors(fields);
         return;
       }
-      const msg =
-        e.response?.data?.message ||
-        e.response?.data ||
-        e.message ||
-        '잠시 후 다시 시도해주세요.';
-      Alert.alert(
-        `회원가입하지 못했어요 (${e.response?.status ?? 'no-response'})`,
-        typeof msg === 'string' ? msg : JSON.stringify(msg),
-      );
+      Alert.alert('회원가입하지 못했어요', e.response?.data?.message || '잠시 후 다시 시도해주세요.');
     } finally {
       setLoading(false);
     }
@@ -287,81 +313,94 @@ function SignupForm() {
 
   return (
     <>
-      <Input
-        label="아이디"
-        icon={UserIcon}
-        placeholder="3자 이상"
-        value={username}
-        onChangeText={setUsername}
-        error={errors.username}
-        autoCapitalize="none"
-        autoComplete="username"
-        containerStyle={styles.inputGap}
-        testID="signup-username"
-      />
-      <Input
-        label="이메일"
-        icon={Mail}
-        placeholder="example@email.com"
-        value={email}
-        onChangeText={setEmail}
-        error={errors.email}
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoComplete="email"
-        containerStyle={styles.inputGap}
-        testID="signup-email"
-      />
-      <Input
-        label="비밀번호"
-        icon={Lock}
-        placeholder="6자 이상 입력"
-        value={password}
-        onChangeText={setPassword}
-        error={errors.password}
-        isPassword
-        autoComplete="new-password"
-        containerStyle={styles.inputGap}
-        testID="signup-password"
-      />
-      <Input
-        label="비밀번호 확인"
-        icon={Lock}
-        placeholder="비밀번호를 다시 입력"
-        value={passwordConfirm}
-        onChangeText={setPasswordConfirm}
-        error={errors.passwordConfirm}
-        isPassword
-        autoComplete="new-password"
-        containerStyle={styles.inputGap}
-        testID="signup-password-confirm"
-      />
+      <View {...measure('username')}>
+        <Input
+          label="아이디"
+          icon={UserIcon}
+          placeholder="3자 이상"
+          value={username}
+          onChangeText={setUsername}
+          error={errors.username}
+          autoCapitalize="none"
+          autoComplete="username"
+          containerStyle={styles.inputGap}
+          testID="signup-username"
+        />
+      </View>
+      <View {...measure('email')}>
+        <Input
+          label="이메일"
+          icon={Mail}
+          placeholder="example@email.com"
+          value={email}
+          onChangeText={setEmail}
+          error={errors.email}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoComplete="email"
+          containerStyle={styles.inputGap}
+          testID="signup-email"
+        />
+      </View>
+      <View {...measure('password')}>
+        <Input
+          label="비밀번호"
+          icon={Lock}
+          placeholder="비밀번호 입력"
+          hint={PASSWORD_HINT}
+          value={password}
+          onChangeText={setPassword}
+          error={errors.password}
+          isPassword
+          autoComplete="new-password"
+          containerStyle={styles.inputGap}
+          testID="signup-password"
+        />
+      </View>
+      <View {...measure('passwordConfirm')}>
+        <Input
+          label="비밀번호 확인"
+          icon={Lock}
+          placeholder="비밀번호를 다시 입력"
+          value={passwordConfirm}
+          onChangeText={setPasswordConfirm}
+          error={errors.passwordConfirm}
+          isPassword
+          autoComplete="new-password"
+          containerStyle={styles.inputGap}
+          testID="signup-password-confirm"
+        />
+      </View>
 
-      <Input
-        label="생년월일"
-        icon={CalendarDays}
-        placeholder="예: 20000131"
-        value={birthDate}
-        onChangeText={setBirthDate}
-        error={errors.birthDate}
-        keyboardType="number-pad"
-        maxLength={10}
-        containerStyle={styles.birthDateInput}
-        testID="signup-birth-date"
-      />
-      <Text style={styles.birthDateHint}>만 14세 이상인지 확인하는 데만 쓰고 저장하지 않아요.</Text>
+      <View {...measure('birthDate')}>
+        <Input
+          label="생년월일"
+          icon={CalendarDays}
+          placeholder="예: 20000131"
+          value={birthDate}
+          onChangeText={setBirthDate}
+          error={errors.birthDate}
+          keyboardType="number-pad"
+          maxLength={10}
+          containerStyle={styles.birthDateInput}
+          testID="signup-birth-date"
+        />
+        <Text style={styles.birthDateHint}>만 14세 이상인지 확인하는 데만 쓰고 저장하지 않아요.</Text>
+      </View>
 
       <SexPicker value={sex} onChange={setSex} />
 
-      <SignupConsent
-        terms={agreeTerms}
-        privacy={agreePrivacy}
-        usage={agreeUsage}
-        onTerms={setAgreeTerms}
-        onPrivacy={setAgreePrivacy}
-        onUsage={setAgreeUsage}
-        error={errors.consent}
-      />
+      <View {...measure('consent')}>
+        <SignupConsent
+          terms={agreeTerms}
+          privacy={agreePrivacy}
+          usage={agreeUsage}
+          onTerms={setAgreeTerms}
+          onPrivacy={setAgreePrivacy}
+          onUsage={setAgreeUsage}
+          error={errors.consent}
+        />
+      </View>
 
       <Button
         title="회원가입"

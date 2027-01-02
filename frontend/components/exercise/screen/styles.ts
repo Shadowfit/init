@@ -4,7 +4,7 @@ import { COLORS, FONT_SIZE, SPACING, RADIUS } from '@/constants/Colors';
 
 export const styles = StyleSheet.create({
   exercisePicker: { flexDirection: 'row', gap: 8, marginHorizontal: 20, marginTop: 12 },
-  exerciseChoice: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: 1, borderColor: 'transparent' },
+  exerciseChoice: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: 1, borderColor: 'transparent' },
   setPicker: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginTop: 8 },
   setPickerLabel: { color: COLORS.text, fontWeight: '700', marginRight: 2 },
   setChoice: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: 1, borderColor: 'transparent' },
@@ -59,9 +59,9 @@ export const styles = StyleSheet.create({
   gridV: { top: 0, bottom: 0, width: StyleSheet.hairlineWidth },
   gridH: { left: 0, right: 0, height: StyleSheet.hairlineWidth },
   iconBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: 'rgba(0,0,0,0.4)',
     justifyContent: 'center',
     alignItems: 'center',
@@ -79,11 +79,6 @@ export const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xxl,
   },
   bottomCenter: { alignItems: 'center', flex: 1 },
-  recordHint: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZE.sm,
-    marginBottom: SPACING.md,
-  },
   recordBtn: {
     width: 72,
     height: 72,
@@ -93,12 +88,15 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  recordDot: {
+  startFill: {
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: COLORS.error,
+    backgroundColor: COLORS.action,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
+  startText: { color: COLORS.onAction, fontSize: FONT_SIZE.lg, fontWeight: '700' },
 
   refVideoBtn: {
     position: 'absolute',
@@ -135,12 +133,12 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingLeft: SPACING.lg,
     paddingRight: SPACING.sm,
-    paddingVertical: SPACING.sm,
+    paddingVertical: SPACING.xs,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.divider,
   },
   demoTitle: { color: COLORS.text, fontSize: FONT_SIZE.md, fontWeight: '700' },
-  demoClose: { padding: SPACING.xs },
+  demoClose: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 
   // 촬영 가이드
   guideToggle: {
@@ -152,10 +150,10 @@ export const styles = StyleSheet.create({
     marginHorizontal: SPACING.lg,
     marginTop: SPACING.sm,
     borderRadius: RADIUS.sm,
-    paddingVertical: SPACING.sm,
+    minHeight: 44,
   },
   guideToggleText: {
-    fontSize: FONT_SIZE.xs,
+    fontSize: FONT_SIZE.sm,
     color: COLORS.textSecondary,
   },
   guidePanel: {
@@ -167,7 +165,7 @@ export const styles = StyleSheet.create({
     gap: SPACING.xs,
   },
   guideRow: {
-    fontSize: FONT_SIZE.xs,
+    fontSize: FONT_SIZE.sm,
     color: COLORS.textSecondary,
     lineHeight: 20,
   },

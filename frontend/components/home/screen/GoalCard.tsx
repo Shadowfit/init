@@ -141,6 +141,11 @@ export default function GoalCard({ isAuthenticated }: { isAuthenticated: boolean
               <Text style={styles.goalOptionText}>{target}회</Text>
             </TouchableOpacity>
           ))}
+          {goal && (
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="목표 변경 취소" onPress={() => setGoalEditing(false)} style={styles.goalEditButton}>
+              <Text style={styles.goalEditText}>취소</Text>
+            </TouchableOpacity>
+          )}
         </View>
       ) : goal ? (
         <View style={styles.goalActions}>

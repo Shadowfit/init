@@ -116,4 +116,4 @@ tags:
     visible:
       id: "exercise-record-button"
     timeout: 20000
-- assertVisible: "버튼을 눌러 운동을 시작하세요"
+- assertVisible: "운동 시작 전|자세 인식 모델을 준비하고 있어요"

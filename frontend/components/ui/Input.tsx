@@ -8,6 +8,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
+import type { Ref } from 'react';
 import { Eye, EyeOff, type LucideIcon } from '@/components/ui/icons';
 import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/constants/Colors';
 
@@ -16,6 +17,9 @@ interface InputProps extends TextInputProps {
   /** Lucide 아이콘 컴포넌트. 예: <Input icon={Mail} ... /> */
   icon?: LucideIcon;
   error?: string;
+  /** 입력 조건처럼 늘 보이는 한 줄. 오류가 있으면 오류가 그 자리를 쓴다. */
+  hint?: string;
+  inputRef?: Ref<TextInput>;
   isPassword?: boolean;
   containerStyle?: ViewStyle;
 }
@@ -24,6 +28,8 @@ export default function Input({
   label,
   icon: Icon,
   error,
+  hint,
+  inputRef,
   isPassword = false,
   containerStyle,
   ...props
@@ -47,6 +53,7 @@ export default function Input({
           </View>
         )}
         <TextInput
+          ref={inputRef}
           // 이름은 위의 label, 없으면 자리표시자. 호출하는 쪽이 accessibilityLabel 을 주면 그게 이긴다({...props} 가 뒤).
           accessibilityLabel={label ?? props.placeholder}
           style={styles.input}
@@ -70,7 +77,11 @@ export default function Input({
           </TouchableOpacity>
         )}
       </View>
-      {error && <Text style={styles.errorText} accessibilityRole="alert" accessibilityLiveRegion="polite">{error}</Text>}
+      {error ? (
+        <Text style={styles.errorText} accessibilityRole="alert" accessibilityLiveRegion="polite">{error}</Text>
+      ) : (
+        hint && <Text style={styles.hintText}>{hint}</Text>
+      )}
     </View>
   );
 }
@@ -105,6 +116,11 @@ const styles = StyleSheet.create({
     flex: 1,
     color: COLORS.text,
     fontSize: FONT_SIZE.md,
+  },
+  hintText: {
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZE.xs,
+    marginTop: SPACING.xs,
   },
   errorText: {
     color: COLORS.error,

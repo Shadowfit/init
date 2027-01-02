@@ -14,6 +14,7 @@ import { useSocialPendingStore } from '@/stores/socialPendingStore';
 import { Alert } from '@/utils/alert';
 import { errorShape } from '@/utils/apiError';
 import { parseBirthDate } from '@/utils/birthDate';
+import { signupFieldErrors } from '@/utils/signupError';
 import { devError } from '@/utils/devLog';
 import { SOCIAL_NAME } from '@/utils/socialName';
 
@@ -72,8 +73,9 @@ export default function SocialSignupScreen() {
       const e = errorShape(caught);
       devError('[social signup] status=', e.response?.status, 'data=', e.response?.data);
       const { code, message } = e.response?.data ?? {};
-      if (code === 'M001') return setErrors((prev) => ({ ...prev, username: message }));
-      if (code === 'U012') return setErrors((prev) => ({ ...prev, birthDate: message }));
+      // 이 화면에 있는 칸은 셋이다. 이메일·비밀번호 오류는 팝업으로 간다.
+      const { username: wrongName, birthDate: wrongBirth, consent } = signupFieldErrors(code, message);
+      if (wrongName || wrongBirth || consent) return setErrors({ username: wrongName, birthDate: wrongBirth, consent });
       // 토큰이 오래됐다(A012) — 이 화면에서는 새로 받을 수 없으니 로그인 화면으로
       if (code === 'A012') goLogin();
       Alert.alert('회원가입하지 못했어요', message || '잠시 후 다시 시도해주세요.');

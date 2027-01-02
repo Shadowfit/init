@@ -136,13 +136,23 @@ export default function OnboardingScreen() {
     }
   };
 
+  /** «다음» 이 눌리지 않는 이유 — 눌리면 undefined */
+  const blockedReason = () => {
+    if (canNext()) return undefined;
+    if (step === 0) return data.workoutLevel === null ? '운동 수준을 골라주세요' : '건강정보 동의에 체크해주세요';
+    if (step === 3) return '트레이너 스타일을 골라주세요';
+    if (!healthConsent && (step === 1 || single)) return '건강정보 동의에 체크해주세요';
+    const [name, unit, range] = step === 1 ? ['키를', 'cm', HEIGHT_RANGE] as const : ['몸무게를', 'kg', WEIGHT_RANGE] as const;
+    return `${name} ${range.min}~${range.max}${unit} 사이로 입력해주세요`;
+  };
+
   const closeEdit = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/mypage'));
 
   const showSaveError = (caught: unknown) => {
     const e = errorShape(caught);
     devError('[onboarding patch] status=', e.response?.status, 'data=', e.response?.data);
     const msg = e.response?.data?.message || '설정을 저장하지 못했어요. 잠시 후 다시 시도해주세요.';
-    Alert.alert(`설정을 저장하지 못했어요 (${e.response?.status ?? 'no-response'})`, msg);
+    Alert.alert('설정을 저장하지 못했어요', msg);
   };
 
   // 한 항목만 저장한다 — 서버는 보낸 값만 바꾼다. 트레이너 스타일은 건강정보가 아니라 동의를 묻지 않는다.
@@ -281,6 +291,7 @@ export default function OnboardingScreen() {
       {/* 하단 버튼 */}
       {loadState === 'ready' && (
         <View style={[styles.footer, { paddingBottom: SPACING.lg + insets.bottom }]}>
+          {blockedReason() && <Text style={styles.blockedReason} accessibilityLiveRegion="polite">{blockedReason()}</Text>}
           <Button
             title={single ? '저장' : step === TOTAL_STEPS - 1 ? '완료' : '다음'}
             onPress={handleNext}
@@ -571,6 +582,7 @@ const styles = StyleSheet.create({
   },
 
   // Footer
+  blockedReason: { textAlign: 'center', fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, marginBottom: SPACING.sm },
   footer: {
     paddingHorizontal: SPACING.xxl,
     paddingTop: SPACING.lg,

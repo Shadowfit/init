@@ -10,7 +10,7 @@ const isNotReady = (e: unknown) => errorShape(e).response?.status === 404;
 
 /**
  * 리포트와 자세 교정 집계를 불러온다. 리포트가 아직 만들어지는 중(404)이면 잠시 간격을 두고 다시 묻고,
- * 네트워크·서버 오류는 «다시 시도» 와 연결 복귀 때 처음부터 다시 부른다.
+ * 네트워크·서버 오류와 끝까지 404 인 경우는 «다시 시도» 로 처음부터 다시 부른다.
  *
  * 수치는 전부 백엔드 GET /reports/session/{id} — AI 서버가 rep 마다 저장한 pose_data 를 백엔드가 집계한 값이다.
  *
@@ -43,15 +43,15 @@ export function useSessionReport(sessionId: number) {
   const notFound = failed && isNotReady(report.error);
   let error: string | null = null;
   if (!valid) error = '잘못된 보고서 주소예요.';
-  else if (notFound) error = '보고서를 찾을 수 없어요. 잠시 후 홈에서 다시 열어주세요.';
+  else if (notFound) error = '보고서를 아직 찾을 수 없어요. 잠시 후 다시 시도해주세요.';
   else if (failed) error = '보고서를 불러오지 못했어요. 네트워크를 확인해주세요.';
 
   return {
     report: report.data ?? null,
     loading: report.loading,
     error,
-    /** 다시 시도해 볼 만한 실패인가 — 네트워크·서버 오류만 */
-    errorRetryable: failed && !notFound,
+    /** 다시 시도해 볼 만한 실패인가 — 주소가 잘못된 경우만 빼고 모두. 404 도 리포트가 늦게 만들어진 것일 수 있다 */
+    errorRetryable: failed,
     /** 리포트가 아직 만들어지는 중(404 를 받아 다시 묻는 중) */
     pending: report.loading && report.failureCount > 0,
     feedbackSummary: feedback.data ?? null,
