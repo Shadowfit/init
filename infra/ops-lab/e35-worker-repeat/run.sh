@@ -14,9 +14,9 @@ pip install -q httpx; lscpu | grep "Model name"; stack_build; stack_up
 for w in "$@"; do
   sed -i "s/^AI_WORKER_COUNT=.*/AI_WORKER_COUNT=$w/" "$ENV_FILE"; dc up -d --force-recreate shadowfit-ai shadowfit-backend 2>&1 | tail -1; stack_wait; sleep 15
   if [ -z "${KILL_ONLY:-}" ]; then   # 부하기 하나가 126세션을 맡으면 부하기가 먼저 막힌다(첫 시도가 그랬다). 셋이 42개씩 맡고, 러너의 남은 CPU 도 적는다.
-    for i in 1 2 3; do python3 "$REL/loadtest/measure_pose_frames_capacity.py" --spring http://127.0.0.1:18080 --ai http://127.0.0.1:18000 --sessions 42 --duration 60 --settle 3 --idle 1 --ai-workers $w \
+    rm -f $L/cap*.json; for i in 1 2 3; do python3 "$REL/loadtest/measure_pose_frames_capacity.py" --spring http://127.0.0.1:18080 --ai http://127.0.0.1:18000 --sessions 42 --duration 60 --settle 3 --idle 1 --ai-workers $w \
       --containers shadowfit-ai,shadowfit-backend,shadowfit-mysql,shadowfit-ai-nginx --out $L/cap$i.json >/dev/null & P[$i]=$!; sleep 0.3; done
-    vmstat -n 5 60 > $L/vm.txt & v=$!; wait ${P[1]} ${P[2]} ${P[3]}; kill $v 2>/dev/null || true
+    vmstat -n 5 60 > $L/vm.txt & v=$!; for p in 1 2 3; do wait ${P[$p]}; done; kill $v 2>/dev/null || true
     for i in 1 2 3; do echo "CAP $w $(python3 -c "import json;print(json.dumps(json.load(open('$L/cap$i.json'))['levels'][1:]))") peak=$(docker exec shadowfit-ai cat /sys/fs/cgroup/memory.peak)"; done
     echo "IDLE $w $(awk 'NR>3{print $15}' $L/vm.txt | sort -n | head -12 | xargs)"; sleep 10; continue
   fi

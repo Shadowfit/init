@@ -62,6 +62,21 @@ SET SESSION lock_wait_timeout = 5;
 ALTER TABLE pose_data ADD INDEX ix_x (rep_number), ALGORITHM=INPLACE, LOCK=NONE;
 ```
 
+### 3-3. pt-osc 로 타입 바꾸기
+
+도구가 새 표를 만들어 조금씩 복사하고, 그동안의 쓰기는 트리거로 따라가게 한 뒤 이름을 바꿉니다. 대상과 같은 크기의 디스크가 더 필요합니다.
+
+```bash
+# MySQL 과 같은 도커 네트워크에서. 먼저 --execute 대신 --dry-run 으로 돌려 본다
+docker run --rm --network <네트워크> percona/percona-toolkit pt-online-schema-change \
+  --alter "MODIFY rep_number BIGINT NOT NULL DEFAULT 0" --recursion-method=none --execute \
+  h=shadowfit-mysql,u=root,p=<비밀번호>,D=shadowfit,t=pose_data
+```
+
+끝나면 마이그레이션은 3-2 처럼 «이미 바뀌었으면 건너뛰는» 조건부로 씁니다.
+
+### 실행이 실패했을 때
+
 `ERROR 1205` 면 아무것도 바뀌지 않은 것입니다. 2의 긴 트랜잭션을 다시 보고 나중에 합니다. 그다음 마이그레이션은 «이미 있으면 건너뛰는» 조건부로 씁니다([틀](decisions/large-table-ddl-in-deploy.md#4-instant로-할-수-없는-변경-배포-밖에서-먼저-하고-마이그레이션은-조건부로-작성)).
 
 ## 4. 멈추기와 되돌리기
@@ -71,6 +86,8 @@ ALTER TABLE pose_data ADD INDEX ix_x (rep_number), ALGORITHM=INPLACE, LOCK=NONE;
 | 상황 | 할 일 |
 |---|---|
 | 실행 중에 멈춰야 함 | `SHOW PROCESSLIST` 로 그 문장의 id 를 찾아 `KILL QUERY <id>`. **터미널이나 연결을 끊는 것으로는 멈추지 않습니다** — 서버는 계속 실행합니다 |
+| pt-osc 를 멈추거나 도구가 죽음 | 원본은 그대로이고 쓰기도 됩니다. 트리거 3개(`pt_osc_…_ins`·`upd`·`del`)를 먼저 지우고 `_pose_data_new` 를 지웁니다. 안 지우면 쓸 때마다 두 번 씁니다 |
+| pt-osc 로 바꾼 타입을 되돌림 | 반대 방향으로 한 번 더 돌립니다. **옛 표(`_pose_data_old`)로 이름을 되돌리지 않습니다** — 바꾼 뒤의 쓰기는 옛 표에 없습니다 |
 | 인덱스 추가를 되돌림 | `ALTER TABLE … DROP INDEX …, ALGORITHM=INPLACE, LOCK=NONE` |
 | 열 추가를 되돌림 | 코드에서 먼저 빼고 다음 배포에서 `DROP COLUMN` |
 | 열·표를 지웠거나 값을 바꿈 | SQL 로는 못 되돌립니다. 백업 복원(그 뒤의 쓰기는 잃습니다) |
@@ -99,6 +116,7 @@ MySQL 의 DDL 은 트랜잭션으로 되돌아가지 않아 앞 문장은 남습
 ## 5. 실행 후 확인
 
 - [ ] `SHOW CREATE TABLE` 이 의도한 모양입니다. 배포했다면 `flyway_schema_history` 의 마지막 줄이 `success = 1` 입니다.
+  pt-osc 나 백업 복원 뒤에는 글자 열에 `CHARACTER SET utf8mb4` 가 더 적혀 나옵니다. 표기만 다르고 구조는 같습니다.
 - [ ] 2에서 저장한 쿼리의 `EXPLAIN` 이 의도대로 바뀌었고, 다른 쿼리의 계획이 나빠지지 않았습니다.
 - [ ] 백엔드 오류 로그와 알람([runbook](alarm-runbook.md))에 새 것이 없습니다.
 - [ ] 느린 쿼리가 늘지 않았습니다.
@@ -117,9 +135,29 @@ MySQL 의 DDL 은 트랜잭션으로 되돌아가지 않아 앞 문장은 남습
 | 실행 계획 | `rep_number` 조건이 1,829,641행 인덱스 전체 스캔에서 394,154행 `ref` 로 |
 | 되돌리기 | 1초. `SHOW CREATE TABLE` 이 실행 전과 같음 |
 
-**연습하지 않은 것**: 배포 경로(3-1), pt-osc, `KILL QUERY`.
+### 나머지 단계 (2027-01-02)
+
+[`practice.py`](../infra/ops-lab/schema-change/practice.py) 로 GitHub Actions 러너에서 6번 돌렸고, 판정은 모두 같았습니다. MySQL 8.4(버퍼풀 1GiB), 200만 행 / 약 2GiB, 0.1초마다 한 건씩 쓰면서 쟀습니다([원자료](../loadtest/results/schema-change-practice-2027-01-02/raw.txt)).
+
+| 단계 | 결과 |
+|---|---|
+| INSTANT 로 못 하는 변경을 INSTANT 로 적어 배포 | 기동 실패, 스키마 그대로. 직전 버전은 뜸. **실패 기록을 지우기 전에는 고친 판도 못 뜸** |
+| 고친 판(INSTANT 열 추가) 배포 | 마이그레이션 0.1~0.2초. 직전 버전도 그대로 뜸 |
+| 인덱스를 손으로 먼저 걸고 조건부 마이그레이션 배포 | 손으로 2~6초, 배포 때 0.02초 이하(건너뜀). 인덱스가 없는 환경에서는 2~6초에 만듦 |
+| DDL 을 실행한 연결을 강제로 끊음 | **서버는 끝까지 실행했고 인덱스가 생김** |
+| `KILL QUERY` | 0.2초 안에 멈춤, 스키마 그대로, 쓰기 실패 0건 |
+| pt-osc 를 도중에 강제로 죽임 | 트리거 3개와 `_pose_data_new` 가 남음. 쓰기 실패 0건. 지우는 순서를 바꿔도 실패 0건 |
+| pt-osc 로 타입 변경 | 39~59초, 쓰기 실패 0건, 가장 느린 쓰기 76~622ms. 행 수 맞음 |
+| 바꾼 뒤의 쓰기가 옛 표에 있나 | 없음 |
+| pt-osc 로 되돌리기 | 40~65초, 행이 모두 남고 구조가 처음과 같음 |
+| 값을 망가뜨린 뒤 백업 복원 | 52~88초. 값은 돌아왔고 **백업 뒤에 쓴 것은 모두 잃음** |
+
+찾아서 고친 것: pt-osc 를 쓰라고만 하고 명령, 남는 것, 되돌리는 법이 없었습니다(3-3과 4에 더함).
+
+**연습하지 않은 것**: 운영 서버와 `deploy.sh` 전체. 디스크가 모자랄 때. 백업 뒤의 쓰기까지 살리는 binlog 재생은 [백업과 복원](21-backup-and-restore.md)에 따로 있습니다.
 
 다시 하려면(Docker 필요, 인자는 행 수를 백만 단위로):
 ```bash
 bash infra/ops-lab/schema-change/rehearse.sh 2
+python3 infra/ops-lab/schema-change/practice.py <백엔드 app.jar> 2
 ```

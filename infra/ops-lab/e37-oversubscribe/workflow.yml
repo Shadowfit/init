@@ -1,0 +1,15 @@
+# CPU 수보다 많은 AI 워커(#592). c804c437 위에 이 폴더를 얹고 .github/workflows/ 에 복사해 푸시한다.
+name: e37-oversubscribe
+on: { push: { branches: [tmp/e37-oversubscribe] } }
+permissions: { contents: read }
+defaults: { run: { shell: bash } }
+jobs:
+  workers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: { fail-fast: false, matrix: { order: [1 2 4 8, 8 4 2 1, 2 8 1 4, 4 1 8 2], sessions: [30, 60] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: SESSIONS=${{ matrix.sessions }} bash infra/ops-lab/e37-oversubscribe/run.sh ${{ matrix.order }} 2>&1 | bash infra/ops-lab/ci-stack/notice.sh '^OVER|OOM=|Model name|Thread|rror|Traceback'
+      - if: failure()
+        run: docker ps -a; docker logs --tail 40 shadowfit-backend; docker logs --tail 40 shadowfit-ai

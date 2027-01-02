@@ -1,0 +1,18 @@
+# 지연 초기화와 기동 시간(#1222). 다시 돌리려면 .github/workflows/ 에 복사하고 브랜치 이름을 맞춰 푸시한다.
+name: e36-lazy-init
+on: { push: { branches: [tmp/e36-lazy-init] } }
+permissions: { contents: read }
+defaults: { run: { shell: bash } }
+jobs:
+  boot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy: { fail-fast: false, matrix: { cpus: ["2", "1", "0.5"] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          docker network create m
+          docker run -d --name db --network m -e MYSQL_ROOT_PASSWORD=latency -e MYSQL_DATABASE=shadowfit -e TZ=Asia/Seoul mysql:8.4.13@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --binlog-format=ROW
+          docker build -q -f backend/Dockerfile -t app:now .
+          until docker exec db mysqladmin ping -h127.0.0.1 -uroot -platency --silent; do sleep 1; done
+          python3 -u infra/ops-lab/e36-lazy-init/measure.py ${{ matrix.cpus }} app:now 2>&1 | bash infra/ops-lab/ci-stack/notice.sh '^CHECK|^BAD|^BOOT|rror|Traceback'

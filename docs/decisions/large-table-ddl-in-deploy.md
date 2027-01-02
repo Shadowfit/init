@@ -92,7 +92,7 @@ session_feedback_logs·outbox_events. 사용할수록 행이 늘어나는 표).
    PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
    ```
    검사는 문자열 속 ALTER도 확인하므로 이유 주석이 없으면 막힙니다.
-   로컬 8.0.46에서 이 방식을 두 번 실행해 확인했습니다. 1회차는 인덱스를 만들고 2회차는 `DO 0`으로 건너뜁니다. Flyway로 실행해 보지는 않았습니다.
+   로컬 8.0.46에서 이 방식을 두 번 실행해 확인했습니다. 1회차는 인덱스를 만들고 2회차는 `DO 0`으로 건너뜁니다. Flyway로도 확인했습니다(2027-01-02, [28번 §6](../28-schema-change-procedure.md#6-연습-기록)).
 3. **큰 DML**은 마이그레이션에 넣지 않습니다. PK 범위로 나눠(예: 1만 행씩, 사이에 잠깐 쉼) 배포 밖에서 실행합니다.
 
 열 삭제·이름 변경은 기존 경고 규칙(drop·rename)대로 그 열을 쓰지 않는 코드를 먼저 배포한 다음에 합니다. 롤백된 옛 코드가 새 스키마에서도 동작해야 하기 때문입니다(expand → contract).
