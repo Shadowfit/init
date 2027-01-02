@@ -6,7 +6,7 @@ terraform {
     aws = {
       source = "hashicorp/aws"
       # 5.81 부터 aws_iam_openid_connect_provider 의 thumbprint_list 가 선택값이다 (GitHub OIDC 는 필요 없음)
-      version = ">= 5.81, < 6.0"
+      version = ">= 6.0, < 7.0"
     }
     # 알람 Lambda 소스를 zip 으로 묶는다 (alarm.tf)
     archive = {
