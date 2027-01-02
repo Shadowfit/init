@@ -167,6 +167,7 @@ function ExerciseDrawer({ id, categories, onClose, onChanged }: { id: number; ca
   const { data: x, error, setData } = useLoad(() => api<ExerciseDetail>(`/admin/exercises/${id}`), [id]);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deletingRef, setDeletingRef] = useState(false);
   const [th, setTh] = useState<{ good: string; warn: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [mannequinOpen, setMannequinOpen] = useState(false);
@@ -295,7 +296,6 @@ function ExerciseDrawer({ id, categories, onClose, onChanged }: { id: number; ca
             <div className="alert alert-info" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span className="spinner" role="status" aria-label="추출 중" style={{ margin: 0, width: 14, height: 14, flex: 'none' }} />
               업로드한 영상에서 AI 가 기준 동작을 뽑는 중이에요. 끝나면 위 내용이 바뀌어요.
-              {hasRef && ' 그동안은 이전 기준이 그대로 쓰여요.'}
             </div>
           )}
           {r?.extractionStatus === 'FAILED' && (
@@ -312,11 +312,21 @@ function ExerciseDrawer({ id, categories, onClose, onChanged }: { id: number; ca
             {x.referenceVideoPath && <> 마지막 업로드 영상: <span className="mono">{x.referenceVideoPath}</span></>}
           </div>
           <input ref={fileRef} type="file" accept="video/mp4" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ''; }} />
+          {hasRef && (
+            <div className="cell-sub">
+              등록된 기준은 덮어쓰지 않아요. 바꾸려면 AI 분석을 끄고 기준을 삭제한 뒤 다시 등록해 주세요.
+            </div>
+          )}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {mannequin && (
-              <button className="btn btn-lime btn-sm" disabled={busy} onClick={() => setMannequinOpen(true)}>3D 시범을 기준으로 등록 (권장)</button>
+            {hasRef && (
+              <button className="btn btn-danger btn-sm" disabled={busy || extracting || x.analysisSupported} onClick={() => setDeletingRef(true)}>
+                기준 삭제{x.analysisSupported ? ' (분석을 먼저 끄세요)' : ''}
+              </button>
             )}
-            <button className="btn btn-outline btn-sm" disabled={busy || extracting} onClick={() => fileRef.current?.click()}>
+            {mannequin && (
+              <button className="btn btn-lime btn-sm" disabled={busy || hasRef} onClick={() => setMannequinOpen(true)}>3D 시범을 기준으로 등록 (권장)</button>
+            )}
+            <button className="btn btn-outline btn-sm" disabled={busy || extracting || hasRef} onClick={() => fileRef.current?.click()}>
               {busy ? '처리 중…' : extracting ? '추출 중…' : '영상(mp4) 올리기 · 최대 50MB'}
             </button>
           </div>
@@ -343,6 +353,12 @@ function ExerciseDrawer({ id, categories, onClose, onChanged }: { id: number; ca
       )}
       {editing && <ExerciseForm initial={x} categories={categories} onClose={() => setEditing(false)}
         onSaved={(d) => { setData(d); setEditing(false); onChanged(); toast('저장했어요.'); }} />}
+      {deletingRef && <Confirm title="기준 삭제" danger confirmLabel="삭제"
+        message={<>«{x.name}» 의 기준 동작을 지울까요? 되돌릴 수 없고, 새 기준을 등록할 때까지 분석을 켤 수 없어요.</>}
+        onClose={() => setDeletingRef(false)}
+        onConfirm={async () => {
+          await run(async () => { await api(`/admin/exercises/${id}/reference-poses`, { method: 'DELETE' }); ref.reload(); }, '기준을 삭제했어요.');
+        }} />}
       {deleting && <Confirm title="종목 삭제" danger confirmLabel="삭제"
         message={<>«{x.name}» 을(를) 지울까요? 운동 기록이 있는 종목은 서버가 거부해요(기록 보존).</>}
         onClose={() => setDeleting(false)}
