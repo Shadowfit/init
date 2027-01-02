@@ -8,7 +8,8 @@ import { COLORS } from '@/constants/Colors';
  *
  * 입력은 백엔드가 `pose_data.joint_coordinates` 를 그대로 실어 보내는 JSON 문자열이다.
  * 형식은 MediaPipe 33관절 `[{x, y, z, index, visibility}, ...]` (로컬 DB 실측으로 확인).
- * 파싱이 안 되거나 관절이 33개가 아니면 아무것도 그리지 않는다 — 부가 정보라 화면을 깨면 안 된다.
+ * 관절은 배열 순서가 아니라 `index` 로 찾는다(docs/23-pose-json-format.md).
+ * 파싱이 안 되거나 33개 관절이 다 없으면 아무것도 그리지 않는다 — 부가 정보라 화면을 깨면 안 된다.
  */
 
 // MediaPipe Pose 연결선 중 얼굴 세부(눈·입)를 뺀 몸통·팔·다리만.
@@ -19,6 +20,7 @@ const BONES: [number, number][] = [
   [27, 29], [29, 31], [27, 31], [28, 30], [30, 32], [28, 32], // 발
 ];
 const HEAD = 0; // 코 — 머리 위치 표시용 점 하나
+const JOINTS = 33;
 const VISIBLE_MIN = 0.3;
 // 리포트 응답에는 촬영 비율이 없다. x 는 너비 기준, y 는 높이 기준 정규화라 비율을 모르면 옆으로 퍼져 보인다.
 // 세로 촬영(3:4)을 가정한다 — 근사치이므로 각도 판단용이 아니라 "어떤 자세였나" 확인용이다.
@@ -30,8 +32,9 @@ function parse(json: string | null | undefined): Pt[] | null {
   if (!json) return null;
   try {
     const arr = JSON.parse(json);
-    if (!Array.isArray(arr) || arr.length < 33) return null;
-    const pts = arr.map((p: unknown): Pt | null => {
+    if (!Array.isArray(arr) || arr.length < JOINTS) return null;
+    const pts: (Pt | null)[] = Array(JOINTS).fill(null);
+    const read = (p: unknown): Pt | null => {
       // 실제 저장 형식(로컬 DB 실측): {x, y, z, index, visibility}. 튜플 [x,y,z,v] 도 받는다.
       if (p && typeof p === 'object' && !Array.isArray(p)) {
         const o = p as { x?: unknown; y?: unknown; visibility?: unknown };
@@ -44,6 +47,11 @@ function parse(json: string | null | undefined): Pt[] | null {
         return { x: p[0], y: p[1], v: typeof p[3] === 'number' ? p[3] : 1 };
       }
       return null;
+    };
+    arr.forEach((p: unknown, position) => {
+      const index = (p as { index?: unknown } | null)?.index;
+      const joint = typeof index === 'number' ? index : position; // 번호가 없는 옛 모양은 순서대로
+      if (joint >= 0 && joint < JOINTS) pts[joint] = read(p); // -1 은 관절이 아닌 표식
     });
     return pts.every(Boolean) ? (pts as Pt[]) : null;
   } catch {

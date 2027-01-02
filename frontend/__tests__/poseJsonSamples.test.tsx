@@ -16,3 +16,21 @@ it('이름이 바뀐 좌표는 그리지 않는다', async () => {
   await render(<PoseSnapshot jointCoordinates={read('user-frame').replaceAll('"x":', '"px":')} />);
   expect(screen.toJSON()).toBeNull();
 });
+
+it('관절 순서가 바뀌어도 같은 그림을 그린다', async () => {
+  const sample = read('user-frame');
+  const first = await render(<PoseSnapshot jointCoordinates={sample} />);
+  const expected = first.toJSON();
+  await first.unmount();
+  const reversed = JSON.stringify(JSON.parse(sample).reverse());
+  const second = await render(<PoseSnapshot jointCoordinates={reversed} />);
+  expect(expected).not.toBeNull();
+  expect(second.toJSON()).toEqual(expected);
+});
+
+it('관절 하나가 빠지면 그리지 않는다', async () => {
+  const joints = JSON.parse(read('user-frame'));
+  joints[25] = { ...joints[24] }; // 개수는 33개지만 25번이 없다
+  await render(<PoseSnapshot jointCoordinates={JSON.stringify(joints)} />);
+  expect(screen.toJSON()).toBeNull();
+});
