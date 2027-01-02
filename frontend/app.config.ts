@@ -20,6 +20,9 @@ const AD_PERMISSIONS = [
  *   정책(결정): **JS 만 무선으로** 내보낸다. `runtimeVersion` 을 앱 버전에 묶어서, 네이티브가 바뀌어 앱 버전을
  *   올리면 옛 앱은 새 업데이트를 받지 않는다(스토어 업데이트가 필요). 받은 업데이트는 **다음 실행 때** 적용된다
  *   (`fallbackToCacheTimeout: 0` — 켤 때 다운로드를 기다리지 않는다). 채널은 eas.json 의 빌드 프로파일이 정한다.
+ * - **구글·카카오 로그인(안드로이드)**: 카카오 플러그인은 `EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY` 가 있을 때만. 구글은 플러그인이
+ *   필요 없다 — 그 플러그인은 Firebase 파일·iOS 용이고, 안드로이드만 쓰는데 넣으면 `iosUrlScheme` 이 없다고 멈춘다. 카카오 SDK 를 받는 Maven 저장소는 키와 무관하게 필요해서
+ *   app.json 의 expo-build-properties 에 둔다(라이브러리가 자동 연결돼, 없으면 키 없는 빌드도 깨진다).
  * - **화면 흐름 시험용 안드로이드 패키지 이름**: `E2E_ANDROID_PACKAGE` 가 있을 때만. `expo prebuild` 는 패키지 이름이
  *   없으면 멈추는데, 시험 빌드에는 실제 package(`com.shadowpose.app`, eas.json)를 쓰지 않는다(문서 39 D-2). 그래서 CI 의 시험 빌드(app-e2e.yml)만
  *   시험 전용 이름을 넘긴다 — 스토어에 올라갈 이름이 아니다. 실제 값은 eas.json 의 preview·production env 에 있다.
@@ -33,6 +36,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const sentryProject = process.env.SENTRY_PROJECT?.trim();
   if (sentryOrg && sentryProject) {
     plugins.push(['@sentry/react-native', { organization: sentryOrg, project: sentryProject }]);
+  }
+
+  const kakaoNativeAppKey = process.env.EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY?.trim();
+  if (kakaoNativeAppKey) {
+    plugins.push(['@react-native-kakao/core', { nativeAppKey: kakaoNativeAppKey, android: { authCodeHandlerActivity: true } }]);
   }
 
   const googleServicesFile = process.env.GOOGLE_SERVICES_JSON?.trim();

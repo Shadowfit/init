@@ -1858,6 +1858,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/member/oauth/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 기존 계정에 소셜 연결
+         * @description 비밀번호를 확인한 뒤 연결하고 로그인한다. 비밀번호가 틀리면 401 A005(일반 로그인과 같은 시도 제한).
+         */
+        post: operations["link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/member/oauth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 소셜 로그인
+         * @description 연결된 계정이면 LOGGED_IN, 처음이면 SIGNUP_REQUIRED, 같은 이메일의 계정이 있으면 LINK_REQUIRED. 토큰이 틀리면 401 A012, 확인된 이메일이 없으면 400 A013, 설정이 없거나 제공자에게 닿지 않으면 503 A014.
+         */
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/member/oauth/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 소셜 첫 가입
+         * @description 가입하고 바로 로그인한다. 나이·약관·닉네임 규칙은 일반 가입과 같다.
+         */
+        post: operations["signup_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/member/onboarding/{email}": {
         parameters: {
             query?: never;
@@ -5338,6 +5398,55 @@ export interface components {
         SignupResponseDto: {
             username: string;
         };
+        /** @description 비밀번호 계정에 소셜 수단 연결 req */
+        SocialLinkRequestDto: {
+            password: string;
+            /** @enum {string} */
+            provider: "GOOGLE" | "KAKAO";
+            token: string;
+        };
+        /** @description 소셜 로그인 req */
+        SocialLoginRequestDto: {
+            /** @enum {string} */
+            provider: "GOOGLE" | "KAKAO";
+            /** @description 구글은 ID 토큰, 카카오는 액세스 토큰 */
+            token: string;
+        };
+        /** @description 소셜 로그인 res */
+        SocialLoginResponseDto: {
+            /** @description LOGGED_IN 일 때만 */
+            accessToken: string;
+            /** @description 계정 이메일. 앱이 /member/onboarding/{email} 같은 경로에 쓴다 */
+            email: string;
+            /** @description LINK_REQUIRED 일 때만 — false 면 비밀번호가 없어 linkedProviders 로 로그인해야 한다 */
+            hasPassword: boolean;
+            /** @description LINK_REQUIRED 일 때만 — 이미 연결된 수단 */
+            linkedProviders: ("GOOGLE" | "KAKAO")[];
+            /** @description LOGGED_IN 일 때만 */
+            refreshToken: string;
+            /**
+             * @description LOGGED_IN 일 때만
+             * @enum {string}
+             */
+            role: "USER" | "ADMIN" | "TRAINER";
+            /** @enum {string} */
+            status: "LOGGED_IN" | "SIGNUP_REQUIRED" | "LINK_REQUIRED";
+        };
+        /** @description 소셜 첫 가입 req — 이메일은 보내지 않는다(토큰에서 읽는다) */
+        SocialSignupRequestDto: {
+            /**
+             * Format: date
+             * @description 만 14세 확인에만 쓰고 저장하지 않는다
+             */
+            birthDate: string;
+            consents?: components["schemas"]["ConsentItemDto"][];
+            /** @enum {string} */
+            provider: "GOOGLE" | "KAKAO";
+            /** @enum {string} */
+            sex?: "MALE" | "FEMALE" | "NONE";
+            token: string;
+            username: string;
+        };
         SquatDepthAnalysisDto: {
             /** @enum {string} */
             depthGrade: "EXCELLENT" | "GOOD" | "FAIR" | "NEEDS_WORK" | "POOR";
@@ -6535,7 +6644,7 @@ export interface operations {
     listFailed: {
         parameters: {
             query?: {
-                type?: "STOP_ANALYSIS" | "REATTACH_ANALYSIS" | "PUSH_NOTIFICATION" | "SESSION_COMPLETED" | "GENERATE_WEEKLY_REPORT" | "PURGE_MEMBER_DATA";
+                type?: "STOP_ANALYSIS" | "REATTACH_ANALYSIS" | "PUSH_NOTIFICATION" | "SESSION_COMPLETED" | "GENERATE_WEEKLY_REPORT" | "PURGE_MEMBER_DATA" | "UNLINK_KAKAO";
                 page?: number;
                 size?: number;
             };
@@ -8020,6 +8129,78 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SocialLinkRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SocialLoginResponseDto"];
+                };
+            };
+        };
+    };
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SocialLoginRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SocialLoginResponseDto"];
+                };
+            };
+        };
+    };
+    signup_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SocialSignupRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SocialLoginResponseDto"];
+                };
             };
         };
     };

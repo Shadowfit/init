@@ -50,13 +50,14 @@ public class OutboxPublisher extends AbstractOutboxPublisher {
     /** 이 차선이 집는 타입. 주간 리포트·푸시·탈퇴 삭제만 빼고 전부 — 새 타입을 enum 에 더하면 어느 차선인지 여기서 정한다. */
     public static final Set<OutboxEventType> TYPES = Set.of(
             OutboxEventType.STOP_ANALYSIS, OutboxEventType.REATTACH_ANALYSIS,
-            OutboxEventType.SESSION_COMPLETED);
+            OutboxEventType.SESSION_COMPLETED, OutboxEventType.UNLINK_KAKAO);
 
     private final OutboxEventRepository outboxRepository;
     private final AnalysisStopService analysisStopService;
     private final SessionReattachService sessionReattachService;
     private final SessionCompletedFeedService sessionCompletedFeedService;
     private final SessionMetrics sessionMetrics;
+    private final com.shadowfit.service.member.social.KakaoUnlinkService kakaoUnlinkService;
 
     public OutboxPublisher(@Qualifier("outboxEventStore") OutboxEventStore outboxEventStore,
                            OutboxEventRepository outboxRepository,
@@ -64,6 +65,7 @@ public class OutboxPublisher extends AbstractOutboxPublisher {
                            SessionReattachService sessionReattachService,
                            SessionCompletedFeedService sessionCompletedFeedService,
                            SessionMetrics sessionMetrics,
+                           com.shadowfit.service.member.social.KakaoUnlinkService kakaoUnlinkService,
                            /* 이 횟수를 넘기면 독 메시지로 보고 종료 상태로 보낸다. */
                            @Value("${outbox.publisher.max-retry:10}") int maxRetry,
                            /* 백오프 상한. 서킷브레이커가 빠른 실패를 담당하므로 발행기는 느긋해도 된다. */
@@ -74,6 +76,7 @@ public class OutboxPublisher extends AbstractOutboxPublisher {
         this.sessionReattachService = sessionReattachService;
         this.sessionCompletedFeedService = sessionCompletedFeedService;
         this.sessionMetrics = sessionMetrics;
+        this.kakaoUnlinkService = kakaoUnlinkService;
     }
 
     @PostConstruct
@@ -111,6 +114,8 @@ public class OutboxPublisher extends AbstractOutboxPublisher {
             // possiblyRedelivered 를 안 쓴다 — 회수분이든 아니든 group_events.source_id 의 exists·UNIQUE 가
             // 같은 글의 재생성을 막는다(social-cheer-and-group-feed.md §4-4 ④ c). aggregateId 는 session id.
             case SESSION_COMPLETED -> sessionCompletedFeedService.dispatch(event.getAggregateId());
+            // 이미 끊긴 연결은 성공으로 보므로 회수분이어도 결과가 같다.
+            case UNLINK_KAKAO -> kakaoUnlinkService.dispatch(event);
             // 선점 쿼리가 TYPES 로 거르므로 여기 올 수 없다 — 왔다면 차선 설정이 어긋난 것이라 조용히 넘기지 않는다.
             case GENERATE_WEEKLY_REPORT, PUSH_NOTIFICATION, PURGE_MEMBER_DATA -> throw new IllegalStateException(
                     "기본 차선이 다른 차선의 이벤트를 집었다(" + event.getEventType() + ") — OutboxEventStore 의 타입 집합 확인 (id=" + event.getId() + ")");

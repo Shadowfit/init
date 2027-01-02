@@ -2,7 +2,7 @@
 
 <!-- 손으로 고치지 않는다. 설명은 data-dictionary.json 에서 고치고 `python .github/scripts/data_dictionary.py` 로 다시 만든다. -->
 
-`V70` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 44개, 컬럼 374개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
+`V71` 까지 적용한 빈 MySQL 에서 뽑았습니다. 테이블 45개, 컬럼 379개입니다. 설명은 [`data-dictionary.json`](data-dictionary.json) 이 정본이고, 설계 이유는 [데이터베이스 설계](05-database-design.md) 에 있습니다.
 
 ## 관계도
 
@@ -51,6 +51,7 @@ erDiagram
     session_reports ||--o{ session_report_poses : "report_id"
     users ||--o{ session_reports : "member_id"
     exercise_sessions ||--o{ session_reports : "session_id"
+    users ||--o{ social_accounts : "member_id"
     users ||--o{ trainer_assignments : "trainer_id"
     users ||--o{ trainer_assignments : "user_id"
     exercise_sessions ||--o{ verdict_reports : "session_id"
@@ -103,6 +104,7 @@ erDiagram
 | `session_report_poses` | 민감 | report | 세션 삭제·탈퇴까지. pose_data 만료 뒤에도 그림을 보여주려고 둠 | 세션 삭제·탈퇴 때 FK CASCADE |
 | `session_reports` | 민감 | report | 세션 삭제·탈퇴까지 | 세션 삭제·탈퇴 때 FK CASCADE |
 | `shedlock` | 내부 | config | 작업마다 한 줄, 덮어씀 | 지우는 작업 없음 |
+| `social_accounts` | 개인 | member | 탈퇴할 때까지 | 탈퇴(회원 행과 함께 지워짐) |
 | `trainer_assignments` | 개인 | coaching | 배정 해제·탈퇴까지 | 탈퇴 때 users 삭제에 따라 삭제(FK CASCADE) |
 | `users` | 민감 | member | 탈퇴까지(처리방침 3절) | MemberService.deleteAccount |
 | `verdict_reports` | 민감 | report | 세션 삭제·탈퇴까지 | 세션 삭제·탈퇴 때 FK CASCADE |
@@ -237,6 +239,18 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 | `token_version` | bigint |  | `0` |  | 회전 세대 번호. 직전 세대인지 가리는 데만 쓴다 |
 | `rotated_at` | datetime | O |  |  | 마지막 회전 시각. NULL = 회전한 적 없음(유예 없음) |
 
+### social_accounts
+
+회원에 연결한 구글·카카오 계정. 회원 한 명이 제공자마다 하나씩만 가진다.
+
+| 컬럼 | 타입 | NULL | 기본값 | 키·참조 | 설명 |
+|---|---|---|---|---|---|
+| `id` | bigint |  | 자동 증가 | PK | 기본 키 |
+| `member_id` | bigint |  |  | 인덱스, FK → users.id | 회원 |
+| `provider` | varchar(20) |  |  | 인덱스 | 제공자: GOOGLE, KAKAO |
+| `provider_user_id` | varchar(255) |  |  |  | 제공자가 준 회원 식별자(구글 sub, 카카오 회원번호) |
+| `created_at` | datetime |  |  |  | 연결한 시각 |
+
 ### trainer_assignments
 
 트레이너와 회원의 담당 관계. 회원 한 명의 트레이너는 한 명.
@@ -256,7 +270,7 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 |---|---|---|---|---|---|
 | `id` | bigint |  | 자동 증가 | PK | 기본 키 |
 | `email` | varchar(100) |  |  | UNIQUE | 로그인 이메일. 중복 불가 |
-| `password` | varchar(255) |  |  |  | BCrypt 해시. 바꾸는 길은 MemberRepository.updatePassword 하나 |
+| `password` | varchar(255) | O |  |  | BCrypt 해시. 바꾸는 길은 MemberRepository.updatePassword 하나. NULL = 구글·카카오로만 가입 |
 | `username` | varchar(50) |  |  | UNIQUE | 닉네임. 중복 불가 |
 | `sex` | enum('MALE','FEMALE','NONE') | O | `NONE` |  | 성별: MALE, FEMALE, NONE. NULL = 아직 입력 안 함 |
 | `role` | varchar(20) | O | `USER` |  | 권한: USER, ADMIN, TRAINER |
@@ -775,7 +789,7 @@ refresh 토큰. 회원당 한 줄이라 새 로그인이 이전 로그인을 끊
 | `id` | bigint |  | 자동 증가 | PK | 기본 키 |
 | `aggregate_type` | varchar(50) |  |  |  | 대상 종류 이름표(SESSION, NOTIFICATION 등) |
 | `aggregate_id` | bigint |  |  |  | 대상 id. 종류에 따라 다른 표, 외래 키 없음 |
-| `event_type` | varchar(50) |  |  | 인덱스 | STOP_ANALYSIS, REATTACH_ANALYSIS, PUSH_NOTIFICATION, SESSION_COMPLETED, GENERATE_WEEKLY_REPORT, PURGE_MEMBER_DATA |
+| `event_type` | varchar(50) |  |  | 인덱스 | STOP_ANALYSIS, REATTACH_ANALYSIS, PUSH_NOTIFICATION, SESSION_COMPLETED, GENERATE_WEEKLY_REPORT, PURGE_MEMBER_DATA, UNLINK_KAKAO |
 | `payload` | json |  |  |  | 메시지 본문(JSON) |
 | `correlation_id` | varchar(64) | O |  |  | 원 요청의 추적 id |
 | `status` | enum('PENDING','PROCESSING','SENT','FAILED') |  | `PENDING` | 인덱스 | PENDING, PROCESSING, SENT, FAILED |

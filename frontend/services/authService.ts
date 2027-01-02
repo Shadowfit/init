@@ -4,6 +4,10 @@ import type {
   LoginResponse,
   SignupRequest,
   ReissueRequest,
+  SocialLinkRequest,
+  SocialLoginRequest,
+  SocialLoginResponse,
+  SocialSignupRequest,
 } from '@/types/auth';
 
 // 백엔드 MemberController prefix: /member
@@ -14,6 +18,14 @@ export const authService = {
   // 응답은 { username } JSON — 2026-12-04 이전엔 username 문자열 그대로였다(반사형 XSS 로 잡혀 바꿨다). 앱은 본문을 안 쓴다.
   signup: (data: SignupRequest) =>
     api.post<{ username: string }>('/member/signup', data),
+
+  // 구글·카카오. 처음이면 토큰 없이 SIGNUP_REQUIRED / LINK_REQUIRED 가 온다.
+  socialLogin: (data: SocialLoginRequest) =>
+    api.post<SocialLoginResponse>('/member/oauth/login', data),
+  socialSignup: (data: SocialSignupRequest) =>
+    api.post<SocialLoginResponse>('/member/oauth/signup', data),
+  socialLink: (data: SocialLinkRequest) =>
+    api.post<SocialLoginResponse>('/member/oauth/link', data),
 
   // 본문이 없다 — 서버는 지울 대상을 Authorization 헤더의 요청자로 정한다 (#137 ㄴ-4).
   // 예전에는 accessToken·refreshToken 을 실어 보냈는데, 전자는 블랙리스트 등록에만 쓰이다

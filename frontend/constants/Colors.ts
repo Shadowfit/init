@@ -4,6 +4,7 @@ const PALETTE = {
   lime: '#CAFF00',
   limeFaint: 'rgba(202, 255, 0, 0.15)',
   ink: '#000000',
+  kakao: '#FEE500', // 카카오 로그인 버튼 — 카카오가 정한 색
 };
 
 export const COLORS = {
@@ -23,6 +24,8 @@ export const COLORS = {
   decor: '#999999',                // 꾸밈 아이콘 — 라임을 쓰지 않는다
   decorSurface: '#2A2A2A',    // 꾸밈 바탕
   brand: PALETTE.lime,                // 앱 이름·로고
+  kakao: PALETTE.kakao,               // 카카오 로그인 버튼 바탕
+  onKakao: PALETTE.ink,               // 그 위의 글자
 
   // Background
   background: '#0D0D0D',

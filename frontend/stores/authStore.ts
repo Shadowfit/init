@@ -11,8 +11,13 @@ import type {
   AuthUser,
   LoginRequest,
   SignupRequest,
+  SocialLinkRequest,
+  SocialLoginRequest,
+  SocialLoginResponse,
+  SocialSignupRequest,
   UserRole,
 } from '@/types/auth';
+import { socialSignOut } from '@/lib/socialSdk';
 import type { OnboardingResponse } from '@/types/user';
 
 interface AuthState {
@@ -36,6 +41,10 @@ interface AuthState {
 
   login: (data: LoginRequest) => Promise<void>;
   signup: (data: SignupRequest) => Promise<void>;
+  // 구글·카카오. LOGGED_IN 이면 세션을 연다. 그 밖의 응답은 그대로 돌려주고 화면이 다음 단계(가입·연결)로 보낸다.
+  socialLogin: (data: SocialLoginRequest) => Promise<SocialLoginResponse>;
+  socialSignup: (data: SocialSignupRequest) => Promise<void>;
+  socialLink: (data: SocialLinkRequest) => Promise<void>;
   logout: () => Promise<void>;
   // 토큰 만료 등으로 서버 호출 없이 로컬 세션만 정리할 때 사용
   forceLogout: () => Promise<void>;
@@ -137,21 +146,10 @@ export async function fetchOnboardingWithRetry(
   }
 }
 
-export const useAuthStore = create<AuthState>((set, get) => ({
-  user: null,
-  accessToken: null,
-  refreshToken: null,
-  role: null,
-  isLoading: true,
-  isAuthenticated: false,
-  onboardingCompleted: null,
-  consentMissing: null,
-  communityAgreed: null,
-  usageAgreed: null,
-
-  login: async (data) => {
-    const res = await authService.login(data);
-    const { accessToken, refreshToken, role } = res.data;
+export const useAuthStore = create<AuthState>((set, get) => {
+  /** 서버가 토큰을 준 뒤의 일 — 비밀번호 로그인과 구글·카카오 로그인이 같이 쓴다. */
+  async function openSession(email: string, session: { accessToken: string; refreshToken: string; role: UserRole }) {
+    const { accessToken, refreshToken, role } = session;
 
     // 여기서부터 «다른 사람» 이다 (이슈 #170). 진행 중이던 재발급이 이 뒤에 끝나면
     // 그 결과는 옛 세션 것이라 버려져야 한다.
@@ -163,10 +161,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     await SecureStore.setItemAsync('accessToken', accessToken);
     await SecureStore.setItemAsync('refreshToken', refreshToken);
-    await SecureStore.setItemAsync('userEmail', data.email);
+    await SecureStore.setItemAsync('userEmail', email);
 
     set({
-      user: { email: data.email, role },
+      user: { email, role },
       accessToken,
       refreshToken,
       role,
@@ -180,8 +178,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     // 온보딩 상태 조회 (실패해도 로그인 자체는 유지)
     try {
-      const onboarding = await fetchOnboardingWithRetry(data.email);
-      await rememberOnboarding(data.email, onboarding);
+      const onboarding = await fetchOnboardingWithRetry(email);
+      await rememberOnboarding(email, onboarding);
       set((s) => ({
         onboardingCompleted: isOnboardingCompleted(onboarding),
         user: s.user ? { ...s.user, memberId: onboarding.id, username: onboarding.username } : s.user,
@@ -193,6 +191,42 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     // 동의 현황 — 약관이 개정됐거나 동의 화면 이전에 가입한 회원이면 가드가 재동의 화면으로 보낸다. 실패해도 막지 않는다.
     await get().refreshConsentStatus();
+  }
+
+  async function openSocialSession(res: SocialLoginResponse) {
+    if (!res.accessToken || !res.refreshToken || !res.role) throw new Error('로그인 응답에 토큰이 없어요');
+    await openSession(res.email, { accessToken: res.accessToken, refreshToken: res.refreshToken, role: res.role });
+  }
+
+  return {
+  user: null,
+  accessToken: null,
+  refreshToken: null,
+  role: null,
+  isLoading: true,
+  isAuthenticated: false,
+  onboardingCompleted: null,
+  consentMissing: null,
+  communityAgreed: null,
+  usageAgreed: null,
+
+  login: async (data) => {
+    const res = await authService.login(data);
+    await openSession(data.email, res.data);
+  },
+
+  socialLogin: async (data) => {
+    const res = await authService.socialLogin(data);
+    if (res.data.status === 'LOGGED_IN') await openSocialSession(res.data);
+    return res.data;
+  },
+
+  socialSignup: async (data) => {
+    await openSocialSession((await authService.socialSignup(data)).data);
+  },
+
+  socialLink: async (data) => {
+    await openSocialSession((await authService.socialLink(data)).data);
   },
 
   // 백엔드 signup 은 토큰을 주지 않으므로 회원가입 후 자동 login 호출
@@ -221,6 +255,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     await SecureStore.deleteItemAsync('refreshToken');
     await SecureStore.deleteItemAsync('userEmail');
     await SecureStore.deleteItemAsync(ONBOARDED_KEY);
+    // 기다리지 않는다 — SDK 가 느리거나 실패해도 앱 로그아웃은 끝나야 한다
+    void socialSignOut();
 
     set({
       user: null,
@@ -328,6 +364,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     await SecureStore.deleteItemAsync('refreshToken');
     await SecureStore.deleteItemAsync('userEmail');
     await SecureStore.deleteItemAsync(ONBOARDED_KEY);
+    void socialSignOut();
     set({
       user: null,
       accessToken: null,
@@ -392,4 +429,5 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // 조회 실패 시 기존 값 유지
     }
   },
-}));
+};
+});

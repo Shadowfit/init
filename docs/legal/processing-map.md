@@ -85,6 +85,7 @@
 | `users` | `id`, `email`, `password`, `username`, `sex`, `role`, `profile_image_url`, `height`, `weight`, `height_enc`, `weight_enc`, `workout_level`, `workout_level_changed_at`, `selected_persona`, `preferred_url`, `onboarding_completed`, `tts_enabled`, `tts_speed`, `created_at`, `updated_at`, `suspended_until`, `credentials_changed_at` | 1절 계정·건강정보·음성 안내 |
 | `refresh_token` | `member_id`, `token`, `token_version`, `rotated_at` | 7절 로그인 유지 토큰 |
 | `password_reset_codes` | `member_id`, `code_hash`, `expires_at`, `attempts` | 5절 재설정 메일 |
+| `social_accounts` | `id`, `member_id`, `provider`, `provider_user_id`, `created_at` | 1절 소셜 로그인 |
 | `member_consents` | `id`, `member_id`, `consent_type`, `version`, `agreed_at`, `withdrawn_at`, `active` | 3절 동의 기록 |
 | `health_consent_withdrawals` | `member_id`, `withdrawn_at` | 3절 동의를 거둔 기록 |
 | `app_events` | `id`, `member_id`, `event_id`, `attempt_id`, `name`, `choice`, `detail`, `ref_id`, `occurred_at`, `received_at`, `app_version` | 1절 이용 기록(선택) |
@@ -129,6 +130,12 @@
 | `u.expo.dev` | 함 | 앱 업데이트 확인 | 5절 |
 | `storage.googleapis.com` | 함 | 관절 모델 파일 내려받기 | 5절 |
 | `cdn.jsdelivr.net` | 함(웹만) | 웹 분석 파일 내려받기 | 5절 |
+| `www.googleapis.com` | 함 | 구글 로그인 토큰을 확인할 공개 키 내려받기 | 회원 정보를 보내지 않음 |
+| `kapi.kakao.com` | 함 | 카카오 로그인 확인, 탈퇴 때 연결 해제 | 1절. 5절에 적을지는 `[법률 확인]` |
+| `accounts.google.com` | 안 함 | 구글 토큰의 발급자 이름 비교 | — |
+| `devrepo.kakao.com` | 안 함 | 앱을 만들 때 카카오 SDK 를 받는 곳 | — |
+| `developers.google.com` | 안 함 | 주석 | — |
+| `developers.kakao.com` | 안 함 | 주석 | — |
 | `shadowpose.com` | 안 함 | 우리 도메인. 앱에 담은 처리방침 초안의 글자(웹에서 계정 삭제하는 주소) | 6절 |
 | `www.youtube.com` | 안 함 | 입력 예시. 앱은 열지 않음 | — |
 | `youtu.be` | 안 함 | 관리자 웹의 입력 예시 | — |

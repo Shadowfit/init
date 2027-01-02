@@ -13,6 +13,7 @@
 |---|---|---|
 | `users` | 계정, 신체 정보, 페르소나, 음성 안내 설정 | 이메일과 `username`은 각각 UNIQUE |
 | `refresh_token` | refresh 토큰 | 회원당 1건. 원문 대신 해시를 저장 |
+| `social_accounts` | 회원에 연결한 구글·카카오 계정 | 제공자마다 1건. 소셜로만 가입하면 `users.password` 가 NULL |
 | `password_reset_codes` | 메일로 보낸 비밀번호 재설정 코드 | 회원당 1건. 코드는 BCrypt로 저장하고 10분 뒤 못 씀 |
 | `member_consents` | 약관·개인정보·건강정보·이용 기록 동의 기록 | 회원·동의 종류·문서 버전마다 1건 |
 | `app_events` | 운동 화면에서 어느 단계까지 했는지 | 이용 기록 수집에 동의한 회원만. 90일 뒤 삭제 |

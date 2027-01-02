@@ -13,7 +13,7 @@
       "columns": {
         "id": "기본 키",
         "email": "로그인 이메일. 중복 불가",
-        "password": "BCrypt 해시. 바꾸는 길은 MemberRepository.updatePassword 하나",
+        "password": "BCrypt 해시. 바꾸는 길은 MemberRepository.updatePassword 하나. NULL = 구글·카카오로만 가입",
         "username": "닉네임. 중복 불가",
         "sex": "성별: MALE, FEMALE, NONE. NULL = 아직 입력 안 함",
         "role": "권한: USER, ADMIN, TRAINER",
@@ -52,6 +52,21 @@
       "owner": "member",
       "keep": "토큰 만료 7일. 행은 다음 로그인·탈퇴까지 남음(해시)",
       "erase": "로그아웃·탈퇴"
+    },
+    "social_accounts": {
+      "group": "회원",
+      "description": "회원에 연결한 구글·카카오 계정. 회원 한 명이 제공자마다 하나씩만 가진다.",
+      "columns": {
+        "id": "기본 키",
+        "member_id": "회원",
+        "provider": "제공자: GOOGLE, KAKAO",
+        "provider_user_id": "제공자가 준 회원 식별자(구글 sub, 카카오 회원번호)",
+        "created_at": "연결한 시각"
+      },
+      "grade": "개인",
+      "owner": "member",
+      "keep": "탈퇴할 때까지",
+      "erase": "탈퇴(회원 행과 함께 지워짐)"
     },
     "password_reset_codes": {
       "group": "회원",
@@ -745,7 +760,7 @@
         "id": "기본 키",
         "aggregate_type": "대상 종류 이름표(SESSION, NOTIFICATION 등)",
         "aggregate_id": "대상 id. 종류에 따라 다른 표, 외래 키 없음",
-        "event_type": "STOP_ANALYSIS, REATTACH_ANALYSIS, PUSH_NOTIFICATION, SESSION_COMPLETED, GENERATE_WEEKLY_REPORT, PURGE_MEMBER_DATA",
+        "event_type": "STOP_ANALYSIS, REATTACH_ANALYSIS, PUSH_NOTIFICATION, SESSION_COMPLETED, GENERATE_WEEKLY_REPORT, PURGE_MEMBER_DATA, UNLINK_KAKAO",
         "payload": "메시지 본문(JSON)",
         "correlation_id": "원 요청의 추적 id",
         "status": "PENDING, PROCESSING, SENT, FAILED",

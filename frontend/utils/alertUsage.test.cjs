@@ -8,6 +8,9 @@ const parser = require('@babel/parser');
 const ROOT = path.join(__dirname, '..');
 const ALLOWED = {
   'app/(auth)/login.tsx': [2, '로그인·회원가입 실패'],
+  'app/(auth)/social-link.tsx': [1, '계정 연결 실패'],
+  'app/(auth)/social-signup.tsx': [1, '구글·카카오 가입 실패'],
+  'components/auth/SocialLoginButtons.tsx': [2, '구글·카카오 로그인 실패, 다른 수단으로 가입한 이메일'],
   'app/(auth)/reset-password.tsx': [3, '코드·비밀번호 실패, 바꾼 뒤 로그인 화면으로 넘어감'],
   'app/(onboarding)/index.tsx': [3, '로그인 정보 없음, 고르지 않은 항목, 저장 실패'],
   'app/(tabs)/activity.tsx': [1, '점수를 재지 않은 운동을 눌렀을 때의 설명'],
