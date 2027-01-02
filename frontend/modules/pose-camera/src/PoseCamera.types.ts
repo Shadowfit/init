@@ -22,6 +22,16 @@ export type PoseErrorEvent = {
   message: string;
 };
 
+/**
+ * 카메라를 빼앗겼거나 되찾았다(#1503). 앱에서만 난다. interrupted 는 저절로 돌아올 수 있고 failed 는 다시 시도해야 한다.
+ * 앱이 뒤로 간 것은 알리지 않는다. 프레임이 다시 오면 running 이 없어도 돌아온 것으로 본다.
+ */
+export type CameraInterruptionReason = 'IN_USE' | 'SPLIT_VIEW' | 'HOT' | 'BLOCKED' | 'ERROR';
+export type CameraStateEvent = {
+  state: 'interrupted' | 'failed' | 'running';
+  reason?: CameraInterruptionReason | null;
+};
+
 export type PoseCameraViewProps = ViewProps & {
   /** false 면 카메라를 멈춘다(모델은 그대로 둔다). */
   active: boolean;
@@ -34,4 +44,7 @@ export type PoseCameraViewProps = ViewProps & {
   onPose?: (e: { nativeEvent: PoseFrameEvent }) => void;
   onReady?: (e: { nativeEvent: PoseReadyEvent }) => void;
   onPoseError?: (e: { nativeEvent: PoseErrorEvent }) => void;
+  onCameraState?: (e: { nativeEvent: CameraStateEvent }) => void;
+  /** 값이 바뀌면 카메라를 다시 켠다(«다시 시도»). */
+  restartKey?: number;
 };

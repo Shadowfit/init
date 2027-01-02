@@ -11,6 +11,7 @@ final class PoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelega
   let onPose = EventDispatcher()
   let onReady = EventDispatcher()
   let onPoseError = EventDispatcher()
+  let onCameraState = EventDispatcher()
 
   // ── props (메인) ──
   var active = false
@@ -29,6 +30,10 @@ final class PoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelega
   private let sessionQueue = DispatchQueue(label: "shadowfit.posecamera.session")
   private let analysisQueue = DispatchQueue(label: "shadowfit.posecamera.analysis")
   private var builtModelKey: String?
+  // 값이 바뀌면 세션을 멈췄다 다시 켠다(«다시 시도»)
+  var restartKey = 0
+  private var appliedRestartKey = 0
+  private var observers: [NSObjectProtocol] = []
 
   // sessionQueue 전용
   private var configuredPosition: AVCaptureDevice.Position?
@@ -51,9 +56,11 @@ final class PoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelega
     previewLayer.videoGravity = .resizeAspectFill
     layer.addSublayer(previewLayer)
     clipsToBounds = true
+    observeSession()
   }
 
   deinit {
+    observers.forEach { NotificationCenter.default.removeObserver($0) }
     if session.isRunning { session.stopRunning() }
   }
 
@@ -92,14 +99,47 @@ final class PoseCameraView: ExpoView, AVCaptureVideoDataOutputSampleBufferDelega
     }
     let shouldRun = active && window != nil
     let position = facing
+    let restart = restartKey != appliedRestartKey
+    appliedRestartKey = restartKey
     sessionQueue.async { [weak self] in
       guard let self = self else { return }
+      if restart && self.session.isRunning { self.session.stopRunning() }
       if shouldRun {
         self.startSession(position: position)
       } else if self.session.isRunning {
         self.session.stopRunning()
       }
     }
+  }
+
+  // ── 중단·오류 알림 (메인) ──
+
+  private func observeSession() {
+    let center = NotificationCenter.default
+    observers = [
+      center.addObserver(forName: AVCaptureSession.wasInterruptedNotification, object: session, queue: .main) { [weak self] note in
+        let raw = (note.userInfo?[AVCaptureSessionInterruptionReasonKey] as? NSNumber)?.intValue ?? 0
+        guard let reason = CameraStateRules.interruptionReason(raw) else { return }
+        self?.reportCamera("interrupted", reason)
+      },
+      center.addObserver(forName: AVCaptureSession.interruptionEndedNotification, object: session, queue: .main) { [weak self] _ in
+        self?.reportCamera("running", nil)
+        self?.applyProps()
+      },
+      center.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: session, queue: .main) { [weak self] note in
+        // 미디어 서비스가 다시 시작된 것은 세션을 다시 켜면 이어진다. 나머지는 «다시 시도» 를 보여 준다.
+        if (note.userInfo?[AVCaptureSessionErrorKey] as? AVError)?.code == .mediaServicesWereReset {
+          self?.reportCamera("interrupted", "ERROR")
+          self?.applyProps()
+        } else {
+          self?.reportCamera("failed", "ERROR")
+        }
+      },
+    ]
+  }
+
+  private func reportCamera(_ state: String, _ reason: String?) {
+    onCameraState(["state": state, "reason": reason as Any])
   }
 
   // ── 모델 (analysisQueue) ──

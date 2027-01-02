@@ -8,6 +8,7 @@ import android.util.Log
 import android.util.Size
 import android.view.View
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.CameraState
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
@@ -18,6 +19,8 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.Observer
 import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.core.Delegate
@@ -49,6 +52,7 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
   private val onPose by EventDispatcher()
   private val onReady by EventDispatcher()
   private val onPoseError by EventDispatcher()
+  private val onCameraState by EventDispatcher()
 
   private val previewView = PreviewView(context).apply {
     scaleType = PreviewView.ScaleType.FILL_CENTER
@@ -68,6 +72,11 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
   private var boundFacing: String? = null
   private var useCases: Array<androidx.camera.core.UseCase> = emptyArray()
   private var builtModelKey: String? = null
+  private var restartKey = 0
+  private var cameraStates: LiveData<CameraState>? = null
+  private var wasOpen = false
+  private var lastReport: CameraReport? = null
+  private val stateObserver = Observer<CameraState> { onState(it) }
 
   // 분석 스레드에서 읽는다
   @Volatile private var landmarker: PoseLandmarker? = null
@@ -106,6 +115,12 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
   fun setModelPath(value: String?) { modelPath = PoseFrameRules.modelPath(value) }
   fun setTargetFps(value: Int) { gate.setFps(value) }
   fun setMaxPoses(value: Int) { maxPoses = PoseFrameRules.clampPoses(value) }
+  /** 값이 바뀌면 카메라를 풀고 다시 묶는다(«다시 시도»). 묶는 일은 이어지는 applyProps 가 한다. */
+  fun setRestartKey(value: Int) {
+    if (value == restartKey) return
+    restartKey = value
+    unbindCamera()
+  }
 
   fun applyProps() {
     if (released) return
@@ -221,8 +236,10 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
           .build()
         analysis.setAnalyzer(analysisExecutor) { image -> analyze(image) }
         val cameraSelector = if (wanted == "back") CameraSelector.DEFAULT_BACK_CAMERA else CameraSelector.DEFAULT_FRONT_CAMERA
-        provider.bindToLifecycle(owner, cameraSelector, preview, analysis)
+        val camera = provider.bindToLifecycle(owner, cameraSelector, preview, analysis)
         useCases = arrayOf(preview, analysis)
+        cameraStates?.removeObserver(stateObserver)
+        cameraStates = camera.cameraInfo.cameraState.also { it.observe(owner, stateObserver) }
         boundFacing = wanted
       } catch (e: Exception) {
         boundFacing = null
@@ -231,8 +248,31 @@ class PoseCameraView(context: Context, appContext: AppContext) : ExpoView(contex
     }, ContextCompat.getMainExecutor(context))
   }
 
+  private fun onState(state: CameraState) {
+    if (released) return
+    val code = state.error?.code
+    val reason = when (code) {
+      null -> null
+      CameraState.ERROR_CAMERA_IN_USE, CameraState.ERROR_MAX_CAMERAS_IN_USE -> "IN_USE"
+      CameraState.ERROR_CAMERA_DISABLED, CameraState.ERROR_DO_NOT_DISTURB_MODE_ENABLED -> "BLOCKED"
+      else -> "ERROR"
+    }
+    val critical = state.error?.type == CameraState.ErrorType.CRITICAL
+    val report = CameraStateRules.report(state.type.name, reason, critical, wasOpen)
+    if (state.type == CameraState.Type.OPEN) wasOpen = true
+    if (report == null || report == lastReport) return
+    lastReport = report
+    if (report.state != "running") Log.w(TAG, "카메라 ${report.state}: ${report.reason} (code=$code)")
+    onCameraState(mapOf("state" to report.state, "reason" to (report.reason ?: "")))
+  }
+
   private fun unbindCamera() {
     boundFacing = null
+    // 우리가 닫는 것은 «빼앗김» 이 아니다 — 먼저 지켜보기를 그만둔다.
+    cameraStates?.removeObserver(stateObserver)
+    cameraStates = null
+    wasOpen = false
+    lastReport = null
     val provider = cameraProvider ?: return
     if (useCases.isNotEmpty()) {
       try {

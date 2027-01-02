@@ -54,6 +54,19 @@ struct FrameClock {
   mutating func reset() { lastTsMs = -1 }
 }
 
+/// AVCaptureSession.InterruptionReason 의 원시값 → 앱에 올릴 이유. nil 이면 올리지 않는다.
+enum CameraStateRules {
+  static func interruptionReason(_ raw: Int) -> String? {
+    switch raw {
+    case 1: return nil  // 앱이 뒤로 감 — 앱이 이미 알고 카메라를 멈춘다
+    case 2, 3: return "IN_USE"  // 다른 앱·전화가 마이크나 카메라를 씀
+    case 4: return "SPLIT_VIEW"  // 여러 앱이 화면을 나눠 씀
+    case 5: return "HOT"  // 시스템 부하(발열)
+    default: return "ERROR"
+    }
+  }
+}
+
 /// GPU 가 안 되면 CPU 로. 실행 중 GPU 가 한 번 실패하면 다시 GPU 를 시도하지 않는다(#1501 에서 다시 본다).
 struct DelegateFallback {
   private var gpuBroken = false

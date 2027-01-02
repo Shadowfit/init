@@ -76,6 +76,7 @@ export default function PoseCameraView({
   onPose,
   onReady,
   onPoseError,
+  restartKey = 0,
   style,
   children,
   ...viewProps
@@ -210,7 +211,7 @@ export default function PoseCameraView({
       stream?.getTracks().forEach((t) => t.stop());
       if (videoEl) videoEl.srcObject = null;
     };
-  }, [active, facing, targetFps, maxPoses, emitError, emitLoadFailure]);
+  }, [active, facing, targetFps, maxPoses, restartKey, emitError, emitLoadFailure]);
 
   return (
     <View style={style} {...viewProps}>
