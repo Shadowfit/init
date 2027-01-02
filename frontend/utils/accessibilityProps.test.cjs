@@ -3,6 +3,7 @@
 // 화면마다 시험을 쓰지 않는 이유: 새 버튼을 만들 때 빠뜨리는 것이 문제라, 새 화면까지 저절로 걸려야 한다.
 //   - TouchableOpacity·Pressable: accessibilityRole 이 있고, 안에 글자가 없으면 accessibilityLabel 도 있어야 한다
 //   - onPress 를 준 Card: 역할은 부품이 붙인다. 안에 글자가 없으면 accessibilityLabel 이 있어야 한다
+//   - Image: accessibilityLabel 이 있어야 한다(사진의 대체 텍스트)
 //   - TextInput·Slider·Switch: accessibilityLabel 이 있어야 한다(자리표시자는 입력하면 사라진다)
 // 못 잡는 것: 조건에 따라 글자가 아이콘으로 바뀌는 버튼, 이름이 뜻에 맞는지.
 const assert = require('node:assert');
@@ -13,7 +14,7 @@ const babel = require('@babel/core');
 const ROOT = path.join(__dirname, '..');
 
 const TOUCHABLE = /^(TouchableOpacity|TouchableHighlight|TouchableWithoutFeedback|Pressable)$/;
-const FIELD = /^(TextInput|Slider|Switch)$/;
+const FIELD = /^(TextInput|Slider|Switch|Image)$/;
 
 function check(source, file) {
   const ast = babel.parseSync(source, {
@@ -53,6 +54,7 @@ test('검사가 실제로 잡는다 — 역할 없는 버튼, 이름 없는 아�
   assert.equal(check('<Pressable accessibilityRole="button"><Icon /></Pressable>', 'a.tsx').length, 1);
   assert.equal(check('<Card onPress={f}><Icon /></Card>', 'a.tsx').length, 1);
   assert.equal(check('<Card onPress={f}><Text>열기</Text></Card>', 'a.tsx').length, 0);
+  assert.equal(check('<Image source={s} />', 'a.tsx').length, 1);
   assert.equal(check('<TextInput placeholder="제목" />', 'a.tsx').length, 1);
   assert.equal(check('<Pressable accessibilityRole="button" accessibilityLabel="닫기"><Icon /></Pressable>', 'a.tsx').length, 0);
 });

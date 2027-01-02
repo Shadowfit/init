@@ -22,7 +22,7 @@ SOURCES = ("frontend", "backend/src/main", "ai-server/app", "admin-web/src")
 SUFFIXES = {".ts", ".tsx", ".js", ".cjs", ".mjs", ".java", ".kt", ".swift", ".py", ".yml", ".json", ".html"}
 # 앱이 실행 중에 쓰지 않는 것: 설치한 패키지, 시험, 개발 도구, 생성된 파일과 네이티브 프로젝트.
 SKIP_DIRS = {"node_modules", "__tests__", "__mocks__", "scripts", "test", "dist", "build", ".expo", "coverage"}
-SKIP_FILES = re.compile(r"(package-lock\.json|\.test\.\w+|\.gen\.ts)$")
+SKIP_FILES = re.compile(r"(package-lock\.json|licenses\.json|\.test\.\w+|\.gen\.ts)$")
 URL = re.compile(r"(?:https?|wss?)://([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})(?![\w.-]*\$?\{)")
 LOCAL = re.compile(r"(^|\.)(localhost|test|local|internal|example)$|(^|\.)example\.(com|org)$")
 

@@ -431,8 +431,8 @@ function StepWeight({
 const PERSONAS: { key: SelectedPersona; Icon: LucideIcon; label: string; desc: string }[] = [
   { key: 'BEGINNER', Icon: Sprout, label: '헬린이', desc: '친절하고 격려하는 초보 친화 코치' },
   { key: 'ADVANCED', Icon: Crosshair, label: 'FM 교관', desc: '엄격하고 체계적인 군대식 트레이너' },
-  { key: 'DIET', Icon: Apple, label: '다이어터', desc: '체중 관리에 특화된 식단·운동 코치' },
-  { key: 'REHAB', Icon: HeartPulse, label: '재활 전문', desc: '무리하지 않게, 천천히 안내' },
+  { key: 'DIET', Icon: Apple, label: '다이어터', desc: '가볍고 부담 없는 말투로 안내' },
+  { key: 'REHAB', Icon: HeartPulse, label: '천천히 코치', desc: '무리하지 않게, 천천히 안내' },
 ];
 
 function StepPersona({

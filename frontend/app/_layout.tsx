@@ -128,6 +128,7 @@ function RootLayoutNav() {
         <Stack.Screen name="compare/[id]" />
         <Stack.Screen name="notices" />
         <Stack.Screen name="legal/[doc]" />
+        <Stack.Screen name="licenses" />
       </Stack>
       <OfflineBanner />
       {updateRequired && !onExercise ? <UpdateRequired /> : null}

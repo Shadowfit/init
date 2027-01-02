@@ -199,7 +199,7 @@ export default function ShareSessionSheet({ visible, sessionId, defaultCaption, 
           <Text style={styles.label}>사진 (선택)</Text>
           {photo ? (
             <View>
-              <Image source={{ uri: photo.uri }} style={styles.preview} resizeMode="cover" />
+              <Image source={{ uri: photo.uri }} style={styles.preview} resizeMode="cover" accessible accessibilityRole="image" accessibilityLabel="공유할 사진 미리보기" />
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="사진 빼기" style={styles.removePhoto} onPress={() => setPhoto(null)}>
                 <X size={16} color={COLORS.white} strokeWidth={2.5} />
               </TouchableOpacity>

@@ -135,6 +135,7 @@ Shadowpose 첫 버전입니다.
 | three.js | MIT | 파일 머리말 |
 | 3D 사람 모형 `body.glb` | CC0 (MakeHuman/MPFB 2) | `buildMannequinHtml.ts` 의 주석. 원본 출처를 따로 대조하지는 않았습니다 |
 | 신호음 | 저장소의 스크립트로 생성 | `frontend/scripts/generate-beeps.cjs` |
+| npm 패키지 | MIT·ISC·BSD·Apache 2.0 | 앱의 마이페이지 › 오픈소스 라이선스. `frontend/scripts/gen-licenses.cjs` 가 번들에서 만듭니다. 안드로이드·iOS 라이브러리가 다시 끌어오는 네이티브 라이브러리는 직접 쓰는 것만 있습니다 |
 | 그래픽 이미지의 글자·그림 | **아직 없음** | 새로 만들 때 확인합니다 |
 
 ### 스크린샷 순서 (제안)
