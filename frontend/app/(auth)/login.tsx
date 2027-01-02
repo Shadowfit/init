@@ -165,6 +165,11 @@ function LoginForm({ initialEmail }: { initialEmail: string }) {
 
   return (
     <>
+      {initialEmail !== '' && (
+        <Text style={styles.signedUp} accessibilityRole="alert" accessibilityLiveRegion="polite">
+          가입은 됐어요. 방금 만든 비밀번호로 로그인해주세요.
+        </Text>
+      )}
       <Input
         label="이메일"
         icon={Mail}
@@ -296,7 +301,6 @@ function SignupForm({ scrollTo, onSignedUp }: { scrollTo: (y: number) => void; o
       const e = errorShape(caught);
       devError('[signup] status=', e.response?.status, 'data=', e.response?.data);
       if (caught instanceof SignedUpButLoginFailed) {
-        Alert.alert('가입은 됐어요', '로그인하지 못했어요. 방금 만든 비밀번호로 로그인해주세요.');
         onSignedUp(email.trim());
         return;
       }
@@ -462,6 +466,11 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.lg,
     fontSize: FONT_SIZE.xs,
     color: COLORS.textMuted,
+  },
+  signedUp: {
+    marginBottom: SPACING.lg,
+    fontSize: FONT_SIZE.sm,
+    color: COLORS.text,
   },
   submitBtn: {
     marginTop: SPACING.lg,

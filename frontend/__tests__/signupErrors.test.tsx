@@ -62,5 +62,6 @@ it('가입만 되고 로그인이 실패하면 가입됐다고 알리고 로그�
   mockSignup.mockRejectedValue(new SignedUpButLoginFailed());
   await submitFilled();
   await waitFor(() => expect(screen.getByTestId('login-email').props.value).toBe('me@example.test'));
-  expect(mockAlert).toHaveBeenCalledWith('가입은 됐어요', expect.any(String));
+  expect(screen.getByText('가입은 됐어요. 방금 만든 비밀번호로 로그인해주세요.')).toBeTruthy();
+  expect(mockAlert).not.toHaveBeenCalled();
 });
